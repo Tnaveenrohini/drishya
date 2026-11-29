@@ -45,6 +45,7 @@ jobs:
             adb shell pidof com.flikk.player || echo "APP DIED AFTER OPENING TORRENT TAB"
             adb shell am start -n com.flikk.player/com.drishya.player.DownloaderActivity -a android.intent.action.VIEW -d "'magnet:?xt=urn:btih:dd8255ecdc7ca55fb0bbf81323d87062db1f6d1c&dn=Big+Buck+Bunny&tr=udp%3A%2F%2Ftracker.opentrackr.org%3A1337'" ; sleep 25
             adb shell pidof com.flikk.player || echo "APP DIED AFTER ADDING MAGNET"
+            adb shell screencap -p /sdcard/s.png && adb pull /sdcard/s.png shot.png && python3 -c "import base64;print('SHOTB64:'+base64.b64encode(open('shot.png','rb').read()).decode())" || true
             adb logcat -d -v threadtime > full.txt || true
             echo "===== EXIT INFO ====="; adb shell dumpsys activity exit-info com.flikk.player | head -60 || true
             echo "===== CRASH BUFFER ====="; adb logcat -d -b crash || true
