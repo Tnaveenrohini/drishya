@@ -1072,7 +1072,7 @@ class DownloaderActivity : AppCompatActivity() {
 
     private fun collect(): List<Item> {
         val out = ArrayList<Item>()
-        FetchService.jobs.values.sortedByDescending { it.id }.forEach { j ->
+        FetchService.listJobs(this).forEach { j ->
             val st = when (j.state) {
                 FetchService.DONE -> getString(R.string.dl_done)
                 FetchService.FAILED -> getString(R.string.dl_failed)
@@ -1170,7 +1170,7 @@ class DownloaderActivity : AppCompatActivity() {
                     if (it.dmId != null) {
                         if (it.running) (getSystemService(DOWNLOAD_SERVICE) as DownloadManager).remove(it.dmId)
                         DownloadStore.remove(this, it.dmId)
-                    } else FetchService.jobs.remove(it.key.removePrefix("j"))
+                    } else FetchService.removeJob(this, it.key.removePrefix("j"))
                     renderDownloads()
                 }
                 .show()

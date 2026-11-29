@@ -1084,7 +1084,10 @@ class MainActivity : AppCompatActivity() {
     private fun movePrivate(uris: List<String>) {
         if (!Privacy.hasPin(this)) {
             // Mundu PIN set cheyyali, lekapothe tirigi teyalemu
-            PinScreen(this, setMode = true) { movePrivate(uris) }.show()
+            PinScreen(this, setMode = true) {
+                movePrivate(uris)
+                afterPrivacyChange()
+            }.show()
             return
         }
         Privacy.add(this, uris)
