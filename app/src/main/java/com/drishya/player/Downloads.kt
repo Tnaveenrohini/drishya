@@ -26,10 +26,12 @@ import androidx.media3.transformer.ExportException
 import androidx.media3.transformer.ExportResult
 import androidx.media3.transformer.ProgressHolder
 import androidx.media3.transformer.Transformer
+import org.json.JSONObject
 import java.io.File
 import java.io.InputStream
 import java.net.HttpURLConnection
 import java.net.URL
+import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 
 /** Gallery lo kanipinchela Movies / Pictures lo file save. */
@@ -198,7 +200,7 @@ class FetchService : Service() {
         val name: String,
         @Volatile var progress: Int = 0,
         @Volatile var state: Int = RUNNING,
-        @Volatile var uri: Uri? = null,
+        val uri: Uri? = null,
     )
 
     companion object {
@@ -209,7 +211,26 @@ class FetchService : Service() {
         const val EXTRA_NAME = "name"
         private const val CHANNEL = "downloads"
         private const val NOTIF_ID = 4501
-        val jobs = ConcurrentHashMap<String, Job>()
+        private val jobs = ConcurrentHashMap<String, Job>()
+
+        private fun completedDownloads(c: Context) =
+            c.getSharedPreferences("hls_downloads", Context.MODE_PRIVATE)
+
+        fun listJobs(c: Context): List<Job> {
+            val completed = completedDownloads(c).all.mapNotNull { (id, value) ->
+                val entry = (value as? String)?.let { runCatching { JSONObject(it) }.getOrNull() }
+                    ?: return@mapNotNull null
+                val uri = entry.optString("uri")
+                if (uri.isBlank()) return@mapNotNull null
+                Job(id, entry.optString("name"), progress = 100, state = DONE, uri = Uri.parse(uri))
+            }
+            return (jobs.values + completed).sortedByDescending { it.id }
+        }
+
+        fun removeJob(c: Context, id: String) {
+            completedDownloads(c).edit().remove(id).apply()
+            jobs.remove(id)
+        }
     }
 
     private val handler = Handler(Looper.getMainLooper())
@@ -241,7 +262,7 @@ class FetchService : Service() {
             startForeground(NOTIF_ID, first)
         }
         if (url != null) {
-            val job = Job(System.currentTimeMillis().toString(), name)
+            val job = Job("${System.currentTimeMillis()}_${UUID.randomUUID()}", name)
             jobs[job.id] = job
             queue.addLast(job to url)
             if (current == null) next()
@@ -252,7 +273,7 @@ class FetchService : Service() {
     private fun next() {
         val item = queue.removeFirstOrNull()
         if (item == null) {
-            stopForeground(STOP_FOREGROUND_DETACH)
+            stopForeground(STOP_FOREGROUND_REMOVE)
             stopSelf()
             return
         }
@@ -264,9 +285,12 @@ class FetchService : Service() {
                     handler.removeCallbacks(poll)
                     val uri = Saver.save(this@FetchService, job.name, "video/mp4", "LotusPlay") { out.inputStream() }
                     out.delete()
-                    job.uri = uri
                     job.progress = 100
                     job.state = if (uri != null) DONE else FAILED
+                    if (uri != null && jobs.remove(job.id) != null) {
+                        val entry = JSONObject().put("name", job.name).put("uri", uri.toString())
+                        completedDownloads(this@FetchService).edit().putString(job.id, entry.toString()).apply()
+                    }
                     finishNotice(job)
                     current = null
                     next()
