@@ -32,7 +32,10 @@ import java.util.concurrent.CopyOnWriteArrayList
 
 /** libtorrent session: magnet / .torrent downloads. */
 object TorrentEngine {
-    private var sm: SessionManager? = null
+    @Volatile private var sm: SessionManager? = null
+    @Volatile private var pendingSm: SessionManager? = null
+
+    private fun hexOf(h: TorrentHandle): String = try { h.infoHash().toHex() } catch (_: Throwable) { "" }
     val handles = CopyOnWriteArrayList<TorrentHandle>()
     private lateinit var app: Context
 
@@ -55,14 +58,26 @@ object TorrentEngine {
         sm?.let { return it }
         app = c.applicationContext
         val s = SessionManager(false)
+        pendingSm = s
         s.addListener(object : AlertListener {
             override fun types(): IntArray? = null
             override fun alert(alert: Alert<*>) {
                 when (alert.type()) {
-                    AlertType.ADD_TORRENT -> {
-                        val h = (alert as AddTorrentAlert).handle()
-                        if (handles.none { it == h }) handles += h
-                        h.resume()
+                    AlertType.ADD_TORRENT -> try {
+                        // alert.handle() alert memory ni point chestundi; callback ayyaka
+                        // adi free aipothundi (old code crash ki karanam). Session nunchi
+                        // sontha handle copy teeskuntunnam.
+                        val a = alert as AddTorrentAlert
+                        if (!a.error().isError) {
+                            val hash = a.handle().infoHash()
+                            val h = sm?.find(hash) ?: pendingSm?.find(hash)
+                            if (h != null && h.isValid) {
+                                val hex = hash.toHex()
+                                if (handles.none { hexOf(it) == hex }) handles += h
+                                h.resume()
+                            }
+                        }
+                    } catch (_: Throwable) {
                     }
                     AlertType.TORRENT_FINISHED -> {
                         val h = (alert as TorrentAlert<*>).handle()
@@ -135,7 +150,7 @@ object TorrentEngine {
     fun remove(c: Context, h: TorrentHandle, deleteFiles: Boolean) {
         val s = ensure(c)
         val hash = try { h.infoHash().toHex() } catch (_: Throwable) { "" }
-        handles.removeAll { it == h }
+        handles.removeAll { hexOf(it) == hash }
         try {
             if (deleteFiles) s.remove(h, SessionHandle.DELETE_FILES) else s.remove(h)
         } catch (_: Throwable) {
