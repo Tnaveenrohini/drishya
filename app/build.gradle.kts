@@ -100,6 +100,8 @@ dependencies {
     implementation("org.libtorrent4j:libtorrent4j:$lt4j")
     implementation("org.libtorrent4j:libtorrent4j-android-arm64:$lt4j")
     implementation("org.libtorrent4j:libtorrent4j-android-arm:$lt4j")
+    // Emulator smoke test kosam matrame (release APK lo raadu)
+    if (project.hasProperty("smokeTest")) debugImplementation("org.libtorrent4j:libtorrent4j-android-x86_64:$lt4j")
     implementation("com.google.android.gms:play-services-cast-framework:22.1.0")
     implementation("androidx.mediarouter:mediarouter:1.7.0")
 
