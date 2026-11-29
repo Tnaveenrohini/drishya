@@ -79,9 +79,11 @@ object TorrentEngine {
                         }
                     } catch (_: Throwable) {
                     }
-                    AlertType.TORRENT_FINISHED -> {
+                    AlertType.TORRENT_FINISHED -> try {
                         val h = (alert as TorrentAlert<*>).handle()
                         scan(h)
+                        notifyDone(h)
+                    } catch (_: Throwable) {
                     }
                     else -> {}
                 }
@@ -196,6 +198,67 @@ object TorrentEngine {
         null
     }
 
+    fun hex(h: TorrentHandle): String = hexOf(h)
+
+    fun find(hex: String): TorrentHandle? = handles.firstOrNull { hexOf(it) == hex }
+
+    /** hash -> download ayina bytes (daily stats kosam). */
+    fun doneMap(): Map<String, Long> = handles.mapNotNull { h ->
+        try {
+            hexOf(h) to h.status().totalWantedDone()
+        } catch (_: Throwable) {
+            null
+        }
+    }.toMap()
+
+    /** Play while downloading: mundu nunchi varusaga download. */
+    fun sequential(h: TorrentHandle) {
+        try {
+            h.setFlags(org.libtorrent4j.TorrentFlags.SEQUENTIAL_DOWNLOAD)
+        } catch (_: Throwable) {
+        }
+    }
+
+    const val DONE_CHANNEL = "torrent_done"
+    const val EXTRA_PLAY_HASH = "play_hash"
+
+    /** "Ding! Your movie is ready" + Watch button. Okko torrent ki okkasari matrame. */
+    private fun notifyDone(h: TorrentHandle) {
+        val hex = hexOf(h)
+        if (hex.isEmpty()) return
+        val p = app.getSharedPreferences("torrents", Context.MODE_PRIVATE)
+        val seen = p.getStringSet("notified", emptySet())!!
+        if (hex in seen) return
+        p.edit().putStringSet("notified", seen + hex).apply()
+        val name = TorrentText.clean(try { h.name } catch (_: Throwable) { "" } ?: "")
+        val nm = app.getSystemService(NotificationManager::class.java)
+        if (Build.VERSION.SDK_INT >= 26 && nm.getNotificationChannel(DONE_CHANNEL) == null) {
+            nm.createNotificationChannel(
+                NotificationChannel(DONE_CHANNEL, app.getString(R.string.tf_done_channel), NotificationManager.IMPORTANCE_DEFAULT)
+            )
+        }
+        val open = Intent(app, DownloaderActivity::class.java)
+            .putExtra(DownloaderActivity.EXTRA_TAB, DownloaderActivity.TAB_TORRENT)
+        val watch = Intent(app, DownloaderActivity::class.java)
+            .putExtra(DownloaderActivity.EXTRA_TAB, DownloaderActivity.TAB_TORRENT)
+            .putExtra(EXTRA_PLAY_HASH, hex)
+            .setAction("play_$hex")
+        val flags = PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
+        val n = NotificationCompat.Builder(app, DONE_CHANNEL)
+            .setSmallIcon(R.drawable.ic_check)
+            .setContentTitle(app.getString(R.string.tf_done_notif))
+            .setContentText(name)
+            .setAutoCancel(true)
+            .setContentIntent(PendingIntent.getActivity(app, hex.hashCode(), open, flags))
+            .addAction(R.drawable.ic_play, app.getString(R.string.tf_watch),
+                PendingIntent.getActivity(app, hex.hashCode() + 1, watch, flags))
+            .build()
+        try {
+            nm.notify(5000 + (hex.hashCode() and 0xFFF), n)
+        } catch (_: Throwable) {
+        }
+    }
+
     fun state(st: TorrentStatus): TorrentStatus.State = st.state()
 }
 
@@ -216,6 +279,7 @@ class TorrentService : Service() {
     private val handler = Handler(Looper.getMainLooper())
     private val tick = object : Runnable {
         override fun run() {
+            TorrentStats.sample(this@TorrentService, TorrentEngine.doneMap())
             val act = TorrentEngine.active()
             if (act.isEmpty()) {
                 stopForeground(STOP_FOREGROUND_REMOVE)
