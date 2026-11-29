@@ -50,6 +50,8 @@ jobs:
           cp app/build/outputs/apk/release/app-release.apk FlikkPlay.apk
           echo "Native libs in APK:"
           unzip -l FlikkPlay.apk | grep "\.so" || true
+          mkdir -p /tmp/so && unzip -o -q FlikkPlay.apk 'lib/arm64-v8a/*' -d /tmp/so || true
+          for f in /tmp/so/lib/arm64-v8a/*.so; do echo "== $f"; readelf -lW "$f" | grep LOAD | head -2; readelf -dW "$f" | grep -E "NEEDED|SONAME"; done || true
           echo "Signing certificate:"
           APKSIGNER=$(ls "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)
           "$APKSIGNER" verify --print-certs FlikkPlay.apk | grep -E "DN|SHA-256" || true
