@@ -1,17 +1,19 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <style name="Theme.Flikk" parent="Theme.Material3.Dark.NoActionBar">
-        <item name="colorPrimary">@color/accent</item>
+        <item name="colorPrimary">#FFFFFF</item>
         <item name="colorOnPrimary">#000000</item>
-        <item name="colorSecondary">@color/accent</item>
-        <item name="colorSurface">@color/surface</item>
-        <item name="colorOnSurface">@color/text</item>
-        <item name="android:colorBackground">@color/bg</item>
-        <item name="android:windowBackground">@color/bg</item>
-        <item name="android:statusBarColor">@color/bg</item>
-        <item name="android:navigationBarColor">@color/bg</item>
-        <item name="colorControlNormal">@color/text</item>
-        <item name="flikkAccent">@color/accent</item>
+        <item name="colorSecondary">#FFFFFF</item>
+        <item name="colorSurface">#0A0A0A</item>
+        <item name="colorOnSurface">#FFFFFF</item>
+        <item name="android:colorBackground">#000000</item>
+        <item name="android:windowBackground">#000000</item>
+        <item name="android:statusBarColor">#000000</item>
+        <item name="android:navigationBarColor">#000000</item>
+        <item name="colorControlNormal">#FFFFFF</item>
+        <item name="flikkAccent">#FFFFFF</item>
+        <item name="lotusCard">#0C0C0C</item>
+        <item name="lotusLine">#1E1E1E</item>
         <!-- Dialogs, menus: app laage black & white -->
         <item name="materialAlertDialogTheme">@style/ThemeOverlay.Flikk.Dialog</item>
         <item name="popupMenuStyle">@style/Flikk.PopupMenu</item>
@@ -173,5 +175,155 @@
         <item name="android:lineSpacingExtra">1dp</item>
         <item name="android:textColor">@color/text</item>
         <item name="android:textSize">13sp</item>
+    </style>
+    <!-- ===== Lotus Light: main app screens (home, folders, music list, network, me) ===== -->
+    <style name="Theme.Lotus.Light" parent="Theme.Material3.Light.NoActionBar">
+        <item name="colorPrimary">@color/accent</item>
+        <item name="colorOnPrimary">#FFFFFF</item>
+        <item name="colorSecondary">@color/accent</item>
+        <item name="colorSecondaryContainer">#FDE2EC</item>
+        <item name="colorOnSecondaryContainer">@color/accent</item>
+        <item name="colorSurface">@color/surface</item>
+        <item name="colorOnSurface">@color/text</item>
+        <item name="colorSurfaceVariant">#F7EEF2</item>
+        <item name="colorOnSurfaceVariant">@color/muted</item>
+        <item name="android:colorBackground">@color/bg</item>
+        <item name="android:windowBackground">@color/bg</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">#FFFFFF</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="colorControlNormal">@color/text</item>
+        <item name="flikkAccent">@color/accent</item>
+        <item name="lotusCard">#F7EEF2</item>
+        <item name="lotusLine">@color/line</item>
+        <item name="materialAlertDialogTheme">@style/ThemeOverlay.Lotus.Dialog</item>
+        <item name="popupMenuStyle">@style/Lotus.PopupMenu</item>
+        <item name="android:popupMenuStyle">@style/Lotus.PopupMenu</item>
+        <item name="popupMenuBackground">@drawable/bg_popup_light</item>
+        <item name="textAppearanceLargePopupMenu">@style/Lotus.PopupText</item>
+        <item name="textAppearanceSmallPopupMenu">@style/Lotus.PopupText</item>
+    </style>
+
+    <style name="ThemeOverlay.Lotus.Dialog" parent="ThemeOverlay.Material3.MaterialAlertDialog">
+        <item name="colorSurface">#FFFFFF</item>
+        <item name="colorSurfaceContainerHigh">#FFFFFF</item>
+        <item name="colorPrimary">@color/accent</item>
+        <item name="colorOnPrimary">#FFFFFF</item>
+        <item name="colorOnSurface">@color/text</item>
+        <item name="colorOnSurfaceVariant">@color/muted</item>
+        <item name="colorSecondary">@color/accent</item>
+        <item name="colorControlActivated">@color/accent</item>
+        <item name="alertDialogStyle">@style/Lotus.AlertDialog</item>
+        <item name="materialAlertDialogTitleTextStyle">@style/Lotus.DialogTitle</item>
+        <item name="materialAlertDialogBodyTextStyle">@style/Lotus.DialogBody</item>
+        <item name="buttonBarPositiveButtonStyle">@style/Lotus.DialogButton.Primary</item>
+        <item name="buttonBarNegativeButtonStyle">@style/Lotus.DialogButton</item>
+        <item name="buttonBarNeutralButtonStyle">@style/Lotus.DialogButton</item>
+    </style>
+
+    <style name="Lotus.AlertDialog" parent="MaterialAlertDialog.Material3">
+        <item name="shapeAppearance">@style/Flikk.DialogShape</item>
+        <item name="backgroundTint">#FFFFFF</item>
+    </style>
+
+    <style name="Lotus.DialogTitle" parent="MaterialAlertDialog.Material3.Title.Text">
+        <item name="android:textColor">@color/text</item>
+        <item name="android:textSize">20sp</item>
+        <item name="android:textStyle">bold</item>
+    </style>
+
+    <style name="Lotus.DialogBody" parent="MaterialAlertDialog.Material3.Body.Text">
+        <item name="android:textColor">@color/muted</item>
+        <item name="android:textSize">15sp</item>
+        <item name="android:lineSpacingExtra">3dp</item>
+    </style>
+
+    <style name="Lotus.DialogButton" parent="Widget.Material3.Button.TextButton.Dialog">
+        <item name="android:textColor">@color/muted</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="android:textSize">15sp</item>
+    </style>
+
+    <style name="Lotus.DialogButton.Primary" parent="Widget.Material3.Button">
+        <item name="backgroundTint">@color/accent</item>
+        <item name="android:textColor">#FFFFFF</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:textSize">15sp</item>
+        <item name="android:minHeight">44dp</item>
+        <item name="android:layout_marginStart">8dp</item>
+        <item name="cornerRadius">22dp</item>
+        <item name="android:paddingStart">22dp</item>
+        <item name="android:paddingEnd">22dp</item>
+    </style>
+
+    <style name="Lotus.PopupMenu" parent="Widget.Material3.PopupMenu">
+        <item name="android:popupBackground">@drawable/bg_popup_light</item>
+        <item name="android:popupElevation">10dp</item>
+    </style>
+
+    <style name="Lotus.PopupText" parent="TextAppearance.Material3.BodyLarge">
+        <item name="android:textColor">@color/text</item>
+        <item name="android:textSize">15sp</item>
+    </style>
+
+    <!-- Light screens lo icons: dark tint -->
+    <style name="LotusIcon" parent="PlayerIcon">
+        <item name="android:tint">@color/text</item>
+    </style>
+
+    <style name="LotusSectionBar">
+        <item name="android:layout_width">4dp</item>
+        <item name="android:layout_height">20dp</item>
+        <item name="android:layout_marginEnd">10dp</item>
+        <item name="android:background">@drawable/bg_section_bar</item>
+    </style>
+
+    <style name="QuickCard">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_height">64dp</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:layout_marginStart">4dp</item>
+        <item name="android:layout_marginEnd">4dp</item>
+        <item name="android:background">@drawable/bg_card_light</item>
+        <item name="android:foreground">?attr/selectableItemBackground</item>
+        <item name="android:clickable">true</item>
+        <item name="android:focusable">true</item>
+        <item name="android:elevation">2dp</item>
+        <item name="android:gravity">center_vertical</item>
+        <item name="android:orientation">horizontal</item>
+        <item name="android:paddingStart">10dp</item>
+        <item name="android:paddingEnd">6dp</item>
+    </style>
+
+    <style name="QuickCardIcon">
+        <item name="android:layout_width">28dp</item>
+        <item name="android:layout_height">28dp</item>
+        <item name="android:contentDescription">@null</item>
+    </style>
+
+    <style name="QuickCardTexts">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:layout_marginStart">8dp</item>
+        <item name="android:orientation">vertical</item>
+    </style>
+
+    <style name="QuickCardTitle">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:maxLines">1</item>
+        <item name="android:ellipsize">end</item>
+        <item name="android:textColor">@color/text</item>
+        <item name="android:textSize">14sp</item>
+        <item name="android:textStyle">bold</item>
+    </style>
+
+    <style name="QuickCardCount">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:textColor">@color/muted</item>
+        <item name="android:textSize">12sp</item>
     </style>
 </resources>

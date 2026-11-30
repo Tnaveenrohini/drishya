@@ -17,7 +17,7 @@
             android:id="@+id/row_icon"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
-            android:background="@drawable/bg_card"
+            android:background="@drawable/bg_icon_light"
             android:contentDescription="@null"
             android:padding="12dp"
             android:tint="?attr/flikkAccent" />
@@ -27,7 +27,7 @@
             android:layout_width="match_parent"
             android:layout_height="match_parent"
             android:gravity="center"
-            android:textColor="#FFFFFF"
+            android:textColor="@color/accent"
             android:textSize="20sp"
             android:textStyle="bold"
             android:visibility="gone" />

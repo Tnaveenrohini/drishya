@@ -1,11 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Black & White -->
-    <color name="bg">#000000</color>
-    <color name="surface">#0A0A0A</color>
-    <color name="line">#161616</color>
-    <color name="text">#FFFFFF</color>
-    <color name="muted">#A3A3A3</color>
-    <color name="accent">#FFFFFF</color>
+    <!-- Lotus Light (main screens). Dark screens use literal colours. -->
+    <color name="bg">#FFF7FA</color>
+    <color name="surface">#FFFFFF</color>
+    <color name="line">#F3E3EA</color>
+    <color name="text">#1C1B1F</color>
+    <color name="muted">#6E6770</color>
+    <color name="accent">#E3336E</color>
     <color name="brand_pink">#FF3D8B</color>
+    <color name="pink_soft">#FDE2EC</color>
 </resources>

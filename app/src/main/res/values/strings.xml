@@ -388,4 +388,9 @@
     <string name="tf_done_notif">Ding! Your movie is ready</string>
     <string name="tf_done_channel">Torrent finished</string>
     <string name="tf_swipe_hint">Tip: swipe right to nap, left to remove</string>
+    <string name="brand_word1" translatable="false">Lotus</string>
+    <string name="brand_word2" translatable="false">Play</string>
+    <string name="hero_tagline">HD Video Player</string>
+    <string name="home_categories">Categories</string>
+    <string name="resume_none">Nothing to resume yet</string>
 </resources>

@@ -54,9 +54,18 @@ object UiKit {
         view.findViewById<TextView>(R.id.info_title).text = title
         val list = view.findViewById<LinearLayout>(R.id.info_rows)
         val d = c.resources.displayMetrics.density
+        // Theme batti colours: light screens lo dark text, player lo white
+        fun attr(id: Int, fallback: Int): Int {
+            val tv = android.util.TypedValue()
+            if (!c.theme.resolveAttribute(id, tv, true)) return fallback
+            return if (tv.resourceId != 0) androidx.core.content.ContextCompat.getColor(c, tv.resourceId) else tv.data
+        }
+        val lineColor = attr(R.attr.lotusLine, 0xFF1E1E1E.toInt())
+        val keyColor = attr(android.R.attr.textColorSecondary, 0xFF8A8A8A.toInt())
+        val valueColor = attr(android.R.attr.textColorPrimary, 0xFFFFFFFF.toInt())
         rows.filter { it.second.isNotBlank() }.forEachIndexed { i, (k, value) ->
             if (i > 0) list.addView(
-                View(c).apply { setBackgroundColor(0xFF1E1E1E.toInt()) },
+                View(c).apply { setBackgroundColor(lineColor) },
                 LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, d.toInt().coerceAtLeast(1)),
             )
             val row = LinearLayout(c).apply {
@@ -67,12 +76,12 @@ object UiKit {
             row.addView(TextView(c).apply {
                 text = k
                 textSize = 13f
-                setTextColor(0xFF8A8A8A.toInt())
+                setTextColor(keyColor)
             }, LinearLayout.LayoutParams((92 * d).toInt(), LinearLayout.LayoutParams.WRAP_CONTENT))
             row.addView(TextView(c).apply {
                 text = value
                 textSize = 14f
-                setTextColor(0xFFFFFFFF.toInt())
+                setTextColor(valueColor)
                 gravity = Gravity.END
                 setTextIsSelectable(true)
             }, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))

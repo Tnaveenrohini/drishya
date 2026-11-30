@@ -155,6 +155,11 @@ class MainActivity : AppCompatActivity() {
             insets
         }
         androidx.core.view.ViewCompat.requestApplyInsets(rootView)
+        // Light theme: status / nav bar lo dark icons
+        androidx.core.view.WindowInsetsControllerCompat(window, window.decorView).apply {
+            isAppearanceLightStatusBars = true
+            isAppearanceLightNavigationBars = true
+        }
         header = findViewById(R.id.header)
         selHeader = findViewById(R.id.sel_header)
         selCount = findViewById(R.id.sel_count)
@@ -219,7 +224,15 @@ class MainActivity : AppCompatActivity() {
         })
 
         bottomNav.isItemActiveIndicatorEnabled = false
+        // Centre lotus: chivari sari chusina video continue (lekapothe kotha video)
+        findViewById<View>(R.id.nav_lotus).setOnClickListener {
+            val last = Library.recent(this, allVideos)
+                .firstOrNull { resumePrefs.getLong(it.uri.toString(), 0L) > 5000 }
+                ?: allVideos.maxByOrNull { it.dateAdded }
+            if (last != null) openPlayer(listOf(last), 0) else toast(getString(R.string.resume_none))
+        }
         bottomNav.setOnItemSelectedListener { item ->
+            if (item.itemId == R.id.nav_center) return@setOnItemSelectedListener false
             section = when (item.itemId) {
                 R.id.nav_music -> Section.MUSIC
                 R.id.nav_network -> Section.NETWORK
@@ -582,6 +595,15 @@ class MainActivity : AppCompatActivity() {
     )
 
     /** Videos unna categories matrame chips ga. */
+    private fun catIcon(c: Cat) = when (c) {
+        Cat.ALL -> R.drawable.ic_library
+        Cat.MOVIES -> R.drawable.ic_movie_reel
+        Cat.WHATSAPP -> R.drawable.ic_chat
+        Cat.CAMERA -> R.drawable.ic_videocam
+        Cat.DOWNLOADS -> R.drawable.ic_download
+        Cat.SHORT -> R.drawable.ic_timer
+    }
+
     private fun homeChips(): List<Cat> =
         Cat.values().filter { c -> c == Cat.ALL || allVideos.any { inCat(it, c) } }
 
@@ -623,9 +645,14 @@ class MainActivity : AppCompatActivity() {
             onSearch = { toggleSearch() },
             onMenu = { showHomeMenu(it) },
             topInset = { statusTop },
+            progress = { v ->
+                val saved = resumePrefs.getLong(v.uri.toString(), 0L)
+                if (v.durationMs > 0 && saved > 5000) saved.toFloat() / v.durationMs else 0f
+            },
         )
         if (chips.size > 1) {
-            parts += ChipsAdapter(chips.map { catLabel(it) }, homeChip) { i ->
+            parts += SectionTitleAdapter(getString(R.string.home_categories))
+            parts += ChipsAdapter(chips.map { catLabel(it) }, homeChip, chips.map { catIcon(it) }) { i ->
                 homeChip = i
                 render()
             }

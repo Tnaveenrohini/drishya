@@ -142,7 +142,7 @@ class RowAdapter(private val rows: List<Row>) : RecyclerView.Adapter<RowAdapter.
             else -> {
                 h.letter.visibility = View.GONE
                 h.icon.setBackgroundResource(R.drawable.bg_card)
-                h.icon.imageTintList = android.content.res.ColorStateList.valueOf(0xFFFFFFFF.toInt())
+                h.icon.imageTintList = android.content.res.ColorStateList.valueOf(0xFFE3336E.toInt())
                 h.icon.setImageResource(r.icon)
             }
         }
@@ -264,15 +264,26 @@ class ContinueAdapter(
 
 // ---------------------------------------------------------------- Home: chips + shelves
 
-/** Home lo filter chips: All · Movies · WhatsApp · Camera … */
+/** Home "Categories": colour tiles (icon + label) — All · Movies · WhatsApp · Camera … */
 class ChipsAdapter(
     private val labels: List<String>,
     private val selected: Int,
+    private val icons: List<Int> = emptyList(),
     private val onPick: (Int) -> Unit,
 ) : RecyclerView.Adapter<ChipsAdapter.VH>() {
     class VH(v: View) : RecyclerView.ViewHolder(v) {
         val row: android.widget.LinearLayout = v.findViewById(R.id.chips_row)
     }
+
+    // tile background, icon colour (pastel palette from the design)
+    private val palette = listOf(
+        0xFFFDE2EC.toInt() to 0xFFE3336E.toInt(),
+        0xFFE2F3F2.toInt() to 0xFF1F7A78.toInt(),
+        0xFFFDEBDD.toInt() to 0xFFE8731C.toInt(),
+        0xFFEFE7FB.toInt() to 0xFF7B4FD0.toInt(),
+        0xFFFCE4E8.toInt() to 0xFFE0435E.toInt(),
+        0xFFE4F6EA.toInt() to 0xFF1E9E57.toInt(),
+    )
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int) =
         VH(LayoutInflater.from(parent.context).inflate(R.layout.item_chips, parent, false))
@@ -285,20 +296,37 @@ class ChipsAdapter(
         h.row.removeAllViews()
         labels.forEachIndexed { i, label ->
             val on = i == selected
-            val chip = TextView(c)
-            chip.text = label
-            chip.textSize = 13f
-            chip.gravity = android.view.Gravity.CENTER
-            chip.setTypeface(null, if (on) Typeface.BOLD else Typeface.NORMAL)
-            chip.setTextColor(if (on) 0xFF000000.toInt() else 0xFFFFFFFF.toInt())
-            chip.setBackgroundResource(if (on) R.drawable.bg_chip_on else R.drawable.bg_chip_off)
-            chip.setPadding((16 * d).toInt(), 0, (16 * d).toInt(), 0)
-            chip.minWidth = (56 * d).toInt()
-            chip.isClickable = true
-            chip.setOnClickListener { onPick(i) }
-            val lp = android.widget.LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, (38 * d).toInt())
-            lp.marginEnd = (8 * d).toInt()
-            h.row.addView(chip, lp)
+            val (bg, tint) = palette[i % palette.size]
+            val tile = android.widget.LinearLayout(c)
+            tile.orientation = android.widget.LinearLayout.VERTICAL
+            tile.gravity = android.view.Gravity.CENTER
+            tile.background = android.graphics.drawable.GradientDrawable().apply {
+                cornerRadius = 18 * d
+                setColor(if (on) 0xFFFFFFFF.toInt() else bg)
+                if (on) setStroke((2 * d).toInt(), 0xFFE3336E.toInt())
+            }
+            tile.isClickable = true
+            tile.isFocusable = true
+            tile.setOnClickListener { onPick(i) }
+            val icon = ImageView(c)
+            icons.getOrNull(i)?.let { icon.setImageResource(it) }
+            icon.imageTintList = android.content.res.ColorStateList.valueOf(tint)
+            tile.addView(icon, android.widget.LinearLayout.LayoutParams((30 * d).toInt(), (30 * d).toInt()))
+            val t = TextView(c)
+            t.text = label
+            t.textSize = 13f
+            t.maxLines = 1
+            t.ellipsize = android.text.TextUtils.TruncateAt.END
+            t.gravity = android.view.Gravity.CENTER
+            t.setTypeface(null, if (on) Typeface.BOLD else Typeface.NORMAL)
+            t.setTextColor(if (on) 0xFFE3336E.toInt() else 0xFF1C1B1F.toInt())
+            val tl = android.widget.LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+            tl.topMargin = (8 * d).toInt()
+            tile.addView(t, tl)
+            tile.setPadding((6 * d).toInt(), 0, (6 * d).toInt(), 0)
+            val lp = android.widget.LinearLayout.LayoutParams((84 * d).toInt(), (92 * d).toInt())
+            lp.marginEnd = (10 * d).toInt()
+            h.row.addView(tile, lp)
         }
     }
 }
@@ -401,11 +429,11 @@ class SectionTitleAdapter(private val title: String) : RecyclerView.Adapter<Recy
     override fun getItemCount() = 1
 
     override fun onBindViewHolder(h: RecyclerView.ViewHolder, position: Int) {
-        (h.itemView as TextView).text = title
+        h.itemView.findViewById<TextView>(R.id.section_title).text = title
     }
 }
 
-// ---------------------------------------------------------------- Home 1A: full-bleed hero carousel
+// ---------------------------------------------------------------- Home: Lotus header + continue card
 
 class HeroAdapter(
     private val items: List<Video>,
@@ -417,21 +445,28 @@ class HeroAdapter(
     private val onInfo: (Video) -> Unit,
     private val onSearch: () -> Unit,
     private val onMenu: (View) -> Unit,
-    /** Full screen: poster status bar venaka kuda draw avthundi — aa height ikkada. */
+    /** Status bar height (px): header danikinda modalavuthundi. */
     private val topInset: () -> Int = { 0 },
+    /** 0..1 — enta chusaru (progress bar + %). */
+    private val progress: (Video) -> Float = { 0f },
 ) : RecyclerView.Adapter<HeroAdapter.VH>() {
     class VH(v: View) : RecyclerView.ViewHolder(v) {
         val pager: RecyclerView = v.findViewById(R.id.hero_pager)
+        val card: View = v.findViewById(R.id.hero_card)
         val dots: android.widget.LinearLayout = v.findViewById(R.id.hero_dots)
         val search: View = v.findViewById(R.id.hero_search)
         val menu: View = v.findViewById(R.id.hero_menu)
         val bar: View = v.findViewById(R.id.hero_bar)
-        val scrim: View = v.findViewById(R.id.hero_scrim)
+        val resume: TextView = v.findViewById(R.id.hero_resume)
+        val add: View = v.findViewById(R.id.hero_add)
+        val info: View = v.findViewById(R.id.hero_info)
         val snap = androidx.recyclerview.widget.PagerSnapHelper()
+        var current = 0
     }
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): VH {
         val vh = VH(LayoutInflater.from(parent.context).inflate(R.layout.item_hero, parent, false))
+        vh.card.clipToOutline = true
         vh.pager.layoutManager = androidx.recyclerview.widget.LinearLayoutManager(
             parent.context, androidx.recyclerview.widget.LinearLayoutManager.HORIZONTAL, false
         )
@@ -440,9 +475,15 @@ class HeroAdapter(
             override fun onScrollStateChanged(rv: RecyclerView, newState: Int) {
                 if (newState != RecyclerView.SCROLL_STATE_IDLE) return
                 val v = vh.snap.findSnapView(rv.layoutManager) ?: return
-                setDots(vh, rv.getChildAdapterPosition(v))
+                vh.current = rv.getChildAdapterPosition(v).coerceAtLeast(0)
+                setDots(vh, vh.current)
             }
         })
+        val d = parent.resources.displayMetrics.density
+        val icon = androidx.core.content.ContextCompat.getDrawable(parent.context, R.drawable.ic_play)?.mutate()
+        icon?.setTint(0xFFFFFFFF.toInt())
+        icon?.setBounds(0, 0, (20 * d).toInt(), (20 * d).toInt())
+        vh.resume.setCompoundDrawablesRelative(icon, null, null, null)
         return vh
     }
 
@@ -454,23 +495,27 @@ class HeroAdapter(
         if (items.size < 2) return
         items.indices.forEach { i ->
             val dot = View(h.itemView.context)
-            dot.setBackgroundResource(R.drawable.bg_dot)
-            dot.alpha = if (i == sel) 1f else 0.35f
+            dot.background = android.graphics.drawable.GradientDrawable().apply {
+                cornerRadius = 3 * d
+                setColor(if (i == sel) 0xFFE3336E.toInt() else 0xFFE6D3DB.toInt())
+            }
             val lp = android.widget.LinearLayout.LayoutParams(((if (i == sel) 18 else 6) * d).toInt(), (6 * d).toInt())
-            lp.marginStart = (6 * d).toInt()
+            lp.marginStart = (3 * d).toInt()
+            lp.marginEnd = (3 * d).toInt()
             h.dots.addView(dot, lp)
         }
     }
 
     override fun onBindViewHolder(h: VH, position: Int) {
-        val d = h.itemView.resources.displayMetrics.density
-        val top = topInset()
-        h.itemView.layoutParams = h.itemView.layoutParams.apply { height = (440 * d).toInt() + top }
-        (h.bar.layoutParams as android.widget.FrameLayout.LayoutParams).topMargin = top
+        (h.bar.layoutParams as android.view.ViewGroup.MarginLayoutParams).topMargin = topInset()
         h.bar.requestLayout()
-        h.scrim.layoutParams = h.scrim.layoutParams.apply { height = (110 * d).toInt() + top }
         h.search.setOnClickListener { onSearch() }
         h.menu.setOnClickListener { onMenu(it) }
+        h.resume.text = buttonText
+        h.current = 0
+        h.resume.setOnClickListener { if (items.isNotEmpty()) onResume(h.current.coerceIn(0, items.size - 1)) }
+        h.add.setOnClickListener { items.getOrNull(h.current)?.let(onAdd) }
+        h.info.setOnClickListener { items.getOrNull(h.current)?.let(onInfo) }
         h.pager.adapter = PageAdapter()
         setDots(h, 0)
     }
@@ -481,34 +526,33 @@ class HeroAdapter(
             val label: TextView = v.findViewById(R.id.hp_label)
             val title: TextView = v.findViewById(R.id.hp_title)
             val meta: TextView = v.findViewById(R.id.hp_meta)
-            val resume: TextView = v.findViewById(R.id.hp_resume)
-            val add: View = v.findViewById(R.id.hp_add)
-            val info: View = v.findViewById(R.id.hp_info)
+            val more: View = v.findViewById(R.id.hp_more)
+            val play: View = v.findViewById(R.id.hp_play)
+            val prog: View = v.findViewById(R.id.hp_progress)
+            val pct: TextView = v.findViewById(R.id.hp_pct)
+            val full: View = v.findViewById(R.id.hp_full)
         }
 
-        override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): PH {
-            val ph = PH(LayoutInflater.from(parent.context).inflate(R.layout.item_hero_page, parent, false))
-            val d = parent.resources.displayMetrics.density
-            val icon = androidx.core.content.ContextCompat.getDrawable(parent.context, R.drawable.ic_play)?.mutate()
-            icon?.setTint(0xFF000000.toInt())
-            icon?.setBounds(0, 0, (18 * d).toInt(), (18 * d).toInt())
-            ph.resume.setCompoundDrawablesRelative(icon, null, null, null)
-            return ph
-        }
+        override fun onCreateViewHolder(parent: ViewGroup, viewType: Int) =
+            PH(LayoutInflater.from(parent.context).inflate(R.layout.item_hero_page, parent, false))
 
         override fun getItemCount() = items.size
 
         override fun onBindViewHolder(h: PH, position: Int) {
             val v = items[position]
-            h.label.text = label(v)
+            h.label.text = label(v).substringBefore(" · ")
             h.title.text = v.name.substringBeforeLast('.')
             h.meta.text = meta(v)
-            h.resume.text = buttonText
+            val p = progress(v).coerceIn(0f, 1f)
+            h.prog.pivotX = 0f
+            h.prog.scaleX = if (p > 0f) p.coerceAtLeast(0.02f) else 0f
+            h.pct.text = if (p > 0f) "${(p * 100).toInt()}%" else ""
             Glide.with(h.thumb).load(v.uri).centerCrop().into(h.thumb)
-            h.resume.setOnClickListener { onResume(h.bindingAdapterPosition) }
-            h.thumb.setOnClickListener { onResume(h.bindingAdapterPosition) }
-            h.add.setOnClickListener { onAdd(v) }
-            h.info.setOnClickListener { onInfo(v) }
+            val open = View.OnClickListener { onResume(h.bindingAdapterPosition) }
+            h.thumb.setOnClickListener(open)
+            h.play.setOnClickListener(open)
+            h.full.setOnClickListener(open)
+            h.more.setOnClickListener { onInfo(v) }
         }
     }
 }
@@ -526,10 +570,16 @@ class QuickLinksAdapter(
     override fun getItemCount() = 1
 
     override fun onBindViewHolder(h: RecyclerView.ViewHolder, position: Int) {
-        listOf(R.id.ql_folders, R.id.ql_playlists, R.id.ql_recent).forEachIndexed { i, id ->
-            val t = h.itemView.findViewById<TextView>(id)
-            t.text = labels[i]
-            t.setOnClickListener { onClick(i) }
+        val ids = listOf(
+            Triple(R.id.ql_folders, R.id.ql_folders_t, R.id.ql_folders_c),
+            Triple(R.id.ql_playlists, R.id.ql_playlists_t, R.id.ql_playlists_c),
+            Triple(R.id.ql_recent, R.id.ql_recent_t, R.id.ql_recent_c),
+        )
+        ids.forEachIndexed { i, (card, title, count) ->
+            val parts = labels[i].split("\n", limit = 2)
+            h.itemView.findViewById<TextView>(title).text = parts[0]
+            h.itemView.findViewById<TextView>(count).text = parts.getOrElse(1) { "" }
+            h.itemView.findViewById<View>(card).setOnClickListener { onClick(i) }
         }
     }
 }

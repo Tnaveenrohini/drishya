@@ -86,7 +86,7 @@
                 android:contentDescription="@string/resume"
                 android:padding="14dp"
                 android:src="@drawable/ic_play"
-                android:tint="#000000" />
+                android:tint="#FFFFFF" />
         </LinearLayout>
 
         <View

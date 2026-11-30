@@ -18,7 +18,7 @@
             android:id="@+id/thumb"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
-            android:background="@drawable/bg_thumb"
+            android:background="@drawable/bg_thumb_light"
             android:contentDescription="@null"
             android:scaleType="centerCrop" />
 
@@ -28,11 +28,11 @@
             android:layout_height="wrap_content"
             android:layout_gravity="top|start"
             android:layout_margin="6dp"
-            android:background="@drawable/bg_new_badge"
+            android:background="@drawable/bg_new_badge_pink"
             android:paddingHorizontal="6dp"
             android:paddingVertical="1dp"
             android:text="@string/new_badge"
-            android:textColor="#000000"
+            android:textColor="#FFFFFF"
             android:textSize="11sp"
             android:textStyle="bold"
             android:visibility="gone" />
