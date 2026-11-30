@@ -30,7 +30,7 @@ object CrashLog {
         e.printStackTrace(PrintWriter(sw))
         val info = c.packageManager.getPackageInfo(c.packageName, 0)
         file(c).writeText(
-            "Flikk Play ${info.versionName} · Android ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT}) · " +
+            "Lotus Play ${info.versionName} · Android ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT}) · " +
                 "${Build.MANUFACTURER} ${Build.MODEL} · ${Build.SUPPORTED_ABIS.joinToString()}\nThread: ${t.name}\n\n" +
                 sw.toString().take(6000)
         )
@@ -39,7 +39,7 @@ object CrashLog {
     fun text(t: Throwable): String {
         val sw = StringWriter()
         t.printStackTrace(PrintWriter(sw))
-        return "Flikk Play · Android ${Build.VERSION.RELEASE} · ${Build.MANUFACTURER} ${Build.MODEL} · " +
+        return "Lotus Play · Android ${Build.VERSION.RELEASE} · ${Build.MANUFACTURER} ${Build.MODEL} · " +
             "${Build.SUPPORTED_ABIS.joinToString()}\n\n" + sw.toString().take(4000)
     }
 

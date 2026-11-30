@@ -281,7 +281,7 @@ object Bookmarks {
     fun clear(c: Context, id: String) = save(c, id, emptyList())
 }
 
-/** Private folder: ee videos Flikk Play lo PIN tho matrame kanipistayi. */
+/** Private folder: ee videos Lotus Play lo PIN tho matrame kanipistayi. */
 object Privacy {
     private fun prefs(c: Context) = c.getSharedPreferences("private", Context.MODE_PRIVATE)
 

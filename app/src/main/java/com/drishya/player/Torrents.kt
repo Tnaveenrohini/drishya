@@ -41,11 +41,11 @@ object TorrentEngine {
 
     private fun prefs() = app.getSharedPreferences("torrents", Context.MODE_PRIVATE)
 
-    /** Android 11+: Download/FlikkPlay Torrents (gallery lo kanipistayi). Paata phones: app folder. */
+    /** Android 11+: Download/LotusPlay Torrents (gallery lo kanipistayi). Paata phones: app folder. */
     fun saveDir(c: Context): File {
         val dir = if (Build.VERSION.SDK_INT >= 30) {
             @Suppress("DEPRECATION")
-            File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS), "FlikkPlay Torrents")
+            File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS), "LotusPlay Torrents")
         } else {
             File(c.getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS), "Torrents")
         }

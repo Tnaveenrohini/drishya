@@ -67,7 +67,7 @@ object ModelStore {
     fun startDownload(c: Context, m: Model): Long {
         file(c, m.id).delete()
         val req = DownloadManager.Request(Uri.parse(url(m.id)))
-            .setTitle("Flikk Play AI model (${m.sizeMb} MB)")
+            .setTitle("Lotus Play AI model (${m.sizeMb} MB)")
             .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE)
             .setDestinationInExternalFilesDir(c, "models", "ggml-${m.id}.bin")
         return (c.getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager).enqueue(req)

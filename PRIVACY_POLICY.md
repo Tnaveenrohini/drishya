@@ -1,12 +1,12 @@
-# Flikk Play — Privacy Policy
+# Lotus Play — Privacy Policy
 
 _Last updated: 27 November 2026_
 
-Flikk Play ("the app") is a video and music player for Android, made in India. This policy explains what the app does with your information.
+Lotus Play ("the app") is a video and music player for Android, made in India. This policy explains what the app does with your information.
 
 ## Summary
 
-- Flikk Play does **not** collect, store or sell any personal information.
+- Lotus Play does **not** collect, store or sell any personal information.
 - The app has **no account, no login, no ads and no analytics/tracking**.
 - Your videos, music and settings stay **on your phone**.
 

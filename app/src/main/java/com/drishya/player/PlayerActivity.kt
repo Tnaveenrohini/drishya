@@ -1504,7 +1504,7 @@ class PlayerActivity : AppCompatActivity() {
             val values = ContentValues()
             values.put(MediaStore.Video.Media.DISPLAY_NAME, name)
             values.put(MediaStore.Video.Media.MIME_TYPE, "video/mp4")
-            values.put(MediaStore.Video.Media.RELATIVE_PATH, Environment.DIRECTORY_MOVIES + "/Flikk")
+            values.put(MediaStore.Video.Media.RELATIVE_PATH, Environment.DIRECTORY_MOVIES + "/LotusPlay")
             values.put(MediaStore.Video.Media.IS_PENDING, 1)
             val dest = contentResolver.insert(MediaStore.Video.Media.EXTERNAL_CONTENT_URI, values)!!
             contentResolver.openOutputStream(dest)!!.use { o -> src.inputStream().use { it.copyTo(o) } }
@@ -1512,7 +1512,7 @@ class PlayerActivity : AppCompatActivity() {
             values.put(MediaStore.Video.Media.IS_PENDING, 0)
             contentResolver.update(dest, values, null, null)
         } else {
-            val dir = File(getExternalFilesDir(Environment.DIRECTORY_MOVIES), "Flikk")
+            val dir = File(getExternalFilesDir(Environment.DIRECTORY_MOVIES), "LotusPlay")
             dir.mkdirs()
             val f = File(dir, name)
             src.copyTo(f, overwrite = true)
@@ -2234,7 +2234,7 @@ class PlayerActivity : AppCompatActivity() {
             return
         }
         val meta = com.google.android.gms.cast.MediaMetadata(com.google.android.gms.cast.MediaMetadata.MEDIA_TYPE_MOVIE)
-        meta.putString(com.google.android.gms.cast.MediaMetadata.KEY_TITLE, item.mediaMetadata.title?.toString() ?: "Flikk Play")
+        meta.putString(com.google.android.gms.cast.MediaMetadata.KEY_TITLE, item.mediaMetadata.title?.toString() ?: "Lotus Play")
         val info = MediaInfo.Builder(url)
             .setStreamType(MediaInfo.STREAM_TYPE_BUFFERED)
             .setContentType(mime)

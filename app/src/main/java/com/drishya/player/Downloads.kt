@@ -99,7 +99,7 @@ object LinkProbe {
                 connectTimeout = 12_000
                 readTimeout = 12_000
                 instanceFollowRedirects = true
-                setRequestProperty("User-Agent", "FlikkPlay/2 (Android)")
+                setRequestProperty("User-Agent", "LotusPlay/2 (Android)")
                 setRequestProperty("Range", "bytes=0-")
             }
             val type = (conn.contentType ?: "").lowercase()
@@ -132,7 +132,7 @@ object LinkProbe {
         val text = (URL(url).openConnection() as HttpURLConnection).run {
             connectTimeout = 12_000
             readTimeout = 12_000
-            setRequestProperty("User-Agent", "FlikkPlay/2 (Android)")
+            setRequestProperty("User-Agent", "LotusPlay/2 (Android)")
             inputStream.bufferedReader().use { it.readText() }
         }
         if (!text.contains("#EXTM3U")) null else {
@@ -178,11 +178,11 @@ object DownloadStore {
     fun startDirect(c: Context, info: LinkInfo): Long {
         val req = DownloadManager.Request(Uri.parse(info.url))
             .setTitle(info.name)
-            .setDescription("Flikk Play")
+            .setDescription("Lotus Play")
             .setMimeType(info.mime)
-            .addRequestHeader("User-Agent", "FlikkPlay/2 (Android)")
+            .addRequestHeader("User-Agent", "LotusPlay/2 (Android)")
             .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
-            .setDestinationInExternalPublicDir(Environment.DIRECTORY_MOVIES, "FlikkPlay/${info.name}")
+            .setDestinationInExternalPublicDir(Environment.DIRECTORY_MOVIES, "LotusPlay/${info.name}")
         val dm = c.getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager
         val id = dm.enqueue(req)
         add(c, id)
@@ -262,7 +262,7 @@ class FetchService : Service() {
             .addListener(object : Transformer.Listener {
                 override fun onCompleted(composition: Composition, exportResult: ExportResult) {
                     handler.removeCallbacks(poll)
-                    val uri = Saver.save(this@FetchService, job.name, "video/mp4", "FlikkPlay") { out.inputStream() }
+                    val uri = Saver.save(this@FetchService, job.name, "video/mp4", "LotusPlay") { out.inputStream() }
                     out.delete()
                     job.uri = uri
                     job.progress = 100

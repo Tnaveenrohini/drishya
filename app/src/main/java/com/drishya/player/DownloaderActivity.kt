@@ -189,7 +189,7 @@ class DownloaderActivity : AppCompatActivity() {
 
     private fun toast(s: String) = Toast.makeText(this, s, Toast.LENGTH_SHORT).show()
 
-    /** Vere app nunchi "Share → Flikk Play" chesina link, magnet, .torrent file. */
+    /** Vere app nunchi "Share → Lotus Play" chesina link, magnet, .torrent file. */
     private fun handleShare(i: Intent?) {
         if (i == null) return
         i.getStringExtra(TorrentEngine.EXTRA_PLAY_HASH)?.let {
@@ -1250,7 +1250,7 @@ class DownloaderActivity : AppCompatActivity() {
     private fun saveStatus(f: StatusFile) {
         io.execute {
             val mime = if (f.video) "video/mp4" else (if (f.name.lowercase().endsWith(".png")) "image/png" else "image/jpeg")
-            val uri = Saver.save(this, "Status_" + f.name, mime, "FlikkPlay Status") {
+            val uri = Saver.save(this, "Status_" + f.name, mime, "LotusPlay Status") {
                 contentResolver.openInputStream(f.uri)!!
             }
             handler.post { toast(getString(if (uri != null) R.string.st_saved else R.string.dl_failed)) }
