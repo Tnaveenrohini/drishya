@@ -388,4 +388,13 @@
     <string name="tf_done_notif">Ding! Your movie is ready</string>
     <string name="tf_done_channel">Torrent finished</string>
     <string name="tf_swipe_hint">Tip: swipe right to nap, left to remove</string>
+    <string name="chip_cc">CC</string>
+    <string name="chip_audio">Audio</string>
+    <string name="chip_lock">Lock</string>
+    <string name="chip_sleep">Sleep</string>
+    <string name="chip_background">Background</string>
+    <string name="chip_pip">PiP</string>
+    <string name="chip_fit">Fit</string>
+    <string name="rewind_10">Back 10 seconds</string>
+    <string name="forward_10">Forward 10 seconds</string>
 </resources>

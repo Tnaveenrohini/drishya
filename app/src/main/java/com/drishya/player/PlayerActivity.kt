@@ -325,6 +325,7 @@ class PlayerActivity : AppCompatActivity() {
         findViewById<View>(R.id.btn_next).setOnClickListener { player?.seekToNextMediaItem(); bumpHide() }
         btnPlay.setOnClickListener { togglePlay(); bumpHide() }
         btnMute.setOnClickListener { toggleMute(); bumpHide() }
+        setupGlassControls()
         unlockPill.setOnLongClickListener { unlock(); true }
         unlockPill.setOnClickListener { showUnlock() }
         panelDim.setOnClickListener { closePanels() }
@@ -642,9 +643,97 @@ class PlayerActivity : AppCompatActivity() {
 
     // ================================================================ controls overlay
 
+    // ================================================================ glass controls (top chips, ±10, quick row)
+
+    private fun setupGlassControls() {
+        findViewById<View>(R.id.btn_rew).setOnClickListener {
+            player?.let { it.seekTo((it.currentPosition - 10_000L).coerceAtLeast(0L)) }
+            showHud("−10s")
+            bumpHide()
+        }
+        findViewById<View>(R.id.btn_fwd).setOnClickListener {
+            player?.let { p ->
+                val d = p.duration
+                p.seekTo(if (d > 0) (p.currentPosition + 10_000L).coerceAtMost(d) else p.currentPosition + 10_000L)
+            }
+            showHud("+10s")
+            bumpHide()
+        }
+        val cycleSpeed = View.OnClickListener {
+            val cur = player?.playbackParameters?.speed ?: 1f
+            val list = floatArrayOf(1f, 1.25f, 1.5f, 2f, 0.5f, 0.75f)
+            val i = list.indexOfFirst { abs(it - cur) < 0.01f }
+            val next = list[(i + 1) % list.size]
+            player?.playbackParameters = PlaybackParameters(next)
+            showHud(speedText(next))
+            refreshGlass()
+            bumpHide()
+        }
+        findViewById<View>(R.id.chip_speed).setOnClickListener(cycleSpeed)
+        findViewById<View>(R.id.q_speed).setOnClickListener(cycleSpeed)
+        findViewById<View>(R.id.chip_cc).setOnClickListener { trackDialog(C.TRACK_TYPE_TEXT, R.string.subtitle_track) }
+        findViewById<View>(R.id.chip_audio).setOnClickListener { trackDialog(C.TRACK_TYPE_AUDIO, R.string.audio_track) }
+        findViewById<View>(R.id.q_sleep).setOnClickListener { sleepDialog() }
+        findViewById<View>(R.id.q_bg).setOnClickListener { toggleBackground(); refreshGlass(); bumpHide() }
+        findViewById<View>(R.id.q_surround).setOnClickListener {
+            val on = PlayerHolder.surround != PlayerHolder.SURROUND_OFF
+            applySurround(if (on) PlayerHolder.SURROUND_OFF else PlayerHolder.SURROUND_MOVIE)
+            refreshGlass()
+            bumpHide()
+        }
+        // quick-row icons: 16dp, white
+        listOf(R.id.btn_lock, R.id.q_speed, R.id.q_sleep, R.id.q_bg, R.id.btn_pip, R.id.btn_fit, R.id.q_surround).forEach { id ->
+            val tv = findViewById<TextView>(id)
+            val dr = tv.compoundDrawablesRelative[0]?.mutate() ?: return@forEach
+            dr.setTint(0xFFFFFFFF.toInt())
+            dr.setBounds(0, 0, dp(16), dp(16))
+            tv.setCompoundDrawablesRelative(dr, null, null, null)
+        }
+    }
+
+    private fun speedText(sp: Float): String =
+        if (abs(sp * 10 - (sp * 10).toInt()) < 0.01f) String.format(java.util.Locale.US, "%.1f×", sp)
+        else String.format(java.util.Locale.US, "%.2f×", sp)
+
+    /** Glass chips state: speed text, Background / Sleep / Surround pink when on, prev/next/queue only with a playlist. */
+    private fun refreshGlass() {
+        val sp = speedText(player?.playbackParameters?.speed ?: 1f)
+        findViewById<TextView>(R.id.chip_speed).text = sp
+        findViewById<TextView>(R.id.q_speed).text = sp
+        fun state(id: Int, on: Boolean) {
+            findViewById<View>(id).background = ContextCompat.getDrawable(this, if (on) R.drawable.glass_chip_on else R.drawable.glass_chip_off)
+        }
+        state(R.id.q_bg, bgPlay)
+        state(R.id.q_sleep, PlayerHolder.sleepActive())
+        state(R.id.q_surround, PlayerHolder.surround != PlayerHolder.SURROUND_OFF)
+        val p = player
+        val many = (p?.mediaItemCount ?: 0) > 1
+        findViewById<View>(R.id.btn_prev).visibility = if (many) View.VISIBLE else View.GONE
+        findViewById<View>(R.id.btn_next).visibility = if (many) View.VISIBLE else View.GONE
+        findViewById<View>(R.id.btn_queue).visibility = if (many) View.VISIBLE else View.GONE
+        // 1080p · AC3 5.1 · te
+        val vf = p?.videoFormat
+        val af = p?.audioFormat
+        val parts = ArrayList<String>()
+        if (vf != null && vf.height > 0) parts += "${minOf(vf.width, vf.height).let { if (it > 0) it else vf.height }}p"
+        if (af != null) {
+            val codec = af.sampleMimeType?.substringAfter('/')?.uppercase()?.replace("MP4A-LATM", "AAC")?.replace("EAC3", "E-AC3")
+            val ch = when (af.channelCount) { 1 -> "1.0"; 2 -> "2.0"; 6 -> "5.1"; 8 -> "7.1"; else -> "" }
+            listOfNotNull(codec, ch.ifEmpty { null }).joinToString(" ").takeIf { it.isNotBlank() }?.let { parts += it }
+            af.language?.takeIf { it.isNotBlank() && it != "und" }?.let {
+                parts += java.util.Locale(it).getDisplayLanguage(java.util.Locale.ENGLISH).ifBlank { it }
+            }
+        }
+        findViewById<TextView>(R.id.player_meta).apply {
+            text = parts.joinToString(" · ")
+            visibility = if (parts.isEmpty()) View.GONE else View.VISIBLE
+        }
+    }
+
     private fun showControls() {
         if (locked || isInPictureInPictureMode) return
         controls.visibility = View.VISIBLE
+        refreshGlass()
         updateProgress()
         updatePlayIcon()
         bumpHide()

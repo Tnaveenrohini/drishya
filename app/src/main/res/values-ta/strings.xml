@@ -315,4 +315,11 @@
     <string name="ai_started">AI வசனங்கள் தொடங்கியது — அறிவிப்பில் முன்னேற்றம் பாருங்கள்</string>
     <string name="tr_error">டொரன்ட் பிழை</string>
     <string name="crash_title">கடந்த முறை Lotus Play மூடியது</string>
+    <string name="chip_audio">ஆடியோ</string>
+    <string name="chip_lock">லாக்</string>
+    <string name="chip_sleep">ஸ்லீப்</string>
+    <string name="chip_background">பின்னணி</string>
+    <string name="chip_fit">ஃபிட்</string>
+    <string name="rewind_10">10 வினாடி பின்</string>
+    <string name="forward_10">10 வினாடி முன்</string>
 </resources>

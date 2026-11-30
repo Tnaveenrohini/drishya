@@ -329,4 +329,11 @@
     <string name="ai_started">AI సబ్‌టైటిల్స్ మొదలైంది — నోటిఫికేషన్‌లో ప్రోగ్రెస్ చూడండి</string>
     <string name="tr_error">టొరెంట్ ఎర్రర్</string>
     <string name="crash_title">గత సారి Lotus Play క్లోజ్ అయ్యింది</string>
+    <string name="chip_audio">ఆడియో</string>
+    <string name="chip_lock">లాక్</string>
+    <string name="chip_sleep">స్లీప్</string>
+    <string name="chip_background">బ్యాక్‌గ్రౌండ్</string>
+    <string name="chip_fit">ఫిట్</string>
+    <string name="rewind_10">10 సెకన్లు వెనక్కి</string>
+    <string name="forward_10">10 సెకన్లు ముందుకి</string>
 </resources>
