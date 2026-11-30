@@ -4,7 +4,6 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@color/bg"
-    android:clipChildren="false"
     android:orientation="vertical">
 
     <!-- Normal header: Local  ✏  ⋮ -->
@@ -19,7 +18,7 @@
 
         <ImageButton
             android:id="@+id/btn_back"
-            style="@style/LotusCircleIcon"
+            style="@style/PlayerIcon"
             android:contentDescription="@string/back"
             android:src="@drawable/ic_back"
             android:visibility="gone" />
@@ -31,28 +30,27 @@
             android:layout_marginStart="12dp"
             android:layout_weight="1"
             android:ellipsize="end"
-            android:fontFamily="sans-serif-medium"
+            android:fontFamily="sans-serif-black"
             android:maxLines="1"
             android:text="@string/nav_local"
             android:textColor="@color/text"
-            android:textSize="28sp"
-            android:textStyle="bold" />
+            android:textSize="32sp" />
 
         <ImageButton
             android:id="@+id/btn_search"
-            style="@style/LotusCircleIcon"
+            style="@style/PlayerIcon"
             android:contentDescription="@string/search"
             android:src="@drawable/ic_search" />
 
         <ImageButton
             android:id="@+id/btn_select"
-            style="@style/LotusCircleIcon"
+            style="@style/PlayerIcon"
             android:contentDescription="@string/select_all"
             android:src="@drawable/ic_edit" />
 
         <ImageButton
             android:id="@+id/btn_menu"
-            style="@style/LotusCircleIcon"
+            style="@style/PlayerIcon"
             android:contentDescription="@string/more"
             android:src="@drawable/ic_more" />
     </LinearLayout>
@@ -105,7 +103,7 @@
         android:layout_height="48dp"
         android:layout_marginHorizontal="16dp"
         android:layout_marginBottom="6dp"
-        android:background="@drawable/bg_search_pill"
+        android:background="@drawable/bg_card"
         android:hint="@string/search_hint"
         android:importantForAutofill="no"
         android:inputType="text"
@@ -185,7 +183,7 @@
             android:layout_gravity="bottom"
             android:layout_marginHorizontal="14dp"
             android:layout_marginBottom="12dp"
-            android:background="@drawable/bg_card_light"
+            android:background="@drawable/bg_card"
             android:elevation="6dp"
             android:foreground="?attr/selectableItemBackground"
             android:gravity="center_vertical"
@@ -197,7 +195,7 @@
                 android:id="@+id/mini_thumb"
                 android:layout_width="80dp"
                 android:layout_height="46dp"
-                android:background="@drawable/bg_thumb_light"
+                android:background="@drawable/bg_thumb"
                 android:contentDescription="@null"
                 android:scaleType="centerCrop" />
 
@@ -236,7 +234,7 @@
                 android:padding="12dp"
                 android:scaleType="fitCenter"
                 android:src="@drawable/ic_play"
-                android:tint="#FFFFFF" />
+                android:tint="#000000" />
         </LinearLayout>
 
         <!-- Selection actions: Share · Add to · Delete -->
@@ -299,39 +297,13 @@
         </LinearLayout>
     </FrameLayout>
 
-    <!-- Bottom bar: Local · Music · (lotus) · Network · Me -->
-    <FrameLayout
-        android:id="@+id/nav_box"
+    <com.google.android.material.bottomnavigation.BottomNavigationView
+        android:id="@+id/bottom_nav"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:clipChildren="false"
-        android:clipToPadding="false">
-
-        <com.google.android.material.bottomnavigation.BottomNavigationView
-            android:id="@+id/bottom_nav"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginHorizontal="12dp"
-            android:layout_marginTop="24dp"
-            android:layout_marginBottom="10dp"
-            android:background="@drawable/bg_nav_light"
-            android:elevation="10dp"
-            app:paddingBottomSystemWindowInsets="false"
-            app:itemIconTint="@color/nav_item"
-            app:itemTextColor="@color/nav_item"
-            app:labelVisibilityMode="labeled"
-            app:menu="@menu/bottom_nav" />
-
-        <ImageButton
-            android:id="@+id/nav_lotus"
-            android:layout_width="62dp"
-            android:layout_height="62dp"
-            android:layout_gravity="top|center_horizontal"
-            android:background="@drawable/bg_lotus_fab"
-            android:contentDescription="@string/resume"
-            android:elevation="14dp"
-            android:padding="13dp"
-            android:scaleType="fitCenter"
-            android:src="@drawable/ic_lotus_play_white" />
-    </FrameLayout>
+        android:background="#000000"
+        app:itemIconTint="@color/nav_item"
+        app:itemTextColor="@color/nav_item"
+        app:labelVisibilityMode="labeled"
+        app:menu="@menu/bottom_nav" />
 </LinearLayout>

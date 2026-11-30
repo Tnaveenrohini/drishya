@@ -10,8 +10,8 @@
         android:layout_height="wrap_content"
         android:gravity="center_vertical"
         android:orientation="horizontal"
-        android:paddingStart="18dp"
-        android:paddingEnd="6dp">
+        android:paddingStart="16dp"
+        android:paddingEnd="4dp">
 
         <TextView
             android:id="@+id/shelf_title"
@@ -21,7 +21,7 @@
             android:ellipsize="end"
             android:maxLines="1"
             android:textColor="@color/text"
-            android:textSize="18sp"
+            android:textSize="17sp"
             android:textStyle="bold" />
 
         <TextView
@@ -32,7 +32,7 @@
             android:gravity="center"
             android:paddingHorizontal="12dp"
             android:text="@string/see_all"
-            android:textColor="@color/accent"
+            android:textColor="@color/muted"
             android:textSize="13sp" />
     </LinearLayout>
 

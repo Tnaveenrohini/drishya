@@ -46,8 +46,7 @@
 
         <activity
             android:name=".MainActivity"
-            android:exported="false"
-            android:theme="@style/Theme.Lotus.Light" />
+            android:exported="false" />
 
         <activity
             android:name=".MusicActivity"

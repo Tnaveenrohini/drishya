@@ -329,23 +329,4 @@
     <string name="ai_started">AI సబ్‌టైటిల్స్ మొదలైంది — నోటిఫికేషన్‌లో ప్రోగ్రెస్ చూడండి</string>
     <string name="tr_error">టొరెంట్ ఎర్రర్</string>
     <string name="crash_title">గత సారి Lotus Play క్లోజ్ అయ్యింది</string>
-    <string name="hero_tagline">ప్రీమియం HD వీడియో ప్లేయర్</string>
-    <string name="home_categories">వర్గాలు</string>
-    <string name="resume_none">ఇంకా చూస్తున్న వీడియో లేదు</string>
-    <string name="theme_toggle">లైట్ / డార్క్ మోడ్</string>
-    <string name="theme">థీమ్</string>
-    <string name="theme_light">లైట్</string>
-    <string name="theme_dark">డార్క్</string>
-    <string name="theme_system">సిస్టమ్ డిఫాల్ట్</string>
-    <string name="phone_storage">ఫోన్ స్టోరేజ్</string>
-    <string name="storage_legend">వీడియోలు %1$s · మ్యూజిక్ %2$s</string>
-    <string name="play_from_link">లింక్ నుంచి ప్లే</string>
-    <string name="paste_link_hint">వీడియో, m3u8 లేదా magnet లింక్ పేస్ట్ చేయండి</string>
-    <string name="stream">స్ట్రీమ్</string>
-    <string name="download">డౌన్‌లోడ్</string>
-    <string name="on_wifi">ఈ Wi-Fi లో</string>
-    <string name="me_sub">v%1$s · మేడ్ ఇన్ ఇండియా</string>
-    <string name="stat_videos">వీడియోలు</string>
-    <string name="stat_songs">పాటలు</string>
-    <string name="stat_playlists">ప్లేలిస్ట్‌లు</string>
 </resources>

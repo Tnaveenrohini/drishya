@@ -176,8 +176,8 @@
                     app:played_ad_marker_color="#8A8A8A"
                     app:ad_marker_width="4dp"
                     app:buffered_color="#55FFFFFF"
-                    app:played_color="#F06A96"
-                    app:scrubber_color="#F06A96"
+                    app:played_color="#FFFFFF"
+                    app:scrubber_color="#FFFFFF"
                     app:unplayed_color="#33FFFFFF" />
 
                 <TextView

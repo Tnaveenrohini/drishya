@@ -28,14 +28,6 @@ object Prefs {
     const val RESUME = "resume"
     const val SETTINGS = "settings"
     const val BG_PLAY = "bg_play"
-    /** 0 = system, 1 = light, 2 = dark */
-    const val THEME = "theme_mode"
-}
-
-fun themeModeToNight(mode: Int) = when (mode) {
-    1 -> androidx.appcompat.app.AppCompatDelegate.MODE_NIGHT_NO
-    2 -> androidx.appcompat.app.AppCompatDelegate.MODE_NIGHT_YES
-    else -> androidx.appcompat.app.AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM
 }
 
 object VideoRepository {

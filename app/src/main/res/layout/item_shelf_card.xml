@@ -1,16 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    android:layout_width="132dp"
+    android:layout_width="150dp"
     android:layout_height="wrap_content"
-    android:layout_marginHorizontal="5dp"
+    android:layout_marginHorizontal="6dp"
     android:background="?attr/selectableItemBackground"
     android:orientation="vertical">
 
     <FrameLayout
         android:id="@+id/sc_box"
         android:layout_width="match_parent"
-        android:layout_height="80dp"
-        android:background="@drawable/bg_thumb_light">
+        android:layout_height="86dp"
+        android:background="@drawable/bg_thumb">
 
         <ImageView
             android:id="@+id/sc_thumb"
@@ -25,10 +25,10 @@
             android:layout_height="wrap_content"
             android:layout_gravity="top|start"
             android:layout_margin="6dp"
-            android:background="@drawable/bg_new_badge_pink"
+            android:background="@drawable/bg_new_badge"
             android:paddingHorizontal="6dp"
             android:text="@string/new_badge"
-            android:textColor="#FFFFFF"
+            android:textColor="#000000"
             android:textSize="10sp"
             android:textStyle="bold"
             android:visibility="gone" />
@@ -39,9 +39,8 @@
             android:layout_height="wrap_content"
             android:layout_gravity="bottom|end"
             android:layout_margin="6dp"
-            android:background="@drawable/bg_dur_pill"
-            android:paddingHorizontal="6dp"
-            android:paddingVertical="1dp"
+            android:shadowColor="#CC000000"
+            android:shadowRadius="4"
             android:textColor="@android:color/white"
             android:textSize="11sp"
             android:textStyle="bold" />
@@ -59,7 +58,7 @@
             android:layout_width="match_parent"
             android:layout_height="3dp"
             android:layout_gravity="bottom"
-            android:background="#F0457E"
+            android:background="#FFFFFF"
             android:visibility="gone" />
     </FrameLayout>
 
@@ -71,5 +70,5 @@
         android:ellipsize="end"
         android:maxLines="1"
         android:textColor="@color/text"
-        android:textSize="12sp" />
+        android:textSize="13sp" />
 </LinearLayout>

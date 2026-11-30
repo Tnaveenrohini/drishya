@@ -1,59 +1,21 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Rose Quartz stat cards: Folders · Playlists · Recent (number + label, tap to open) -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:orientation="horizontal"
-    android:paddingStart="14dp"
-    android:paddingTop="16dp"
-    android:paddingEnd="14dp"
-    android:paddingBottom="4dp">
+    android:paddingStart="12dp"
+    android:paddingTop="10dp"
+    android:paddingEnd="12dp">
 
-    <LinearLayout
+    <TextView
         android:id="@+id/ql_folders"
-        style="@style/QuickCard">
+        style="@style/QuickLink" />
 
-        <LinearLayout style="@style/QuickCardTexts">
-
-            <TextView
-                android:id="@+id/ql_folders_c"
-                style="@style/QuickCardCount" />
-
-            <TextView
-                android:id="@+id/ql_folders_t"
-                style="@style/QuickCardTitle" />
-        </LinearLayout>
-    </LinearLayout>
-
-    <LinearLayout
+    <TextView
         android:id="@+id/ql_playlists"
-        style="@style/QuickCard">
+        style="@style/QuickLink" />
 
-        <LinearLayout style="@style/QuickCardTexts">
-
-            <TextView
-                android:id="@+id/ql_playlists_c"
-                style="@style/QuickCardCount" />
-
-            <TextView
-                android:id="@+id/ql_playlists_t"
-                style="@style/QuickCardTitle" />
-        </LinearLayout>
-    </LinearLayout>
-
-    <LinearLayout
+    <TextView
         android:id="@+id/ql_recent"
-        style="@style/QuickCard">
-
-        <LinearLayout style="@style/QuickCardTexts">
-
-            <TextView
-                android:id="@+id/ql_recent_c"
-                style="@style/QuickCardCount" />
-
-            <TextView
-                android:id="@+id/ql_recent_t"
-                style="@style/QuickCardTitle" />
-        </LinearLayout>
-    </LinearLayout>
+        style="@style/QuickLink" />
 </LinearLayout>

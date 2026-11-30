@@ -155,11 +155,6 @@ class MainActivity : AppCompatActivity() {
             insets
         }
         androidx.core.view.ViewCompat.requestApplyInsets(rootView)
-        // Light theme: status / nav bar lo dark icons
-        androidx.core.view.WindowInsetsControllerCompat(window, window.decorView).apply {
-            isAppearanceLightStatusBars = !isNight()
-            isAppearanceLightNavigationBars = !isNight()
-        }
         header = findViewById(R.id.header)
         selHeader = findViewById(R.id.sel_header)
         selCount = findViewById(R.id.sel_count)
@@ -224,15 +219,7 @@ class MainActivity : AppCompatActivity() {
         })
 
         bottomNav.isItemActiveIndicatorEnabled = false
-        // Centre lotus: chivari sari chusina video continue (lekapothe kotha video)
-        findViewById<View>(R.id.nav_lotus).setOnClickListener {
-            val last = Library.recent(this, allVideos)
-                .firstOrNull { resumePrefs.getLong(it.uri.toString(), 0L) > 5000 }
-                ?: allVideos.maxByOrNull { it.dateAdded }
-            if (last != null) openPlayer(listOf(last), 0) else toast(getString(R.string.resume_none))
-        }
         bottomNav.setOnItemSelectedListener { item ->
-            if (item.itemId == R.id.nav_center) return@setOnItemSelectedListener false
             section = when (item.itemId) {
                 R.id.nav_music -> Section.MUSIC
                 R.id.nav_network -> Section.NETWORK
@@ -595,15 +582,6 @@ class MainActivity : AppCompatActivity() {
     )
 
     /** Videos unna categories matrame chips ga. */
-    private fun catIcon(c: Cat) = when (c) {
-        Cat.ALL -> R.drawable.ic_library
-        Cat.MOVIES -> R.drawable.ic_movie_reel
-        Cat.WHATSAPP -> R.drawable.ic_chat
-        Cat.CAMERA -> R.drawable.ic_videocam
-        Cat.DOWNLOADS -> R.drawable.ic_download
-        Cat.SHORT -> R.drawable.ic_timer
-    }
-
     private fun homeChips(): List<Cat> =
         Cat.values().filter { c -> c == Cat.ALL || allVideos.any { inCat(it, c) } }
 
@@ -645,27 +623,20 @@ class MainActivity : AppCompatActivity() {
             onSearch = { toggleSearch() },
             onMenu = { showHomeMenu(it) },
             topInset = { statusTop },
-            progress = { v ->
-                val saved = resumePrefs.getLong(v.uri.toString(), 0L)
-                if (v.durationMs > 0 && saved > 5000) saved.toFloat() / v.durationMs else 0f
-            },
-            isNight = isNight(),
-            onTheme = { toggleTheme() },
         )
         if (chips.size > 1) {
-            parts += ChipsAdapter(chips.map { catLabel(it) }, homeChip, chips.map { catIcon(it) }) { i ->
+            parts += ChipsAdapter(chips.map { catLabel(it) }, homeChip) { i ->
                 homeChip = i
                 render()
             }
         }
-        val quick = QuickLinksAdapter(
+        parts += QuickLinksAdapter(
             listOf(
                 getString(R.string.tab_folders) + "\n" + allVideos.map { it.folder }.distinct().size,
                 getString(R.string.tab_playlists) + "\n" + (Library.userPlaylistNames(this).size + 1),
                 getString(R.string.tab_recent) + "\n" + Library.recent(this, allVideos).size,
             )
         ) { i -> tabs.getTabAt(i + 1)?.select() }
-        if (cat != Cat.ALL) parts += quick
         if (cat == Cat.ALL) {
             fun shelf(title: String, list: List<Video>, portrait: Boolean, seeAll: Cat?) {
                 if (list.size < 2) return
@@ -679,7 +650,6 @@ class MainActivity : AppCompatActivity() {
                 )
             }
             shelf(getString(R.string.shelf_recent), allVideos.sortedByDescending { it.dateAdded }, false, null)
-            parts += quick
             shelf(getString(R.string.shelf_movies), all.filter { inCat(it, Cat.MOVIES) }, true, Cat.MOVIES)
             shelf(getString(R.string.chip_whatsapp), all.filter { inCat(it, Cat.WHATSAPP) }, false, Cat.WHATSAPP)
             shelf(getString(R.string.chip_camera), all.filter { inCat(it, Cat.CAMERA) }, false, Cat.CAMERA)
@@ -753,27 +723,12 @@ class MainActivity : AppCompatActivity() {
         hideEmpty()
         val groups = allVideos.groupBy { it.folder }.toList().sortedBy { it.first.lowercase() }
         subTitle.text = getString(R.string.count_summary, allVideos.size, groups.size)
-        val stat = try {
-            android.os.StatFs(android.os.Environment.getExternalStorageDirectory().path)
-        } catch (_: Exception) {
-            null
-        }
-        val total = stat?.totalBytes ?: 0L
-        val used = total - (stat?.availableBytes ?: 0L)
-        val folderRows = RowAdapter(groups.map { (name, vids) ->
-            Row(
-                name, getString(R.string.count_videos, vids.size), R.drawable.ic_folder,
-                onClick = {
-                    openFolder = name
-                    render()
-                },
-                end = android.text.format.Formatter.formatShortFileSize(this, vids.sumOf { it.sizeBytes }),
-            )
+        recycler.adapter = RowAdapter(groups.map { (name, vids) ->
+            Row(name, getString(R.string.count_videos, vids.size), R.drawable.ic_folder, onClick = {
+                openFolder = name
+                render()
+            })
         })
-        recycler.adapter = if (total > 0) androidx.recyclerview.widget.ConcatAdapter(
-            StorageCardAdapter(used, total, allVideos.sumOf { it.sizeBytes }, 0L),
-            folderRows,
-        ) else folderRows
     }
 
     private fun showPlaylists() {
@@ -1258,23 +1213,7 @@ class MainActivity : AppCompatActivity() {
         } catch (_: Exception) {
             ""
         }
-        val themeLabel = getString(
-            when (settings.getInt(Prefs.THEME, 0)) {
-                1 -> R.string.theme_light
-                2 -> R.string.theme_dark
-                else -> R.string.theme_system
-            }
-        )
-        val meHead = MeHeaderAdapter(
-            getString(R.string.me_sub, version),
-            listOf(
-                allVideos.size.toString() to getString(R.string.stat_videos),
-                allTracks.size.toString() to getString(R.string.stat_songs),
-                (Library.userPlaylistNames(this).size + 1).toString() to getString(R.string.stat_playlists),
-            ),
-        )
-        recycler.adapter = androidx.recyclerview.widget.ConcatAdapter(meHead, RowAdapter(listOf(
-            Row(getString(R.string.theme), themeLabel, if (isNight()) R.drawable.ic_moon else R.drawable.ic_sun, onClick = { chooseTheme() }),
+        recycler.adapter = RowAdapter(listOf(
             Row(getString(R.string.language), langLabel, R.drawable.ic_language, onClick = { chooseLanguage() }),
             Row(
                 getString(R.string.background_play),
@@ -1294,32 +1233,7 @@ class MainActivity : AppCompatActivity() {
             Row(getString(R.string.open_url), "", R.drawable.ic_link, onClick = { openUrlDialog() }),
             Row(getString(R.string.scan_videos), "", R.drawable.ic_refresh, onClick = { scanForVideos() }),
             Row(getString(R.string.about), getString(R.string.version, version), R.drawable.ic_info, onClick = {}),
-        )))
-    }
-
-    // ------------------------------------------------------------ Light / dark mode
-
-    private fun isNight(): Boolean =
-        (resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK) ==
-            android.content.res.Configuration.UI_MODE_NIGHT_YES
-
-    /** Home lo ☀/☾ button: light <-> dark. */
-    private fun toggleTheme() = setThemeMode(if (isNight()) 1 else 2)
-
-    private fun chooseTheme() {
-        val labels = arrayOf(getString(R.string.theme_system), getString(R.string.theme_light), getString(R.string.theme_dark))
-        MaterialAlertDialogBuilder(this)
-            .setTitle(R.string.theme)
-            .setSingleChoiceItems(labels, settings.getInt(Prefs.THEME, 0)) { d, which ->
-                d.dismiss()
-                setThemeMode(which)
-            }
-            .show()
-    }
-
-    private fun setThemeMode(mode: Int) {
-        settings.edit().putInt(Prefs.THEME, mode).apply()
-        AppCompatDelegate.setDefaultNightMode(themeModeToNight(mode))
+        ))
     }
 
     private fun chooseLanguage() {
@@ -1392,12 +1306,7 @@ class MainActivity : AppCompatActivity() {
                 Row(getString(R.string.dl_status_row), getString(R.string.dl_status_row_sub), R.drawable.ic_status,
                     onClick = { openDownloader(DownloaderActivity.TAB_STATUS) }),
             )
-            recycler.adapter = androidx.recyclerview.widget.ConcatAdapter(
-                LinkCardAdapter(onStream = { openUrlDialog() }, onDownload = { openDownloader(DownloaderActivity.TAB_LINK) }),
-                RowAdapter(tools),
-                SectionTitleAdapter(getString(R.string.on_wifi)),
-                RowAdapter(rows),
-            )
+            recycler.adapter = RowAdapter(tools + rows)
             return
         }
         subTitle.text = server.label
