@@ -89,6 +89,10 @@ class MainActivity : AppCompatActivity() {
 
     // selection mode
     private var selecting = false
+    // Full screen home: hero poster status bar venaka. statusTop = status bar height (px)
+    private var statusTop = 0
+    private var heroTop = false
+    private lateinit var rootView: View
     private val selected = LinkedHashSet<String>()
     private var shownVideos: List<Video> = emptyList()
 
@@ -132,7 +136,25 @@ class MainActivity : AppCompatActivity() {
         ThemeColors.apply(this)
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
-        UiKit.fitSystemBars(findViewById<android.view.ViewGroup>(android.R.id.content).getChildAt(0))
+        rootView = findViewById<android.view.ViewGroup>(android.R.id.content).getChildAt(0)
+        androidx.core.view.WindowCompat.setDecorFitsSystemWindows(window, false)
+        @Suppress("DEPRECATION")
+        window.statusBarColor = android.graphics.Color.TRANSPARENT
+        androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(rootView) { v, insets ->
+            val bars = insets.getInsets(
+                androidx.core.view.WindowInsetsCompat.Type.systemBars() or
+                    androidx.core.view.WindowInsetsCompat.Type.displayCutout()
+            )
+            val ime = insets.getInsets(androidx.core.view.WindowInsetsCompat.Type.ime())
+            // Home hero unnappudu top padding ledu — poster screen paiki velthundi
+            v.setPadding(bars.left, if (heroTop) 0 else bars.top, bars.right, maxOf(bars.bottom, ime.bottom))
+            if (bars.top != statusTop) {
+                statusTop = bars.top
+                if (heroTop) v.post { render() }
+            }
+            insets
+        }
+        androidx.core.view.ViewCompat.requestApplyInsets(rootView)
         header = findViewById(R.id.header)
         selHeader = findViewById(R.id.sel_header)
         selCount = findViewById(R.id.sel_count)
@@ -438,6 +460,7 @@ class MainActivity : AppCompatActivity() {
             openAlbum != null || openArtist != null || privateOpen
         backCallback.isEnabled = inside || selecting || searchBox.visibility == View.VISIBLE
 
+        setHeroTop(false)
         header.visibility = if (selecting) View.GONE else View.VISIBLE
         subTitle.visibility = View.VISIBLE
         selHeader.visibility = if (selecting) View.VISIBLE else View.GONE
@@ -599,6 +622,7 @@ class MainActivity : AppCompatActivity() {
             onInfo = { v -> videoInfo(v) },
             onSearch = { toggleSearch() },
             onMenu = { showHomeMenu(it) },
+            topInset = { statusTop },
         )
         if (chips.size > 1) {
             parts += ChipsAdapter(chips.map { catLabel(it) }, homeChip) { i ->
@@ -637,6 +661,16 @@ class MainActivity : AppCompatActivity() {
         header.visibility = View.GONE
         tabs.visibility = View.GONE
         subTitle.visibility = View.GONE
+        setHeroTop(!selecting)
+    }
+
+    /** Home hero full screen on/off: root top padding + list top gap. */
+    private fun setHeroTop(on: Boolean) {
+        val d = resources.displayMetrics.density
+        recycler.setPadding(recycler.paddingLeft, if (on) 0 else (6 * d).toInt(), recycler.paddingRight, recycler.paddingBottom)
+        if (heroTop == on) return
+        heroTop = on
+        androidx.core.view.ViewCompat.requestApplyInsets(rootView)
     }
 
     private fun videoInfo(v: Video) {

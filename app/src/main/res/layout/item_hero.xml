@@ -11,11 +11,13 @@
         android:overScrollMode="never" />
 
     <View
+        android:id="@+id/hero_scrim"
         android:layout_width="match_parent"
         android:layout_height="110dp"
         android:background="@drawable/bg_hero_top" />
 
     <LinearLayout
+        android:id="@+id/hero_bar"
         android:layout_width="match_parent"
         android:layout_height="64dp"
         android:gravity="center_vertical"

@@ -417,12 +417,16 @@ class HeroAdapter(
     private val onInfo: (Video) -> Unit,
     private val onSearch: () -> Unit,
     private val onMenu: (View) -> Unit,
+    /** Full screen: poster status bar venaka kuda draw avthundi — aa height ikkada. */
+    private val topInset: () -> Int = { 0 },
 ) : RecyclerView.Adapter<HeroAdapter.VH>() {
     class VH(v: View) : RecyclerView.ViewHolder(v) {
         val pager: RecyclerView = v.findViewById(R.id.hero_pager)
         val dots: android.widget.LinearLayout = v.findViewById(R.id.hero_dots)
         val search: View = v.findViewById(R.id.hero_search)
         val menu: View = v.findViewById(R.id.hero_menu)
+        val bar: View = v.findViewById(R.id.hero_bar)
+        val scrim: View = v.findViewById(R.id.hero_scrim)
         val snap = androidx.recyclerview.widget.PagerSnapHelper()
     }
 
@@ -459,6 +463,12 @@ class HeroAdapter(
     }
 
     override fun onBindViewHolder(h: VH, position: Int) {
+        val d = h.itemView.resources.displayMetrics.density
+        val top = topInset()
+        h.itemView.layoutParams = h.itemView.layoutParams.apply { height = (440 * d).toInt() + top }
+        (h.bar.layoutParams as android.widget.FrameLayout.LayoutParams).topMargin = top
+        h.bar.requestLayout()
+        h.scrim.layoutParams = h.scrim.layoutParams.apply { height = (110 * d).toInt() + top }
         h.search.setOnClickListener { onSearch() }
         h.menu.setOnClickListener { onMenu(it) }
         h.pager.adapter = PageAdapter()
