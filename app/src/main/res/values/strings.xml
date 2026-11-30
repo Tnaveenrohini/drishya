@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name" translatable="false">Lotus Play</string>
-    <string name="brand" translatable="false">FLIKK PLAY</string>
+    <string name="brand" translatable="false">LOTUS PLAY</string>
 
     <string name="title_videos">Videos</string>
     <string name="tab_all">All</string>

@@ -10,7 +10,7 @@ import android.view.animation.OvershootInterpolator
 import android.widget.ImageView
 import androidx.appcompat.app.AppCompatActivity
 
-/** 5 second opening animation: kk logo draw → FLIKK → tricolor → Made in India. */
+/** 5 second opening animation: lotus blooms → LOTUS PLAY → tricolor → Made in India. */
 class SplashActivity : AppCompatActivity() {
 
     private val handler = Handler(Looper.getMainLooper())
@@ -36,15 +36,15 @@ class SplashActivity : AppCompatActivity() {
             .setInterpolator(OvershootInterpolator(1.4f)).start()
         (logo.drawable as? Animatable)?.start()
 
-        // 1.1s – fast-forward "swoosh"
+        // 1.6s – lotus bloom ayyaka chinna "breath" pulse
         handler.postDelayed({
-            logo.animate().translationX(28f).setDuration(180).withEndAction {
-                logo.animate().translationX(0f).setDuration(260)
+            logo.animate().scaleX(1.06f).scaleY(1.06f).setDuration(220).withEndAction {
+                logo.animate().scaleX(1f).scaleY(1f).setDuration(320)
                     .setInterpolator(OvershootInterpolator(2f)).start()
             }.start()
-        }, 1100)
+        }, 1600)
 
-        // 1.3s – FLIKK
+        // 1.3s – LOTUS PLAY
         name.translationY = 30f
         handler.postDelayed({
             name.animate().alpha(1f).translationY(0f).setDuration(500).start()
