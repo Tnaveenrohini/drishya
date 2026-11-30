@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Settings / queue side sheet: deep plum frosted glass -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item>
+        <shape>
+            <solid android:color="#D9140F1E" />
+            <corners android:topLeftRadius="30dp" android:bottomLeftRadius="30dp" />
+        </shape>
+    </item>
+    <item>
+        <shape>
+            <gradient android:angle="270" android:startColor="#1FFFFFFF" android:endColor="#08FFFFFF" />
+            <stroke android:width="1dp" android:color="#38FFFFFF" />
+            <corners android:topLeftRadius="30dp" android:bottomLeftRadius="30dp" />
+        </shape>
+    </item>
+</layer-list>

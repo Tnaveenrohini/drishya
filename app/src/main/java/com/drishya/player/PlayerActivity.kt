@@ -811,8 +811,8 @@ class PlayerActivity : AppCompatActivity() {
         tile.setOnClickListener { onClick() }
         val img = ImageView(this)
         img.setImageResource(icon)
-        img.imageTintList = ColorStateList.valueOf(if (active) 0xFF000000.toInt() else 0xFFFFFFFF.toInt())
-        if (active) img.background = ContextCompat.getDrawable(this, R.drawable.bg_mode_on)
+        img.imageTintList = ColorStateList.valueOf(0xFFFFFFFF.toInt())
+        if (active) img.background = ContextCompat.getDrawable(this, R.drawable.glass_mode_on)
         img.setPadding(dp(9), dp(9), dp(9), dp(9))
         tile.addView(img, LinearLayout.LayoutParams(dp(44), dp(44)))
         val tv = TextView(this)
@@ -857,17 +857,17 @@ class PlayerActivity : AppCompatActivity() {
     /** Rounded dark card — prathi section okka card lo. */
     private fun card(): LinearLayout = LinearLayout(this).apply {
         orientation = LinearLayout.VERTICAL
-        background = ContextCompat.getDrawable(this@PlayerActivity, R.drawable.bg_card)
+        background = ContextCompat.getDrawable(this@PlayerActivity, R.drawable.glass_card)
         setPadding(dp(10), dp(10), dp(10), dp(10))
     }
 
     private fun chip(label: String, on: Boolean, onClick: () -> Unit) = TextView(this).apply {
         text = label
-        setTextColor(if (on) 0xFF000000.toInt() else 0xFFFFFFFF.toInt())
+        setTextColor(0xFFFFFFFF.toInt())
         textSize = 14f
         gravity = Gravity.CENTER
         if (on) setTypeface(typeface, Typeface.BOLD)
-        background = ContextCompat.getDrawable(this@PlayerActivity, if (on) R.drawable.bg_chip_on else R.drawable.bg_chip_off)
+        background = ContextCompat.getDrawable(this@PlayerActivity, if (on) R.drawable.glass_chip_on else R.drawable.glass_chip_off)
         isClickable = true
         setOnClickListener { onClick() }
     }
@@ -978,8 +978,8 @@ class PlayerActivity : AppCompatActivity() {
         }
         head.addView(ImageView(this).apply {
             setImageResource(R.drawable.ic_surround)
-            imageTintList = ColorStateList.valueOf(if (sm > 0) 0xFF000000.toInt() else 0xFFFFFFFF.toInt())
-            background = ContextCompat.getDrawable(this@PlayerActivity, if (sm > 0) R.drawable.bg_mode_on else R.drawable.bg_chip_off)
+            imageTintList = ColorStateList.valueOf(0xFFFFFFFF.toInt())
+            background = ContextCompat.getDrawable(this@PlayerActivity, if (sm > 0) R.drawable.glass_mode_on else R.drawable.glass_chip_off)
             setPadding(dp(9), dp(9), dp(9), dp(9))
         }, LinearLayout.LayoutParams(dp(44), dp(44)))
         val headText = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(12), 0, 0, 0) }
@@ -997,11 +997,11 @@ class PlayerActivity : AppCompatActivity() {
         head.addView(headText, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
         head.addView(TextView(this).apply {
             text = if (sm > 0) "ON" else "OFF"
-            setTextColor(if (sm > 0) 0xFF000000.toInt() else 0xFFFFFFFF.toInt())
+            setTextColor(0xFFFFFFFF.toInt())
             textSize = 12f
             setTypeface(typeface, Typeface.BOLD)
             gravity = Gravity.CENTER
-            background = ContextCompat.getDrawable(this@PlayerActivity, if (sm > 0) R.drawable.bg_chip_on else R.drawable.bg_chip_off)
+            background = ContextCompat.getDrawable(this@PlayerActivity, if (sm > 0) R.drawable.glass_chip_on else R.drawable.glass_chip_off)
             isClickable = true
             setOnClickListener {
                 applySurround(if (sm > 0) PlayerHolder.SURROUND_OFF else PlayerHolder.SURROUND_MOVIE)
@@ -1033,7 +1033,7 @@ class PlayerActivity : AppCompatActivity() {
             gravity = Gravity.CENTER_VERTICAL
             setPadding(dp(8), dp(12), dp(8), dp(6))
             isClickable = true
-            background = ContextCompat.getDrawable(this@PlayerActivity, R.drawable.bg_chip_off)
+            background = ContextCompat.getDrawable(this@PlayerActivity, R.drawable.glass_chip_off)
             setOnClickListener { openPhoneEffects() }
         }
         phoneRow.addView(ImageView(this).apply {
