@@ -1,5 +1,15 @@
-<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="30dp" android:height="30dp" android:viewportWidth="42" android:viewportHeight="42">
-    <path android:fillColor="#FFFFFF" android:pathData="M21,0a21,21 0,1 1,0 42a21,21 0,1 1,0 -42z" />
-    <path android:strokeColor="#000000" android:strokeWidth="4.96" android:strokeLineCap="round" android:strokeLineJoin="round" android:fillColor="#00000000"
-        android:pathData="M8.91,11.08L8.91,30.92M15.73,12.94L23.79,21L15.73,29.06M25.03,12.94L33.09,21L25.03,29.06" />
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="30dp" android:height="30dp" android:viewportWidth="108" android:viewportHeight="108">
+    <!-- Lotus Play logo, round -->
+    <path android:fillColor="#111114" android:pathData="M54,0a54,54 0,1 1,0 108a54,54 0,1 1,0 -108z" />
+    <group android:scaleX="0.95" android:scaleY="0.95" android:pivotX="54" android:pivotY="56">
+        <group android:rotation="-48" android:pivotX="54" android:pivotY="68">
+            <path android:fillColor="#FF8DBA" android:pathData="M45,48a9,20 0,1 0,18 0a9,20 0,1 0,-18 0z" />
+        </group>
+        <group android:rotation="48" android:pivotX="54" android:pivotY="68">
+            <path android:fillColor="#FF8DBA" android:pathData="M45,48a9,20 0,1 0,18 0a9,20 0,1 0,-18 0z" />
+        </group>
+        <path android:fillColor="#FF3D8B" android:pathData="M43,46a11,24 0,1 0,22 0a11,24 0,1 0,-22 0z" />
+        <path android:fillColor="#FFFFFF" android:strokeColor="#FFFFFF" android:strokeWidth="3" android:strokeLineJoin="round" android:pathData="M50,39L61,46L50,53z" />
+        <path android:fillColor="#FFFFFF" android:pathData="M36.5,74h35a2.5,2.5 0,0 1,0 5h-35a2.5,2.5 0,0 1,0 -5z" />
+    </group>
 </vector>
