@@ -92,6 +92,9 @@
     </style>
 
     <style name="Theme.Flikk.Player">
+        <item name="flikkAccent">#F06A96</item>
+        <item name="colorPrimary">#F06A96</item>
+        <item name="colorControlActivated">#F06A96</item>
         <item name="android:windowBackground">@android:color/black</item>
         <item name="android:statusBarColor">@android:color/transparent</item>
         <item name="android:navigationBarColor">@android:color/transparent</item>
@@ -108,10 +111,16 @@
 
     <style name="Flikk.Tabs" parent="Widget.Material3.TabLayout">
         <item name="android:background">@android:color/transparent</item>
-        <item name="tabIndicatorColor">?attr/flikkAccent</item>
-        <item name="tabSelectedTextColor">@color/text</item>
-        <item name="tabTextColor">@color/muted</item>
-        <item name="tabIndicatorFullWidth">false</item>
+        <item name="tabIndicator">@drawable/bg_tab_pill</item>
+        <item name="tabIndicatorColor">@color/accent</item>
+        <item name="tabIndicatorGravity">stretch</item>
+        <item name="tabIndicatorHeight">36dp</item>
+        <item name="tabSelectedTextColor">@color/on_accent</item>
+        <item name="tabTextColor">@color/text</item>
+        <item name="tabPaddingStart">18dp</item>
+        <item name="tabPaddingEnd">18dp</item>
+        <item name="tabMinWidth">0dp</item>
+        <item name="tabIndicatorFullWidth">true</item>
         <item name="tabMode">scrollable</item>
         <item name="tabGravity">start</item>
         <item name="tabRippleColor">@null</item>
@@ -119,7 +128,8 @@
     </style>
 
     <style name="Flikk.TabText" parent="TextAppearance.Material3.TitleSmall">
-        <item name="android:textSize">15sp</item>
+        <item name="android:textSize">14sp</item>
+        <item name="android:textStyle">bold</item>
         <item name="textAllCaps">false</item>
     </style>
 
@@ -158,6 +168,9 @@
     </style>
 
     <style name="Theme.Flikk.Music">
+        <item name="flikkAccent">#F06A96</item>
+        <item name="colorPrimary">#F06A96</item>
+        <item name="colorControlActivated">#F06A96</item>
         <item name="android:windowBackground">@android:color/black</item>
         <item name="android:statusBarColor">#000000</item>
         <item name="android:navigationBarColor">#000000</item>
@@ -177,24 +190,24 @@
         <item name="android:textSize">13sp</item>
     </style>
     <!-- ===== Lotus Light: main app screens (home, folders, music list, network, me) ===== -->
-    <style name="Theme.Lotus.Light" parent="Theme.Material3.Light.NoActionBar">
+    <style name="Theme.Lotus.Light" parent="Theme.Material3.DayNight.NoActionBar">
         <item name="colorPrimary">@color/accent</item>
-        <item name="colorOnPrimary">#FFFFFF</item>
+        <item name="colorOnPrimary">@color/on_accent</item>
         <item name="colorSecondary">@color/accent</item>
-        <item name="colorSecondaryContainer">#FDE2EC</item>
+        <item name="colorSecondaryContainer">@color/surface2</item>
         <item name="colorOnSecondaryContainer">@color/accent</item>
         <item name="colorSurface">@color/surface</item>
         <item name="colorOnSurface">@color/text</item>
-        <item name="colorSurfaceVariant">#F7EEF2</item>
+        <item name="colorSurfaceVariant">@color/surface2</item>
         <item name="colorOnSurfaceVariant">@color/muted</item>
         <item name="android:colorBackground">@color/bg</item>
         <item name="android:windowBackground">@color/bg</item>
         <item name="android:statusBarColor">@android:color/transparent</item>
-        <item name="android:navigationBarColor">#FFFFFF</item>
-        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:navigationBarColor">@color/bg</item>
+        <item name="android:windowLightStatusBar">@bool/light_bars</item>
         <item name="colorControlNormal">@color/text</item>
         <item name="flikkAccent">@color/accent</item>
-        <item name="lotusCard">#F7EEF2</item>
+        <item name="lotusCard">@color/surface2</item>
         <item name="lotusLine">@color/line</item>
         <item name="materialAlertDialogTheme">@style/ThemeOverlay.Lotus.Dialog</item>
         <item name="popupMenuStyle">@style/Lotus.PopupMenu</item>
@@ -205,10 +218,10 @@
     </style>
 
     <style name="ThemeOverlay.Lotus.Dialog" parent="ThemeOverlay.Material3.MaterialAlertDialog">
-        <item name="colorSurface">#FFFFFF</item>
-        <item name="colorSurfaceContainerHigh">#FFFFFF</item>
+        <item name="colorSurface">@color/surface</item>
+        <item name="colorSurfaceContainerHigh">@color/surface</item>
         <item name="colorPrimary">@color/accent</item>
-        <item name="colorOnPrimary">#FFFFFF</item>
+        <item name="colorOnPrimary">@color/on_accent</item>
         <item name="colorOnSurface">@color/text</item>
         <item name="colorOnSurfaceVariant">@color/muted</item>
         <item name="colorSecondary">@color/accent</item>
@@ -223,7 +236,7 @@
 
     <style name="Lotus.AlertDialog" parent="MaterialAlertDialog.Material3">
         <item name="shapeAppearance">@style/Flikk.DialogShape</item>
-        <item name="backgroundTint">#FFFFFF</item>
+        <item name="backgroundTint">@color/surface</item>
     </style>
 
     <style name="Lotus.DialogTitle" parent="MaterialAlertDialog.Material3.Title.Text">
@@ -272,6 +285,14 @@
         <item name="android:tint">@color/text</item>
     </style>
 
+    <style name="LotusCircleIcon" parent="LotusIcon">
+        <item name="android:layout_width">42dp</item>
+        <item name="android:layout_height">42dp</item>
+        <item name="android:layout_marginStart">8dp</item>
+        <item name="android:padding">11dp</item>
+        <item name="android:background">@drawable/bg_btn_circle_light</item>
+    </style>
+
     <style name="LotusSectionBar">
         <item name="android:layout_width">4dp</item>
         <item name="android:layout_height">20dp</item>
@@ -281,7 +302,7 @@
 
     <style name="QuickCard">
         <item name="android:layout_width">0dp</item>
-        <item name="android:layout_height">64dp</item>
+        <item name="android:layout_height">74dp</item>
         <item name="android:layout_weight">1</item>
         <item name="android:layout_marginStart">4dp</item>
         <item name="android:layout_marginEnd">4dp</item>
@@ -292,8 +313,8 @@
         <item name="android:elevation">2dp</item>
         <item name="android:gravity">center_vertical</item>
         <item name="android:orientation">horizontal</item>
-        <item name="android:paddingStart">10dp</item>
-        <item name="android:paddingEnd">6dp</item>
+        <item name="android:paddingStart">14dp</item>
+        <item name="android:paddingEnd">8dp</item>
     </style>
 
     <style name="QuickCardIcon">
@@ -306,7 +327,6 @@
         <item name="android:layout_width">0dp</item>
         <item name="android:layout_height">wrap_content</item>
         <item name="android:layout_weight">1</item>
-        <item name="android:layout_marginStart">8dp</item>
         <item name="android:orientation">vertical</item>
     </style>
 
@@ -315,15 +335,27 @@
         <item name="android:layout_height">wrap_content</item>
         <item name="android:maxLines">1</item>
         <item name="android:ellipsize">end</item>
-        <item name="android:textColor">@color/text</item>
-        <item name="android:textSize">14sp</item>
-        <item name="android:textStyle">bold</item>
+        <item name="android:textColor">@color/muted</item>
+        <item name="android:textSize">12sp</item>
     </style>
 
     <style name="QuickCardCount">
         <item name="android:layout_width">wrap_content</item>
         <item name="android:layout_height">wrap_content</item>
-        <item name="android:textColor">@color/muted</item>
-        <item name="android:textSize">12sp</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
+        <item name="android:textColor">@color/accent</item>
+        <item name="android:textSize">22sp</item>
+        <item name="android:textStyle">bold</item>
+    </style>
+
+    <style name="MeStat">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:layout_marginHorizontal">4dp</item>
+        <item name="android:background">@drawable/bg_card_light</item>
+        <item name="android:gravity">center</item>
+        <item name="android:orientation">vertical</item>
+        <item name="android:paddingVertical">12dp</item>
     </style>
 </resources>

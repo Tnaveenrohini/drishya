@@ -1,15 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    android:layout_width="150dp"
+    android:layout_width="132dp"
     android:layout_height="wrap_content"
-    android:layout_marginHorizontal="6dp"
+    android:layout_marginHorizontal="5dp"
     android:background="?attr/selectableItemBackground"
     android:orientation="vertical">
 
     <FrameLayout
         android:id="@+id/sc_box"
         android:layout_width="match_parent"
-        android:layout_height="92dp"
+        android:layout_height="80dp"
         android:background="@drawable/bg_thumb_light">
 
         <ImageView
@@ -71,5 +71,5 @@
         android:ellipsize="end"
         android:maxLines="1"
         android:textColor="@color/text"
-        android:textSize="13sp" />
+        android:textSize="12sp" />
 </LinearLayout>

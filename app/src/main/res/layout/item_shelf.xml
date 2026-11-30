@@ -10,10 +10,8 @@
         android:layout_height="wrap_content"
         android:gravity="center_vertical"
         android:orientation="horizontal"
-        android:paddingStart="16dp"
-        android:paddingEnd="4dp">
-
-        <View style="@style/LotusSectionBar" />
+        android:paddingStart="18dp"
+        android:paddingEnd="6dp">
 
         <TextView
             android:id="@+id/shelf_title"
@@ -23,7 +21,7 @@
             android:ellipsize="end"
             android:maxLines="1"
             android:textColor="@color/text"
-            android:textSize="19sp"
+            android:textSize="18sp"
             android:textStyle="bold" />
 
         <TextView

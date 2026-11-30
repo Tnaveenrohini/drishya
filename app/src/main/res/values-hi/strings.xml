@@ -315,7 +315,23 @@
     <string name="ai_started">AI सबटाइटल शुरू — नोटिफ़िकेशन में प्रगति देखें</string>
     <string name="tr_error">टोरेंट एरर</string>
     <string name="crash_title">पिछली बार Lotus Play बंद हो गया</string>
-    <string name="hero_tagline">HD वीडियो प्लेयर</string>
+    <string name="hero_tagline">प्रीमियम HD वीडियो प्लेयर</string>
     <string name="home_categories">श्रेणियाँ</string>
     <string name="resume_none">अभी कोई वीडियो अधूरा नहीं है</string>
+    <string name="theme_toggle">लाइट / डार्क मोड</string>
+    <string name="theme">थीम</string>
+    <string name="theme_light">लाइट</string>
+    <string name="theme_dark">डार्क</string>
+    <string name="theme_system">सिस्टम डिफ़ॉल्ट</string>
+    <string name="phone_storage">फ़ोन स्टोरेज</string>
+    <string name="storage_legend">वीडियो %1$s · संगीत %2$s</string>
+    <string name="play_from_link">लिंक से चलाएँ</string>
+    <string name="paste_link_hint">वीडियो, m3u8 या magnet लिंक पेस्ट करें</string>
+    <string name="stream">स्ट्रीम</string>
+    <string name="download">डाउनलोड</string>
+    <string name="on_wifi">इस Wi-Fi पर</string>
+    <string name="me_sub">v%1$s · मेड इन इंडिया</string>
+    <string name="stat_videos">वीडियो</string>
+    <string name="stat_songs">गाने</string>
+    <string name="stat_playlists">प्लेलिस्ट</string>
 </resources>

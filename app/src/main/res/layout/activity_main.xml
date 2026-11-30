@@ -19,7 +19,7 @@
 
         <ImageButton
             android:id="@+id/btn_back"
-            style="@style/LotusIcon"
+            style="@style/LotusCircleIcon"
             android:contentDescription="@string/back"
             android:src="@drawable/ic_back"
             android:visibility="gone" />
@@ -31,27 +31,28 @@
             android:layout_marginStart="12dp"
             android:layout_weight="1"
             android:ellipsize="end"
-            android:fontFamily="sans-serif-black"
+            android:fontFamily="sans-serif-medium"
             android:maxLines="1"
             android:text="@string/nav_local"
             android:textColor="@color/text"
-            android:textSize="32sp" />
+            android:textSize="28sp"
+            android:textStyle="bold" />
 
         <ImageButton
             android:id="@+id/btn_search"
-            style="@style/LotusIcon"
+            style="@style/LotusCircleIcon"
             android:contentDescription="@string/search"
             android:src="@drawable/ic_search" />
 
         <ImageButton
             android:id="@+id/btn_select"
-            style="@style/LotusIcon"
+            style="@style/LotusCircleIcon"
             android:contentDescription="@string/select_all"
             android:src="@drawable/ic_edit" />
 
         <ImageButton
             android:id="@+id/btn_menu"
-            style="@style/LotusIcon"
+            style="@style/LotusCircleIcon"
             android:contentDescription="@string/more"
             android:src="@drawable/ic_more" />
     </LinearLayout>
@@ -104,7 +105,7 @@
         android:layout_height="48dp"
         android:layout_marginHorizontal="16dp"
         android:layout_marginBottom="6dp"
-        android:background="@drawable/bg_card_light"
+        android:background="@drawable/bg_search_pill"
         android:hint="@string/search_hint"
         android:importantForAutofill="no"
         android:inputType="text"
@@ -310,9 +311,12 @@
             android:id="@+id/bottom_nav"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="22dp"
+            android:layout_marginHorizontal="12dp"
+            android:layout_marginTop="24dp"
+            android:layout_marginBottom="10dp"
             android:background="@drawable/bg_nav_light"
             android:elevation="10dp"
+            app:paddingBottomSystemWindowInsets="false"
             app:itemIconTint="@color/nav_item"
             app:itemTextColor="@color/nav_item"
             app:labelVisibilityMode="labeled"
@@ -320,8 +324,8 @@
 
         <ImageButton
             android:id="@+id/nav_lotus"
-            android:layout_width="68dp"
-            android:layout_height="68dp"
+            android:layout_width="62dp"
+            android:layout_height="62dp"
             android:layout_gravity="top|center_horizontal"
             android:background="@drawable/bg_lotus_fab"
             android:contentDescription="@string/resume"

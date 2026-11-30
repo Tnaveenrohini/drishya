@@ -11,6 +11,10 @@ import java.io.StringWriter
 class FlikkApp : Application() {
     override fun onCreate() {
         super.onCreate()
+        // Saved light / dark choice (Me → Theme, home ☀/☾ button)
+        androidx.appcompat.app.AppCompatDelegate.setDefaultNightMode(
+            themeModeToNight(getSharedPreferences(Prefs.SETTINGS, MODE_PRIVATE).getInt(Prefs.THEME, 0))
+        )
         val previous = Thread.getDefaultUncaughtExceptionHandler()
         Thread.setDefaultUncaughtExceptionHandler { t, e ->
             try {

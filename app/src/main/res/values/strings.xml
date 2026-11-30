@@ -390,7 +390,23 @@
     <string name="tf_swipe_hint">Tip: swipe right to nap, left to remove</string>
     <string name="brand_word1" translatable="false">Lotus</string>
     <string name="brand_word2" translatable="false">Play</string>
-    <string name="hero_tagline">HD Video Player</string>
+    <string name="hero_tagline">Premium HD Video Player</string>
     <string name="home_categories">Categories</string>
     <string name="resume_none">Nothing to resume yet</string>
+    <string name="theme_toggle">Light / dark mode</string>
+    <string name="theme">Theme</string>
+    <string name="theme_light">Light</string>
+    <string name="theme_dark">Dark</string>
+    <string name="theme_system">System default</string>
+    <string name="phone_storage">Phone storage</string>
+    <string name="storage_legend">Videos %1$s · Music %2$s</string>
+    <string name="play_from_link">Play from link</string>
+    <string name="paste_link_hint">Paste video, m3u8 or magnet link</string>
+    <string name="stream">Stream</string>
+    <string name="download">Download</string>
+    <string name="on_wifi">On this Wi-Fi</string>
+    <string name="me_sub">v%1$s · Made in India</string>
+    <string name="stat_videos">Videos</string>
+    <string name="stat_songs">Songs</string>
+    <string name="stat_playlists">Playlists</string>
 </resources>

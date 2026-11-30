@@ -1,12 +1,22 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Lotus Light (main screens). Dark screens use literal colours. -->
-    <color name="bg">#FFF7FA</color>
+    <!-- Rose Quartz · Light (main screens). Dark versions in values-night. -->
+    <color name="bg">#FFF5F7</color>
     <color name="surface">#FFFFFF</color>
-    <color name="line">#F3E3EA</color>
-    <color name="text">#1C1B1F</color>
-    <color name="muted">#6E6770</color>
-    <color name="accent">#E3336E</color>
+    <color name="surface2">#FCE8EE</color>
+    <color name="line">#F5DCE4</color>
+    <color name="text">#2B1B22</color>
+    <color name="muted">#86697A</color>
+    <color name="accent">#D4466F</color>
+    <color name="accent2">#F28BAA</color>
+    <color name="on_accent">#FFFFFF</color>
+    <color name="thumb_bg">#F7E3EA</color>
+    <color name="nav_off">#9A8590</color>
+    <color name="wave1">#FCE3EC</color>
+    <color name="wave2">#F9D2E0</color>
+    <color name="wave3">#DDF3EF</color>
+    <color name="shadow">#33D4466F</color>
     <color name="brand_pink">#FF3D8B</color>
-    <color name="pink_soft">#FDE2EC</color>
+    <color name="pink_soft">#FCE8EE</color>
+    <bool name="light_bars">true</bool>
 </resources>

@@ -2,14 +2,15 @@
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:paddingHorizontal="20dp"
+    android:paddingHorizontal="18dp"
     android:paddingTop="4dp"
     android:paddingBottom="8dp">
 
     <TextView
         android:id="@+id/shuffle_btn"
-        android:layout_width="wrap_content"
-        android:layout_height="46dp"
+        android:layout_width="match_parent"
+        android:layout_height="52dp"
+        android:elevation="4dp"
         android:background="@drawable/bg_btn_resume"
         android:drawableStart="@drawable/ic_shuffle"
         android:drawablePadding="8dp"

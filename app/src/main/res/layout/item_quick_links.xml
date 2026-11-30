@@ -1,32 +1,27 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Folders · Playlists · Recent cards -->
+<!-- Rose Quartz stat cards: Folders · Playlists · Recent (number + label, tap to open) -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:orientation="horizontal"
-    android:paddingStart="12dp"
-    android:paddingTop="14dp"
-    android:paddingEnd="12dp">
+    android:paddingStart="14dp"
+    android:paddingTop="16dp"
+    android:paddingEnd="14dp"
+    android:paddingBottom="4dp">
 
     <LinearLayout
         android:id="@+id/ql_folders"
         style="@style/QuickCard">
 
-        <ImageView
-            android:id="@+id/ql_folders_i"
-            style="@style/QuickCardIcon"
-            android:src="@drawable/ic_folder"
-            android:tint="#E3336E" />
-
         <LinearLayout style="@style/QuickCardTexts">
-
-            <TextView
-                android:id="@+id/ql_folders_t"
-                style="@style/QuickCardTitle" />
 
             <TextView
                 android:id="@+id/ql_folders_c"
                 style="@style/QuickCardCount" />
+
+            <TextView
+                android:id="@+id/ql_folders_t"
+                style="@style/QuickCardTitle" />
         </LinearLayout>
     </LinearLayout>
 
@@ -34,21 +29,15 @@
         android:id="@+id/ql_playlists"
         style="@style/QuickCard">
 
-        <ImageView
-            android:id="@+id/ql_playlists_i"
-            style="@style/QuickCardIcon"
-            android:src="@drawable/ic_playlist"
-            android:tint="#E3336E" />
-
         <LinearLayout style="@style/QuickCardTexts">
-
-            <TextView
-                android:id="@+id/ql_playlists_t"
-                style="@style/QuickCardTitle" />
 
             <TextView
                 android:id="@+id/ql_playlists_c"
                 style="@style/QuickCardCount" />
+
+            <TextView
+                android:id="@+id/ql_playlists_t"
+                style="@style/QuickCardTitle" />
         </LinearLayout>
     </LinearLayout>
 
@@ -56,21 +45,15 @@
         android:id="@+id/ql_recent"
         style="@style/QuickCard">
 
-        <ImageView
-            android:id="@+id/ql_recent_i"
-            style="@style/QuickCardIcon"
-            android:src="@drawable/ic_timer"
-            android:tint="#1F9C8C" />
-
         <LinearLayout style="@style/QuickCardTexts">
-
-            <TextView
-                android:id="@+id/ql_recent_t"
-                style="@style/QuickCardTitle" />
 
             <TextView
                 android:id="@+id/ql_recent_c"
                 style="@style/QuickCardCount" />
+
+            <TextView
+                android:id="@+id/ql_recent_t"
+                style="@style/QuickCardTitle" />
         </LinearLayout>
     </LinearLayout>
 </LinearLayout>

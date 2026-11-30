@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Home top decoration: soft pink + mint waves at the top-right -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="360dp" android:height="180dp" android:viewportWidth="360" android:viewportHeight="180">
-    <path android:fillColor="#FCE3EC" android:pathData="M170,0H360V150C320,120 300,60 250,40C210,24 180,20 170,0Z" />
-    <path android:fillColor="#F9D2E0" android:pathData="M230,0H360V95C335,70 320,35 280,20C255,10 240,8 230,0Z" />
-    <path android:fillColor="#DDF3EF" android:pathData="M260,150C300,135 330,150 360,140V175C330,170 300,160 260,150Z" />
+    <path android:fillColor="@color/wave1" android:pathData="M170,0H360V150C320,120 300,60 250,40C210,24 180,20 170,0Z" />
+    <path android:fillColor="@color/wave2" android:pathData="M230,0H360V95C335,70 320,35 280,20C255,10 240,8 230,0Z" />
+    <path android:fillColor="@color/wave3" android:pathData="M260,150C300,135 330,150 360,140V175C330,170 300,160 260,150Z" />
 </vector>
