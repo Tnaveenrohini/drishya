@@ -1,13 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
 <vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
-    <!-- Lotus Play, single colour for Android 13+ themed icons (play triangle is cut out) -->
-    <group android:scaleX="0.88" android:scaleY="0.88" android:pivotX="54" android:pivotY="54">
-        <group android:rotation="-48" android:pivotX="54" android:pivotY="68">
-            <path android:fillColor="#FFFFFF" android:fillAlpha="0.6" android:pathData="M45,48a9,20 0,1 0,18 0a9,20 0,1 0,-18 0z" />
-        </group>
-        <group android:rotation="48" android:pivotX="54" android:pivotY="68">
-            <path android:fillColor="#FFFFFF" android:fillAlpha="0.6" android:pathData="M45,48a9,20 0,1 0,18 0a9,20 0,1 0,-18 0z" />
-        </group>
-        <path android:fillColor="#FFFFFF" android:fillType="evenOdd" android:pathData="M43,46a11,24 0,1 0,22 0a11,24 0,1 0,-22 0z M49,38L62,46L49,54z" />
-        <path android:fillColor="#FFFFFF" android:pathData="M36.5,74h35a2.5,2.5 0,0 1,0 5h-35a2.5,2.5 0,0 1,0 -5z" />
-    </group>
+    <path android:fillColor="#FFFFFF" android:strokeColor="#FFFFFF" android:strokeWidth="5" android:strokeLineJoin="round" android:pathData="M39.11,30.96 L81.58,54.0 L39.11,77.04 Z" />
 </vector>

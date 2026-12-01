@@ -127,6 +127,65 @@ class MainActivity : AppCompatActivity() {
             retryDeleteAfterGrant = false
         }
 
+    private val binLauncher =
+        registerForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) { refresh() }
+
+    /** Recycle bin: deleted videos (system trash, kept 30 days) — restore or delete forever. */
+    private fun openRecycleBin() {
+        if (Build.VERSION.SDK_INT < 30) {
+            toast(getString(R.string.bin_needs_11))
+            return
+        }
+        val base = MediaStore.Video.Media.EXTERNAL_CONTENT_URI
+        val items = ArrayList<Triple<Uri, String, Long>>()
+        try {
+            val args = Bundle().apply { putInt(MediaStore.QUERY_ARG_MATCH_TRASHED, MediaStore.MATCH_ONLY) }
+            contentResolver.query(
+                base,
+                arrayOf(MediaStore.Video.Media._ID, MediaStore.Video.Media.DISPLAY_NAME, MediaStore.MediaColumns.DATE_EXPIRES),
+                args, null,
+            )?.use { c ->
+                while (c.moveToNext()) {
+                    items += Triple(android.content.ContentUris.withAppendedId(base, c.getLong(0)), c.getString(1) ?: "Video", c.getLong(2))
+                }
+            }
+        } catch (_: Exception) {
+        }
+        if (items.isEmpty()) {
+            MaterialAlertDialogBuilder(this)
+                .setTitle(R.string.bin_title)
+                .setMessage(R.string.bin_empty)
+                .setPositiveButton(android.R.string.ok, null)
+                .show()
+            return
+        }
+        val now = System.currentTimeMillis() / 1000
+        val labels = items.map { (_, name, exp) ->
+            name + "\n" + getString(R.string.bin_days_left, ((exp - now) / 86400).coerceAtLeast(0L).toInt())
+        }.toTypedArray<CharSequence>()
+        val checked = BooleanArray(items.size)
+        fun chosen() = items.filterIndexed { i, _ -> checked[i] }.map { it.first }.ifEmpty { items.map { it.first } }
+        fun launch(pi: android.app.PendingIntent) {
+            try {
+                binLauncher.launch(IntentSenderRequest.Builder(pi.intentSender).build())
+            } catch (_: Exception) {
+                toast(getString(R.string.delete_failed))
+            }
+        }
+        MaterialAlertDialogBuilder(this)
+            .setTitle(getString(R.string.bin_title) + " · " + items.size)
+            .setMultiChoiceItems(labels, checked) { _, i, on -> checked[i] = on }
+            .setPositiveButton(R.string.bin_restore) { _, _ ->
+                launch(MediaStore.createTrashRequest(contentResolver, chosen(), false))
+            }
+            .setNeutralButton(R.string.bin_delete_forever) { _, _ ->
+                launch(MediaStore.createDeleteRequest(contentResolver, chosen()))
+            }
+            .setNegativeButton(R.string.close, null)
+            .show()
+        toast(getString(R.string.bin_hint))
+    }
+
     private val writePermLauncher =
         registerForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
             if (ok && pendingDelete.isNotEmpty()) deleteNow(pendingDelete)
@@ -1079,7 +1138,8 @@ class MainActivity : AppCompatActivity() {
         if (Build.VERSION.SDK_INT >= 30) {
             // Android 11+: system ye "Allow Flikk to delete?" ani adugutundi
             try {
-                val pi = MediaStore.createDeleteRequest(contentResolver, list.map { it.uri })
+                // Recycle bin: videos go to the system trash for 30 days instead of vanishing
+                val pi = MediaStore.createTrashRequest(contentResolver, list.map { it.uri }, true)
                 retryDeleteAfterGrant = false
                 deleteLauncher.launch(IntentSenderRequest.Builder(pi.intentSender).build())
             } catch (_: Exception) {
@@ -1131,7 +1191,7 @@ class MainActivity : AppCompatActivity() {
         rawVideos = rawVideos.filter { it.uri !in gone }
         list.forEach { Privacy.remove(this, it.uri.toString()) }
         applyPrivacy()
-        toast(getString(R.string.deleted))
+        toast(getString(if (Build.VERSION.SDK_INT >= 30) R.string.moved_to_bin else R.string.deleted))
         selecting = false
         selected.clear()
         render()
@@ -1373,6 +1433,8 @@ class MainActivity : AppCompatActivity() {
                     MeRow(getString(R.string.private_folder), getString(R.string.count_videos, Privacy.all(this).size)) { unlockPrivate() },
                     MeRow(getString(R.string.open_url)) { openUrlDialog() },
                     MeRow(getString(R.string.scan_videos)) { scanForVideos() },
+                    MeRow(getString(R.string.bin_title), getString(R.string.bin_sub)) { openRecycleBin() },
+                    MeRow(getString(R.string.wifi_title)) { startActivity(Intent(this, WifiTransferActivity::class.java)) },
                 )),
                 MeGroup(getString(R.string.about), listOf(
                     MeRow(getString(R.string.about), getString(R.string.version, version)),
@@ -1458,6 +1520,8 @@ class MainActivity : AppCompatActivity() {
                     onClick = { openDownloader(DownloaderActivity.TAB_LINK) }),
                 Row(getString(R.string.dl_status_row), getString(R.string.dl_status_row_sub), R.drawable.ic_status,
                     onClick = { openDownloader(DownloaderActivity.TAB_STATUS) }),
+                Row(getString(R.string.wifi_title), getString(R.string.wifi_row_sub), R.drawable.ic_computer,
+                    onClick = { startActivity(Intent(this, WifiTransferActivity::class.java)) }),
             )
             recycler.adapter = RowAdapter(tools + rows)
             return

@@ -10,7 +10,7 @@ import android.view.animation.OvershootInterpolator
 import android.widget.ImageView
 import androidx.appcompat.app.AppCompatActivity
 
-/** 5 second opening animation: lotus blooms → LOTUS PLAY → tricolor → Made in India. */
+/** Opening animation: prism facets fly in → NEXPLAY → violet line → Made in India. */
 class SplashActivity : AppCompatActivity() {
 
     private val handler = Handler(Looper.getMainLooper())

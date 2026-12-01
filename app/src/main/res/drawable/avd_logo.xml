@@ -1,79 +1,87 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Lotus Play opening animation: base line → centre petal grows → side petals bloom open → play button pops in -->
+<!-- NexPlay opening: three prism facets fly in and lock together, the outline draws, a shine sweeps -->
 <animated-vector xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:aapt="http://schemas.android.com/aapt">
     <aapt:attr name="android:drawable">
         <vector android:width="180dp" android:height="180dp" android:viewportWidth="108" android:viewportHeight="108">
-            <group android:name="leftPetal" android:pivotX="54" android:pivotY="68" android:rotation="0">
-                <path android:name="leftFill" android:fillColor="#FF8DBA" android:fillAlpha="0"
-                    android:pathData="M45,48a9,20 0,1 0,18 0a9,20 0,1 0,-18 0z" />
-            </group>
-            <group android:name="rightPetal" android:pivotX="54" android:pivotY="68" android:rotation="0">
-                <path android:name="rightFill" android:fillColor="#FF8DBA" android:fillAlpha="0"
-                    android:pathData="M45,48a9,20 0,1 0,18 0a9,20 0,1 0,-18 0z" />
-            </group>
-            <group android:name="centrePetal" android:pivotX="54" android:pivotY="70" android:scaleX="0.6" android:scaleY="0">
-                <path android:fillColor="#FF3D8B"
-                    android:pathData="M43,46a11,24 0,1 0,22 0a11,24 0,1 0,-22 0z" />
-            </group>
-            <group android:name="play" android:pivotX="54" android:pivotY="46" android:scaleX="0" android:scaleY="0">
-                <path android:fillColor="#FFFFFF" android:strokeColor="#FFFFFF" android:strokeWidth="3"
-                    android:strokeLineJoin="round" android:pathData="M50,39L61,46L50,53z" />
-            </group>
-            <group android:name="base" android:pivotX="54" android:pivotY="76.5" android:scaleX="0">
-                <path android:fillColor="#1B1033"
-                    android:pathData="M36.5,74h35a2.5,2.5 0,0 1,0 5h-35a2.5,2.5 0,0 1,0 -5z" />
+            <group android:name="all" android:pivotX="54" android:pivotY="54">
+                <path android:name="outline" android:fillColor="#00000000" android:strokeColor="#7C3AED" android:strokeWidth="5"
+                    android:strokeLineJoin="round" android:strokeLineCap="round" android:trimPathEnd="0" android:pathData="M39.11,30.96 L81.58,54.0 L39.11,77.04 Z" />
+                <group android:name="gA" android:translateX="-26">
+                    <path android:name="fA" android:fillColor="#A78BFA" android:fillAlpha="0" android:pathData="M39.11,30.96 L58.62,54.0 L39.11,77.04 Z" />
+                </group>
+                <group android:name="gB" android:translateY="-26">
+                    <path android:name="fB" android:fillColor="#7C3AED" android:fillAlpha="0" android:pathData="M39.11,30.96 L81.58,54.0 L58.62,54.0 Z" />
+                </group>
+                <group android:name="gC" android:translateY="26">
+                    <path android:name="fC" android:fillColor="#5B21B6" android:fillAlpha="0" android:pathData="M58.62,54.0 L81.58,54.0 L39.11,77.04 Z" />
+                </group>
+                <path android:name="shine" android:fillColor="#FFFFFF" android:fillAlpha="0" android:pathData="M39.11,30.96 L58.62,54.0 L39.11,77.04 Z" />
             </group>
         </vector>
     </aapt:attr>
-
-    <target android:name="base">
-        <aapt:attr name="android:animation">
-            <objectAnimator android:propertyName="scaleX" android:valueFrom="0" android:valueTo="1"
-                android:duration="350" android:interpolator="@android:interpolator/fast_out_slow_in" />
-        </aapt:attr>
-    </target>
-    <target android:name="centrePetal">
+    <target android:name="gA">
         <aapt:attr name="android:animation">
             <set>
-                <objectAnimator android:propertyName="scaleY" android:valueFrom="0" android:valueTo="1"
-                    android:startOffset="200" android:duration="550" android:interpolator="@android:interpolator/overshoot" />
-                <objectAnimator android:propertyName="scaleX" android:valueFrom="0.6" android:valueTo="1"
-                    android:startOffset="200" android:duration="550" android:interpolator="@android:interpolator/overshoot" />
+                <objectAnimator android:propertyName="translateX" android:valueFrom="-26" android:valueTo="0" android:duration="560" android:startOffset="0" android:interpolator="@android:interpolator/fast_out_slow_in" />
             </set>
         </aapt:attr>
     </target>
-    <target android:name="leftPetal">
-        <aapt:attr name="android:animation">
-            <objectAnimator android:propertyName="rotation" android:valueFrom="0" android:valueTo="-48"
-                android:startOffset="650" android:duration="600" android:interpolator="@android:interpolator/overshoot" />
-        </aapt:attr>
-    </target>
-    <target android:name="rightPetal">
-        <aapt:attr name="android:animation">
-            <objectAnimator android:propertyName="rotation" android:valueFrom="0" android:valueTo="48"
-                android:startOffset="650" android:duration="600" android:interpolator="@android:interpolator/overshoot" />
-        </aapt:attr>
-    </target>
-    <target android:name="leftFill">
-        <aapt:attr name="android:animation">
-            <objectAnimator android:propertyName="fillAlpha" android:valueFrom="0" android:valueTo="1"
-                android:startOffset="650" android:duration="300" />
-        </aapt:attr>
-    </target>
-    <target android:name="rightFill">
-        <aapt:attr name="android:animation">
-            <objectAnimator android:propertyName="fillAlpha" android:valueFrom="0" android:valueTo="1"
-                android:startOffset="650" android:duration="300" />
-        </aapt:attr>
-    </target>
-    <target android:name="play">
+    <target android:name="fA">
         <aapt:attr name="android:animation">
             <set>
-                <objectAnimator android:propertyName="scaleX" android:valueFrom="0" android:valueTo="1"
-                    android:startOffset="1150" android:duration="400" android:interpolator="@android:interpolator/overshoot" />
-                <objectAnimator android:propertyName="scaleY" android:valueFrom="0" android:valueTo="1"
-                    android:startOffset="1150" android:duration="400" android:interpolator="@android:interpolator/overshoot" />
+                <objectAnimator android:propertyName="fillAlpha" android:valueFrom="0" android:valueTo="1" android:duration="360" android:startOffset="0" android:interpolator="@android:interpolator/fast_out_slow_in" />
+            </set>
+        </aapt:attr>
+    </target>
+    <target android:name="gB">
+        <aapt:attr name="android:animation">
+            <set>
+                <objectAnimator android:propertyName="translateY" android:valueFrom="-26" android:valueTo="0" android:duration="560" android:startOffset="140" android:interpolator="@android:interpolator/fast_out_slow_in" />
+            </set>
+        </aapt:attr>
+    </target>
+    <target android:name="fB">
+        <aapt:attr name="android:animation">
+            <set>
+                <objectAnimator android:propertyName="fillAlpha" android:valueFrom="0" android:valueTo="1" android:duration="360" android:startOffset="140" android:interpolator="@android:interpolator/fast_out_slow_in" />
+            </set>
+        </aapt:attr>
+    </target>
+    <target android:name="gC">
+        <aapt:attr name="android:animation">
+            <set>
+                <objectAnimator android:propertyName="translateY" android:valueFrom="26" android:valueTo="0" android:duration="560" android:startOffset="280" android:interpolator="@android:interpolator/fast_out_slow_in" />
+            </set>
+        </aapt:attr>
+    </target>
+    <target android:name="fC">
+        <aapt:attr name="android:animation">
+            <set>
+                <objectAnimator android:propertyName="fillAlpha" android:valueFrom="0" android:valueTo="1" android:duration="360" android:startOffset="280" android:interpolator="@android:interpolator/fast_out_slow_in" />
+            </set>
+        </aapt:attr>
+    </target>
+    <target android:name="outline">
+        <aapt:attr name="android:animation">
+            <set>
+                <objectAnimator android:propertyName="trimPathEnd" android:valueFrom="0" android:valueTo="1" android:duration="520" android:startOffset="700" android:interpolator="@android:interpolator/fast_out_slow_in" />
+            </set>
+        </aapt:attr>
+    </target>
+    <target android:name="shine">
+        <aapt:attr name="android:animation">
+            <set>
+                <objectAnimator android:propertyName="fillAlpha" android:valueFrom="0" android:valueTo="0.55" android:duration="180" android:startOffset="1250" android:interpolator="@android:interpolator/linear" />
+                <objectAnimator android:propertyName="fillAlpha" android:valueFrom="0.55" android:valueTo="0" android:duration="420" android:startOffset="1430" android:interpolator="@android:interpolator/linear" />
+            </set>
+        </aapt:attr>
+    </target>
+    <target android:name="all">
+        <aapt:attr name="android:animation">
+            <set>
+                <objectAnimator android:propertyName="scaleX" android:valueFrom="0.86" android:valueTo="1" android:duration="900" android:startOffset="0" android:interpolator="@android:interpolator/overshoot" />
+                <objectAnimator android:propertyName="scaleY" android:valueFrom="0.86" android:valueTo="1" android:duration="900" android:startOffset="0" android:interpolator="@android:interpolator/overshoot" />
             </set>
         </aapt:attr>
     </target>

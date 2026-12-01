@@ -100,6 +100,10 @@ object PlayerHolder {
                 if (lvl > 0) setSurround(lvl)
             }
 
+            // Home-screen widget follows the player
+            override fun onIsPlayingChanged(isPlaying: Boolean) = NexWidget.update(app)
+            override fun onMediaItemTransition(mediaItem: androidx.media3.common.MediaItem?, reason: Int) = NexWidget.update(app)
+
             override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
                 if (reason == Player.PLAY_WHEN_READY_CHANGE_REASON_END_OF_MEDIA_ITEM && sleepAtEnd) {
                     cancelSleep()
@@ -133,6 +137,7 @@ object PlayerHolder {
         player?.let { closeSystemSession(it.audioSessionId) }
         player?.release()
         player = null
+        appCtx?.let { NexWidget.update(it) }
     }
 
     // ---------------------------------------------------------------- equalizer + volume boost (VLC style)

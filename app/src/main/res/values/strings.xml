@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name" translatable="false">NexPlay</string>
-    <string name="brand" translatable="false">LOTUS PLAY</string>
+    <string name="brand" translatable="false">NEXPLAY</string>
 
     <string name="title_videos">Videos</string>
     <string name="tab_all">All</string>
@@ -414,4 +414,35 @@
     <string name="skip_credits_saved">Credits: last %1$s of each video in this folder</string>
     <string name="skip_cleared">Skip points cleared</string>
     <string name="mini_hint">Playing · swipe up to open</string>
+    <string name="sub_style">Subtitle style</string>
+    <string name="sub_small">Small</string>
+    <string name="sub_medium">Medium</string>
+    <string name="sub_large">Large</string>
+    <string name="sub_huge">Huge</string>
+    <string name="sub_white">White</string>
+    <string name="sub_yellow">Yellow</string>
+    <string name="sub_violet">Violet</string>
+    <string name="sub_outline">Outline</string>
+    <string name="sub_box">Box</string>
+    <string name="sub_shadow">Shadow</string>
+    <string name="bin_title">Recycle bin</string>
+    <string name="bin_sub">Deleted videos stay 30 days</string>
+    <string name="bin_empty">Nothing here. Videos you delete stay in the Recycle bin for 30 days before they are gone for good.</string>
+    <string name="bin_days_left">%d days left</string>
+    <string name="bin_restore">Restore</string>
+    <string name="bin_delete_forever">Delete forever</string>
+    <string name="bin_hint">Tick videos first, or leave all unticked to use every video.</string>
+    <string name="bin_needs_11">The Recycle bin needs Android 11 or newer</string>
+    <string name="moved_to_bin">Moved to Recycle bin (30 days)</string>
+    <string name="wifi_title">Wi-Fi transfer</string>
+    <string name="wifi_row_sub">Send movies from your computer, no cable</string>
+    <string name="wifi_how">On a computer connected to the same Wi-Fi, open this address in any browser and drop your files there.</string>
+    <string name="wifi_keep_open">Keep this screen open while files are sending.</string>
+    <string name="wifi_no_wifi">Connect the phone to Wi-Fi first.</string>
+    <string name="wifi_failed">Could not start Wi-Fi transfer</string>
+    <string name="wifi_received">Received</string>
+    <string name="wifi_got">Received: %1$s</string>
+    <string name="wifi_none_yet">Waiting for files…</string>
+    <string name="widget_desc">NexPlay player: play, pause and skip from the home screen</string>
+    <string name="widget_idle">Tap to open NexPlay</string>
 </resources>

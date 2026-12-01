@@ -96,6 +96,9 @@ class PlayerActivity : AppCompatActivity() {
 
     companion object {
         const val EXTRA_URIS = "uris"
+        const val PREF_SUB_SIZE = "sub_size"
+        const val PREF_SUB_COLOR = "sub_color"
+        const val PREF_SUB_BG = "sub_bg"
         const val EXTRA_TITLES = "titles"
         const val EXTRA_INDEX = "index"
         const val EXTRA_AUDIO = "audio"
@@ -320,6 +323,7 @@ class PlayerActivity : AppCompatActivity() {
         PlayerHolder.miniVideo = false
         findViewById<View>(R.id.btn_minimize).setOnClickListener { goMini() }
         setupSeries()
+        applySubtitleStyle()
         findViewById<View>(R.id.btn_pip).setOnClickListener { enterPip() }
         btnCast = findViewById(R.id.btn_cast)
         castCtx = Cast.context(this)
@@ -594,6 +598,36 @@ class PlayerActivity : AppCompatActivity() {
         if (dur != C.TIME_UNSET && dur > 0 && pos > dur - RESUME_MIN_MS) edit.remove(item.mediaId)
         else if (pos > RESUME_MIN_MS) edit.putLong(item.mediaId, pos)
         edit.apply()
+    }
+
+    // ================================================================ subtitle style
+
+    /** Size, colour and outline/box of subtitles, from Settings → Subtitle style. */
+    private fun applySubtitleStyle() {
+        val sv = playerView.subtitleView ?: return
+        val size = settings.getInt(PREF_SUB_SIZE, 1).coerceIn(0, 3)
+        val color = settings.getInt(PREF_SUB_COLOR, 0).coerceIn(0, 2)
+        val bg = settings.getInt(PREF_SUB_BG, 0).coerceIn(0, 2)
+        val fg = intArrayOf(0xFFFFFFFF.toInt(), 0xFFFFE066.toInt(), 0xFFC4B5FD.toInt())[color]
+        val edge = when (bg) {
+            0 -> androidx.media3.ui.CaptionStyleCompat.EDGE_TYPE_OUTLINE
+            2 -> androidx.media3.ui.CaptionStyleCompat.EDGE_TYPE_DROP_SHADOW
+            else -> androidx.media3.ui.CaptionStyleCompat.EDGE_TYPE_NONE
+        }
+        sv.setStyle(
+            androidx.media3.ui.CaptionStyleCompat(
+                fg,
+                if (bg == 1) 0xB3000000.toInt() else 0,
+                0,
+                edge,
+                0xFF000000.toInt(),
+                null,
+            )
+        )
+        sv.setApplyEmbeddedStyles(false)
+        sv.setFractionalTextSize(
+            androidx.media3.ui.SubtitleView.DEFAULT_TEXT_SIZE_FRACTION * floatArrayOf(0.8f, 1f, 1.25f, 1.55f)[size]
+        )
     }
 
     // ================================================================ series: skip intro · up next · mini player
@@ -1361,6 +1395,28 @@ class PlayerActivity : AppCompatActivity() {
             iconTile(R.drawable.ic_timer, getString(R.string.subtitle_delay)) { subtitleDelayDialog() },
         )).forEach { subs.addView(it) }
         c.addView(subs)
+
+        // Subtitle style: size · colour · background (saved for every video)
+        c.addView(sectionLabel(getString(R.string.sub_style)))
+        val styleCard = card()
+        val sz = settings.getInt(PREF_SUB_SIZE, 1)
+        val col = settings.getInt(PREF_SUB_COLOR, 0)
+        val bgx = settings.getInt(PREF_SUB_BG, 0)
+        fun pick(key: String, v: Int) {
+            settings.edit().putInt(key, v).apply()
+            applySubtitleStyle()
+            buildSettings()
+        }
+        chipGrid(listOf(R.string.sub_small, R.string.sub_medium, R.string.sub_large, R.string.sub_huge).mapIndexed { i, l ->
+            chip(getString(l), sz == i) { pick(PREF_SUB_SIZE, i) }
+        }, 4).forEach { styleCard.addView(it) }
+        chipGrid(listOf(R.string.sub_white, R.string.sub_yellow, R.string.sub_violet).mapIndexed { i, l ->
+            chip(getString(l), col == i) { pick(PREF_SUB_COLOR, i) }
+        }, 3).forEach { row -> (row.layoutParams as? LinearLayout.LayoutParams)?.topMargin = dp(8); styleCard.addView(row, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(8) }) }
+        chipGrid(listOf(R.string.sub_outline, R.string.sub_box, R.string.sub_shadow).mapIndexed { i, l ->
+            chip(getString(l), bgx == i) { pick(PREF_SUB_BG, i) }
+        }, 3).forEach { row -> styleCard.addView(row, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(8) }) }
+        c.addView(styleCard)
 
         // 4 · PLAYBACK
         c.addView(sectionLabel(getString(R.string.playback_mode)))

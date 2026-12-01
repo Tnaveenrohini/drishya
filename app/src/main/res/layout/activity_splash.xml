@@ -44,19 +44,19 @@
                 android:layout_width="0dp"
                 android:layout_height="match_parent"
                 android:layout_weight="1"
-                android:background="#FF9933" />
+                android:background="#A78BFA" />
 
             <View
                 android:layout_width="0dp"
                 android:layout_height="match_parent"
                 android:layout_weight="1"
-                android:background="#D5D9E3" />
+                android:background="#7C3AED" />
 
             <View
                 android:layout_width="0dp"
                 android:layout_height="match_parent"
                 android:layout_weight="1"
-                android:background="#138808" />
+                android:background="#5B21B6" />
         </LinearLayout>
 
         <TextView
