@@ -2,8 +2,6 @@
 <menu xmlns:android="http://schemas.android.com/apk/res/android">
     <item android:id="@+id/nav_local" android:icon="@drawable/ic_library" android:title="@string/nav_local" />
     <item android:id="@+id/nav_music" android:icon="@drawable/ic_music" android:title="@string/tab_music" />
-    <!-- Centre slot: lotus button sits on top (nav_lotus) -->
-    <item android:id="@+id/nav_center" android:enabled="false" android:title="" />
     <item android:id="@+id/nav_network" android:icon="@drawable/ic_computer" android:title="@string/tab_network" />
     <item android:id="@+id/nav_me" android:icon="@drawable/ic_person" android:title="@string/nav_me" />
 </menu>

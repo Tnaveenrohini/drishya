@@ -219,15 +219,8 @@ class MainActivity : AppCompatActivity() {
         })
 
         bottomNav.isItemActiveIndicatorEnabled = false
-        // Centre lotus: continue the last unfinished video (else the newest one)
-        findViewById<View>(R.id.nav_lotus).setOnClickListener {
-            val last = Library.recent(this, allVideos)
-                .firstOrNull { resumePrefs.getLong(it.uri.toString(), 0L) > 5000 }
-                ?: allVideos.maxByOrNull { it.dateAdded }
-            if (last != null) openPlayer(listOf(last), 0) else toast(getString(R.string.resume_none))
-        }
         bottomNav.setOnItemSelectedListener { item ->
-            if (item.itemId == R.id.nav_center) return@setOnItemSelectedListener false
+            updateDock(item.itemId)
             section = when (item.itemId) {
                 R.id.nav_music -> Section.MUSIC
                 R.id.nav_network -> Section.NETWORK
@@ -246,7 +239,70 @@ class MainActivity : AppCompatActivity() {
             true
         }
 
+        buildDock()
+
         if (!hasPermission()) requestPermission()
+    }
+
+    // ------------------------------------------------------------ Bottom bar: split glass pills
+
+    private class DockItem(val id: Int, val icon: Int, val label: Int)
+
+    private val dockCells = ArrayList<LinearLayout>()
+
+    private fun dockDp(v: Int) = (v * resources.displayMetrics.density).toInt()
+
+    private fun buildDock() {
+        val left = findViewById<LinearLayout>(R.id.nav_pill_left)
+        val right = findViewById<LinearLayout>(R.id.nav_pill_right)
+        left.removeAllViews()
+        right.removeAllViews()
+        dockCells.clear()
+        fun cell(d: DockItem, into: LinearLayout) {
+            val c = LinearLayout(this)
+            c.orientation = LinearLayout.VERTICAL
+            c.gravity = android.view.Gravity.CENTER
+            c.tag = d.id
+            c.contentDescription = getString(d.label)
+            c.background = androidx.core.content.ContextCompat.getDrawable(this, R.drawable.bg_dock_item)
+            c.setOnClickListener { if (bottomNav.selectedItemId != d.id) bottomNav.selectedItemId = d.id }
+            val icon = ImageView(this)
+            icon.setImageResource(d.icon)
+            c.addView(icon, LinearLayout.LayoutParams(dockDp(22), dockDp(22)))
+            val label = TextView(this)
+            label.text = getString(d.label)
+            label.textSize = 10.5f
+            label.maxLines = 1
+            label.setTypeface(null, android.graphics.Typeface.BOLD)
+            label.setPadding(0, dockDp(3), 0, 0)
+            c.addView(label)
+            into.addView(c, LinearLayout.LayoutParams(dockDp(60), dockDp(54)))
+            dockCells += c
+        }
+        cell(DockItem(R.id.nav_local, R.drawable.ic_library, R.string.nav_local), left)
+        cell(DockItem(R.id.nav_music, R.drawable.ic_music, R.string.tab_music), left)
+        cell(DockItem(R.id.nav_network, R.drawable.ic_computer, R.string.tab_network), right)
+        cell(DockItem(R.id.nav_me, R.drawable.ic_person, R.string.nav_me), right)
+        findViewById<View>(R.id.nav_play).setOnClickListener { resumeLast() }
+        updateDock(bottomNav.selectedItemId)
+    }
+
+    /** Open page: bright white icon + label; the others are dimmed. */
+    private fun updateDock(selected: Int) {
+        dockCells.forEach { c ->
+            val on = c.tag == selected
+            val col = if (on) 0xFFFFFFFF.toInt() else 0x8CFFFFFF.toInt()
+            (c.getChildAt(0) as ImageView).imageTintList = android.content.res.ColorStateList.valueOf(col)
+            (c.getChildAt(1) as TextView).setTextColor(col)
+        }
+    }
+
+    /** Lotus "Play" button: continue the last unfinished video, else the newest one. */
+    private fun resumeLast() {
+        val last = Library.recent(this, allVideos)
+            .firstOrNull { resumePrefs.getLong(it.uri.toString(), 0L) > 5000 }
+            ?: allVideos.maxByOrNull { it.dateAdded }
+        if (last != null) openPlayer(listOf(last), 0) else toast(getString(R.string.resume_none))
     }
 
     override fun onResume() {
