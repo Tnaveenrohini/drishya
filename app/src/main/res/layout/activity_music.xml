@@ -260,11 +260,11 @@
                 android:layout_height="32dp"
                 android:layout_marginHorizontal="-6dp"
                 app:bar_height="5dp"
-                app:buffered_color="#D8C7FB"
+                app:buffered_color="@color/line"
                 app:played_color="@color/accent"
                 app:scrubber_color="@color/accent"
                 app:scrubber_enabled_size="16dp"
-                app:unplayed_color="#E0D5FA" />
+                app:unplayed_color="@color/surface2" />
 
             <LinearLayout
                 android:layout_width="match_parent"

@@ -745,3 +745,162 @@ class MeAdapter(
         }
     }
 }
+
+// ---------------------------------------------------------------- Home B: Poster Wall
+
+/** Big banner: the last unfinished (or newest) video with Resume and Info. */
+class BannerAdapter(
+    private val video: Video,
+    private val label: String,
+    private val savedMs: Long,
+    private val actionText: String,
+    private val onPlay: () -> Unit,
+    private val onInfo: () -> Unit,
+) : RecyclerView.Adapter<RecyclerView.ViewHolder>() {
+    override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): RecyclerView.ViewHolder {
+        val v = LayoutInflater.from(parent.context).inflate(R.layout.item_banner, parent, false)
+        v.findViewById<View>(R.id.bn_card).clipToOutline = true
+        return object : RecyclerView.ViewHolder(v) {}
+    }
+
+    override fun getItemCount() = 1
+
+    override fun onBindViewHolder(h: RecyclerView.ViewHolder, position: Int) {
+        val v = h.itemView
+        v.findViewById<TextView>(R.id.bn_label).text = label
+        v.findViewById<TextView>(R.id.bn_title).text = video.name.substringBeforeLast('.')
+        v.findViewById<TextView>(R.id.bn_resume).text = actionText
+        val bar = v.findViewById<View>(R.id.bn_progress)
+        if (savedMs > 5000 && video.durationMs > 0) {
+            bar.visibility = View.VISIBLE
+            bar.pivotX = 0f
+            bar.scaleX = (savedMs.toFloat() / video.durationMs).coerceIn(0.02f, 1f)
+        } else bar.visibility = View.GONE
+        val thumb = v.findViewById<ImageView>(R.id.bn_thumb)
+        // Zoom past the black bars that wide movies carry inside their frame
+        thumb.scaleX = 1.25f
+        thumb.scaleY = 1.25f
+        Glide.with(thumb).load(video.uri).centerCrop().into(thumb)
+        v.findViewById<View>(R.id.bn_card).setOnClickListener { onPlay() }
+        v.findViewById<View>(R.id.bn_resume).setOnClickListener { onPlay() }
+        v.findViewById<View>(R.id.bn_info).setOnClickListener { onInfo() }
+    }
+}
+
+/** Section heading with an optional action on the right ("Recently added · See all"). */
+class SectionAdapter(
+    private val title: String,
+    private val action: String?,
+    private val onAction: () -> Unit,
+) : RecyclerView.Adapter<RecyclerView.ViewHolder>() {
+    override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): RecyclerView.ViewHolder {
+        val c = parent.context
+        val d = c.resources.displayMetrics.density
+        val row = android.widget.LinearLayout(c)
+        row.orientation = android.widget.LinearLayout.HORIZONTAL
+        row.gravity = android.view.Gravity.CENTER_VERTICAL
+        row.setPadding((20 * d).toInt(), (14 * d).toInt(), (12 * d).toInt(), (6 * d).toInt())
+        row.layoutParams = RecyclerView.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+        row.addView(TextView(c).apply {
+            textSize = 17f
+            setTypeface(null, Typeface.BOLD)
+            setTextColor(UiColors.text(c))
+            maxLines = 1
+        }, android.widget.LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        row.addView(TextView(c).apply {
+            textSize = 13f
+            setTypeface(null, Typeface.BOLD)
+            setTextColor(UiColors.accent(c))
+            setPadding((8 * d).toInt(), (6 * d).toInt(), (8 * d).toInt(), (6 * d).toInt())
+        })
+        return object : RecyclerView.ViewHolder(row) {}
+    }
+
+    override fun getItemCount() = 1
+
+    override fun onBindViewHolder(h: RecyclerView.ViewHolder, position: Int) {
+        val row = h.itemView as android.widget.LinearLayout
+        (row.getChildAt(0) as TextView).text = title
+        val a = row.getChildAt(1) as TextView
+        a.text = action ?: ""
+        a.visibility = if (action == null) View.GONE else View.VISIBLE
+        a.setOnClickListener { onAction() }
+    }
+}
+
+/** 3-column poster grid; one RecyclerView item per row of three. */
+class PosterGridAdapter(
+    private val videos: List<Video>,
+    private val resume: SharedPreferences,
+    private val onClick: (Int) -> Unit,
+    private val onLongClick: (Int) -> Unit,
+) : RecyclerView.Adapter<RecyclerView.ViewHolder>() {
+    private val rows = (videos.indices).chunked(3)
+
+    override fun getItemCount() = rows.size
+
+    override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): RecyclerView.ViewHolder {
+        val c = parent.context
+        val d = c.resources.displayMetrics.density
+        val gap = (8 * d).toInt()
+        val side = (16 * d).toInt()
+        val w = (parent.width.takeIf { it > 0 } ?: c.resources.displayMetrics.widthPixels)
+        val cell = (w - side * 2 - gap * 2) / 3
+        val row = android.widget.LinearLayout(c)
+        row.orientation = android.widget.LinearLayout.HORIZONTAL
+        row.setPadding(side, 0, side, gap)
+        row.layoutParams = RecyclerView.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+        repeat(3) { i ->
+            val f = FrameLayout(c)
+            f.background = androidx.core.content.ContextCompat.getDrawable(c, R.drawable.bg_poster)
+            f.clipToOutline = true
+            f.foreground = androidx.core.content.ContextCompat.getDrawable(c, R.drawable.bg_row_ripple)
+            f.addView(ImageView(c).apply { scaleType = ImageView.ScaleType.CENTER_CROP },
+                FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+            f.addView(View(c).apply {
+                background = androidx.core.content.ContextCompat.getDrawable(c, R.drawable.bg_poster_scrim)
+            }, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, (44 * d).toInt(), android.view.Gravity.BOTTOM))
+            f.addView(TextView(c).apply {
+                textSize = 11f
+                setTypeface(null, Typeface.BOLD)
+                setTextColor(0xFFFFFFFF.toInt())
+                setShadowLayer(4f, 0f, 1f, 0xCC000000.toInt())
+            }, FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT,
+                android.view.Gravity.BOTTOM or android.view.Gravity.END).apply { setMargins(0, 0, (6 * d).toInt(), (6 * d).toInt()) })
+            f.addView(View(c).apply { setBackgroundColor(UiColors.accent(c)) },
+                FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, (3 * d).toInt(), android.view.Gravity.BOTTOM))
+            val lp = android.widget.LinearLayout.LayoutParams(cell, (cell * 1.36f).toInt())
+            if (i > 0) lp.marginStart = gap
+            row.addView(f, lp)
+        }
+        return object : RecyclerView.ViewHolder(row) {}
+    }
+
+    override fun onBindViewHolder(h: RecyclerView.ViewHolder, position: Int) {
+        val row = h.itemView as android.widget.LinearLayout
+        val idx = rows[position]
+        for (i in 0 until 3) {
+            val f = row.getChildAt(i) as FrameLayout
+            if (i >= idx.size) {
+                f.visibility = View.INVISIBLE
+                continue
+            }
+            f.visibility = View.VISIBLE
+            val n = idx[i]
+            val v = videos[n]
+            val img = f.getChildAt(0) as ImageView
+            Glide.with(img).load(v.uri).centerCrop().into(img)
+            (f.getChildAt(2) as TextView).text = formatTime(v.durationMs)
+            val bar = f.getChildAt(3)
+            val saved = resume.getLong(v.uri.toString(), 0L)
+            if (saved > 5000 && v.durationMs > 0) {
+                bar.visibility = View.VISIBLE
+                bar.pivotX = 0f
+                bar.scaleX = (saved.toFloat() / v.durationMs).coerceIn(0.02f, 1f)
+            } else bar.visibility = View.GONE
+            f.contentDescription = v.name
+            f.setOnClickListener { onClick(n) }
+            f.setOnLongClickListener { onLongClick(n); true }
+        }
+    }
+}

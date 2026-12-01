@@ -11,6 +11,14 @@ import java.io.StringWriter
 class FlikkApp : Application() {
     override fun onCreate() {
         super.onCreate()
+        // Light / Dark / follow the phone (Me -> Appearance)
+        androidx.appcompat.app.AppCompatDelegate.setDefaultNightMode(
+            when (getSharedPreferences(Prefs.SETTINGS, Context.MODE_PRIVATE).getInt(Prefs.THEME, 0)) {
+                1 -> androidx.appcompat.app.AppCompatDelegate.MODE_NIGHT_NO
+                2 -> androidx.appcompat.app.AppCompatDelegate.MODE_NIGHT_YES
+                else -> androidx.appcompat.app.AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM
+            }
+        )
         val previous = Thread.getDefaultUncaughtExceptionHandler()
         Thread.setDefaultUncaughtExceptionHandler { t, e ->
             try {

@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Candy dark -->
+    <color name="bg">#120B24</color>
+    <color name="surface">#1E1536</color>
+    <color name="surface2">#2A1F4A</color>
+    <color name="line">#3A2D62</color>
+    <color name="text">#F4F0FF</color>
+    <color name="muted">#B9AEDB</color>
+    <color name="accent">#A78BFA</color>
+    <color name="accent_soft">#33A78BFA</color>
+    <color name="accent_light">#C4B5FD</color>
+    <color name="on_accent">#160A33</color>
+    <color name="music_scrim_top">#B3120B24</color>
+    <color name="music_scrim_mid">#E6120B24</color>
+</resources>

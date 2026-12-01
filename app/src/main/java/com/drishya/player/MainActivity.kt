@@ -186,6 +186,126 @@ class MainActivity : AppCompatActivity() {
         toast(getString(R.string.bin_hint))
     }
 
+    /** WhatsApp cleaner: old forwarded videos (30+ days); watched ones come ticked. */
+    private fun openCleaner() {
+        val cutoff = System.currentTimeMillis() / 1000 - 30L * 86400
+        val list = allVideos.filter { it.folder.contains("whatsapp", true) && it.dateAdded in 1 until cutoff }
+            .sortedByDescending { it.sizeBytes }
+        if (list.isEmpty()) {
+            MaterialAlertDialogBuilder(this)
+                .setTitle(R.string.cleaner_title)
+                .setMessage(R.string.cleaner_none)
+                .setPositiveButton(android.R.string.ok, null)
+                .show()
+            return
+        }
+        val d = resources.displayMetrics.density
+        fun dp(v: Int) = (v * d).toInt()
+        val watched = list.map { Library.lastPlayed(this, it.uri.toString()) > 0 }
+        val checked = watched.toBooleanArray()
+        val col = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(20), dp(8), dp(20), 0)
+        }
+        // Ring: share of the phone's WhatsApp videos that can go
+        val allWa = allVideos.filter { it.folder.contains("whatsapp", true) }.sumOf { it.sizeBytes }.coerceAtLeast(1L)
+        val ringBox = FrameLayout(this)
+        val ring = com.google.android.material.progressindicator.CircularProgressIndicator(this).apply {
+            isIndeterminate = false
+            max = 100
+            indicatorSize = dp(132)
+            trackThickness = dp(14)
+            setIndicatorColor(UiColors.accent(this@MainActivity))
+            trackColor = UiColors.surface2(this@MainActivity)
+            trackCornerRadius = dp(7)
+        }
+        ringBox.addView(ring, FrameLayout.LayoutParams(dp(132), dp(132), android.view.Gravity.CENTER))
+        val ringText = TextView(this).apply {
+            gravity = android.view.Gravity.CENTER
+            setTextColor(UiColors.text(this@MainActivity))
+            textSize = 13f
+        }
+        ringBox.addView(ringText, FrameLayout.LayoutParams(dp(110), FrameLayout.LayoutParams.WRAP_CONTENT, android.view.Gravity.CENTER))
+        col.addView(ringBox, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(144)))
+        col.addView(TextView(this).apply {
+            text = getString(R.string.cleaner_found, list.size)
+            gravity = android.view.Gravity.CENTER
+            textSize = 12f
+            setTextColor(UiColors.muted(this@MainActivity))
+            setPadding(0, dp(4), 0, dp(10))
+        })
+        val rows = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        var dialog: androidx.appcompat.app.AlertDialog? = null
+        fun refreshTotals() {
+            val sel = list.filterIndexed { i, _ -> checked[i] }
+            val bytes = sel.sumOf { it.sizeBytes }
+            val size = android.text.format.Formatter.formatShortFileSize(this, bytes)
+            ring.setProgressCompat(((bytes * 100) / allWa).toInt().coerceIn(0, 100), true)
+            ringText.text = android.text.SpannableStringBuilder().apply {
+                append(size, android.text.style.StyleSpan(android.graphics.Typeface.BOLD), 0)
+                setSpan(android.text.style.RelativeSizeSpan(1.5f), 0, length, 0)
+                append("\n" + getString(R.string.cleaner_freed))
+            }
+            dialog?.getButton(android.content.DialogInterface.BUTTON_POSITIVE)?.let { b ->
+                b.text = getString(R.string.cleaner_move, sel.size, size)
+                b.isEnabled = sel.isNotEmpty()
+            }
+        }
+        list.forEachIndexed { i, v ->
+            val row = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = android.view.Gravity.CENTER_VERTICAL
+                setPadding(0, dp(6), 0, dp(6))
+            }
+            val box = android.widget.CheckBox(this).apply {
+                isChecked = checked[i]
+                buttonTintList = android.content.res.ColorStateList.valueOf(UiColors.accent(this@MainActivity))
+                setOnCheckedChangeListener { _, on -> checked[i] = on; refreshTotals() }
+            }
+            row.addView(box)
+            val th = ImageView(this).apply {
+                scaleType = ImageView.ScaleType.CENTER_CROP
+                background = ContextCompat.getDrawable(this@MainActivity, R.drawable.bg_thumb)
+                clipToOutline = true
+            }
+            Glide.with(th).load(v.uri).centerCrop().into(th)
+            row.addView(th, LinearLayout.LayoutParams(dp(80), dp(48)))
+            val texts = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                setPadding(dp(10), 0, 0, 0)
+            }
+            texts.addView(TextView(this).apply {
+                text = v.name
+                maxLines = 1
+                ellipsize = android.text.TextUtils.TruncateAt.END
+                textSize = 13f
+                setTypeface(null, android.graphics.Typeface.BOLD)
+                setTextColor(UiColors.text(this@MainActivity))
+            })
+            val size = android.text.format.Formatter.formatShortFileSize(this, v.sizeBytes)
+            texts.addView(TextView(this).apply {
+                text = getString(if (watched[i]) R.string.cleaner_watched else R.string.cleaner_unwatched, size)
+                textSize = 11f
+                setTextColor(UiColors.muted(this@MainActivity))
+            })
+            row.addView(texts, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+            row.setOnClickListener { box.toggle() }
+            rows.addView(row)
+        }
+        col.addView(rows)
+        val scroll = ScrollView(this).apply { addView(col) }
+        dialog = MaterialAlertDialogBuilder(this)
+            .setTitle(R.string.cleaner_title)
+            .setView(scroll)
+            .setPositiveButton(R.string.cleaner_move_short) { _, _ ->
+                val sel = list.filterIndexed { i, _ -> checked[i] }
+                if (sel.isNotEmpty()) askDelete(sel)
+            }
+            .setNegativeButton(R.string.cancel, null)
+            .show()
+        refreshTotals()
+    }
+
     private val writePermLauncher =
         registerForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
             if (ok && pendingDelete.isNotEmpty()) deleteNow(pendingDelete)
@@ -241,7 +361,13 @@ class MainActivity : AppCompatActivity() {
         allowBtn.setOnClickListener { requestPermission() }
         onBackPressedDispatcher.addCallback(this, backCallback)
         btnBack.setOnClickListener { goBack() }
-        btnMenu.setOnClickListener { if (section == Section.MUSIC) showMusicMenu(it) else showHomeMenu(it) }
+        btnMenu.setOnClickListener {
+            when {
+                KidsMode.on(this) -> exitKids()
+                section == Section.MUSIC -> showMusicMenu(it)
+                else -> showHomeMenu(it)
+            }
+        }
         btnSelect.setOnClickListener { startSelecting(null) }
         btnSearch.setOnClickListener { toggleSearch() }
         findViewById<View>(R.id.sel_cancel).setOnClickListener { stopSelecting() }
@@ -501,7 +627,7 @@ class MainActivity : AppCompatActivity() {
         tabsRebuilding = true
         tabs.removeAllTabs()
         val labels = if (music) listOf(R.string.tab_songs, R.string.tab_albums, R.string.tab_artists)
-        else listOf(R.string.tab_folders, R.string.all_videos, R.string.tab_playlists, R.string.tab_recent)
+        else listOf(R.string.tab_home, R.string.all_videos, R.string.tab_playlists, R.string.tab_recent)
         labels.forEach { res ->
             // Each tab is its own chip, sized to its label (no clipped text)
             val chip = TextView(this)
@@ -524,6 +650,78 @@ class MainActivity : AppCompatActivity() {
     private fun applyPrivacy() {
         val hidden = Privacy.all(this)
         allVideos = if (hidden.isEmpty()) rawVideos else rawVideos.filter { it.uri.toString() !in hidden }
+        // Kids mode: only the folders the parent picked
+        if (KidsMode.on(this)) {
+            val ok = KidsMode.folders(this)
+            allVideos = allVideos.filter { it.folder in ok }
+        }
+    }
+
+    // ------------------------------------------------------------ Kids mode
+
+    private fun setupKids() {
+        if (!Privacy.hasPin(this)) {
+            toast(getString(R.string.kids_need_pin))
+            PinScreen(this, setMode = true) { setupKids() }.show()
+            return
+        }
+        val hidden = Privacy.all(this)
+        val folders = rawVideos.filter { it.uri.toString() !in hidden }.groupBy { it.folder }
+            .toList().sortedBy { it.first.lowercase() }
+        if (folders.isEmpty()) {
+            toast(getString(R.string.no_videos))
+            return
+        }
+        val before = KidsMode.folders(this)
+        val checked = BooleanArray(folders.size) { folders[it].first in before }
+        val labels = folders.map { "${it.first}  ·  ${it.second.size}" }.toTypedArray<CharSequence>()
+        MaterialAlertDialogBuilder(this)
+            .setTitle(R.string.kids_pick_folders)
+            .setMultiChoiceItems(labels, checked) { _, i, on -> checked[i] = on }
+            .setPositiveButton(R.string.next) { _, _ ->
+                val chosen = folders.filterIndexed { i, _ -> checked[i] }.map { it.first }.toSet()
+                if (chosen.isEmpty()) {
+                    toast(getString(R.string.kids_pick_one))
+                    return@setPositiveButton
+                }
+                val mins = intArrayOf(30, 60, 120, 0)
+                val names = arrayOf<CharSequence>(
+                    getString(R.string.kids_30), getString(R.string.kids_60),
+                    getString(R.string.kids_120), getString(R.string.kids_nolimit),
+                )
+                MaterialAlertDialogBuilder(this)
+                    .setTitle(R.string.kids_daily)
+                    .setSingleChoiceItems(names, 1, null)
+                    .setPositiveButton(R.string.kids_start) { d, _ ->
+                        val pick = (d as androidx.appcompat.app.AlertDialog).listView.checkedItemPosition.coerceIn(0, 3)
+                        KidsMode.enable(this, chosen, mins[pick])
+                        enterKidsUi()
+                    }
+                    .setNegativeButton(R.string.cancel, null)
+                    .show()
+            }
+            .setNegativeButton(R.string.cancel, null)
+            .show()
+    }
+
+    private fun enterKidsUi() {
+        applyPrivacy()
+        stopSelecting(render = false)
+        openFolder = null
+        openPlaylist = null
+        privateOpen = false
+        tab = 0
+        if (bottomNav.selectedItemId != R.id.nav_local) bottomNav.selectedItemId = R.id.nav_local else render()
+        toast(getString(R.string.kids_on_toast))
+    }
+
+    private fun exitKids() {
+        PinScreen(this, setMode = false) {
+            KidsMode.disable(this)
+            applyPrivacy()
+            render()
+            toast(getString(R.string.kids_off_toast))
+        }.show()
     }
 
     // ------------------------------------------------------------ permission + data
@@ -729,6 +927,17 @@ class MainActivity : AppCompatActivity() {
         }
         findViewById<View>(R.id.header_logo).visibility =
             if (local && !inside && !selecting) View.VISIBLE else View.GONE
+        // Kids mode: no bottom bar, no select / delete; the menu button becomes "exit" (PIN)
+        val kids = KidsMode.on(this)
+        findViewById<View>(R.id.nav_dock).visibility = if (kids) View.GONE else View.VISIBLE
+        if (kids) {
+            btnSelect.visibility = View.GONE
+            btnMenu.visibility = View.VISIBLE
+            btnMenu.setImageResource(R.drawable.ic_lock)
+            if (local && !inside) bigTitle.text = getString(R.string.kids_title)
+        } else {
+            btnMenu.setImageResource(R.drawable.ic_more)
+        }
 
         when (section) {
             Section.NETWORK -> {
@@ -827,27 +1036,50 @@ class MainActivity : AppCompatActivity() {
     private fun homeChips(): List<Cat> =
         Cat.values().filter { c -> c == Cat.ALL || allVideos.any { inCat(it, c) } }
 
-    /** Candy home: Continue watching card, "Folders · N" + Sort, then a 2-column folder grid. */
+    private var homeFolder: String? = null
+
+    /** Home · Poster Wall: big banner, folder chips, then a 3-column poster grid of new videos. */
     private fun showHome() {
         hideEmpty()
         val parts = ArrayList<RecyclerView.Adapter<out RecyclerView.ViewHolder>>()
-        lastUnfinished()?.let { v ->
-            val saved = resumePrefs.getLong(v.uri.toString(), 0L)
-            val sub = listOf(
-                getString(R.string.time_left, formatTime((v.durationMs - saved).coerceAtLeast(0L))),
-                v.quality.orEmpty(),
-            ).filter { it.isNotBlank() }.joinToString(" · ")
-            parts += ContinueAdapter(v, saved, sub) { openPlayer(listOf(v), 0) }
+        val unfinished = lastUnfinished()
+        val featured = unfinished ?: allVideos.maxByOrNull { it.dateAdded }
+        if (featured != null) {
+            val saved = if (unfinished != null) resumePrefs.getLong(featured.uri.toString(), 0L) else 0L
+            val label = if (saved > 5000 && featured.durationMs > 0)
+                getString(R.string.hero_continue, (saved * 100 / featured.durationMs).toInt())
+            else getString(R.string.shelf_recent).uppercase()
+            parts += BannerAdapter(
+                featured, label, saved,
+                getString(if (saved > 5000) R.string.resume else R.string.play),
+                onPlay = { openPlayer(listOf(featured), 0) },
+                onInfo = { videoInfo(featured) },
+            )
         }
-        val groups = allVideos.groupBy { it.folder }.toList().sortedBy { it.first.lowercase() }
-        parts += SectionTitleAdapter(getString(R.string.tab_folders) + " · " + groups.size)
-        parts += FolderGridAdapter(groups.map { (name, vids) ->
-            val size = android.text.format.Formatter.formatShortFileSize(this, vids.sumOf { it.sizeBytes })
-            FolderTile(name, "${vids.size} · $size", vids.count { isNew(it) }) {
-                openFolder = name
+        val groups = allVideos.groupBy { it.folder }.toList().sortedByDescending { it.second.size }
+        if (homeFolder != null && groups.none { it.first == homeFolder }) homeFolder = null
+        val names = listOf<String?>(null) + groups.map { it.first }
+        val labels = listOf(getString(R.string.chip_all)) + groups.map { "${it.first} ${it.second.size}" }
+        parts += ChipsAdapter(labels, names.indexOf(homeFolder).coerceAtLeast(0)) { i ->
+            homeFolder = names[i]
+            render()
+        }
+        val folder = homeFolder
+        val list = (if (folder == null) allVideos else allVideos.filter { it.folder == folder })
+            .sortedByDescending { it.dateAdded }
+        val shown = list.take(90)
+        parts += SectionAdapter(folder ?: getString(R.string.shelf_recent), getString(R.string.see_all)) {
+            if (folder == null) {
+                tabs.getTabAt(1)?.select()
+            } else {
+                openFolder = folder
                 render()
             }
-        })
+        }
+        parts += PosterGridAdapter(shown, resumePrefs,
+            onClick = { i -> openPlayer(shown, i) },
+            onLongClick = { i -> videoMenu(shown[i]) },
+        )
         recycler.adapter = androidx.recyclerview.widget.ConcatAdapter(parts)
         subTitle.visibility = View.GONE
     }
@@ -968,6 +1200,7 @@ class MainActivity : AppCompatActivity() {
     // ------------------------------------------------------------ selection mode
 
     private fun startSelecting(first: Video?) {
+        if (KidsMode.on(this)) return
         selecting = true
         selected.clear()
         if (first != null) selected.add(first.uri.toString())
@@ -1032,6 +1265,7 @@ class MainActivity : AppCompatActivity() {
     // ------------------------------------------------------------ per-video menu
 
     private fun videoMenu(v: Video) {
+        if (KidsMode.on(this)) return
         val uri = v.uri.toString()
         val fav = Library.isFavourite(this, uri)
         val inPlaylist = openPlaylist?.takeIf { it != Library.FAVOURITES }
@@ -1428,12 +1662,15 @@ class MainActivity : AppCompatActivity() {
                         render()
                     },
                     MeRow(getString(R.string.language), langLabel) { chooseLanguage() },
+                    MeRow(getString(R.string.appearance), themeLabel()) { chooseTheme() },
                 )),
                 MeGroup(getString(R.string.title_videos), listOf(
                     MeRow(getString(R.string.private_folder), getString(R.string.count_videos, Privacy.all(this).size)) { unlockPrivate() },
                     MeRow(getString(R.string.open_url)) { openUrlDialog() },
                     MeRow(getString(R.string.scan_videos)) { scanForVideos() },
                     MeRow(getString(R.string.bin_title), getString(R.string.bin_sub)) { openRecycleBin() },
+                    MeRow(getString(R.string.cleaner_title), getString(R.string.cleaner_sub)) { openCleaner() },
+                    MeRow(getString(R.string.kids_title), getString(R.string.kids_sub)) { setupKids() },
                     MeRow(getString(R.string.wifi_title)) { startActivity(Intent(this, WifiTransferActivity::class.java)) },
                 )),
                 MeGroup(getString(R.string.about), listOf(
@@ -1449,6 +1686,35 @@ class MainActivity : AppCompatActivity() {
         bottomNav.selectedItemId = R.id.nav_local
         tabs.getTabAt(i)?.select()
         render()
+    }
+
+    private fun themeLabel() = getString(
+        when (settings.getInt(Prefs.THEME, 0)) {
+            1 -> R.string.theme_light
+            2 -> R.string.theme_dark
+            else -> R.string.theme_system
+        }
+    )
+
+    /** Appearance: follow the phone, always light, or always dark. */
+    private fun chooseTheme() {
+        val names = arrayOf<CharSequence>(
+            getString(R.string.theme_system), getString(R.string.theme_light), getString(R.string.theme_dark),
+        )
+        MaterialAlertDialogBuilder(this)
+            .setTitle(R.string.appearance)
+            .setSingleChoiceItems(names, settings.getInt(Prefs.THEME, 0)) { d, which ->
+                d.dismiss()
+                settings.edit().putInt(Prefs.THEME, which).apply()
+                AppCompatDelegate.setDefaultNightMode(
+                    when (which) {
+                        1 -> AppCompatDelegate.MODE_NIGHT_NO
+                        2 -> AppCompatDelegate.MODE_NIGHT_YES
+                        else -> AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM
+                    }
+                )
+            }
+            .show()
     }
 
     private fun chooseLanguage() {

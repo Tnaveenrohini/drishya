@@ -28,6 +28,7 @@ object Prefs {
     const val RESUME = "resume"
     const val SETTINGS = "settings"
     const val BG_PLAY = "bg_play"
+    const val THEME = "theme_mode"
 }
 
 object VideoRepository {

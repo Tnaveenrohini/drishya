@@ -236,8 +236,37 @@ class PlayerActivity : AppCompatActivity() {
     private val saveTick = object : Runnable {
         override fun run() {
             savePosition()
+            // Kids mode: count watch time, stop when today's time is used up
+            if (KidsMode.on(this@PlayerActivity) && player?.isPlaying == true) {
+                KidsMode.addUsed(this@PlayerActivity, 5_000)
+                if (KidsMode.timeUp(this@PlayerActivity)) kidsTimeUp()
+            }
             handler.postDelayed(this, 5_000)
         }
+    }
+
+    private var kidsDialogOpen = false
+
+    private fun kidsTimeUp() {
+        player?.pause()
+        if (kidsDialogOpen || isFinishing) return
+        kidsDialogOpen = true
+        com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
+            .setTitle(R.string.kids_time_up)
+            .setMessage(R.string.kids_time_up_msg)
+            .setCancelable(false)
+            .setPositiveButton(R.string.kids_add_time) { _, _ ->
+                kidsDialogOpen = false
+                PinScreen(this, setMode = false) {
+                    KidsMode.extend(this)
+                    player?.play()
+                }.show()
+            }
+            .setNegativeButton(R.string.close) { _, _ ->
+                kidsDialogOpen = false
+                finish()
+            }
+            .show()
     }
     private val progressTick = object : Runnable {
         override fun run() {
@@ -567,6 +596,7 @@ class PlayerActivity : AppCompatActivity() {
         handler.post(progressTick)
         handler.removeCallbacks(seriesTick)
         handler.post(seriesTick)
+        if (KidsMode.timeUp(this)) kidsTimeUp()
     }
 
     private fun applyPending() {
