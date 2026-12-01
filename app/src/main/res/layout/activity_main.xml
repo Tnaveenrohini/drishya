@@ -138,8 +138,8 @@
         android:id="@+id/tabs"
         style="@style/Flikk.Tabs"
         android:layout_width="match_parent"
-        android:layout_height="46dp"
-        android:paddingHorizontal="16dp" />
+        android:layout_height="48dp"
+        android:paddingHorizontal="14dp" />
 
     <TextView
         android:id="@+id/sub_title"

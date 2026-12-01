@@ -66,6 +66,7 @@
         </LinearLayout>
 
         <ImageView
+            android:id="@+id/row_chevron"
             android:layout_width="18dp"
             android:layout_height="18dp"
             android:layout_marginStart="8dp"

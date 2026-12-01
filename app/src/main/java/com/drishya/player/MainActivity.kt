@@ -278,7 +278,8 @@ class MainActivity : AppCompatActivity() {
             label.maxLines = 1
             label.setTypeface(null, android.graphics.Typeface.BOLD)
             label.setPadding(0, dockDp(4), 0, 0)
-            c.addView(label)
+            label.gravity = android.view.Gravity.CENTER
+            c.addView(label, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT))
             into.addView(c, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f))
             dockCells += c
         }
@@ -350,7 +351,20 @@ class MainActivity : AppCompatActivity() {
         tabs.removeAllTabs()
         val labels = if (music) listOf(R.string.tab_songs, R.string.tab_albums, R.string.tab_artists)
         else listOf(R.string.tab_folders, R.string.all_videos, R.string.tab_playlists, R.string.tab_recent)
-        labels.forEach { tabs.addTab(tabs.newTab().setText(it)) }
+        labels.forEach { res ->
+            // Each tab is its own chip, sized to its label (no clipped text)
+            val chip = TextView(this)
+            chip.setText(res)
+            chip.textSize = 13f
+            chip.setTypeface(null, android.graphics.Typeface.BOLD)
+            chip.gravity = android.view.Gravity.CENTER
+            chip.maxLines = 1
+            chip.setTextColor(ContextCompat.getColorStateList(this, R.color.tab_chip_text))
+            chip.background = ContextCompat.getDrawable(this, R.drawable.bg_tab_chip)
+            chip.setPadding(dockDp(20), 0, dockDp(20), 0)
+            chip.layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, dockDp(44))
+            tabs.addTab(tabs.newTab().setCustomView(chip))
+        }
         val sel = if (music) musicTab else tab
         tabs.getTabAt(sel)?.select()
         tabsRebuilding = false

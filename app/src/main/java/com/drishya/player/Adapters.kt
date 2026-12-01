@@ -115,6 +115,7 @@ class RowAdapter(private val rows: List<Row>) : RecyclerView.Adapter<RowAdapter.
         val name: TextView = v.findViewById(R.id.row_name)
         val sub: TextView = v.findViewById(R.id.row_sub)
         val letter: TextView = v.findViewById(R.id.row_letter)
+        val chevron: View = v.findViewById(R.id.row_chevron)
     }
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int) =
@@ -127,6 +128,8 @@ class RowAdapter(private val rows: List<Row>) : RecyclerView.Adapter<RowAdapter.
         h.name.text = r.name
         h.sub.text = r.sub
         h.sub.visibility = if (r.sub.isEmpty()) View.GONE else View.VISIBLE
+        // Songs (letter / now playing) open straight away: no chevron
+        h.chevron.visibility = if (r.letter != null || r.playing) View.GONE else View.VISIBLE
         when {
             r.playing -> {
                 h.letter.visibility = View.GONE
@@ -262,6 +265,9 @@ class ContinueAdapter(
         h.progress.visibility = if (canResume) View.VISIBLE else View.GONE
         h.progress.progress = if (canResume) (savedMs * 1000 / video.durationMs).toInt() else 0
         h.action.setOnClickListener { onClick() }
+        // Zoom past the black bars that wide movies carry inside their frame
+        h.thumb.scaleX = 1.3f
+        h.thumb.scaleY = 1.3f
         Glide.with(h.thumb).load(video.uri).centerCrop().into(h.thumb)
         h.card.setOnClickListener { onClick() }
     }

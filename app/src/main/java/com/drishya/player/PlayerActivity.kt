@@ -853,7 +853,8 @@ class PlayerActivity : AppCompatActivity() {
         controls.visibility = View.GONE
         panelDim.visibility = View.VISIBLE
         panel.visibility = View.VISIBLE
-        // Floating Card: settings / up next open as a centred glass card
+        // Keep scrolling content inside the rounded card
+        panel.clipToOutline = true
         panel.alpha = 0f
         panel.scaleX = 0.94f
         panel.scaleY = 0.94f
