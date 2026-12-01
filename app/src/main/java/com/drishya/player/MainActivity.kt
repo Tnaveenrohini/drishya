@@ -283,7 +283,7 @@ class MainActivity : AppCompatActivity() {
             into.addView(c, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f))
             dockCells += c
         }
-        cell(DockItem(R.id.nav_local, R.drawable.ic_library, R.string.nav_local), left)
+        cell(DockItem(R.id.nav_local, R.drawable.ic_library, R.string.title_videos), left)
         cell(DockItem(R.id.nav_music, R.drawable.ic_music, R.string.tab_music), left)
         cell(DockItem(R.id.nav_network, R.drawable.ic_computer, R.string.tab_network), right)
         cell(DockItem(R.id.nav_me, R.drawable.ic_person, R.string.nav_me), right)
@@ -676,42 +676,26 @@ class MainActivity : AppCompatActivity() {
     private fun homeChips(): List<Cat> =
         Cat.values().filter { c -> c == Cat.ALL || allVideos.any { inCat(it, c) } }
 
+    /** Candy home: Continue watching card, "Folders · N" + Sort, then a 2-column folder grid. */
     private fun showHome() {
         hideEmpty()
         val parts = ArrayList<RecyclerView.Adapter<out RecyclerView.ViewHolder>>()
-        val unfinished = Library.recent(this, allVideos).filter { video ->
-            resumePrefs.getLong(video.uri.toString(), 0L) in 5_001L until video.durationMs
-        }
-        val featured = unfinished.firstOrNull() ?: allVideos.first()
-        val saved = if (unfinished.isEmpty()) 0L else resumePrefs.getLong(featured.uri.toString(), 0L)
-        val timing = if (saved > 0) {
-            getString(R.string.time_left, formatTime(featured.durationMs - saved))
-        } else {
-            formatTime(featured.durationMs)
-        }
-        val details = listOfNotNull(timing, featured.quality).joinToString(" · ")
-        parts += ContinueAdapter(featured, saved, details) { openPlayer(listOf(featured), 0) }
-        if (unfinished.size > 1) {
-            val resumeShelf = unfinished.drop(1).take(12)
-            parts += ShelfAdapter(
-                getString(R.string.continue_watching), resumeShelf, resumePrefs, portrait = false,
-                isNew = { false },
-                onSeeAll = { tabs.getTabAt(3)?.select() },
-                onClick = { openPlayer(resumeShelf, it) },
-                onLongClick = { videoMenu(resumeShelf[it]) },
-            )
+        lastUnfinished()?.let { v ->
+            val saved = resumePrefs.getLong(v.uri.toString(), 0L)
+            val sub = listOf(
+                getString(R.string.time_left, formatTime((v.durationMs - saved).coerceAtLeast(0L))),
+                v.quality.orEmpty(),
+            ).filter { it.isNotBlank() }.joinToString(" · ")
+            parts += ContinueAdapter(v, saved, sub) { openPlayer(listOf(v), 0) }
         }
         val groups = allVideos.groupBy { it.folder }.toList().sortedBy { it.first.lowercase() }
         parts += SectionTitleAdapter(getString(R.string.tab_folders) + " · " + groups.size)
-        parts += RowAdapter(groups.map { (name, vids) ->
+        parts += FolderGridAdapter(groups.map { (name, vids) ->
             val size = android.text.format.Formatter.formatShortFileSize(this, vids.sumOf { it.sizeBytes })
-            val fresh = vids.count { isNew(it) }
-            val sub = listOf(getString(R.string.count_videos, vids.size), size).joinToString(" · ") +
-                if (fresh > 0) " · $fresh " + getString(R.string.new_badge) else ""
-            Row(name, sub, R.drawable.ic_folder, onClick = {
+            FolderTile(name, "${vids.size} · $size", vids.count { isNew(it) }) {
                 openFolder = name
                 render()
-            })
+            }
         })
         recycler.adapter = androidx.recyclerview.widget.ConcatAdapter(parts)
         subTitle.visibility = View.GONE
@@ -1269,27 +1253,44 @@ class MainActivity : AppCompatActivity() {
         } catch (_: Exception) {
             ""
         }
-        recycler.adapter = RowAdapter(listOf(
-            Row(getString(R.string.language), langLabel, R.drawable.ic_language, onClick = { chooseLanguage() }),
-            Row(
-                getString(R.string.background_play),
-                getString(if (bg) R.string.on else R.string.off),
-                R.drawable.ic_headphones,
-                onClick = {
-                    settings.edit().putBoolean(Prefs.BG_PLAY, !bg).apply()
-                    render()
+        // Candy Me: profile card, quick tiles, grouped settings
+        recycler.adapter = MeAdapter(
+            name = getString(R.string.app_name),
+            sub = getString(R.string.version, version),
+            tiles = listOf(
+                MeTile(getString(R.string.tab_recent), R.drawable.ic_timer) { openLocalTab(3) },
+                MeTile(getString(R.string.dl_link_row).substringBefore(' '), R.drawable.ic_download) {
+                    openDownloader(DownloaderActivity.TAB_LINK)
                 },
+                MeTile(getString(R.string.private_folder).substringBefore(' '), R.drawable.ic_lock) { unlockPrivate() },
+                MeTile(getString(R.string.tab_playlists), R.drawable.ic_playlist) { openLocalTab(2) },
             ),
-            Row(
-                getString(R.string.private_folder),
-                getString(R.string.count_videos, Privacy.all(this).size),
-                R.drawable.ic_lock,
-                onClick = { unlockPrivate() },
+            groups = listOf(
+                MeGroup(getString(R.string.playback_settings), listOf(
+                    MeRow(getString(R.string.background_play), toggle = bg) {
+                        settings.edit().putBoolean(Prefs.BG_PLAY, !bg).apply()
+                        render()
+                    },
+                    MeRow(getString(R.string.language), langLabel) { chooseLanguage() },
+                )),
+                MeGroup(getString(R.string.title_videos), listOf(
+                    MeRow(getString(R.string.private_folder), getString(R.string.count_videos, Privacy.all(this).size)) { unlockPrivate() },
+                    MeRow(getString(R.string.open_url)) { openUrlDialog() },
+                    MeRow(getString(R.string.scan_videos)) { scanForVideos() },
+                )),
+                MeGroup(getString(R.string.about), listOf(
+                    MeRow(getString(R.string.about), getString(R.string.version, version)),
+                )),
             ),
-            Row(getString(R.string.open_url), "", R.drawable.ic_link, onClick = { openUrlDialog() }),
-            Row(getString(R.string.scan_videos), "", R.drawable.ic_refresh, onClick = { scanForVideos() }),
-            Row(getString(R.string.about), getString(R.string.version, version), R.drawable.ic_info, onClick = {}),
-        ))
+        )
+    }
+
+    /** Jump to the Videos section on a given chip (2 = Playlists, 3 = Recent). */
+    private fun openLocalTab(i: Int) {
+        tab = i
+        bottomNav.selectedItemId = R.id.nav_local
+        tabs.getTabAt(i)?.select()
+        render()
     }
 
     private fun chooseLanguage() {

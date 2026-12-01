@@ -138,6 +138,7 @@
     <string name="share">Share</string>
     <string name="add_to">Add to</string>
     <string name="new_badge">New</string>
+    <string name="new_count" translatable="false">%d NEW</string>
     <string name="about">About Lotus Play</string>
     <string name="version">Version %s · Made in India</string>
     <string name="playback_settings">Playback settings</string>
