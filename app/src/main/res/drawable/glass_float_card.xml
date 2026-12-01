@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Floating Card: one frosted glass card that holds all the controls -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item><shape><solid android:color="#80101015" /><corners android:radius="30dp" /></shape></item>
+    <item>
+        <shape>
+            <gradient android:angle="270" android:startColor="#2EFFFFFF" android:endColor="#0FFFFFFF" />
+            <stroke android:width="1dp" android:color="#52FFFFFF" />
+            <corners android:radius="30dp" />
+        </shape>
+    </item>
+</layer-list>

@@ -175,59 +175,6 @@
                         android:visibility="gone" />
                 </com.drishya.player.SquareFrameLayout>
 
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="28dp"
-                    android:gravity="center_vertical"
-                    android:orientation="horizontal">
-
-                    <LinearLayout
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:orientation="vertical">
-
-                        <TextView
-                            android:id="@+id/big_title"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:ellipsize="marquee"
-                            android:marqueeRepeatLimit="marquee_forever"
-                            android:singleLine="true"
-                            android:textColor="#FFFFFF"
-                            android:textSize="24sp"
-                            android:textStyle="bold" />
-
-                        <TextView
-                            android:id="@+id/big_artist"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="2dp"
-                            android:ellipsize="end"
-                            android:maxLines="1"
-                            android:textColor="#A3A3A3"
-                            android:textSize="15sp" />
-                    </LinearLayout>
-
-                    <ImageButton
-                        android:id="@+id/m_fav"
-                        android:layout_width="48dp"
-                        android:layout_height="48dp"
-                        android:background="?attr/selectableItemBackgroundBorderless"
-                        android:contentDescription="@string/favourites"
-                        android:padding="11dp"
-                        android:scaleType="fitCenter"
-                        android:src="@drawable/ic_favorite_border"
-                        android:tint="#FFFFFF"
-                        android:visibility="gone" />
-
-                    <com.drishya.player.EqBarsView
-                        android:id="@+id/m_eqbars"
-                        android:layout_width="40dp"
-                        android:layout_height="30dp"
-                        android:layout_marginEnd="4dp" />
-                </LinearLayout>
             </LinearLayout>
 
             <!-- Queue -->
@@ -240,134 +187,203 @@
                 android:visibility="gone" />
         </FrameLayout>
 
-        <androidx.media3.ui.DefaultTimeBar
-            android:id="@+id/m_timebar"
-            android:layout_width="match_parent"
-            android:layout_height="32dp"
-            android:layout_marginHorizontal="14dp"
-            app:bar_height="4dp"
-            app:buffered_color="#40FFFFFF"
-            app:played_color="#FFFFFF"
-            app:scrubber_color="#FFFFFF"
-            app:scrubber_enabled_size="16dp"
-            app:unplayed_color="#2EFFFFFF" />
-
+        <!-- Floating Card: title, seek bar and controls in one glass card -->
         <LinearLayout
+            android:id="@+id/m_card"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:orientation="horizontal"
-            android:paddingHorizontal="24dp">
+            android:layout_marginHorizontal="14dp"
+            android:layout_marginTop="-26dp"
+            android:background="@drawable/glass_float_card"
+            android:elevation="10dp"
+            android:orientation="vertical"
+            android:paddingHorizontal="18dp"
+            android:paddingTop="16dp"
+            android:paddingBottom="6dp">
 
-            <TextView
-                android:id="@+id/m_pos"
-                android:layout_width="0dp"
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginBottom="4dp"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+
+                        <LinearLayout
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:orientation="vertical">
+
+                            <TextView
+                                android:id="@+id/big_title"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:ellipsize="marquee"
+                                android:marqueeRepeatLimit="marquee_forever"
+                                android:singleLine="true"
+                                android:textColor="#FFFFFF"
+                                android:textSize="24sp"
+                                android:textStyle="bold" />
+
+                            <TextView
+                                android:id="@+id/big_artist"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="2dp"
+                                android:ellipsize="end"
+                                android:maxLines="1"
+                                android:textColor="#A3A3A3"
+                                android:textSize="15sp" />
+                        </LinearLayout>
+
+                        <ImageButton
+                            android:id="@+id/m_fav"
+                            android:layout_width="48dp"
+                            android:layout_height="48dp"
+                            android:background="?attr/selectableItemBackgroundBorderless"
+                            android:contentDescription="@string/favourites"
+                            android:padding="11dp"
+                            android:scaleType="fitCenter"
+                            android:src="@drawable/ic_favorite_border"
+                            android:tint="#FFFFFF"
+                            android:visibility="gone" />
+
+                        <com.drishya.player.EqBarsView
+                            android:id="@+id/m_eqbars"
+                            android:layout_width="40dp"
+                            android:layout_height="30dp"
+                            android:layout_marginEnd="4dp" />
+                    </LinearLayout>
+            <androidx.media3.ui.DefaultTimeBar
+                android:id="@+id/m_timebar"
+                android:layout_width="match_parent"
+                android:layout_height="32dp"
+                android:layout_marginHorizontal="-6dp"
+                app:bar_height="5dp"
+                app:buffered_color="#40FFFFFF"
+                app:played_color="#FFFFFF"
+                app:scrubber_color="#FFFFFF"
+                app:scrubber_enabled_size="16dp"
+                app:unplayed_color="#2EFFFFFF" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:text="0:00"
-                android:textColor="#A3A3A3"
-                android:textSize="13sp" />
+                android:orientation="horizontal"
+                android:paddingHorizontal="2dp">
 
-            <TextView
-                android:id="@+id/m_dur"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="0:00"
-                android:textColor="#A3A3A3"
-                android:textSize="13sp" />
-        </LinearLayout>
+                <TextView
+                    android:id="@+id/m_pos"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="0:00"
+                    android:textColor="#A3A3A3"
+                    android:textSize="13sp" />
 
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="100dp"
-            android:gravity="center_vertical"
-            android:orientation="horizontal"
-            android:paddingHorizontal="8dp">
+                <TextView
+                    android:id="@+id/m_dur"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="0:00"
+                    android:textColor="#A3A3A3"
+                    android:textSize="13sp" />
+            </LinearLayout>
 
-            <Space
-                android:layout_width="0dp"
-                android:layout_height="1dp"
-                android:layout_weight="1" />
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="84dp"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingHorizontal="8dp">
 
-            <ImageButton
-                android:id="@+id/m_shuffle"
-                android:layout_width="48dp"
-                android:layout_height="48dp"
-                android:background="?attr/selectableItemBackgroundBorderless"
-                android:contentDescription="@string/mode_shuffle"
-                android:padding="12dp"
-                android:scaleType="fitCenter"
-                android:src="@drawable/ic_shuffle"
-                android:tint="#FFFFFF" />
+                <Space
+                    android:layout_width="0dp"
+                    android:layout_height="1dp"
+                    android:layout_weight="1" />
 
-            <Space
-                android:layout_width="0dp"
-                android:layout_height="1dp"
-                android:layout_weight="1" />
+                <ImageButton
+                    android:id="@+id/m_shuffle"
+                    android:layout_width="48dp"
+                    android:layout_height="48dp"
+                    android:background="?attr/selectableItemBackgroundBorderless"
+                    android:contentDescription="@string/mode_shuffle"
+                    android:padding="12dp"
+                    android:scaleType="fitCenter"
+                    android:src="@drawable/ic_shuffle"
+                    android:tint="#FFFFFF" />
 
-            <ImageButton
-                android:id="@+id/m_prev"
-                android:layout_width="56dp"
-                android:layout_height="56dp"
-                android:background="?attr/selectableItemBackgroundBorderless"
-                android:contentDescription="@string/previous"
-                android:padding="13dp"
-                android:scaleType="fitCenter"
-                android:src="@drawable/ic_skip_prev"
-                android:tint="#FFFFFF" />
+                <Space
+                    android:layout_width="0dp"
+                    android:layout_height="1dp"
+                    android:layout_weight="1" />
 
-            <Space
-                android:layout_width="0dp"
-                android:layout_height="1dp"
-                android:layout_weight="1" />
+                <ImageButton
+                    android:id="@+id/m_prev"
+                    android:layout_width="56dp"
+                    android:layout_height="56dp"
+                    android:background="@drawable/glass_circle"
+                    android:contentDescription="@string/previous"
+                    android:padding="13dp"
+                    android:scaleType="fitCenter"
+                    android:src="@drawable/ic_skip_prev"
+                    android:tint="#FFFFFF" />
 
-            <ImageButton
-                android:id="@+id/m_play"
-                android:layout_width="76dp"
-                android:layout_height="76dp"
-                android:background="@drawable/bg_play_white"
-                android:contentDescription="@string/play_pause"
-                android:elevation="6dp"
-                android:padding="22dp"
-                android:scaleType="fitCenter"
-                android:src="@drawable/ic_pause"
-                android:tint="#000000" />
+                <Space
+                    android:layout_width="0dp"
+                    android:layout_height="1dp"
+                    android:layout_weight="1" />
 
-            <Space
-                android:layout_width="0dp"
-                android:layout_height="1dp"
-                android:layout_weight="1" />
+                <ImageButton
+                    android:id="@+id/m_play"
+                    android:layout_width="76dp"
+                    android:layout_height="76dp"
+                    android:background="@drawable/glass_play_white"
+                    android:contentDescription="@string/play_pause"
+                    android:elevation="6dp"
+                    android:padding="22dp"
+                    android:scaleType="fitCenter"
+                    android:src="@drawable/ic_pause"
+                    android:tint="#000000" />
 
-            <ImageButton
-                android:id="@+id/m_next"
-                android:layout_width="56dp"
-                android:layout_height="56dp"
-                android:background="?attr/selectableItemBackgroundBorderless"
-                android:contentDescription="@string/next"
-                android:padding="13dp"
-                android:scaleType="fitCenter"
-                android:src="@drawable/ic_skip_next"
-                android:tint="#FFFFFF" />
+                <Space
+                    android:layout_width="0dp"
+                    android:layout_height="1dp"
+                    android:layout_weight="1" />
 
-            <Space
-                android:layout_width="0dp"
-                android:layout_height="1dp"
-                android:layout_weight="1" />
+                <ImageButton
+                    android:id="@+id/m_next"
+                    android:layout_width="56dp"
+                    android:layout_height="56dp"
+                    android:background="@drawable/glass_circle"
+                    android:contentDescription="@string/next"
+                    android:padding="13dp"
+                    android:scaleType="fitCenter"
+                    android:src="@drawable/ic_skip_next"
+                    android:tint="#FFFFFF" />
 
-            <ImageButton
-                android:id="@+id/m_repeat"
-                android:layout_width="48dp"
-                android:layout_height="48dp"
-                android:background="?attr/selectableItemBackgroundBorderless"
-                android:contentDescription="@string/mode_all"
-                android:padding="12dp"
-                android:scaleType="fitCenter"
-                android:src="@drawable/ic_repeat"
-                android:tint="#FFFFFF" />
+                <Space
+                    android:layout_width="0dp"
+                    android:layout_height="1dp"
+                    android:layout_weight="1" />
 
-            <Space
-                android:layout_width="0dp"
-                android:layout_height="1dp"
-                android:layout_weight="1" />
+                <ImageButton
+                    android:id="@+id/m_repeat"
+                    android:layout_width="48dp"
+                    android:layout_height="48dp"
+                    android:background="?attr/selectableItemBackgroundBorderless"
+                    android:contentDescription="@string/mode_all"
+                    android:padding="12dp"
+                    android:scaleType="fitCenter"
+                    android:src="@drawable/ic_repeat"
+                    android:tint="#FFFFFF" />
+
+                <Space
+                    android:layout_width="0dp"
+                    android:layout_height="1dp"
+                    android:layout_weight="1" />
+
+            </LinearLayout>
 
         </LinearLayout>
 

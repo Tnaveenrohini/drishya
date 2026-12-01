@@ -70,7 +70,7 @@
         android:layout_width="match_parent"
         android:layout_height="match_parent">
 
-        <!-- Glass top bar: back · title + info · 1.0× · CC · Audio · ⋮ -->
+        <!-- Top: back on the left · CC · Audio · ⋮ on the right (no bar, just glass buttons) -->
         <LinearLayout
             android:id="@+id/top_bar"
             android:layout_width="match_parent"
@@ -78,11 +78,8 @@
             android:layout_gravity="top"
             android:layout_marginHorizontal="12dp"
             android:layout_marginTop="10dp"
-            android:background="@drawable/glass_bar"
-            android:elevation="4dp"
             android:gravity="center_vertical"
-            android:orientation="horizontal"
-            android:paddingHorizontal="6dp">
+            android:orientation="horizontal">
 
             <ImageButton
                 android:id="@+id/btn_back"
@@ -90,46 +87,27 @@
                 android:contentDescription="@string/back"
                 android:src="@drawable/ic_back" />
 
-            <LinearLayout
+            <Space
                 android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_marginHorizontal="12dp"
-                android:layout_weight="1"
-                android:orientation="vertical">
-
-                <TextView
-                    android:id="@+id/player_title"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:ellipsize="end"
-                    android:maxLines="1"
-                    android:textColor="@android:color/white"
-                    android:textSize="15sp"
-                    android:textStyle="bold" />
-
-                <TextView
-                    android:id="@+id/player_meta"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:ellipsize="end"
-                    android:maxLines="1"
-                    android:textColor="#BFFFFFFF"
-                    android:textSize="11sp" />
-            </LinearLayout>
+                android:layout_height="1dp"
+                android:layout_weight="1" />
 
             <TextView
                 android:id="@+id/chip_speed"
                 style="@style/GlassChip"
-                android:text="1.0×" />
+                android:text="1.0×"
+                android:visibility="gone" />
 
             <TextView
                 android:id="@+id/chip_cc"
                 style="@style/GlassChip"
+                android:background="@drawable/glass_bar"
                 android:text="@string/chip_cc" />
 
             <TextView
                 android:id="@+id/chip_audio"
                 style="@style/GlassChip"
+                android:background="@drawable/glass_bar"
                 android:text="@string/chip_audio" />
 
             <ImageButton
@@ -156,91 +134,117 @@
                 android:src="@drawable/ic_more" />
         </LinearLayout>
 
-        <!-- Centre: −10 · play/pause (pink glow) · +10 -->
-        <LinearLayout
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_gravity="center"
-            android:gravity="center"
-            android:orientation="horizontal">
-
-            <ImageButton
-                android:id="@+id/btn_prev"
-                style="@style/GlassRound"
-                android:layout_width="44dp"
-                android:layout_height="44dp"
-                android:layout_marginEnd="24dp"
-                android:contentDescription="@string/previous"
-                android:padding="12dp"
-                android:src="@drawable/ic_skip_prev"
-                android:visibility="gone" />
-
-            <TextView
-                android:id="@+id/btn_rew"
-                android:layout_width="58dp"
-                android:layout_height="58dp"
-                android:background="@drawable/glass_circle"
-                android:contentDescription="@string/rewind_10"
-                android:gravity="center"
-                android:text="−10"
-                android:textColor="@android:color/white"
-                android:textSize="14sp"
-                android:textStyle="bold" />
-
-            <ImageButton
-                android:id="@+id/btn_play"
-                android:layout_width="88dp"
-                android:layout_height="88dp"
-                android:layout_marginHorizontal="24dp"
-                android:background="@drawable/glass_play"
-                android:contentDescription="@string/play_pause"
-                android:elevation="10dp"
-                android:padding="26dp"
-                android:scaleType="fitCenter"
-                android:src="@drawable/ic_pause"
-                android:tint="@android:color/white" />
-
-            <TextView
-                android:id="@+id/btn_fwd"
-                android:layout_width="58dp"
-                android:layout_height="58dp"
-                android:background="@drawable/glass_circle"
-                android:contentDescription="@string/forward_10"
-                android:gravity="center"
-                android:text="+10"
-                android:textColor="@android:color/white"
-                android:textSize="14sp"
-                android:textStyle="bold" />
-
-            <ImageButton
-                android:id="@+id/btn_next"
-                style="@style/GlassRound"
-                android:layout_width="44dp"
-                android:layout_height="44dp"
-                android:layout_marginStart="24dp"
-                android:contentDescription="@string/next"
-                android:padding="12dp"
-                android:src="@drawable/ic_skip_next"
-                android:visibility="gone" />
-        </LinearLayout>
-
-        <!-- Glass bottom bar: time · pink seek · duration, then quick chips -->
+        <!-- Floating Card: title · −10 · play · +10, seek bar, quick buttons -->
         <LinearLayout
             android:id="@+id/bottom_box"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_gravity="bottom"
+            android:layout_gravity="bottom|center_horizontal"
             android:layout_margin="12dp"
-            android:background="@drawable/glass_bar"
-            android:elevation="4dp"
+            android:background="@drawable/glass_float_card"
+            android:elevation="8dp"
             android:orientation="vertical"
-            android:paddingHorizontal="14dp"
-            android:paddingTop="6dp"
+            android:paddingHorizontal="16dp"
+            android:paddingTop="12dp"
             android:paddingBottom="10dp">
 
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginEnd="10dp"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:id="@+id/player_title"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:ellipsize="end"
+                        android:maxLines="1"
+                        android:textColor="@android:color/white"
+                        android:textSize="15sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/player_meta"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:ellipsize="end"
+                        android:maxLines="1"
+                        android:textColor="#B3FFFFFF"
+                        android:textSize="11sp" />
+                </LinearLayout>
+
+                <ImageButton
+                    android:id="@+id/btn_prev"
+                    style="@style/GlassRound"
+                    android:layout_width="40dp"
+                    android:layout_height="40dp"
+                    android:layout_marginEnd="8dp"
+                    android:contentDescription="@string/previous"
+                    android:padding="11dp"
+                    android:src="@drawable/ic_skip_prev"
+                    android:visibility="gone" />
+
+                <TextView
+                    android:id="@+id/btn_rew"
+                    android:layout_width="44dp"
+                    android:layout_height="44dp"
+                    android:background="@drawable/glass_circle"
+                    android:contentDescription="@string/rewind_10"
+                    android:gravity="center"
+                    android:text="−10"
+                    android:textColor="@android:color/white"
+                    android:textSize="12sp"
+                    android:textStyle="bold" />
+
+                <ImageButton
+                    android:id="@+id/btn_play"
+                    android:layout_width="56dp"
+                    android:layout_height="56dp"
+                    android:layout_marginHorizontal="12dp"
+                    android:background="@drawable/glass_play_white"
+                    android:contentDescription="@string/play_pause"
+                    android:elevation="4dp"
+                    android:padding="16dp"
+                    android:scaleType="fitCenter"
+                    android:src="@drawable/ic_pause"
+                    android:tint="#09090C" />
+
+                <TextView
+                    android:id="@+id/btn_fwd"
+                    android:layout_width="44dp"
+                    android:layout_height="44dp"
+                    android:background="@drawable/glass_circle"
+                    android:contentDescription="@string/forward_10"
+                    android:gravity="center"
+                    android:text="+10"
+                    android:textColor="@android:color/white"
+                    android:textSize="12sp"
+                    android:textStyle="bold" />
+
+                <ImageButton
+                    android:id="@+id/btn_next"
+                    style="@style/GlassRound"
+                    android:layout_width="40dp"
+                    android:layout_height="40dp"
+                    android:layout_marginStart="8dp"
+                    android:contentDescription="@string/next"
+                    android:padding="11dp"
+                    android:src="@drawable/ic_skip_next"
+                    android:visibility="gone" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
                 android:gravity="center_vertical"
                 android:orientation="horizontal">
 
@@ -251,14 +255,14 @@
                     android:minWidth="44dp"
                     android:text="0:00"
                     android:textColor="@android:color/white"
-                    android:textSize="13sp"
+                    android:textSize="12sp"
                     android:textStyle="bold" />
 
                 <androidx.media3.ui.DefaultTimeBar
                     android:id="@+id/time_bar"
                     android:layout_width="0dp"
-                    android:layout_height="32dp"
-                    android:layout_marginHorizontal="8dp"
+                    android:layout_height="30dp"
+                    android:layout_marginHorizontal="6dp"
                     android:layout_weight="1"
                     app:ad_marker_color="#8A8A8A"
                     app:ad_marker_width="4dp"
@@ -279,7 +283,7 @@
                     android:minWidth="44dp"
                     android:text="0:00"
                     android:textColor="@android:color/white"
-                    android:textSize="13sp"
+                    android:textSize="12sp"
                     android:textStyle="bold" />
 
                 <ImageButton
@@ -300,7 +304,7 @@
             <HorizontalScrollView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="4dp"
+                android:layout_marginTop="2dp"
                 android:scrollbars="none">
 
                 <LinearLayout
@@ -526,8 +530,9 @@
         android:id="@+id/panel_settings"
         android:layout_width="380dp"
         android:layout_height="match_parent"
-        android:layout_gravity="end"
-        android:background="@drawable/glass_panel"
+        android:layout_gravity="center"
+        android:layout_marginVertical="16dp"
+        android:background="@drawable/glass_float_card"
         android:clickable="true"
         android:focusable="true"
         android:visibility="gone">
@@ -546,8 +551,9 @@
         android:id="@+id/panel_queue"
         android:layout_width="400dp"
         android:layout_height="match_parent"
-        android:layout_gravity="end"
-        android:background="@drawable/glass_panel"
+        android:layout_gravity="center"
+        android:layout_marginVertical="16dp"
+        android:background="@drawable/glass_float_card"
         android:clickable="true"
         android:focusable="true"
         android:orientation="vertical"

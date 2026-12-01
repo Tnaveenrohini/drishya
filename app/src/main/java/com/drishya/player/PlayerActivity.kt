@@ -307,6 +307,9 @@ class PlayerActivity : AppCompatActivity() {
             }
             (bottomBox.layoutParams as ViewGroup.MarginLayoutParams).let { lp ->
                 lp.setMargins(dp(12) + c.left, 0, dp(12) + c.right, dp(12) + c.bottom)
+                // Floating Card: a centred card in landscape, full width in portrait
+                val wide = resources.configuration.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE
+                lp.width = if (wide) min(dp(620), resources.displayMetrics.widthPixels - dp(24)) else ViewGroup.LayoutParams.MATCH_PARENT
                 bottomBox.layoutParams = lp
             }
             insets
@@ -358,7 +361,7 @@ class PlayerActivity : AppCompatActivity() {
             }
         })
 
-        val panelWidth = min(dp(400), (resources.displayMetrics.widthPixels * 0.86f).toInt())
+        val panelWidth = min(dp(460), (resources.displayMetrics.widthPixels * 0.9f).toInt())
         panelSettings.layoutParams = panelSettings.layoutParams.apply { width = panelWidth }
         panelQueue.layoutParams = panelQueue.layoutParams.apply { width = panelWidth }
 
@@ -850,8 +853,11 @@ class PlayerActivity : AppCompatActivity() {
         controls.visibility = View.GONE
         panelDim.visibility = View.VISIBLE
         panel.visibility = View.VISIBLE
-        panel.translationX = panel.layoutParams.width.toFloat()
-        panel.animate().translationX(0f).setDuration(180).start()
+        // Floating Card: settings / up next open as a centred glass card
+        panel.alpha = 0f
+        panel.scaleX = 0.94f
+        panel.scaleY = 0.94f
+        panel.animate().alpha(1f).scaleX(1f).scaleY(1f).setDuration(180).start()
         backCallback.isEnabled = true
     }
 
