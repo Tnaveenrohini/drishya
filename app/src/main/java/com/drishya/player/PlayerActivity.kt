@@ -317,6 +317,9 @@ class PlayerActivity : AppCompatActivity() {
 
         // top bar
         findViewById<View>(R.id.btn_back).setOnClickListener { finish() }
+        PlayerHolder.miniVideo = false
+        findViewById<View>(R.id.btn_minimize).setOnClickListener { goMini() }
+        setupSeries()
         findViewById<View>(R.id.btn_pip).setOnClickListener { enterPip() }
         btnCast = findViewById(R.id.btn_cast)
         castCtx = Cast.context(this)
@@ -410,11 +413,13 @@ class PlayerActivity : AppCompatActivity() {
         handler.removeCallbacks(saveTick)
         handler.removeCallbacks(progressTick)
         handler.removeCallbacks(abTick)
+        handler.removeCallbacks(seriesTick)
+        handler.removeCallbacks(upNextTick)
         castCtx?.sessionManager?.removeSessionManagerListener(castListener, CastSession::class.java)
         if (fastHold) endFastHold()
         val p = player
         if (p != null) {
-            val keep = (bgPlay || audioOnly || playingAudio()) && p.isPlaying
+            val keep = (bgPlay || audioOnly || playingAudio() || PlayerHolder.miniVideo) && p.isPlaying
             p.removeListener(listener)
             if (!keep) p.pause()
         }
@@ -556,6 +561,8 @@ class PlayerActivity : AppCompatActivity() {
         handler.post(saveTick)
         handler.removeCallbacks(progressTick)
         handler.post(progressTick)
+        handler.removeCallbacks(seriesTick)
+        handler.post(seriesTick)
     }
 
     private fun applyPending() {
@@ -589,9 +596,153 @@ class PlayerActivity : AppCompatActivity() {
         edit.apply()
     }
 
+    // ================================================================ series: skip intro · up next · mini player
+
+    private lateinit var skipPill: TextView
+    private lateinit var upNext: View
+    private lateinit var upNextTitle: TextView
+    private lateinit var upNextPlay: TextView
+    private var seriesKeyFor: String? = null
+    private var seriesKey = ""
+    private var nextEpFor: String? = null
+    private var nextEp: Episodes.Next? = null
+    private var upNextLeft = 0
+    private var skipTarget = 0 // 1 = intro, 2 = credits
+
+    private val seriesTick = object : Runnable {
+        override fun run() {
+            checkSkip()
+            handler.postDelayed(this, 500)
+        }
+    }
+
+    private val upNextTick = object : Runnable {
+        override fun run() {
+            upNextLeft--
+            if (upNextLeft <= 0) {
+                playNextEpisode()
+            } else {
+                upNextPlay.text = getString(R.string.up_next_in, upNextLeft)
+                handler.postDelayed(this, 1000)
+            }
+        }
+    }
+
+    private fun setupSeries() {
+        skipPill = findViewById(R.id.skip_pill)
+        upNext = findViewById(R.id.up_next)
+        upNextTitle = findViewById(R.id.up_next_title)
+        upNextPlay = findViewById(R.id.up_next_play)
+        skipPill.setOnClickListener {
+            val p = player ?: return@setOnClickListener
+            when (skipTarget) {
+                1 -> currentKey()?.let { p.seekTo(Episodes.intro(this, it)) }
+                2 -> when {
+                    p.hasNextMediaItem() -> p.seekToNextMediaItem()
+                    findNext() != null -> playNextEpisode()
+                    else -> if (p.duration > 0) p.seekTo((p.duration - 500).coerceAtLeast(0L))
+                }
+            }
+            skipPill.visibility = View.GONE
+        }
+        upNextPlay.setOnClickListener { playNextEpisode() }
+        findViewById<View>(R.id.up_next_cancel).setOnClickListener { cancelUpNext() }
+    }
+
+    /** Folder key of the current video (cached per video). */
+    private fun currentKey(): String? {
+        val item = player?.currentMediaItem ?: return null
+        if (item.mediaMetadata.mediaType == MediaMetadata.MEDIA_TYPE_MUSIC) return null
+        if (seriesKeyFor != item.mediaId) {
+            seriesKeyFor = item.mediaId
+            seriesKey = Episodes.folderKey(this, Uri.parse(item.mediaId))
+        }
+        return seriesKey
+    }
+
+    /** Next episode in the same folder (S01E02 → S01E03 …), cached per video. */
+    private fun findNext(): Episodes.Next? {
+        val item = player?.currentMediaItem ?: return null
+        if (item.mediaMetadata.mediaType == MediaMetadata.MEDIA_TYPE_MUSIC) return null
+        if (nextEpFor != item.mediaId) {
+            nextEpFor = item.mediaId
+            val uri = Uri.parse(item.mediaId)
+            nextEp = Episodes.next(this, uri, item.mediaMetadata.title?.toString() ?: displayName(uri))
+        }
+        return nextEp
+    }
+
+    private fun checkSkip() {
+        val p = player ?: return
+        val key = currentKey()
+        if (key == null || upNext.visibility == View.VISIBLE) {
+            skipPill.visibility = View.GONE
+            return
+        }
+        val pos = p.currentPosition
+        val dur = p.duration
+        val intro = Episodes.intro(this, key)
+        val credits = Episodes.credits(this, key)
+        skipTarget = when {
+            intro > 2000 && pos in 1000 until intro - 1000 -> 1
+            credits > 0 && dur != C.TIME_UNSET && dur > credits && pos >= dur - credits && pos < dur - 1500 -> 2
+            else -> 0
+        }
+        if (skipTarget == 0) {
+            skipPill.visibility = View.GONE
+            return
+        }
+        skipPill.text = getString(
+            when {
+                skipTarget == 1 -> R.string.skip_intro
+                p.hasNextMediaItem() || findNext() != null -> R.string.next_episode
+                else -> R.string.skip_credits
+            }
+        )
+        skipPill.visibility = View.VISIBLE
+    }
+
+    /** Video finished and nothing queued: offer the next episode with a 5 s countdown. */
+    private fun onEnded() {
+        val p = player ?: return
+        if (p.hasNextMediaItem()) return
+        val n = findNext() ?: return
+        upNextTitle.text = n.name
+        upNextLeft = 5
+        upNextPlay.text = getString(R.string.up_next_in, upNextLeft)
+        upNext.visibility = View.VISIBLE
+        handler.removeCallbacks(upNextTick)
+        handler.postDelayed(upNextTick, 1000)
+    }
+
+    private fun cancelUpNext() {
+        handler.removeCallbacks(upNextTick)
+        if (::upNext.isInitialized) upNext.visibility = View.GONE
+    }
+
+    private fun playNextEpisode() {
+        cancelUpNext()
+        val p = player ?: return
+        val n = findNext() ?: return
+        p.addMediaItem(buildItem(n.uri, n.name))
+        p.seekTo(p.mediaItemCount - 1, 0L)
+        p.play()
+    }
+
+    /** Keep playing in the small player on the library screen. */
+    private fun goMini() {
+        val p = player ?: return
+        if (p.mediaItemCount == 0) return
+        savePosition()
+        PlayerHolder.miniVideo = true
+        redirected = true
+        finish()
+    }
+
     private val listener = object : Player.Listener {
         override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
             titleView.text = mediaItem?.mediaMetadata?.title
+            cancelUpNext()
             refreshGlass()
             if (reason != Player.MEDIA_ITEM_TRANSITION_REASON_PLAYLIST_CHANGED) {
                 subOriginal = null
@@ -625,6 +776,7 @@ class PlayerActivity : AppCompatActivity() {
             if (playbackState == Player.STATE_ENDED) {
                 player?.currentMediaItem?.let { resumePrefs.edit().remove(it.mediaId).apply() }
                 showControls()
+                onEnded()
             }
             updateProgress()
         }
@@ -1076,6 +1228,35 @@ class PlayerActivity : AppCompatActivity() {
             }
         }, 4).forEach { speedCard.addView(it) }
         c.addView(speedCard)
+
+        // SKIP INTRO — remembered for every video in this folder
+        currentKey()?.let { key ->
+            c.addView(sectionLabel(getString(R.string.skip_section)))
+            val skipCard = card()
+            chipGrid(listOf(
+                chip(getString(R.string.skip_set_intro), Episodes.intro(this, key) > 0) {
+                    val pos = player?.currentPosition ?: 0L
+                    Episodes.setIntro(this, key, pos)
+                    showHud(getString(R.string.skip_intro_saved, formatTime(pos)))
+                    buildSettings()
+                },
+                chip(getString(R.string.skip_set_credits), Episodes.credits(this, key) > 0) {
+                    val p = player ?: return@chip
+                    val d = p.duration
+                    if (d == C.TIME_UNSET || d <= 0) return@chip
+                    val before = (d - p.currentPosition).coerceAtLeast(0L)
+                    Episodes.setCredits(this, key, before)
+                    showHud(getString(R.string.skip_credits_saved, formatTime(before)))
+                    buildSettings()
+                },
+                chip(getString(R.string.skip_clear), false) {
+                    Episodes.clear(this, key)
+                    showHud(getString(R.string.skip_cleared))
+                    buildSettings()
+                },
+            ), 2).forEach { skipCard.addView(it) }
+            c.addView(skipCard)
+        }
 
         // 2 · SOUND — Flikk Surround hero + audio tools
         c.addView(sectionLabel(getString(R.string.section_sound)))
@@ -2344,7 +2525,7 @@ class PlayerActivity : AppCompatActivity() {
             return
         }
         val meta = com.google.android.gms.cast.MediaMetadata(com.google.android.gms.cast.MediaMetadata.MEDIA_TYPE_MOVIE)
-        meta.putString(com.google.android.gms.cast.MediaMetadata.KEY_TITLE, item.mediaMetadata.title?.toString() ?: "Lotus Play")
+        meta.putString(com.google.android.gms.cast.MediaMetadata.KEY_TITLE, item.mediaMetadata.title?.toString() ?: "NexPlay")
         val info = MediaInfo.Builder(url)
             .setStreamType(MediaInfo.STREAM_TYPE_BUFFERED)
             .setContentType(mime)

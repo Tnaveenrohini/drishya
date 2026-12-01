@@ -1,12 +1,12 @@
-# Lotus Play — Privacy Policy
+# NexPlay — Privacy Policy
 
 _Last updated: 27 November 2026_
 
-Lotus Play ("the app") is a video and music player for Android, made in India. This policy explains what the app does with your information.
+NexPlay ("the app") is a video and music player for Android, made in India. This policy explains what the app does with your information.
 
 ## Summary
 
-- Lotus Play does **not** collect, store or sell any personal information.
+- NexPlay does **not** collect, store or sell any personal information.
 - The app has **no account, no login, no ads and no analytics/tracking**.
 - Your videos, music and settings stay **on your phone**.
 

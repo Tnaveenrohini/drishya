@@ -87,6 +87,14 @@
                 android:contentDescription="@string/back"
                 android:src="@drawable/ic_back" />
 
+            <!-- Mini player: keep watching in a small window while browsing -->
+            <ImageButton
+                android:id="@+id/btn_minimize"
+                style="@style/GlassRound"
+                android:layout_marginStart="8dp"
+                android:contentDescription="@string/mini_player"
+                android:src="@drawable/ic_chevron_down" />
+
             <Space
                 android:layout_width="0dp"
                 android:layout_height="1dp"
@@ -514,6 +522,95 @@
             android:textColor="@android:color/white"
             android:textSize="14sp"
             android:textStyle="bold" />
+    </LinearLayout>
+
+    <!-- Skip intro / Next episode pill (shows even when controls are hidden) -->
+    <TextView
+        android:id="@+id/skip_pill"
+        android:layout_width="wrap_content"
+        android:layout_height="44dp"
+        android:layout_gravity="bottom|end"
+        android:layout_marginEnd="24dp"
+        android:layout_marginBottom="190dp"
+        android:background="@drawable/glass_chip_on"
+        android:drawableEnd="@drawable/ic_skip_next"
+        android:drawablePadding="6dp"
+        android:drawableTint="@color/p_on_accent"
+        android:elevation="6dp"
+        android:gravity="center"
+        android:paddingHorizontal="18dp"
+        android:textColor="@color/p_on_accent"
+        android:textSize="14sp"
+        android:textStyle="bold"
+        android:visibility="gone" />
+
+    <!-- Up next: countdown to the next episode -->
+    <LinearLayout
+        android:id="@+id/up_next"
+        android:layout_width="320dp"
+        android:layout_height="wrap_content"
+        android:layout_gravity="bottom|end"
+        android:layout_marginEnd="24dp"
+        android:layout_marginBottom="24dp"
+        android:background="@drawable/glass_panel_solid"
+        android:clickable="true"
+        android:elevation="10dp"
+        android:focusable="true"
+        android:orientation="vertical"
+        android:padding="16dp"
+        android:visibility="gone">
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:letterSpacing="0.1"
+            android:text="@string/up_next"
+            android:textAllCaps="true"
+            android:textColor="#B3FFFFFF"
+            android:textSize="11sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/up_next_title"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:ellipsize="end"
+            android:maxLines="2"
+            android:textColor="#FFFFFF"
+            android:textSize="15sp"
+            android:textStyle="bold" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:orientation="horizontal">
+
+            <TextView
+                android:id="@+id/up_next_play"
+                android:layout_width="0dp"
+                android:layout_height="42dp"
+                android:layout_weight="1"
+                android:background="@drawable/glass_chip_on"
+                android:gravity="center"
+                android:textColor="@color/p_on_accent"
+                android:textSize="14sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/up_next_cancel"
+                android:layout_width="wrap_content"
+                android:layout_height="42dp"
+                android:layout_marginStart="8dp"
+                android:background="@drawable/glass_chip_off"
+                android:gravity="center"
+                android:paddingHorizontal="16dp"
+                android:text="@string/cancel"
+                android:textColor="#FFFFFF"
+                android:textSize="14sp"
+                android:textStyle="bold" />
+        </LinearLayout>
     </LinearLayout>
 
     <!-- ===== Side panels ===== -->

@@ -332,15 +332,107 @@ class MainActivity : AppCompatActivity() {
         }
         launching = false
         refresh()
+        refreshMiniVideo()
     }
 
     override fun onStop() {
         super.onStop()
+        // Mini player: let go of the picture; pause unless background play is on
+        val mp = PlayerHolder.peek()
+        if (mp != null) {
+            mp.removeListener(miniListener)
+            if (PlayerHolder.miniVideo && !settings.getBoolean(Prefs.BG_PLAY, false)) mp.pause()
+        }
+        findViewById<androidx.media3.ui.PlayerView>(R.id.mv_view).player = null
         // App nunchi bayataki vellithe private folder malli lock
         if (!launching && privateOpen) {
             privateOpen = false
             stopSelecting(render = false)
         }
+    }
+
+    // ------------------------------------------------------------ Mini player (video keeps playing while browsing)
+
+    private val miniListener = object : androidx.media3.common.Player.Listener {
+        override fun onIsPlayingChanged(isPlaying: Boolean) = updateMiniPlayIcon()
+        override fun onMediaItemTransition(mediaItem: androidx.media3.common.MediaItem?, reason: Int) {
+            findViewById<TextView>(R.id.mv_title).text = mediaItem?.mediaMetadata?.title
+        }
+    }
+
+    private fun updateMiniPlayIcon() {
+        val playing = PlayerHolder.peek()?.isPlaying == true
+        findViewById<ImageButton>(R.id.mv_play).setImageResource(if (playing) R.drawable.ic_pause else R.drawable.ic_play)
+    }
+
+    private fun refreshMiniVideo() {
+        val card = findViewById<View>(R.id.mini_video)
+        val view = findViewById<androidx.media3.ui.PlayerView>(R.id.mv_view)
+        val p = PlayerHolder.peek()
+        val on = PlayerHolder.miniVideo && p != null && p.mediaItemCount > 0 &&
+            p.currentMediaItem?.mediaMetadata?.mediaType != androidx.media3.common.MediaMetadata.MEDIA_TYPE_MUSIC
+        if (!on) {
+            if (PlayerHolder.miniVideo) PlayerHolder.miniVideo = false
+            view.player = null
+            card.visibility = View.GONE
+            return
+        }
+        p!!
+        miniBar.visibility = View.GONE
+        card.visibility = View.VISIBLE
+        findViewById<View>(R.id.mv_box).clipToOutline = true
+        view.player = p
+        p.removeListener(miniListener)
+        p.addListener(miniListener)
+        findViewById<TextView>(R.id.mv_title).text = p.currentMediaItem?.mediaMetadata?.title
+        updateMiniPlayIcon()
+        findViewById<View>(R.id.mv_play).setOnClickListener {
+            val pl = PlayerHolder.peek() ?: return@setOnClickListener
+            if (pl.isPlaying) pl.pause() else {
+                if (pl.playbackState == androidx.media3.common.Player.STATE_ENDED) pl.seekTo(0L)
+                pl.play()
+            }
+        }
+        findViewById<View>(R.id.mv_close).setOnClickListener { closeMiniVideo() }
+        val open = { startActivity(Intent(this, PlayerActivity::class.java)) }
+        card.setOnClickListener { open() }
+        // Swipe up on the card opens the full player
+        var downY = 0f
+        card.setOnTouchListener { v, e ->
+            when (e.actionMasked) {
+                android.view.MotionEvent.ACTION_DOWN -> downY = e.rawY
+                android.view.MotionEvent.ACTION_MOVE -> v.translationY = (e.rawY - downY).coerceAtMost(0f) / 3f
+                android.view.MotionEvent.ACTION_UP, android.view.MotionEvent.ACTION_CANCEL -> {
+                    val dy = e.rawY - downY
+                    v.animate().translationY(0f).setDuration(150).start()
+                    if (dy < -dockDp(48)) {
+                        open()
+                        return@setOnTouchListener true
+                    }
+                    if (e.actionMasked == android.view.MotionEvent.ACTION_UP && kotlin.math.abs(dy) < dockDp(8)) v.performClick()
+                }
+            }
+            true
+        }
+    }
+
+    private fun closeMiniVideo() {
+        val p = PlayerHolder.peek()
+        if (p != null) {
+            val item = p.currentMediaItem
+            if (item != null && p.currentPosition > 5000 && p.duration > 0 && p.currentPosition < p.duration - 5000) {
+                resumePrefs.edit().putLong(item.mediaId, p.currentPosition).apply()
+            }
+            p.removeListener(miniListener)
+            p.stop()
+            p.clearMediaItems()
+        }
+        findViewById<androidx.media3.ui.PlayerView>(R.id.mv_view).player = null
+        stopService(Intent(this, PlaybackService::class.java))
+        PlayerHolder.release()
+        PlayerHolder.miniVideo = false
+        refreshMiniVideo()
+        render()
     }
 
     /** Videos tabs leda Music tabs — okate TabLayout. */
@@ -792,6 +884,10 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun updateMiniBar(hide: Boolean) {
+        if (PlayerHolder.miniVideo && (PlayerHolder.peek()?.mediaItemCount ?: 0) > 0) {
+            miniBar.visibility = View.GONE
+            return
+        }
         val last = if (hide) null else lastUnfinished()
         if (last == null) {
             miniBar.visibility = View.GONE

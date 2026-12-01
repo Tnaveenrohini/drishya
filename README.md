@@ -1,9 +1,9 @@
-# Lotus Play — Made in India Video Player 🇮🇳
+# NexPlay — Made in India Video Player 🇮🇳
 
 Kotlin + AndroidX Media3 (ExoPlayer) tho build chesina offline video player. Cinema Black theme.
 
 ## Download
-Latest APK: **Releases** → `LotusPlay.apk`
+Latest APK: **Releases** → `NexPlay.apk`
 (https://github.com/Tnaveenrohini/drishya/releases/latest)
 
 ## Features (v1.1)
@@ -14,7 +14,7 @@ Latest APK: **Releases** → `LotusPlay.apk`
 - **Gesture lock**: 🔒 — pillalu touch chesina aagadu; unlock ki press & hold
 - **Telugu / English** app language (⋮ → Language)
 - Resume, double-tap ±10s, swipe brightness / volume / seek, subtitles (.srt/.vtt/.ass), speed, audio tracks,
-  AC3/DTS audio (FFmpeg), picture-in-picture, auto-rotate, Fit / Zoom / Stretch, "Open with Lotus Play"
+  AC3/DTS audio (FFmpeg), picture-in-picture, auto-rotate, Fit / Zoom / Stretch, "Open with NexPlay"
 
 Android 8.0+ (API 26).
 

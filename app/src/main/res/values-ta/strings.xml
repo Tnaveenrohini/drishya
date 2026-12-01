@@ -5,7 +5,7 @@
     <string name="tab_folders">கோப்புறைகள்</string>
     <string name="tab_playlists">பிளேலிஸ்ட்கள்</string>
     <string name="tab_recent">சமீபத்தியவை</string>
-    <string name="need_permission">உங்கள் போனில் உள்ள வீடியோக்களைக் காட்ட Lotus Play-க்கு அனுமதி தேவை.\nஎதுவும் எங்கும் பதிவேற்றப்படாது.</string>
+    <string name="need_permission">உங்கள் போனில் உள்ள வீடியோக்களைக் காட்ட NexPlay-க்கு அனுமதி தேவை.\nஎதுவும் எங்கும் பதிவேற்றப்படாது.</string>
     <string name="no_videos">இந்த போனில் வீடியோக்கள் எதுவும் இல்லை.</string>
     <string name="no_recent">நீங்கள் பார்த்த வீடியோக்கள் இங்கே தெரியும்.</string>
     <string name="empty_playlist">இந்த பிளேலிஸ்ட் காலியாக உள்ளது.\nஏதேனும் வீடியோவை அழுத்திப் பிடித்து இங்கே சேர்க்கவும்.</string>
@@ -78,7 +78,7 @@
     <string name="tab_music">இசை</string>
     <string name="tab_network">நெட்வொர்க்</string>
     <string name="no_music">இந்த போனில் பாடல்கள் இல்லை.</string>
-    <string name="need_audio_permission">உங்கள் பாடல்களைக் காட்ட Lotus Play-க்கு அனுமதி கொடுங்கள்.</string>
+    <string name="need_audio_permission">உங்கள் பாடல்களைக் காட்ட NexPlay-க்கு அனுமதி கொடுங்கள்.</string>
     <string name="count_songs">%d பாடல்கள்</string>
     <string name="unknown_artist">தெரியாத கலைஞர்</string>
     <string name="add_server">PC / NAS சேர்</string>
@@ -119,7 +119,7 @@
     <string name="share">பகிர்</string>
     <string name="add_to">சேர்</string>
     <string name="new_badge">புதியது</string>
-    <string name="about">Lotus Play பற்றி</string>
+    <string name="about">NexPlay பற்றி</string>
     <string name="version">பதிப்பு %s · மேட் இன் இந்தியா</string>
     <string name="playback_settings">இயக்க அமைப்புகள்</string>
     <string name="playback_mode">இயக்க முறை</string>
@@ -192,7 +192,7 @@
     <string name="private_wrong_pin">தவறான PIN</string>
     <string name="private_pin_mismatch">PIN-கள் பொருந்தவில்லை</string>
     <string name="private_empty">தனிப்பட்ட வீடியோக்கள் இல்லை. எந்த வீடியோவிலும் ⋮ → தனிப்பட்டதற்கு நகர்த்து.</string>
-    <string name="private_note">Lotus Play-இல் மட்டும் மறைக்கப்படும்</string>
+    <string name="private_note">NexPlay-இல் மட்டும் மறைக்கப்படும்</string>
     <string name="unlock_fingerprint">கைரேகை மூலம் திறக்கவும்</string>
     <string name="use_pin">PIN பயன்படுத்து</string>
     <string name="fp_cast_to_tv">TV-க்கு காஸ்ட்</string>
@@ -223,7 +223,7 @@
     <string name="section_sound">ஒலி</string>
     <string name="section_subtitles">வசனங்கள்</string>
     <string name="section_video">வீடியோ</string>
-    <string name="surround_title">Lotus Surround</string>
+    <string name="surround_title">Nex Surround</string>
     <string name="surround_off">ஆஃப்</string>
     <string name="surround_movie">திரைப்படம்</string>
     <string name="surround_music">இசை</string>
@@ -243,7 +243,7 @@
     <string name="cast_searching">TV-களைத் தேடுகிறது…</string>
     <string name="cast_connected">%1$s · இணைக்கப்பட்டது</string>
     <string name="downloader">டவுன்லோடர்</string>
-    <string name="dl_share_label">Lotus Play மூலம் பதிவிறக்கு</string>
+    <string name="dl_share_label">NexPlay மூலம் பதிவிறக்கு</string>
     <string name="dl_tab_link">இணைப்பு</string>
     <string name="dl_tab_status">WhatsApp ஸ்டேட்டஸ்</string>
     <string name="dl_hint_url">வீடியோ இணைப்பை ஒட்டவும் (mp4, m3u8)</string>
@@ -254,7 +254,7 @@
     <string name="dl_downloads_caps">பதிவிறக்கங்கள்</string>
     <string name="dl_none">இன்னும் பதிவிறக்கம் இல்லை</string>
     <string name="dl_not_video">இது நேரடி வீடியோ இணைப்பு அல்ல</string>
-    <string name="dl_not_video_msg">Lotus Play நேரடி வீடியோ கோப்புகள் (.mp4, .mkv, .webm) மற்றும் ஸ்ட்ரீம்களை (.m3u8) மட்டும் பதிவிறக்கும். இணையப் பக்கங்கள், சமூக ஊடக இடுகைகள் ஆதரிக்கப்படாது.</string>
+    <string name="dl_not_video_msg">NexPlay நேரடி வீடியோ கோப்புகள் (.mp4, .mkv, .webm) மற்றும் ஸ்ட்ரீம்களை (.m3u8) மட்டும் பதிவிறக்கும். இணையப் பக்கங்கள், சமூக ஊடக இடுகைகள் ஆதரிக்கப்படாது.</string>
     <string name="dl_stream">ஸ்ட்ரீம் (HLS)</string>
     <string name="dl_ready">பதிவிறக்கத் தயார்</string>
     <string name="dl_started">பதிவிறக்கம் தொடங்கியது</string>
@@ -314,7 +314,7 @@
     <string name="ai_use_saved">சேமித்ததை பயன்படுத்து</string>
     <string name="ai_started">AI வசனங்கள் தொடங்கியது — அறிவிப்பில் முன்னேற்றம் பாருங்கள்</string>
     <string name="tr_error">டொரன்ட் பிழை</string>
-    <string name="crash_title">கடந்த முறை Lotus Play மூடியது</string>
+    <string name="crash_title">கடந்த முறை NexPlay மூடியது</string>
     <string name="chip_audio">ஆடியோ</string>
     <string name="chip_lock">லாக்</string>
     <string name="chip_sleep">ஸ்லீப்</string>

@@ -180,7 +180,7 @@ object DownloadStore {
     fun startDirect(c: Context, info: LinkInfo): Long {
         val req = DownloadManager.Request(Uri.parse(info.url))
             .setTitle(info.name)
-            .setDescription("Lotus Play")
+            .setDescription("NexPlay")
             .setMimeType(info.mime)
             .addRequestHeader("User-Agent", "LotusPlay/2 (Android)")
             .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)

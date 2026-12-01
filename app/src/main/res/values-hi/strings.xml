@@ -5,7 +5,7 @@
     <string name="tab_folders">फ़ोल्डर</string>
     <string name="tab_playlists">प्लेलिस्ट</string>
     <string name="tab_recent">हाल के</string>
-    <string name="need_permission">आपके फ़ोन के वीडियो दिखाने के लिए Lotus Play को अनुमति चाहिए।\nकुछ भी कहीं अपलोड नहीं होता।</string>
+    <string name="need_permission">आपके फ़ोन के वीडियो दिखाने के लिए NexPlay को अनुमति चाहिए।\nकुछ भी कहीं अपलोड नहीं होता।</string>
     <string name="no_videos">इस फ़ोन में कोई वीडियो नहीं मिला।</string>
     <string name="no_recent">आपके देखे गए वीडियो यहाँ दिखेंगे।</string>
     <string name="empty_playlist">यह प्लेलिस्ट खाली है।\nकिसी भी वीडियो को दबाकर रखें और यहाँ जोड़ें।</string>
@@ -78,7 +78,7 @@
     <string name="tab_music">संगीत</string>
     <string name="tab_network">नेटवर्क</string>
     <string name="no_music">इस फ़ोन में कोई गाना नहीं मिला।</string>
-    <string name="need_audio_permission">अपने गाने दिखाने के लिए Lotus Play को अनुमति दें।</string>
+    <string name="need_audio_permission">अपने गाने दिखाने के लिए NexPlay को अनुमति दें।</string>
     <string name="count_songs">%d गाने</string>
     <string name="unknown_artist">अज्ञात कलाकार</string>
     <string name="add_server">PC / NAS जोड़ें</string>
@@ -119,7 +119,7 @@
     <string name="share">शेयर</string>
     <string name="add_to">जोड़ें</string>
     <string name="new_badge">नया</string>
-    <string name="about">Lotus Play के बारे में</string>
+    <string name="about">NexPlay के बारे में</string>
     <string name="version">संस्करण %s · मेड इन इंडिया</string>
     <string name="playback_settings">प्लेबैक सेटिंग्स</string>
     <string name="playback_mode">प्लेबैक मोड</string>
@@ -192,7 +192,7 @@
     <string name="private_wrong_pin">गलत PIN</string>
     <string name="private_pin_mismatch">PIN मेल नहीं खाते</string>
     <string name="private_empty">कोई प्राइवेट वीडियो नहीं। किसी भी वीडियो पर ⋮ → प्राइवेट में डालें।</string>
-    <string name="private_note">सिर्फ़ Lotus Play में छिपे रहेंगे</string>
+    <string name="private_note">सिर्फ़ NexPlay में छिपे रहेंगे</string>
     <string name="unlock_fingerprint">फ़िंगरप्रिंट से खोलें</string>
     <string name="use_pin">PIN इस्तेमाल करें</string>
     <string name="fp_cast_to_tv">TV पर कास्ट</string>
@@ -223,7 +223,7 @@
     <string name="section_sound">साउंड</string>
     <string name="section_subtitles">सबटाइटल</string>
     <string name="section_video">वीडियो</string>
-    <string name="surround_title">Lotus Surround</string>
+    <string name="surround_title">Nex Surround</string>
     <string name="surround_off">बंद</string>
     <string name="surround_movie">मूवी</string>
     <string name="surround_music">म्यूज़िक</string>
@@ -243,7 +243,7 @@
     <string name="cast_searching">TV खोज रहे हैं…</string>
     <string name="cast_connected">%1$s · कनेक्टेड</string>
     <string name="downloader">डाउनलोडर</string>
-    <string name="dl_share_label">Lotus Play से डाउनलोड</string>
+    <string name="dl_share_label">NexPlay से डाउनलोड</string>
     <string name="dl_tab_link">लिंक</string>
     <string name="dl_tab_status">WhatsApp स्टेटस</string>
     <string name="dl_hint_url">वीडियो लिंक पेस्ट करें (mp4, m3u8)</string>
@@ -254,7 +254,7 @@
     <string name="dl_downloads_caps">डाउनलोड</string>
     <string name="dl_none">अभी कोई डाउनलोड नहीं</string>
     <string name="dl_not_video">यह डायरेक्ट वीडियो लिंक नहीं है</string>
-    <string name="dl_not_video_msg">Lotus Play सिर्फ़ डायरेक्ट वीडियो फ़ाइलें (.mp4, .mkv, .webm) और स्ट्रीम (.m3u8) डाउनलोड करता है। वेब पेज और सोशल मीडिया पोस्ट सपोर्ट नहीं हैं।</string>
+    <string name="dl_not_video_msg">NexPlay सिर्फ़ डायरेक्ट वीडियो फ़ाइलें (.mp4, .mkv, .webm) और स्ट्रीम (.m3u8) डाउनलोड करता है। वेब पेज और सोशल मीडिया पोस्ट सपोर्ट नहीं हैं।</string>
     <string name="dl_stream">स्ट्रीम (HLS)</string>
     <string name="dl_ready">डाउनलोड के लिए तैयार</string>
     <string name="dl_started">डाउनलोड शुरू हुआ</string>
@@ -314,7 +314,7 @@
     <string name="ai_use_saved">सेव किया हुआ</string>
     <string name="ai_started">AI सबटाइटल शुरू — नोटिफ़िकेशन में प्रगति देखें</string>
     <string name="tr_error">टोरेंट एरर</string>
-    <string name="crash_title">पिछली बार Lotus Play बंद हो गया</string>
+    <string name="crash_title">पिछली बार NexPlay बंद हो गया</string>
     <string name="chip_audio">ऑडियो</string>
     <string name="chip_lock">लॉक</string>
     <string name="chip_sleep">स्लीप</string>

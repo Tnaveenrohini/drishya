@@ -258,6 +258,88 @@
                 android:tint="?attr/flikkOnAccent" />
         </LinearLayout>
 
+        <!-- Mini player: the video keeps playing while you browse; swipe up or tap to open -->
+        <LinearLayout
+            android:id="@+id/mini_video"
+            android:layout_width="match_parent"
+            android:layout_height="78dp"
+            android:layout_gravity="bottom"
+            android:layout_marginHorizontal="14dp"
+            android:layout_marginBottom="12dp"
+            android:background="@drawable/bg_card"
+            android:elevation="8dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingStart="8dp"
+            android:paddingEnd="6dp"
+            android:visibility="gone">
+
+            <FrameLayout
+                android:id="@+id/mv_box"
+                android:layout_width="108dp"
+                android:layout_height="61dp"
+                android:background="@drawable/bg_mini_video">
+
+                <androidx.media3.ui.PlayerView
+                    android:id="@+id/mv_view"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    app:resize_mode="zoom"
+                    app:shutter_background_color="#000000"
+                    app:surface_type="texture_view"
+                    app:use_controller="false" />
+            </FrameLayout>
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginHorizontal="12dp"
+                android:layout_weight="1"
+                android:orientation="vertical">
+
+                <TextView
+                    android:id="@+id/mv_title"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:ellipsize="end"
+                    android:maxLines="1"
+                    android:textColor="?attr/flikkText"
+                    android:textSize="14sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
+                    android:maxLines="1"
+                    android:text="@string/mini_hint"
+                    android:textColor="?attr/flikkMuted"
+                    android:textSize="12sp" />
+            </LinearLayout>
+
+            <ImageButton
+                android:id="@+id/mv_play"
+                android:layout_width="44dp"
+                android:layout_height="44dp"
+                android:background="@drawable/bg_accent_circle"
+                android:contentDescription="@string/play_pause"
+                android:padding="12dp"
+                android:scaleType="fitCenter"
+                android:src="@drawable/ic_pause"
+                android:tint="?attr/flikkOnAccent" />
+
+            <ImageButton
+                android:id="@+id/mv_close"
+                android:layout_width="44dp"
+                android:layout_height="44dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="@string/close"
+                android:padding="12dp"
+                android:scaleType="fitCenter"
+                android:src="@drawable/ic_close"
+                android:tint="?attr/flikkMuted" />
+        </LinearLayout>
+
         <!-- Selection actions: Share · Add to · Delete -->
         <LinearLayout
             android:id="@+id/select_bar"

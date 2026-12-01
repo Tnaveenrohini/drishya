@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name" translatable="false">Lotus Play</string>
+    <string name="app_name" translatable="false">NexPlay</string>
     <string name="brand" translatable="false">LOTUS PLAY</string>
 
     <string name="title_videos">Videos</string>
@@ -9,7 +9,7 @@
     <string name="tab_playlists">Playlists</string>
     <string name="tab_recent">Recent</string>
 
-    <string name="need_permission">Allow access so Lotus Play can show the videos on your phone.\nNothing is uploaded anywhere.</string>
+    <string name="need_permission">Allow access so NexPlay can show the videos on your phone.\nNothing is uploaded anywhere.</string>
     <string name="no_videos">No videos found on this phone.</string>
     <string name="no_recent">Videos you watch will show up here.</string>
     <string name="empty_playlist">This playlist is empty.\nLong-press any video to add it here.</string>
@@ -95,7 +95,7 @@
     <string name="tab_music">Music</string>
     <string name="tab_network">Network</string>
     <string name="no_music">No music found on this phone.</string>
-    <string name="need_audio_permission">Allow access so Lotus Play can show your music.</string>
+    <string name="need_audio_permission">Allow access so NexPlay can show your music.</string>
     <string name="count_songs">%d songs</string>
     <string name="unknown_artist">Unknown artist</string>
 
@@ -139,7 +139,7 @@
     <string name="add_to">Add to</string>
     <string name="new_badge">New</string>
     <string name="new_count" translatable="false">%d NEW</string>
-    <string name="about">About Lotus Play</string>
+    <string name="about">About NexPlay</string>
     <string name="version">Version %s · Made in India</string>
     <string name="playback_settings">Playback settings</string>
     <string name="playback_mode">Playback mode</string>
@@ -214,7 +214,7 @@
     <string name="private_wrong_pin">Wrong PIN</string>
     <string name="private_pin_mismatch">PINs don\'t match</string>
     <string name="private_empty">No private videos. Use ⋮ → Move to Private on any video.</string>
-    <string name="private_note">Hidden only inside Lotus Play</string>
+    <string name="private_note">Hidden only inside NexPlay</string>
     <string name="unlock_fingerprint">Unlock with fingerprint</string>
     <string name="use_pin">Use PIN</string>
     <string name="fp_cast_to_tv">Cast to TV</string>
@@ -245,7 +245,7 @@
     <string name="section_sound">Sound</string>
     <string name="section_subtitles">Subtitles</string>
     <string name="section_video">Video</string>
-    <string name="surround_title">Lotus Surround</string>
+    <string name="surround_title">Nex Surround</string>
     <string name="surround_off">Off</string>
     <string name="surround_movie">Movie</string>
     <string name="surround_music">Music</string>
@@ -265,7 +265,7 @@
     <string name="cast_searching">Searching for TVs…</string>
     <string name="cast_connected">%1$s · Connected</string>
     <string name="downloader">Downloader</string>
-    <string name="dl_share_label">Download with Lotus Play</string>
+    <string name="dl_share_label">Download with NexPlay</string>
     <string name="dl_tab_link">Link</string>
     <string name="dl_tab_status">WhatsApp Status</string>
     <string name="dl_hint_url">Paste video link (mp4, m3u8)</string>
@@ -276,7 +276,7 @@
     <string name="dl_downloads_caps">DOWNLOADS</string>
     <string name="dl_none">No downloads yet</string>
     <string name="dl_not_video">Not a direct video link</string>
-    <string name="dl_not_video_msg">Lotus Play downloads direct video files (.mp4, .mkv, .webm) and streams (.m3u8). Web pages and social media posts are not supported.</string>
+    <string name="dl_not_video_msg">NexPlay downloads direct video files (.mp4, .mkv, .webm) and streams (.m3u8). Web pages and social media posts are not supported.</string>
     <string name="dl_stream">Stream (HLS)</string>
     <string name="dl_ready">Ready to download</string>
     <string name="dl_started">Download started</string>
@@ -289,7 +289,7 @@
     <string name="dl_link_row_sub">Paste an .mp4 or .m3u8 link</string>
     <string name="dl_status_row">WhatsApp Status saver</string>
     <string name="dl_status_row_sub">Save status photos &amp; videos</string>
-    <string name="st_allow_msg">Open the statuses in WhatsApp first, then allow Lotus Play to read the Status folder. Tap \"Use this folder\" on the next screen.</string>
+    <string name="st_allow_msg">Open the statuses in WhatsApp first, then allow NexPlay to read the Status folder. Tap \"Use this folder\" on the next screen.</string>
     <string name="st_allow_wa">Allow WhatsApp</string>
     <string name="st_allow_wb">Allow WhatsApp Business</string>
     <string name="st_empty">No statuses yet. View some statuses in WhatsApp, then come back.</string>
@@ -336,7 +336,7 @@
     <string name="ai_use_saved">Use saved</string>
     <string name="ai_started">AI subtitles started — see progress in notifications</string>
     <string name="tr_error">Torrent error</string>
-    <string name="crash_title">Lotus Play closed last time</string>
+    <string name="crash_title">NexPlay closed last time</string>
     <!-- Fun torrents page -->
     <string name="tf_clip_title">Ooh, a magnet!</string>
     <string name="tf_clip_sub">Found one in your clipboard</string>
@@ -399,4 +399,19 @@
     <string name="rewind_10">Back 10 seconds</string>
     <string name="forward_10">Forward 10 seconds</string>
     <string name="resume_none">Nothing to resume yet</string>
+    <string name="mini_player">Mini player</string>
+    <string name="up_next">Up next</string>
+    <string name="up_next_in">Play now · %d</string>
+    <string name="play_now">Play now</string>
+    <string name="skip_intro">Skip intro</string>
+    <string name="skip_credits">Skip credits</string>
+    <string name="next_episode">Next episode</string>
+    <string name="skip_section">Skip intro</string>
+    <string name="skip_set_intro">Intro ends here</string>
+    <string name="skip_set_credits">Credits start here</string>
+    <string name="skip_clear">Clear</string>
+    <string name="skip_intro_saved">Intro ends at %1$s for this folder</string>
+    <string name="skip_credits_saved">Credits: last %1$s of each video in this folder</string>
+    <string name="skip_cleared">Skip points cleared</string>
+    <string name="mini_hint">Playing · swipe up to open</string>
 </resources>
