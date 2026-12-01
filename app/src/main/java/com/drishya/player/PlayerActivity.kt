@@ -701,7 +701,11 @@ class PlayerActivity : AppCompatActivity() {
         findViewById<TextView>(R.id.chip_speed).text = sp
         findViewById<TextView>(R.id.q_speed).text = sp
         fun state(id: Int, on: Boolean) {
-            findViewById<View>(id).background = ContextCompat.getDrawable(this, if (on) R.drawable.glass_chip_on else R.drawable.glass_chip_off)
+            val tv = findViewById<TextView>(id)
+            tv.background = ContextCompat.getDrawable(this, if (on) R.drawable.glass_chip_on else R.drawable.glass_chip_off)
+            val fg = if (on) 0xFF000000.toInt() else 0xFFFFFFFF.toInt()
+            tv.setTextColor(fg)
+            tv.compoundDrawablesRelative[0]?.setTint(fg)
         }
         state(R.id.q_bg, bgPlay)
         state(R.id.q_sleep, PlayerHolder.sleepActive())
@@ -900,7 +904,7 @@ class PlayerActivity : AppCompatActivity() {
         tile.setOnClickListener { onClick() }
         val img = ImageView(this)
         img.setImageResource(icon)
-        img.imageTintList = ColorStateList.valueOf(0xFFFFFFFF.toInt())
+        img.imageTintList = ColorStateList.valueOf(if (active) 0xFF000000.toInt() else 0xFFFFFFFF.toInt())
         if (active) img.background = ContextCompat.getDrawable(this, R.drawable.glass_mode_on)
         img.setPadding(dp(9), dp(9), dp(9), dp(9))
         tile.addView(img, LinearLayout.LayoutParams(dp(44), dp(44)))
@@ -952,7 +956,7 @@ class PlayerActivity : AppCompatActivity() {
 
     private fun chip(label: String, on: Boolean, onClick: () -> Unit) = TextView(this).apply {
         text = label
-        setTextColor(0xFFFFFFFF.toInt())
+        setTextColor(if (on) 0xFF000000.toInt() else 0xFFFFFFFF.toInt())
         textSize = 14f
         gravity = Gravity.CENTER
         if (on) setTypeface(typeface, Typeface.BOLD)
@@ -1067,7 +1071,7 @@ class PlayerActivity : AppCompatActivity() {
         }
         head.addView(ImageView(this).apply {
             setImageResource(R.drawable.ic_surround)
-            imageTintList = ColorStateList.valueOf(0xFFFFFFFF.toInt())
+            imageTintList = ColorStateList.valueOf(if (sm > 0) 0xFF000000.toInt() else 0xFFFFFFFF.toInt())
             background = ContextCompat.getDrawable(this@PlayerActivity, if (sm > 0) R.drawable.glass_mode_on else R.drawable.glass_chip_off)
             setPadding(dp(9), dp(9), dp(9), dp(9))
         }, LinearLayout.LayoutParams(dp(44), dp(44)))
@@ -1086,7 +1090,7 @@ class PlayerActivity : AppCompatActivity() {
         head.addView(headText, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
         head.addView(TextView(this).apply {
             text = if (sm > 0) "ON" else "OFF"
-            setTextColor(0xFFFFFFFF.toInt())
+            setTextColor(if (sm > 0) 0xFF000000.toInt() else 0xFFFFFFFF.toInt())
             textSize = 12f
             setTypeface(typeface, Typeface.BOLD)
             gravity = Gravity.CENTER

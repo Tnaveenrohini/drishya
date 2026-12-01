@@ -336,4 +336,5 @@
     <string name="chip_fit">ఫిట్</string>
     <string name="rewind_10">10 సెకన్లు వెనక్కి</string>
     <string name="forward_10">10 సెకన్లు ముందుకి</string>
+    <string name="resume_none">ఇంకా చూస్తున్న వీడియో లేదు</string>
 </resources>

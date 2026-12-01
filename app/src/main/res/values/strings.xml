@@ -397,4 +397,5 @@
     <string name="chip_fit">Fit</string>
     <string name="rewind_10">Back 10 seconds</string>
     <string name="forward_10">Forward 10 seconds</string>
+    <string name="resume_none">Nothing to resume yet</string>
 </resources>

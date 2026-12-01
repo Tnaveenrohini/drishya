@@ -7,7 +7,7 @@
         <item name="colorSurface">@color/surface</item>
         <item name="colorOnSurface">@color/text</item>
         <item name="android:colorBackground">@color/bg</item>
-        <item name="android:windowBackground">@color/bg</item>
+        <item name="android:windowBackground">@drawable/bg_glass_app</item>
         <item name="android:statusBarColor">@color/bg</item>
         <item name="android:navigationBarColor">@color/bg</item>
         <item name="colorControlNormal">@color/text</item>
@@ -90,7 +90,7 @@
     </style>
 
     <style name="Theme.Flikk.Player">
-        <item name="flikkAccent">#FF3D8B</item>
+        <item name="flikkAccent">#FFFFFF</item>
         <item name="android:windowBackground">@android:color/black</item>
         <item name="android:statusBarColor">@android:color/transparent</item>
         <item name="android:navigationBarColor">@android:color/transparent</item>
@@ -157,7 +157,7 @@
     </style>
 
     <style name="Theme.Flikk.Music">
-        <item name="android:windowBackground">@android:color/black</item>
+        <item name="android:windowBackground">@drawable/bg_glass_app</item>
         <item name="android:statusBarColor">#000000</item>
         <item name="android:navigationBarColor">#000000</item>
     </style>

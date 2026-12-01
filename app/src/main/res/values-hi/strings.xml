@@ -322,4 +322,5 @@
     <string name="chip_fit">फ़िट</string>
     <string name="rewind_10">10 सेकंड पीछे</string>
     <string name="forward_10">10 सेकंड आगे</string>
+    <string name="resume_none">अभी कोई वीडियो अधूरा नहीं है</string>
 </resources>

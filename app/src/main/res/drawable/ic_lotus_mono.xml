@@ -1,0 +1,10 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="40dp" android:height="40dp" android:viewportWidth="108" android:viewportHeight="108">
+    <!-- Lotus + play, single dark colour (on the white centre button) -->
+    <group android:rotation="-48" android:pivotX="54" android:pivotY="70">
+        <path android:fillColor="#5509090C" android:pathData="M45,48a9,21 0,1 0,18 0a9,21 0,1 0,-18 0z" />
+    </group>
+    <group android:rotation="48" android:pivotX="54" android:pivotY="70">
+        <path android:fillColor="#5509090C" android:pathData="M45,48a9,21 0,1 0,18 0a9,21 0,1 0,-18 0z" />
+    </group>
+    <path android:fillColor="#09090C" android:fillType="evenOdd" android:pathData="M42,46a12,26 0,1 0,24 0a12,26 0,1 0,-24 0z M49,38L63,47L49,56z" />
+</vector>

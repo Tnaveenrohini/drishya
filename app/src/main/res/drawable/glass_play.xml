@@ -1,13 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Big play/pause: glass with glowing lotus-pink ring -->
-<ripple xmlns:android="http://schemas.android.com/apk/res/android" android:color="#55FF3D8B">
+<ripple xmlns:android="http://schemas.android.com/apk/res/android" android:color="#40FFFFFF">
     <item>
         <layer-list>
-            <item><shape android:shape="oval"><solid android:color="#40FF3D8B" /></shape></item>
+            <item><shape android:shape="oval"><solid android:color="#33FFFFFF" /></shape></item>
             <item android:bottom="3dp" android:left="3dp" android:right="3dp" android:top="3dp">
                 <shape android:shape="oval">
                     <gradient android:angle="270" android:startColor="#4DFFFFFF" android:endColor="#1AFFFFFF" />
-                    <stroke android:width="2dp" android:color="#FF3D8B" />
+                    <stroke android:width="2dp" android:color="#FFFFFF" />
                 </shape>
             </item>
         </layer-list>

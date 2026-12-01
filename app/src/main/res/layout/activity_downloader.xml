@@ -3,7 +3,7 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#000000"
+    android:background="@drawable/bg_glass_app"
     android:orientation="vertical">
 
     <LinearLayout
@@ -33,7 +33,7 @@
         android:id="@+id/dl_tabs"
         android:layout_width="match_parent"
         android:layout_height="48dp"
-        android:background="#000000"
+        android:background="@android:color/transparent"
         app:tabIndicatorColor="#FFFFFF"
         app:tabIndicatorFullWidth="false"
         app:tabMode="fixed"

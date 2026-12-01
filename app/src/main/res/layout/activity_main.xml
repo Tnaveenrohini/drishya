@@ -3,7 +3,8 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/bg"
+    android:background="@drawable/bg_glass_app"
+    android:clipChildren="false"
     android:orientation="vertical">
 
     <!-- Normal header: Local  ✏  ⋮ -->
@@ -297,13 +298,39 @@
         </LinearLayout>
     </FrameLayout>
 
-    <com.google.android.material.bottomnavigation.BottomNavigationView
-        android:id="@+id/bottom_nav"
+    <!-- Floating glass bottom bar: Local · Music · (lotus) · Network · Me -->
+    <FrameLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:background="#000000"
-        app:itemIconTint="@color/nav_item"
-        app:itemTextColor="@color/nav_item"
-        app:labelVisibilityMode="labeled"
-        app:menu="@menu/bottom_nav" />
+        android:clipChildren="false"
+        android:clipToPadding="false">
+
+        <com.google.android.material.bottomnavigation.BottomNavigationView
+            android:id="@+id/bottom_nav"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginHorizontal="12dp"
+            android:layout_marginTop="22dp"
+            android:layout_marginBottom="10dp"
+            android:background="@drawable/bg_nav_glass"
+            android:elevation="0dp"
+            app:elevation="0dp"
+            app:itemIconTint="@color/nav_item"
+            app:itemTextColor="@color/nav_item"
+            app:labelVisibilityMode="labeled"
+            app:menu="@menu/bottom_nav"
+            app:paddingBottomSystemWindowInsets="false" />
+
+        <ImageButton
+            android:id="@+id/nav_lotus"
+            android:layout_width="60dp"
+            android:layout_height="60dp"
+            android:layout_gravity="top|center_horizontal"
+            android:background="@drawable/bg_lotus_glass"
+            android:contentDescription="@string/resume"
+            android:elevation="6dp"
+            android:padding="12dp"
+            android:scaleType="fitCenter"
+            android:src="@drawable/ic_lotus_mono" />
+    </FrameLayout>
 </LinearLayout>

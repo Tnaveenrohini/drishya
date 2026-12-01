@@ -219,7 +219,15 @@ class MainActivity : AppCompatActivity() {
         })
 
         bottomNav.isItemActiveIndicatorEnabled = false
+        // Centre lotus: continue the last unfinished video (else the newest one)
+        findViewById<View>(R.id.nav_lotus).setOnClickListener {
+            val last = Library.recent(this, allVideos)
+                .firstOrNull { resumePrefs.getLong(it.uri.toString(), 0L) > 5000 }
+                ?: allVideos.maxByOrNull { it.dateAdded }
+            if (last != null) openPlayer(listOf(last), 0) else toast(getString(R.string.resume_none))
+        }
         bottomNav.setOnItemSelectedListener { item ->
+            if (item.itemId == R.id.nav_center) return@setOnItemSelectedListener false
             section = when (item.itemId) {
                 R.id.nav_music -> Section.MUSIC
                 R.id.nav_network -> Section.NETWORK
