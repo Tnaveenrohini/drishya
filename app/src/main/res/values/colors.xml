@@ -1,16 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Daylight -->
-    <color name="bg">#F5F6FA</color>
-    <color name="surface">#FFFFFF</color>
-    <color name="surface2">#ECEEF4</color>
-    <color name="line">#E1E4EC</color>
-    <color name="text">#12141C</color>
-    <color name="muted">#5B6172</color>
-    <color name="accent">#4F46E5</color>
-    <color name="on_accent">#FFFFFF</color>
+    <!-- Midnight Glass -->
+    <color name="bg">#0B1325</color>
+    <color name="surface">#18263D</color>
+    <color name="surface2">#223552</color>
+    <color name="line">#3F5574</color>
+    <color name="text">#F4F7FF</color>
+    <color name="muted">#B7C7DF</color>
+    <color name="accent">#9BCCFF</color>
+    <color name="on_accent">#101E35</color>
     <!-- Video player (dark, over the video) -->
-    <color name="p_accent">#8B86FF</color>
-    <color name="p_on_accent">#0B0B2A</color>
+    <color name="p_accent">#9BCCFF</color>
+    <color name="p_on_accent">#101E35</color>
     <color name="brand_pink">#FF3D8B</color>
 </resources>

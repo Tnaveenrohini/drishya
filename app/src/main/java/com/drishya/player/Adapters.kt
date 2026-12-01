@@ -11,6 +11,7 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.ImageButton
 import android.widget.ImageView
+import android.widget.ProgressBar
 import android.widget.TextView
 import androidx.recyclerview.widget.RecyclerView
 import com.bumptech.glide.Glide
@@ -241,7 +242,8 @@ class ContinueAdapter(
         val thumb: ImageView = v.findViewById(R.id.cw_thumb)
         val title: TextView = v.findViewById(R.id.cw_title)
         val sub: TextView = v.findViewById(R.id.cw_sub)
-        val progress: View = v.findViewById(R.id.cw_progress)
+        val action: TextView = v.findViewById(R.id.cw_action)
+        val progress: ProgressBar = v.findViewById(R.id.cw_progress)
     }
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): VH {
@@ -255,8 +257,11 @@ class ContinueAdapter(
     override fun onBindViewHolder(h: VH, position: Int) {
         h.title.text = video.name
         h.sub.text = sub
-        h.progress.pivotX = 0f
-        h.progress.scaleX = if (video.durationMs > 0) (savedMs.toFloat() / video.durationMs).coerceIn(0.02f, 1f) else 0f
+        val canResume = savedMs > 0 && video.durationMs > savedMs
+        h.action.setText(if (canResume) R.string.resume else R.string.play)
+        h.progress.visibility = if (canResume) View.VISIBLE else View.GONE
+        h.progress.progress = if (canResume) (savedMs * 1000 / video.durationMs).toInt() else 0
+        h.action.setOnClickListener { onClick() }
         Glide.with(h.thumb).load(video.uri).centerCrop().into(h.thumb)
         h.card.setOnClickListener { onClick() }
     }

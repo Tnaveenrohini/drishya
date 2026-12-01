@@ -662,17 +662,30 @@ class MainActivity : AppCompatActivity() {
     private fun homeChips(): List<Cat> =
         Cat.values().filter { c -> c == Cat.ALL || allVideos.any { inCat(it, c) } }
 
-    /** Daylight home: Continue watching card, then "Folders · N" and the folder list. */
     private fun showHome() {
         hideEmpty()
         val parts = ArrayList<RecyclerView.Adapter<out RecyclerView.ViewHolder>>()
-        lastUnfinished()?.let { v ->
-            val saved = resumePrefs.getLong(v.uri.toString(), 0L)
-            val sub = listOf(
-                getString(R.string.time_left, formatTime((v.durationMs - saved).coerceAtLeast(0L))),
-                v.quality.orEmpty(),
-            ).filter { it.isNotBlank() }.joinToString(" · ")
-            parts += ContinueAdapter(v, saved, sub) { openPlayer(listOf(v), 0) }
+        val unfinished = Library.recent(this, allVideos).filter { video ->
+            resumePrefs.getLong(video.uri.toString(), 0L) in 5_001L until video.durationMs
+        }
+        val featured = unfinished.firstOrNull() ?: allVideos.first()
+        val saved = if (unfinished.isEmpty()) 0L else resumePrefs.getLong(featured.uri.toString(), 0L)
+        val timing = if (saved > 0) {
+            getString(R.string.time_left, formatTime(featured.durationMs - saved))
+        } else {
+            formatTime(featured.durationMs)
+        }
+        val details = listOfNotNull(timing, featured.quality).joinToString(" · ")
+        parts += ContinueAdapter(featured, saved, details) { openPlayer(listOf(featured), 0) }
+        if (unfinished.size > 1) {
+            val resumeShelf = unfinished.drop(1).take(12)
+            parts += ShelfAdapter(
+                getString(R.string.continue_watching), resumeShelf, resumePrefs, portrait = false,
+                isNew = { false },
+                onSeeAll = { tabs.getTabAt(3)?.select() },
+                onClick = { openPlayer(resumeShelf, it) },
+                onLongClick = { videoMenu(resumeShelf[it]) },
+            )
         }
         val groups = allVideos.groupBy { it.folder }.toList().sortedBy { it.first.lowercase() }
         parts += SectionTitleAdapter(getString(R.string.tab_folders) + " · " + groups.size)

@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <style name="Theme.Flikk" parent="Theme.Material3.Light.NoActionBar">
+    <style name="Theme.Flikk" parent="Theme.Material3.Dark.NoActionBar">
         <item name="colorPrimary">@color/accent</item>
         <item name="colorOnPrimary">@color/on_accent</item>
         <item name="colorSecondary">@color/accent</item>
@@ -11,8 +11,8 @@
         <item name="android:windowBackground">@color/bg</item>
         <item name="android:statusBarColor">@color/bg</item>
         <item name="android:navigationBarColor">@color/bg</item>
-        <item name="android:windowLightStatusBar">true</item>
-        <item name="android:windowLightNavigationBar">true</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowLightNavigationBar">false</item>
         <item name="colorControlNormal">@color/text</item>
         <item name="colorControlActivated">@color/accent</item>
         <item name="android:textColorPrimary">@color/text</item>
@@ -34,7 +34,7 @@
         <item name="textAppearanceSmallPopupMenu">@style/Flikk.PopupText</item>
     </style>
 
-    <!-- Video player stays dark over the video, Daylight indigo accent -->
+    <!-- Video player uses the Midnight Glass accent over video -->
     <style name="Theme.Flikk.Player" parent="Theme.Material3.Dark.NoActionBar">
         <item name="colorPrimary">@color/p_accent</item>
         <item name="colorOnPrimary">@color/p_on_accent</item>
@@ -65,8 +65,8 @@
     </style>
 
     <style name="ThemeOverlay.Flikk.Dialog" parent="ThemeOverlay.Material3.MaterialAlertDialog">
-        <item name="colorSurface">#FFFFFF</item>
-        <item name="colorSurfaceContainerHigh">#FFFFFF</item>
+        <item name="colorSurface">@color/surface</item>
+        <item name="colorSurfaceContainerHigh">@color/surface</item>
         <item name="colorPrimary">@color/accent</item>
         <item name="colorOnPrimary">@color/on_accent</item>
         <item name="colorOnSurface">@color/text</item>
@@ -214,7 +214,7 @@
         <item name="android:navigationBarColor">@color/bg</item>
     </style>
 
-    <!-- Full-screen dialogs (PIN lock) in Daylight colours -->
+    <!-- Full-screen PIN dialog -->
     <style name="Theme.Flikk.Fullscreen">
         <item name="android:windowNoTitle">true</item>
         <item name="windowNoTitle">true</item>

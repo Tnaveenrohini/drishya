@@ -261,8 +261,8 @@
                 android:layout_marginHorizontal="-6dp"
                 app:bar_height="5dp"
                 app:buffered_color="#C9CCD8"
-                app:played_color="#4F46E5"
-                app:scrubber_color="#4F46E5"
+                app:played_color="@color/accent"
+                app:scrubber_color="@color/accent"
                 app:scrubber_enabled_size="16dp"
                 app:unplayed_color="#E1E4EC" />
 
