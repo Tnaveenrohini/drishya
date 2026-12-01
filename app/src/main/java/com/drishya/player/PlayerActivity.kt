@@ -297,10 +297,14 @@ class PlayerActivity : AppCompatActivity() {
         }
         WindowCompat.setDecorFitsSystemWindows(window, false)
 
-        val pad = dp(8)
         ViewCompat.setOnApplyWindowInsetsListener(controls) { _, insets ->
             val c = insets.getInsets(WindowInsetsCompat.Type.displayCutout())
-            topBar.setPadding(pad + c.left, pad + c.top, pad + c.right, pad * 3)
+            // Glass bars: move the whole bar away from the camera cutout (not its contents)
+            topBar.setPadding(dp(6), 0, dp(6), 0)
+            (topBar.layoutParams as ViewGroup.MarginLayoutParams).let { lp ->
+                lp.setMargins(dp(12) + c.left, dp(10) + c.top, dp(12) + c.right, 0)
+                topBar.layoutParams = lp
+            }
             (bottomBox.layoutParams as ViewGroup.MarginLayoutParams).let { lp ->
                 lp.setMargins(dp(12) + c.left, 0, dp(12) + c.right, dp(12) + c.bottom)
                 bottomBox.layoutParams = lp
@@ -585,6 +589,7 @@ class PlayerActivity : AppCompatActivity() {
     private val listener = object : Player.Listener {
         override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
             titleView.text = mediaItem?.mediaMetadata?.title
+            refreshGlass()
             if (reason != Player.MEDIA_ITEM_TRANSITION_REASON_PLAYLIST_CHANGED) {
                 subOriginal = null
                 subDelayMs = 0L
@@ -626,8 +631,13 @@ class PlayerActivity : AppCompatActivity() {
             if (isPlaying) bumpHide() else showControls()
         }
 
+        override fun onTracksChanged(tracks: androidx.media3.common.Tracks) {
+            refreshGlass()
+        }
+
         override fun onVideoSizeChanged(videoSize: VideoSize) {
             if (videoSize.width == 0 || videoSize.height == 0) return
+            refreshGlass()
             updatePipParams()
             if (manualOrientation) return
             val w = videoSize.width * videoSize.pixelWidthHeightRatio
