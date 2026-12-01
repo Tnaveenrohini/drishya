@@ -286,7 +286,7 @@ class WifiTransferActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-        val text = UiColors.text(this)
+        val textCol = UiColors.text(this)
         val muted = UiColors.muted(this)
         val accent = UiColors.accent(this)
 
@@ -308,7 +308,7 @@ class WifiTransferActivity : AppCompatActivity() {
             setText(R.string.wifi_title)
             textSize = 26f
             setTypeface(null, android.graphics.Typeface.BOLD)
-            setTextColor(text)
+            setTextColor(textCol)
             setPadding(dp(6), 0, 0, 0)
         })
         col.addView(header, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(64)))
