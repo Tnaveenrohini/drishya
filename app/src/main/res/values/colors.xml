@@ -1,11 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Black & White -->
-    <color name="bg">#000000</color>
-    <color name="surface">#0A0A0A</color>
-    <color name="line">#161616</color>
-    <color name="text">#FFFFFF</color>
-    <color name="muted">#A3A3A3</color>
-    <color name="accent">#FFFFFF</color>
+    <!-- Daylight -->
+    <color name="bg">#F5F6FA</color>
+    <color name="surface">#FFFFFF</color>
+    <color name="surface2">#ECEEF4</color>
+    <color name="line">#E1E4EC</color>
+    <color name="text">#12141C</color>
+    <color name="muted">#5B6172</color>
+    <color name="accent">#4F46E5</color>
+    <color name="on_accent">#FFFFFF</color>
+    <!-- Video player (dark, over the video) -->
+    <color name="p_accent">#8B86FF</color>
+    <color name="p_on_accent">#0B0B2A</color>
     <color name="brand_pink">#FF3D8B</color>
 </resources>

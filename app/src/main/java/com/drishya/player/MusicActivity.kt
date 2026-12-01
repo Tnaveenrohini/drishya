@@ -314,14 +314,14 @@ class MusicActivity : AppCompatActivity() {
         coverBox.visibility = if (showQueue) View.GONE else View.VISIBLE
         list.visibility = if (showQueue) View.VISIBLE else View.GONE
         queueBtn.imageTintList = android.content.res.ColorStateList.valueOf(
-            if (showQueue) 0xFFFFFFFF.toInt() else 0xFF9A9A9A.toInt()
+            if (showQueue) UiColors.accent(this@MusicActivity) else UiColors.muted(this@MusicActivity)
         )
         if (showQueue) fillQueue()
         // Track / Queue pill: select ayinadi white
         segTrack.setBackgroundResource(if (showQueue) 0 else R.drawable.bg_btn_white)
         segQueue.setBackgroundResource(if (showQueue) R.drawable.bg_btn_white else 0)
-        segTrack.setTextColor(if (showQueue) 0xFFFFFFFF.toInt() else 0xFF000000.toInt())
-        segQueue.setTextColor(if (showQueue) 0xFF000000.toInt() else 0xFFFFFFFF.toInt())
+        segTrack.setTextColor(if (showQueue) UiColors.text(this@MusicActivity) else UiColors.onAccent(this@MusicActivity))
+        segQueue.setTextColor(if (showQueue) UiColors.onAccent(this@MusicActivity) else UiColors.text(this@MusicActivity))
         segTrack.setTypeface(null, if (showQueue) android.graphics.Typeface.NORMAL else android.graphics.Typeface.BOLD)
         segQueue.setTypeface(null, if (showQueue) android.graphics.Typeface.BOLD else android.graphics.Typeface.NORMAL)
     }
@@ -423,7 +423,7 @@ class MusicActivity : AppCompatActivity() {
         } else {
             view.setPadding(placeholderPad, placeholderPad, placeholderPad, placeholderPad)
             view.scaleType = ImageView.ScaleType.FIT_CENTER
-            view.imageTintList = android.content.res.ColorStateList.valueOf(0xFF6E6E6E.toInt())
+            view.imageTintList = android.content.res.ColorStateList.valueOf(UiColors.muted(this@MusicActivity))
             view.setImageResource(R.drawable.ic_music)
         }
     }
@@ -464,8 +464,8 @@ class MusicActivity : AppCompatActivity() {
 
     private fun updateModeIcons() {
         val mode = PlayerHolder.playMode
-        val on = 0xFFFFFFFF.toInt()
-        val off = 0xFF7A7A7A.toInt()
+        val on = UiColors.accent(this@MusicActivity)
+        val off = UiColors.muted(this@MusicActivity)
         shuffleBtn.imageTintList = android.content.res.ColorStateList.valueOf(
             if (mode == PlayerHolder.MODE_SHUFFLE) on else off
         )
@@ -589,7 +589,7 @@ class MusicActivity : AppCompatActivity() {
             return
         }
         into.setPadding(dp(18), dp(18), dp(18), dp(18))
-        into.imageTintList = android.content.res.ColorStateList.valueOf(0xFF6E6E6E.toInt())
+        into.imageTintList = android.content.res.ColorStateList.valueOf(UiColors.muted(this@MusicActivity))
         into.setImageResource(R.drawable.ic_music)
         val uri = Uri.parse(id)
         if (uri.scheme != "content" && uri.scheme != "file") return

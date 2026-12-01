@@ -22,7 +22,7 @@
         android:layout_marginTop="18dp"
         android:paddingStart="8dp"
         android:text="@string/cast_to"
-        android:textColor="#FFFFFF"
+        android:textColor="?attr/flikkText"
         android:textSize="22sp"
         android:textStyle="bold" />
 
@@ -32,7 +32,7 @@
         android:layout_marginTop="2dp"
         android:paddingStart="8dp"
         android:text="@string/cast_devices_wifi"
-        android:textColor="#A3A3A3"
+        android:textColor="?attr/flikkMuted"
         android:textSize="13sp" />
 
     <LinearLayout
@@ -53,14 +53,14 @@
         <ProgressBar
             android:layout_width="22dp"
             android:layout_height="22dp"
-            android:indeterminateTint="#FFFFFF" />
+            android:indeterminateTint="?attr/flikkAccent" />
 
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginStart="14dp"
             android:text="@string/cast_searching"
-            android:textColor="#BDBDBD"
+            android:textColor="?attr/flikkMuted"
             android:textSize="14sp" />
     </LinearLayout>
 
@@ -79,8 +79,8 @@
             android:layout_height="6dp"
             android:layout_marginHorizontal="8dp"
             android:max="1000"
-            android:progressBackgroundTint="#40FFFFFF"
-            android:progressTint="#FFFFFF" />
+            android:progressBackgroundTint="?attr/flikkLine"
+            android:progressTint="?attr/flikkAccent" />
 
         <LinearLayout
             android:layout_width="match_parent"
@@ -94,14 +94,14 @@
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:textColor="#A3A3A3"
+                android:textColor="?attr/flikkMuted"
                 android:textSize="12sp" />
 
             <TextView
                 android:id="@+id/cast_dur"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:textColor="#A3A3A3"
+                android:textColor="?attr/flikkMuted"
                 android:textSize="12sp" />
         </LinearLayout>
 
@@ -127,7 +127,7 @@
                 android:padding="18dp"
                 android:scaleType="fitCenter"
                 android:src="@drawable/ic_pause"
-                android:tint="#000000" />
+                android:tint="?attr/flikkOnAccent" />
 
             <ImageButton
                 android:id="@+id/cast_next"

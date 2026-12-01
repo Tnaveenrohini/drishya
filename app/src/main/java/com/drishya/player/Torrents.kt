@@ -245,12 +245,12 @@ object TorrentEngine {
             .setAction("play_$hex")
         val flags = PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
         val n = NotificationCompat.Builder(app, DONE_CHANNEL)
-            .setSmallIcon(R.drawable.ic_check)
+            .setSmallIcon(R.drawable.ic_n_check)
             .setContentTitle(app.getString(R.string.tf_done_notif))
             .setContentText(name)
             .setAutoCancel(true)
             .setContentIntent(PendingIntent.getActivity(app, hex.hashCode(), open, flags))
-            .addAction(R.drawable.ic_play, app.getString(R.string.tf_watch),
+            .addAction(R.drawable.ic_n_play, app.getString(R.string.tf_watch),
                 PendingIntent.getActivity(app, hex.hashCode() + 1, watch, flags))
             .build()
         try {
@@ -332,7 +332,7 @@ class TorrentService : Service() {
     }
 
     private fun build(text: String, pct: Int) = NotificationCompat.Builder(this, CHANNEL)
-        .setSmallIcon(R.drawable.ic_download)
+        .setSmallIcon(R.drawable.ic_n_download)
         .setContentTitle(getString(R.string.tr_title))
         .setContentText(text)
         .setOnlyAlertOnce(true)

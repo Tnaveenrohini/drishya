@@ -8,15 +8,16 @@
 
     <TextView
         android:id="@+id/shuffle_btn"
-        android:layout_width="wrap_content"
-        android:layout_height="46dp"
+        android:layout_width="match_parent"
+        android:layout_height="52dp"
         android:background="@drawable/bg_btn_white"
-        android:drawableStart="@drawable/ic_shuffle_black"
+        android:drawableStart="@drawable/ic_shuffle"
+        android:drawableTint="?attr/flikkOnAccent"
         android:drawablePadding="8dp"
         android:gravity="center"
         android:paddingStart="18dp"
         android:paddingEnd="22dp"
-        android:textColor="#000000"
+        android:textColor="?attr/flikkOnAccent"
         android:textSize="15sp"
         android:textStyle="bold" />
 </FrameLayout>

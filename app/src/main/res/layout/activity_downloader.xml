@@ -24,7 +24,7 @@
             android:layout_height="wrap_content"
             android:layout_marginStart="6dp"
             android:text="@string/downloader"
-            android:textColor="#FFFFFF"
+            android:textColor="?attr/flikkText"
             android:textSize="22sp"
             android:textStyle="bold" />
     </LinearLayout>
@@ -34,11 +34,11 @@
         android:layout_width="match_parent"
         android:layout_height="48dp"
         android:background="@android:color/transparent"
-        app:tabIndicatorColor="#FFFFFF"
+        app:tabIndicatorColor="?attr/flikkAccent"
         app:tabIndicatorFullWidth="false"
         app:tabMode="fixed"
-        app:tabSelectedTextColor="#FFFFFF"
-        app:tabTextColor="#8A8A8A" />
+        app:tabSelectedTextColor="?attr/flikkText"
+        app:tabTextColor="?attr/flikkMuted" />
 
     <FrameLayout
         android:layout_width="match_parent"
@@ -72,7 +72,7 @@
                         android:layout_height="20dp"
                         android:contentDescription="@null"
                         android:src="@drawable/ic_link"
-                        android:tint="#8A8A8A" />
+                        android:tint="?attr/flikkMuted" />
 
                     <EditText
                         android:id="@+id/dl_url"
@@ -85,8 +85,8 @@
                         android:imeOptions="actionGo"
                         android:inputType="textUri"
                         android:singleLine="true"
-                        android:textColor="#FFFFFF"
-                        android:textColorHint="#6E6E6E"
+                        android:textColor="?attr/flikkText"
+                        android:textColorHint="?attr/flikkMuted"
                         android:textSize="15sp" />
 
                     <ImageButton
@@ -104,7 +104,7 @@
                     android:background="@drawable/bg_btn_white"
                     android:gravity="center"
                     android:text="@string/dl_get"
-                    android:textColor="#000000"
+                    android:textColor="?attr/flikkOnAccent"
                     android:textSize="16sp"
                     android:textStyle="bold" />
 
@@ -114,7 +114,7 @@
                     android:layout_marginTop="10dp"
                     android:gravity="center"
                     android:text="@string/dl_note"
-                    android:textColor="#8A8A8A"
+                    android:textColor="?attr/flikkMuted"
                     android:textSize="12sp" />
 
                 <ProgressBar
@@ -123,7 +123,7 @@
                     android:layout_height="32dp"
                     android:layout_gravity="center_horizontal"
                     android:layout_marginTop="20dp"
-                    android:indeterminateTint="#FFFFFF"
+                    android:indeterminateTint="?attr/flikkAccent"
                     android:visibility="gone" />
 
                 <LinearLayout
@@ -166,7 +166,7 @@
                         android:layout_marginTop="12dp"
                         android:ellipsize="end"
                         android:maxLines="2"
-                        android:textColor="#FFFFFF"
+                        android:textColor="?attr/flikkText"
                         android:textSize="16sp"
                         android:textStyle="bold" />
 
@@ -175,7 +175,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="2dp"
-                        android:textColor="#A3A3A3"
+                        android:textColor="?attr/flikkMuted"
                         android:textSize="13sp" />
 
                     <LinearLayout
@@ -193,7 +193,7 @@
                         android:background="@drawable/bg_btn_white"
                         android:gravity="center"
                         android:text="@string/dl_download"
-                        android:textColor="#000000"
+                        android:textColor="?attr/flikkOnAccent"
                         android:textSize="17sp"
                         android:textStyle="bold" />
                 </LinearLayout>
@@ -205,7 +205,7 @@
                     android:letterSpacing="0.14"
                     android:paddingStart="4dp"
                     android:text="@string/dl_downloads_caps"
-                    android:textColor="#8A8A8A"
+                    android:textColor="?attr/flikkMuted"
                     android:textSize="11.5sp"
                     android:textStyle="bold" />
 
@@ -216,7 +216,7 @@
                     android:layout_marginTop="10dp"
                     android:paddingStart="4dp"
                     android:text="@string/dl_none"
-                    android:textColor="#6E6E6E"
+                    android:textColor="?attr/flikkMuted"
                     android:textSize="13sp" />
 
                 <LinearLayout
@@ -259,7 +259,7 @@
                         android:layout_height="34dp"
                         android:contentDescription="@null"
                         android:src="@drawable/ic_magnet"
-                        android:tint="#000000" />
+                        android:tint="?attr/flikkAccent" />
 
                     <LinearLayout
                         android:layout_width="0dp"
@@ -272,7 +272,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="@string/tf_clip_title"
-                            android:textColor="#000000"
+                            android:textColor="?attr/flikkText"
                             android:textSize="15sp"
                             android:textStyle="bold" />
 
@@ -280,7 +280,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="@string/tf_clip_sub"
-                            android:textColor="#444444"
+                            android:textColor="?attr/flikkMuted"
                             android:textSize="12sp" />
                     </LinearLayout>
 
@@ -293,7 +293,7 @@
                         android:paddingStart="16dp"
                         android:paddingEnd="16dp"
                         android:text="@string/tf_clip_go"
-                        android:textColor="#FFFFFF"
+                        android:textColor="?attr/flikkOnAccent"
                         android:textSize="13sp"
                         android:textStyle="bold" />
                 </LinearLayout>
@@ -312,7 +312,7 @@
                         android:layout_height="20dp"
                         android:contentDescription="@null"
                         android:src="@drawable/ic_link"
-                        android:tint="#8A8A8A" />
+                        android:tint="?attr/flikkMuted" />
 
                     <EditText
                         android:id="@+id/tr_magnet"
@@ -325,8 +325,8 @@
                         android:imeOptions="actionGo"
                         android:inputType="textUri"
                         android:singleLine="true"
-                        android:textColor="#FFFFFF"
-                        android:textColorHint="#6E6E6E"
+                        android:textColor="?attr/flikkText"
+                        android:textColorHint="?attr/flikkMuted"
                         android:textSize="15sp" />
 
                     <ImageButton
@@ -336,7 +336,7 @@
                         android:background="?attr/selectableItemBackgroundBorderless"
                         android:contentDescription="@string/dl_paste"
                         android:src="@drawable/ic_paste"
-                        android:tint="#AAAAAA" />
+                        android:tint="?attr/flikkMuted" />
 
                     <ImageButton
                         android:id="@+id/tr_open"
@@ -345,7 +345,7 @@
                         android:background="?attr/selectableItemBackgroundBorderless"
                         android:contentDescription="@string/tr_open"
                         android:src="@drawable/ic_file_add"
-                        android:tint="#AAAAAA" />
+                        android:tint="?attr/flikkMuted" />
 
                     <ImageButton
                         android:id="@+id/tr_add"
@@ -355,7 +355,7 @@
                         android:background="@drawable/bg_white_circle"
                         android:contentDescription="@string/tr_add"
                         android:src="@drawable/ic_add"
-                        android:tint="#000000" />
+                        android:tint="?attr/flikkOnAccent" />
                 </LinearLayout>
 
                 <LinearLayout
@@ -386,7 +386,7 @@
                         android:layout_height="84dp"
                         android:contentDescription="@null"
                         android:src="@drawable/ic_magnet"
-                        android:tint="#FFFFFF" />
+                        android:tint="?attr/flikkAccent" />
 
                     <TextView
                         android:id="@+id/tr_none_title"
@@ -394,7 +394,7 @@
                         android:layout_height="wrap_content"
                         android:layout_marginTop="14dp"
                         android:text="@string/tf_empty_title"
-                        android:textColor="#FFFFFF"
+                        android:textColor="?attr/flikkText"
                         android:textSize="17sp"
                         android:textStyle="bold" />
 
@@ -405,7 +405,7 @@
                         android:layout_marginTop="4dp"
                         android:gravity="center"
                         android:text="@string/tf_empty_sub"
-                        android:textColor="#8A8A8A"
+                        android:textColor="?attr/flikkMuted"
                         android:textSize="13sp" />
                 </LinearLayout>
 
@@ -422,7 +422,7 @@
                     android:layout_marginTop="16dp"
                     android:gravity="center"
                     android:text="@string/tf_note"
-                    android:textColor="#5A5A5A"
+                    android:textColor="?attr/flikkMuted"
                     android:textSize="11.5sp" />
             </LinearLayout>
         </ScrollView>
@@ -465,7 +465,7 @@
                     android:layout_marginTop="12dp"
                     android:gravity="center"
                     android:text="@string/st_allow_msg"
-                    android:textColor="#D0D0D0"
+                    android:textColor="?attr/flikkMuted"
                     android:textSize="14sp" />
 
                 <TextView
@@ -476,7 +476,7 @@
                     android:background="@drawable/bg_btn_white"
                     android:gravity="center"
                     android:text="@string/st_allow_wa"
-                    android:textColor="#000000"
+                    android:textColor="?attr/flikkOnAccent"
                     android:textSize="15sp"
                     android:textStyle="bold" />
 
@@ -488,7 +488,7 @@
                     android:background="@drawable/bg_segment"
                     android:gravity="center"
                     android:text="@string/st_allow_wb"
-                    android:textColor="#FFFFFF"
+                    android:textColor="?attr/flikkText"
                     android:textSize="15sp" />
             </LinearLayout>
         </FrameLayout>

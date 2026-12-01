@@ -259,6 +259,7 @@ class MainActivity : AppCompatActivity() {
         right.removeAllViews()
         dockCells.clear()
         fun cell(d: DockItem, into: LinearLayout) {
+            // Daylight: icon in a chip (indigo capsule when open) + label underneath
             val c = LinearLayout(this)
             c.orientation = LinearLayout.VERTICAL
             c.gravity = android.view.Gravity.CENTER
@@ -266,17 +267,19 @@ class MainActivity : AppCompatActivity() {
             c.contentDescription = getString(d.label)
             c.background = androidx.core.content.ContextCompat.getDrawable(this, R.drawable.bg_dock_item)
             c.setOnClickListener { if (bottomNav.selectedItemId != d.id) bottomNav.selectedItemId = d.id }
+            val chip = android.widget.FrameLayout(this)
             val icon = ImageView(this)
             icon.setImageResource(d.icon)
-            c.addView(icon, LinearLayout.LayoutParams(dockDp(22), dockDp(22)))
+            chip.addView(icon, android.widget.FrameLayout.LayoutParams(dockDp(22), dockDp(22), android.view.Gravity.CENTER))
+            c.addView(chip, LinearLayout.LayoutParams(dockDp(56), dockDp(30)))
             val label = TextView(this)
             label.text = getString(d.label)
-            label.textSize = 10.5f
+            label.textSize = 11f
             label.maxLines = 1
             label.setTypeface(null, android.graphics.Typeface.BOLD)
-            label.setPadding(0, dockDp(3), 0, 0)
+            label.setPadding(0, dockDp(4), 0, 0)
             c.addView(label)
-            into.addView(c, LinearLayout.LayoutParams(dockDp(60), dockDp(54)))
+            into.addView(c, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f))
             dockCells += c
         }
         cell(DockItem(R.id.nav_local, R.drawable.ic_library, R.string.nav_local), left)
@@ -287,13 +290,21 @@ class MainActivity : AppCompatActivity() {
         updateDock(bottomNav.selectedItemId)
     }
 
-    /** Open page: bright white icon + label; the others are dimmed. */
+    /** Open page: indigo capsule with a white icon, dark label; the others muted. */
     private fun updateDock(selected: Int) {
+        val muted = UiColors.muted(this@MainActivity)
+        val text = UiColors.text(this@MainActivity)
+        val onAccent = UiColors.onAccent(this@MainActivity)
         dockCells.forEach { c ->
             val on = c.tag == selected
-            val col = if (on) 0xFFFFFFFF.toInt() else 0x8CFFFFFF.toInt()
-            (c.getChildAt(0) as ImageView).imageTintList = android.content.res.ColorStateList.valueOf(col)
-            (c.getChildAt(1) as TextView).setTextColor(col)
+            val chip = c.getChildAt(0) as android.widget.FrameLayout
+            val lp = chip.layoutParams
+            lp.width = dockDp(if (on) 56 else 30)
+            chip.layoutParams = lp
+            chip.background = if (on) androidx.core.content.ContextCompat.getDrawable(this, R.drawable.bg_nav_active) else null
+            (chip.getChildAt(0) as ImageView).imageTintList =
+                android.content.res.ColorStateList.valueOf(if (on) onAccent else muted)
+            (c.getChildAt(1) as TextView).setTextColor(if (on) text else muted)
         }
     }
 
@@ -338,7 +349,7 @@ class MainActivity : AppCompatActivity() {
         tabsRebuilding = true
         tabs.removeAllTabs()
         val labels = if (music) listOf(R.string.tab_songs, R.string.tab_albums, R.string.tab_artists)
-        else listOf(R.string.title_videos, R.string.tab_folders, R.string.tab_playlists, R.string.tab_recent)
+        else listOf(R.string.tab_folders, R.string.all_videos, R.string.tab_playlists, R.string.tab_recent)
         labels.forEach { tabs.addTab(tabs.newTab().setText(it)) }
         val sel = if (music) musicTab else tab
         tabs.getTabAt(sel)?.select()
@@ -531,7 +542,7 @@ class MainActivity : AppCompatActivity() {
         selectBar.visibility = if (selecting) View.VISIBLE else View.GONE
         btnBack.visibility = if (inside) View.VISIBLE else View.GONE
         val local = section == Section.LOCAL
-        btnSelect.visibility = if ((local && (tab == 0 || tab == 3 || inside)) || privateOpen) View.VISIBLE else View.GONE
+        btnSelect.visibility = if ((local && (tab == 1 || tab == 3 || inside)) || privateOpen) View.VISIBLE else View.GONE
         btnMenu.visibility = if (local || section == Section.MUSIC) View.VISIBLE else View.GONE
         btnSearch.visibility = if (section == Section.LOCAL || section == Section.MUSIC) View.VISIBLE else View.GONE
         val music = section == Section.MUSIC
@@ -549,8 +560,10 @@ class MainActivity : AppCompatActivity() {
             section == Section.MUSIC -> getString(R.string.tab_music)
             section == Section.NETWORK -> getString(R.string.tab_network)
             section == Section.ME -> getString(R.string.nav_me)
-            else -> getString(R.string.nav_local)
+            else -> getString(R.string.app_name)
         }
+        findViewById<View>(R.id.header_logo).visibility =
+            if (local && !inside && !selecting) View.VISIBLE else View.GONE
 
         when (section) {
             Section.NETWORK -> {
@@ -604,7 +617,7 @@ class MainActivity : AppCompatActivity() {
                 }
             }
             q.isNotEmpty() -> showVideos(sorted(allVideos), q)
-            tab == 1 -> showFolders()
+            tab == 1 -> showVideos(sorted(allVideos), q)
             tab == 2 -> showPlaylists()
             tab == 3 -> {
                 val r = Library.recent(this, allVideos)
@@ -615,7 +628,7 @@ class MainActivity : AppCompatActivity() {
                     showVideos(r, q)
                 }
             }
-            else -> if (showContinue) showHome() else showVideos(sorted(allVideos), q)
+            else -> if (showContinue) showHome() else showFolders()
         }
     }
 
@@ -649,83 +662,32 @@ class MainActivity : AppCompatActivity() {
     private fun homeChips(): List<Cat> =
         Cat.values().filter { c -> c == Cat.ALL || allVideos.any { inCat(it, c) } }
 
+    /** Daylight home: Continue watching card, then "Folders · N" and the folder list. */
     private fun showHome() {
-        val chips = homeChips()
-        if (homeChip !in chips.indices) homeChip = 0
-        val cat = chips[homeChip]
-        val all = sorted(allVideos)
-        showVideos(all.filter { inCat(it, cat) }, "")
-        val rows = recycler.adapter ?: return
+        hideEmpty()
         val parts = ArrayList<RecyclerView.Adapter<out RecyclerView.ViewHolder>>()
-        // 1A: full-bleed hero (sagam chusinavi, lekapothe kotha video)
-        val unfinished = Library.recent(this, allVideos)
-            .filter { resumePrefs.getLong(it.uri.toString(), 0L) > 5000 }.take(5)
-        val heroList = unfinished.ifEmpty { allVideos.sortedByDescending { it.dateAdded }.take(1) }
-        val continuing = unfinished.isNotEmpty()
-        parts += HeroAdapter(
-            heroList,
-            label = { v ->
-                if (!continuing) getString(R.string.shelf_recent).uppercase()
-                else {
-                    val pct = if (v.durationMs > 0)
-                        (resumePrefs.getLong(v.uri.toString(), 0L) * 100 / v.durationMs).toInt() else 0
-                    getString(R.string.hero_continue, pct)
-                }
-            },
-            meta = { v ->
-                val saved = resumePrefs.getLong(v.uri.toString(), 0L)
-                val first = if (continuing && v.durationMs > 0)
-                    getString(R.string.time_left, formatTime((v.durationMs - saved).coerceAtLeast(0L)))
-                else formatTime(v.durationMs)
-                listOf(first, v.quality.orEmpty(), android.text.format.Formatter.formatShortFileSize(this, v.sizeBytes))
-                    .filter { it.isNotBlank() }.joinToString(" · ")
-            },
-            buttonText = getString(if (continuing) R.string.resume else R.string.play),
-            onResume = { i -> if (i in heroList.indices) openPlayer(listOf(heroList[i]), 0) },
-            onAdd = { v -> choosePlaylist(listOf(v.uri.toString())) },
-            onInfo = { v -> videoInfo(v) },
-            onSearch = { toggleSearch() },
-            onMenu = { showHomeMenu(it) },
-            topInset = { statusTop },
-        )
-        if (chips.size > 1) {
-            parts += ChipsAdapter(chips.map { catLabel(it) }, homeChip) { i ->
-                homeChip = i
+        lastUnfinished()?.let { v ->
+            val saved = resumePrefs.getLong(v.uri.toString(), 0L)
+            val sub = listOf(
+                getString(R.string.time_left, formatTime((v.durationMs - saved).coerceAtLeast(0L))),
+                v.quality.orEmpty(),
+            ).filter { it.isNotBlank() }.joinToString(" · ")
+            parts += ContinueAdapter(v, saved, sub) { openPlayer(listOf(v), 0) }
+        }
+        val groups = allVideos.groupBy { it.folder }.toList().sortedBy { it.first.lowercase() }
+        parts += SectionTitleAdapter(getString(R.string.tab_folders) + " · " + groups.size)
+        parts += RowAdapter(groups.map { (name, vids) ->
+            val size = android.text.format.Formatter.formatShortFileSize(this, vids.sumOf { it.sizeBytes })
+            val fresh = vids.count { isNew(it) }
+            val sub = listOf(getString(R.string.count_videos, vids.size), size).joinToString(" · ") +
+                if (fresh > 0) " · $fresh " + getString(R.string.new_badge) else ""
+            Row(name, sub, R.drawable.ic_folder, onClick = {
+                openFolder = name
                 render()
-            }
-        }
-        parts += QuickLinksAdapter(
-            listOf(
-                getString(R.string.tab_folders) + "\n" + allVideos.map { it.folder }.distinct().size,
-                getString(R.string.tab_playlists) + "\n" + (Library.userPlaylistNames(this).size + 1),
-                getString(R.string.tab_recent) + "\n" + Library.recent(this, allVideos).size,
-            )
-        ) { i -> tabs.getTabAt(i + 1)?.select() }
-        if (cat == Cat.ALL) {
-            fun shelf(title: String, list: List<Video>, portrait: Boolean, seeAll: Cat?) {
-                if (list.size < 2) return
-                val shown = list.take(15)
-                parts += ShelfAdapter(
-                    title, shown, resumePrefs, portrait,
-                    isNew = { isNew(it) },
-                    onSeeAll = seeAll?.let { c -> { homeChip = chips.indexOf(c); render() } },
-                    onClick = { i -> openPlayer(shown, i) },
-                    onLongClick = { i -> videoMenu(shown[i]) },
-                )
-            }
-            shelf(getString(R.string.shelf_recent), allVideos.sortedByDescending { it.dateAdded }, false, null)
-            shelf(getString(R.string.shelf_movies), all.filter { inCat(it, Cat.MOVIES) }, true, Cat.MOVIES)
-            shelf(getString(R.string.chip_whatsapp), all.filter { inCat(it, Cat.WHATSAPP) }, false, Cat.WHATSAPP)
-            shelf(getString(R.string.chip_camera), all.filter { inCat(it, Cat.CAMERA) }, false, Cat.CAMERA)
-            parts += SectionTitleAdapter(getString(R.string.all_videos))
-        }
-        parts += rows
+            })
+        })
         recycler.adapter = androidx.recyclerview.widget.ConcatAdapter(parts)
-        // Hero lo header undi kabatti paina header, tabs dachu
-        header.visibility = View.GONE
-        tabs.visibility = View.GONE
         subTitle.visibility = View.GONE
-        setHeroTop(!selecting)
     }
 
     /** Home hero full screen on/off: root top padding + list top gap. */

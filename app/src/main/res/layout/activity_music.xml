@@ -48,7 +48,7 @@
                 android:gravity="center"
                 android:letterSpacing="0.15"
                 android:text="@string/now_playing_caps"
-                android:textColor="#A3A3A3"
+                android:textColor="?attr/flikkMuted"
                 android:textSize="12sp"
                 android:textStyle="bold" />
 
@@ -72,7 +72,7 @@
                     android:ellipsize="marquee"
                     android:marqueeRepeatLimit="marquee_forever"
                     android:singleLine="true"
-                    android:textColor="#FFFFFF"
+                    android:textColor="?attr/flikkText"
                     android:textSize="18sp"
                     android:textStyle="bold" />
 
@@ -84,7 +84,7 @@
                     android:ellipsize="marquee"
                     android:marqueeRepeatLimit="marquee_forever"
                     android:singleLine="true"
-                    android:textColor="#CFCFCF"
+                    android:textColor="?attr/flikkMuted"
                     android:textSize="15sp" />
             </LinearLayout>
 
@@ -120,8 +120,8 @@
             android:importantForAutofill="no"
             android:inputType="text"
             android:paddingHorizontal="16dp"
-            android:textColor="#FFFFFF"
-            android:textColorHint="#9A9A9A"
+            android:textColor="?attr/flikkText"
+            android:textColorHint="?attr/flikkMuted"
             android:visibility="gone" />
 
         <FrameLayout
@@ -194,7 +194,7 @@
             android:layout_height="wrap_content"
             android:layout_marginHorizontal="14dp"
             android:layout_marginTop="-26dp"
-            android:background="@drawable/glass_float_card"
+            android:background="@drawable/bg_float_light"
             android:elevation="10dp"
             android:orientation="vertical"
             android:paddingHorizontal="18dp"
@@ -221,7 +221,7 @@
                                 android:ellipsize="marquee"
                                 android:marqueeRepeatLimit="marquee_forever"
                                 android:singleLine="true"
-                                android:textColor="#FFFFFF"
+                                android:textColor="?attr/flikkText"
                                 android:textSize="24sp"
                                 android:textStyle="bold" />
 
@@ -232,7 +232,7 @@
                                 android:layout_marginTop="2dp"
                                 android:ellipsize="end"
                                 android:maxLines="1"
-                                android:textColor="#A3A3A3"
+                                android:textColor="?attr/flikkMuted"
                                 android:textSize="15sp" />
                         </LinearLayout>
 
@@ -245,7 +245,7 @@
                             android:padding="11dp"
                             android:scaleType="fitCenter"
                             android:src="@drawable/ic_favorite_border"
-                            android:tint="#FFFFFF"
+                            android:tint="?attr/flikkIcon"
                             android:visibility="gone" />
 
                         <com.drishya.player.EqBarsView
@@ -260,11 +260,11 @@
                 android:layout_height="32dp"
                 android:layout_marginHorizontal="-6dp"
                 app:bar_height="5dp"
-                app:buffered_color="#40FFFFFF"
-                app:played_color="#FFFFFF"
-                app:scrubber_color="#FFFFFF"
+                app:buffered_color="#C9CCD8"
+                app:played_color="#4F46E5"
+                app:scrubber_color="#4F46E5"
                 app:scrubber_enabled_size="16dp"
-                app:unplayed_color="#2EFFFFFF" />
+                app:unplayed_color="#E1E4EC" />
 
             <LinearLayout
                 android:layout_width="match_parent"
@@ -278,7 +278,7 @@
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
                     android:text="0:00"
-                    android:textColor="#A3A3A3"
+                    android:textColor="?attr/flikkMuted"
                     android:textSize="13sp" />
 
                 <TextView
@@ -286,7 +286,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="0:00"
-                    android:textColor="#A3A3A3"
+                    android:textColor="?attr/flikkMuted"
                     android:textSize="13sp" />
             </LinearLayout>
 
@@ -311,7 +311,7 @@
                     android:padding="12dp"
                     android:scaleType="fitCenter"
                     android:src="@drawable/ic_shuffle"
-                    android:tint="#FFFFFF" />
+                    android:tint="?attr/flikkIcon" />
 
                 <Space
                     android:layout_width="0dp"
@@ -322,12 +322,12 @@
                     android:id="@+id/m_prev"
                     android:layout_width="56dp"
                     android:layout_height="56dp"
-                    android:background="@drawable/glass_circle"
+                    android:background="@drawable/bg_circle_soft"
                     android:contentDescription="@string/previous"
                     android:padding="13dp"
                     android:scaleType="fitCenter"
                     android:src="@drawable/ic_skip_prev"
-                    android:tint="#FFFFFF" />
+                    android:tint="?attr/flikkIcon" />
 
                 <Space
                     android:layout_width="0dp"
@@ -338,13 +338,13 @@
                     android:id="@+id/m_play"
                     android:layout_width="76dp"
                     android:layout_height="76dp"
-                    android:background="@drawable/glass_play_white"
+                    android:background="@drawable/bg_play_white"
                     android:contentDescription="@string/play_pause"
                     android:elevation="6dp"
                     android:padding="22dp"
                     android:scaleType="fitCenter"
                     android:src="@drawable/ic_pause"
-                    android:tint="#000000" />
+                    android:tint="?attr/flikkOnAccent" />
 
                 <Space
                     android:layout_width="0dp"
@@ -355,12 +355,12 @@
                     android:id="@+id/m_next"
                     android:layout_width="56dp"
                     android:layout_height="56dp"
-                    android:background="@drawable/glass_circle"
+                    android:background="@drawable/bg_circle_soft"
                     android:contentDescription="@string/next"
                     android:padding="13dp"
                     android:scaleType="fitCenter"
                     android:src="@drawable/ic_skip_next"
-                    android:tint="#FFFFFF" />
+                    android:tint="?attr/flikkIcon" />
 
                 <Space
                     android:layout_width="0dp"
@@ -376,7 +376,7 @@
                     android:padding="12dp"
                     android:scaleType="fitCenter"
                     android:src="@drawable/ic_repeat"
-                    android:tint="#FFFFFF" />
+                    android:tint="?attr/flikkIcon" />
 
                 <Space
                     android:layout_width="0dp"
@@ -405,7 +405,7 @@
                 android:background="@drawable/bg_btn_white"
                 android:gravity="center"
                 android:text="@string/track"
-                android:textColor="#000000"
+                android:textColor="?attr/flikkOnAccent"
                 android:textSize="15sp"
                 android:textStyle="bold" />
 
@@ -415,7 +415,7 @@
                 android:layout_height="match_parent"
                 android:gravity="center"
                 android:text="@string/queue"
-                android:textColor="#FFFFFF"
+                android:textColor="?attr/flikkText"
                 android:textSize="15sp" />
         </LinearLayout>
 

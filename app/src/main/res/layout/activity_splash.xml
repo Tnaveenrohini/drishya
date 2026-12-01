@@ -3,7 +3,7 @@
     android:id="@+id/splash_root"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#000000">
+    android:background="@color/bg">
 
     <LinearLayout
         android:id="@+id/splash_content"
@@ -29,7 +29,7 @@
             android:fontFamily="sans-serif-black"
             android:letterSpacing="0.3"
             android:text="@string/brand"
-            android:textColor="#FFFFFF"
+            android:textColor="@color/text"
             android:textSize="30sp" />
 
         <LinearLayout
@@ -50,7 +50,7 @@
                 android:layout_width="0dp"
                 android:layout_height="match_parent"
                 android:layout_weight="1"
-                android:background="#FFFFFF" />
+                android:background="#D5D9E3" />
 
             <View
                 android:layout_width="0dp"
@@ -67,7 +67,7 @@
             android:alpha="0"
             android:letterSpacing="0.15"
             android:text="@string/splash_tagline"
-            android:textColor="#D0D0D0"
+            android:textColor="@color/muted"
             android:textSize="15sp" />
     </LinearLayout>
 </FrameLayout>

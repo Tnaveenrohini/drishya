@@ -56,7 +56,7 @@ object UiKit {
         val d = c.resources.displayMetrics.density
         rows.filter { it.second.isNotBlank() }.forEachIndexed { i, (k, value) ->
             if (i > 0) list.addView(
-                View(c).apply { setBackgroundColor(0xFF1E1E1E.toInt()) },
+                View(c).apply { setBackgroundColor(UiColors.line(c)) },
                 LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, d.toInt().coerceAtLeast(1)),
             )
             val row = LinearLayout(c).apply {
@@ -67,12 +67,12 @@ object UiKit {
             row.addView(TextView(c).apply {
                 text = k
                 textSize = 13f
-                setTextColor(0xFF8A8A8A.toInt())
+                setTextColor(UiColors.muted(c))
             }, LinearLayout.LayoutParams((92 * d).toInt(), LinearLayout.LayoutParams.WRAP_CONTENT))
             row.addView(TextView(c).apply {
                 text = value
                 textSize = 14f
-                setTextColor(0xFFFFFFFF.toInt())
+                setTextColor(UiColors.text(c))
                 gravity = Gravity.END
                 setTextIsSelectable(true)
             }, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))

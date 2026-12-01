@@ -43,7 +43,7 @@
             android:layout_height="wrap_content"
             android:ellipsize="end"
             android:maxLines="1"
-            android:textColor="#FFFFFF"
+            android:textColor="?attr/flikkText"
             android:textSize="18sp" />
 
         <TextView
@@ -53,7 +53,7 @@
             android:layout_marginTop="4dp"
             android:ellipsize="middle"
             android:maxLines="1"
-            android:textColor="#CFCFCF"
+            android:textColor="?attr/flikkMuted"
             android:textSize="14sp" />
     </LinearLayout>
 
@@ -66,5 +66,5 @@
         android:padding="11dp"
         android:scaleType="fitCenter"
         android:src="@drawable/ic_more"
-        android:tint="#FFFFFF" />
+        android:tint="?attr/flikkIcon" />
 </LinearLayout>

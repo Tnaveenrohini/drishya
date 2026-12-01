@@ -1,18 +1,31 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <style name="Theme.Flikk" parent="Theme.Material3.Dark.NoActionBar">
+    <style name="Theme.Flikk" parent="Theme.Material3.Light.NoActionBar">
         <item name="colorPrimary">@color/accent</item>
-        <item name="colorOnPrimary">#000000</item>
+        <item name="colorOnPrimary">@color/on_accent</item>
         <item name="colorSecondary">@color/accent</item>
         <item name="colorSurface">@color/surface</item>
         <item name="colorOnSurface">@color/text</item>
+        <item name="colorOnSurfaceVariant">@color/muted</item>
         <item name="android:colorBackground">@color/bg</item>
-        <item name="android:windowBackground">@drawable/bg_glass_app</item>
+        <item name="android:windowBackground">@color/bg</item>
         <item name="android:statusBarColor">@color/bg</item>
         <item name="android:navigationBarColor">@color/bg</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowLightNavigationBar">true</item>
         <item name="colorControlNormal">@color/text</item>
+        <item name="colorControlActivated">@color/accent</item>
+        <item name="android:textColorPrimary">@color/text</item>
+        <item name="android:textColorSecondary">@color/muted</item>
         <item name="flikkAccent">@color/accent</item>
-        <!-- Dialogs, menus: app laage black & white -->
+        <item name="flikkOnAccent">@color/on_accent</item>
+        <item name="flikkBg">@color/bg</item>
+        <item name="flikkSurface">@color/surface</item>
+        <item name="flikkSurface2">@color/surface2</item>
+        <item name="flikkLine">@color/line</item>
+        <item name="flikkText">@color/text</item>
+        <item name="flikkMuted">@color/muted</item>
+        <item name="flikkIcon">@color/text</item>
         <item name="materialAlertDialogTheme">@style/ThemeOverlay.Flikk.Dialog</item>
         <item name="popupMenuStyle">@style/Flikk.PopupMenu</item>
         <item name="android:popupMenuStyle">@style/Flikk.PopupMenu</item>
@@ -21,15 +34,62 @@
         <item name="textAppearanceSmallPopupMenu">@style/Flikk.PopupText</item>
     </style>
 
+    <!-- Video player stays dark over the video, Daylight indigo accent -->
+    <style name="Theme.Flikk.Player" parent="Theme.Material3.Dark.NoActionBar">
+        <item name="colorPrimary">@color/p_accent</item>
+        <item name="colorOnPrimary">@color/p_on_accent</item>
+        <item name="colorSecondary">@color/p_accent</item>
+        <item name="colorSurface">#141418</item>
+        <item name="colorOnSurface">#FFFFFF</item>
+        <item name="android:colorBackground">#000000</item>
+        <item name="android:windowBackground">@android:color/black</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="colorControlNormal">#FFFFFF</item>
+        <item name="colorControlActivated">@color/p_accent</item>
+        <item name="flikkAccent">@color/p_accent</item>
+        <item name="flikkOnAccent">@color/p_on_accent</item>
+        <item name="flikkBg">#000000</item>
+        <item name="flikkSurface">#1FFFFFFF</item>
+        <item name="flikkSurface2">#24FFFFFF</item>
+        <item name="flikkLine">#2EFFFFFF</item>
+        <item name="flikkText">#FFFFFF</item>
+        <item name="flikkMuted">#B3FFFFFF</item>
+        <item name="flikkIcon">#FFFFFF</item>
+        <item name="materialAlertDialogTheme">@style/ThemeOverlay.Flikk.Dialog.Dark</item>
+        <item name="popupMenuStyle">@style/Flikk.PopupMenu</item>
+        <item name="android:popupMenuStyle">@style/Flikk.PopupMenu</item>
+        <item name="popupMenuBackground">@drawable/bg_popup</item>
+        <item name="textAppearanceLargePopupMenu">@style/Flikk.PopupText</item>
+        <item name="textAppearanceSmallPopupMenu">@style/Flikk.PopupText</item>
+    </style>
+
     <style name="ThemeOverlay.Flikk.Dialog" parent="ThemeOverlay.Material3.MaterialAlertDialog">
-        <item name="colorSurface">#121212</item>
-        <item name="colorSurfaceContainerHigh">#121212</item>
-        <item name="colorPrimary">#FFFFFF</item>
-        <item name="colorOnPrimary">#000000</item>
+        <item name="colorSurface">#FFFFFF</item>
+        <item name="colorSurfaceContainerHigh">#FFFFFF</item>
+        <item name="colorPrimary">@color/accent</item>
+        <item name="colorOnPrimary">@color/on_accent</item>
+        <item name="colorOnSurface">@color/text</item>
+        <item name="colorOnSurfaceVariant">@color/muted</item>
+        <item name="colorSecondary">@color/accent</item>
+        <item name="colorControlActivated">@color/accent</item>
+        <item name="alertDialogStyle">@style/Flikk.AlertDialog</item>
+        <item name="materialAlertDialogTitleTextStyle">@style/Flikk.DialogTitle</item>
+        <item name="materialAlertDialogBodyTextStyle">@style/Flikk.DialogBody</item>
+        <item name="buttonBarPositiveButtonStyle">@style/Flikk.DialogButton.Primary</item>
+        <item name="buttonBarNegativeButtonStyle">@style/Flikk.DialogButton</item>
+        <item name="buttonBarNeutralButtonStyle">@style/Flikk.DialogButton</item>
+    </style>
+
+    <style name="ThemeOverlay.Flikk.Dialog.Dark" parent="ThemeOverlay.Material3.MaterialAlertDialog">
+        <item name="colorSurface">#141418</item>
+        <item name="colorSurfaceContainerHigh">#141418</item>
+        <item name="colorPrimary">@color/p_accent</item>
+        <item name="colorOnPrimary">@color/p_on_accent</item>
         <item name="colorOnSurface">#FFFFFF</item>
         <item name="colorOnSurfaceVariant">#BDBDBD</item>
-        <item name="colorSecondary">#FFFFFF</item>
-        <item name="colorControlActivated">#FFFFFF</item>
+        <item name="colorSecondary">@color/p_accent</item>
+        <item name="colorControlActivated">@color/p_accent</item>
         <item name="alertDialogStyle">@style/Flikk.AlertDialog</item>
         <item name="materialAlertDialogTitleTextStyle">@style/Flikk.DialogTitle</item>
         <item name="materialAlertDialogBodyTextStyle">@style/Flikk.DialogBody</item>
@@ -40,7 +100,7 @@
 
     <style name="Flikk.AlertDialog" parent="MaterialAlertDialog.Material3">
         <item name="shapeAppearance">@style/Flikk.DialogShape</item>
-        <item name="backgroundTint">#121212</item>
+        <item name="backgroundTint">?attr/colorSurface</item>
     </style>
 
     <style name="Flikk.DialogShape" parent="">
@@ -49,26 +109,26 @@
     </style>
 
     <style name="Flikk.DialogTitle" parent="MaterialAlertDialog.Material3.Title.Text">
-        <item name="android:textColor">#FFFFFF</item>
+        <item name="android:textColor">?attr/colorOnSurface</item>
         <item name="android:textSize">20sp</item>
         <item name="android:textStyle">bold</item>
     </style>
 
     <style name="Flikk.DialogBody" parent="MaterialAlertDialog.Material3.Body.Text">
-        <item name="android:textColor">#BDBDBD</item>
+        <item name="android:textColor">?attr/colorOnSurfaceVariant</item>
         <item name="android:textSize">15sp</item>
         <item name="android:lineSpacingExtra">3dp</item>
     </style>
 
     <style name="Flikk.DialogButton" parent="Widget.Material3.Button.TextButton.Dialog">
-        <item name="android:textColor">#BDBDBD</item>
+        <item name="android:textColor">?attr/colorOnSurfaceVariant</item>
         <item name="android:textAllCaps">false</item>
         <item name="android:textSize">15sp</item>
     </style>
 
     <style name="Flikk.DialogButton.Primary" parent="Widget.Material3.Button">
-        <item name="backgroundTint">#FFFFFF</item>
-        <item name="android:textColor">#000000</item>
+        <item name="backgroundTint">?attr/colorPrimary</item>
+        <item name="android:textColor">?attr/colorOnPrimary</item>
         <item name="android:textAllCaps">false</item>
         <item name="android:textStyle">bold</item>
         <item name="android:textSize">15sp</item>
@@ -85,16 +145,10 @@
     </style>
 
     <style name="Flikk.PopupText" parent="TextAppearance.Material3.BodyLarge">
-        <item name="android:textColor">#FFFFFF</item>
+        <item name="android:textColor">?attr/flikkText</item>
         <item name="android:textSize">15sp</item>
     </style>
 
-    <style name="Theme.Flikk.Player">
-        <item name="flikkAccent">#FFFFFF</item>
-        <item name="android:windowBackground">@android:color/black</item>
-        <item name="android:statusBarColor">@android:color/transparent</item>
-        <item name="android:navigationBarColor">@android:color/transparent</item>
-    </style>
 
     <style name="PlayerIcon">
         <item name="android:layout_width">44dp</item>
@@ -102,23 +156,27 @@
         <item name="android:background">?attr/selectableItemBackgroundBorderless</item>
         <item name="android:padding">10dp</item>
         <item name="android:scaleType">fitCenter</item>
-        <item name="android:tint">@android:color/white</item>
+        <item name="android:tint">?attr/flikkIcon</item>
     </style>
 
     <style name="Flikk.Tabs" parent="Widget.Material3.TabLayout">
         <item name="android:background">@android:color/transparent</item>
-        <item name="tabIndicatorColor">?attr/flikkAccent</item>
-        <item name="tabSelectedTextColor">@color/text</item>
-        <item name="tabTextColor">@color/muted</item>
-        <item name="tabIndicatorFullWidth">false</item>
+        <item name="tabBackground">@drawable/bg_tab_chip</item>
+        <item name="tabIndicatorHeight">0dp</item>
+        <item name="tabSelectedTextColor">?attr/flikkOnAccent</item>
+        <item name="tabTextColor">?attr/flikkText</item>
         <item name="tabMode">scrollable</item>
         <item name="tabGravity">start</item>
+        <item name="tabMinWidth">56dp</item>
+        <item name="tabPaddingStart">18dp</item>
+        <item name="tabPaddingEnd">18dp</item>
         <item name="tabRippleColor">@null</item>
         <item name="tabTextAppearance">@style/Flikk.TabText</item>
     </style>
 
     <style name="Flikk.TabText" parent="TextAppearance.Material3.TitleSmall">
-        <item name="android:textSize">15sp</item>
+        <item name="android:textSize">13sp</item>
+        <item name="android:textStyle">bold</item>
         <item name="textAllCaps">false</item>
     </style>
 
@@ -136,7 +194,7 @@
         <item name="android:layout_width">wrap_content</item>
         <item name="android:layout_height">wrap_content</item>
         <item name="android:layout_marginTop">4dp</item>
-        <item name="android:textColor">#FFFFFF</item>
+        <item name="android:textColor">?attr/flikkText</item>
         <item name="android:textSize">13sp</item>
     </style>
 
@@ -145,21 +203,31 @@
         <item name="android:layout_height">wrap_content</item>
         <item name="android:layout_marginTop">20dp</item>
         <item name="android:layout_marginBottom">12dp</item>
-        <item name="android:textColor">#FFFFFF</item>
+        <item name="android:textColor">?attr/flikkText</item>
         <item name="android:textSize">18sp</item>
         <item name="android:textStyle">bold</item>
     </style>
 
     <style name="Theme.Flikk.Splash">
-        <item name="android:windowBackground">@android:color/black</item>
-        <item name="android:statusBarColor">@android:color/black</item>
-        <item name="android:navigationBarColor">@android:color/black</item>
+        <item name="android:windowBackground">@color/bg</item>
+        <item name="android:statusBarColor">@color/bg</item>
+        <item name="android:navigationBarColor">@color/bg</item>
+    </style>
+
+    <!-- Full-screen dialogs (PIN lock) in Daylight colours -->
+    <style name="Theme.Flikk.Fullscreen">
+        <item name="android:windowNoTitle">true</item>
+        <item name="windowNoTitle">true</item>
+        <item name="windowActionBar">false</item>
+        <item name="android:windowFullscreen">true</item>
+        <item name="android:windowIsFloating">false</item>
+        <item name="android:windowBackground">@color/bg</item>
     </style>
 
     <style name="Theme.Flikk.Music">
-        <item name="android:windowBackground">@drawable/bg_glass_app</item>
-        <item name="android:statusBarColor">#000000</item>
-        <item name="android:navigationBarColor">#000000</item>
+        <item name="android:windowBackground">@color/bg</item>
+        <item name="android:statusBarColor">@color/bg</item>
+        <item name="android:navigationBarColor">@color/bg</item>
     </style>
 
     <style name="QuickLink">
@@ -172,7 +240,7 @@
         <item name="android:foreground">?attr/selectableItemBackground</item>
         <item name="android:gravity">center</item>
         <item name="android:lineSpacingExtra">1dp</item>
-        <item name="android:textColor">@color/text</item>
+        <item name="android:textColor">?attr/flikkText</item>
         <item name="android:textSize">13sp</item>
     </style>
 

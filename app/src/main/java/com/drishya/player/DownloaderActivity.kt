@@ -452,10 +452,10 @@ class DownloaderActivity : AppCompatActivity() {
             setImageResource(R.drawable.ic_rocket)
         }, LinearLayout.LayoutParams(dp(32), dp(32)))
         val col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        col.addView(label(getString(R.string.tf_speed), 11f, 0xFF8A8A8A.toInt()))
-        spValue = label("0 B/s", 20f, 0xFFFFFFFF.toInt(), true)
+        col.addView(label(getString(R.string.tf_speed), 11f, UiColors.muted(this@DownloaderActivity)))
+        spValue = label("0 B/s", 20f, UiColors.text(this@DownloaderActivity), true)
         col.addView(spValue)
-        spLine = label("", 11.5f, 0xFFBBBBBB.toInt())
+        spLine = label("", 11.5f, UiColors.muted(this@DownloaderActivity))
         col.addView(spLine)
         sp.addView(col, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { marginStart = dp(12) })
         val bars = LinearLayout(this).apply { gravity = Gravity.BOTTOM }
@@ -470,12 +470,12 @@ class DownloaderActivity : AppCompatActivity() {
         // Today card
         val td = statCard()
         val tcol = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        tcol.addView(label(getString(R.string.tf_today), 11f, 0xFF8A8A8A.toInt()))
-        tdValue = label("0 MB", 20f, 0xFFFFFFFF.toInt(), true)
+        tcol.addView(label(getString(R.string.tf_today), 11f, UiColors.muted(this@DownloaderActivity)))
+        tdValue = label("0 MB", 20f, UiColors.text(this@DownloaderActivity), true)
         tcol.addView(tdValue)
-        tdLine = label("", 11.5f, 0xFFBBBBBB.toInt())
+        tdLine = label("", 11.5f, UiColors.muted(this@DownloaderActivity))
         tcol.addView(tdLine)
-        tdWeek = label("", 11f, 0xFF6E6E6E.toInt())
+        tdWeek = label("", 11f, UiColors.muted(this@DownloaderActivity))
         tcol.addView(tdWeek)
         td.addView(tcol, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
         val week = LinearLayout(this).apply { gravity = Gravity.BOTTOM }
@@ -532,23 +532,23 @@ class DownloaderActivity : AppCompatActivity() {
     private inner class TrRow(val hex: String) {
         val root = FrameLayout(this@DownloaderActivity)
         val back = LinearLayout(this@DownloaderActivity)
-        val backL = label(getString(R.string.tf_swipe_nap), 13f, 0xFFFFFFFF.toInt(), true)
-        val backR = label(getString(R.string.tf_swipe_bye), 13f, 0xFFFFFFFF.toInt(), true)
+        val backL = label(getString(R.string.tf_swipe_nap), 13f, UiColors.text(this@DownloaderActivity), true)
+        val backR = label(getString(R.string.tf_swipe_bye), 13f, UiColors.text(this@DownloaderActivity), true)
         val card = LinearLayout(this@DownloaderActivity)
         val iconBox = FrameLayout(this@DownloaderActivity)
         val icon = ImageView(this@DownloaderActivity)
-        val title = label("", 14.5f, 0xFFFFFFFF.toInt(), true)
-        val meta = label("", 11.5f, 0xFF8A8A8A.toInt())
-        val chip = label("", 11f, 0xFFDDDDDD.toInt())
+        val title = label("", 14.5f, UiColors.text(this@DownloaderActivity), true)
+        val meta = label("", 11.5f, UiColors.muted(this@DownloaderActivity))
+        val chip = label("", 11f, UiColors.text(this@DownloaderActivity))
         val action = TextView(this@DownloaderActivity)
         val barBox = FrameLayout(this@DownloaderActivity)
         val fill = View(this@DownloaderActivity)
         val runner = ImageView(this@DownloaderActivity)
         val bottom = LinearLayout(this@DownloaderActivity)
-        val line = label("", 11.5f, 0xFFAAAAAA.toInt())
+        val line = label("", 11.5f, UiColors.muted(this@DownloaderActivity))
         val playNow = android.widget.ImageButton(this@DownloaderActivity)
         val pause = android.widget.ImageButton(this@DownloaderActivity)
-        val peers = label("", 11f, 0xFF6E6E6E.toInt())
+        val peers = label("", 11f, UiColors.muted(this@DownloaderActivity))
         var handle: org.libtorrent4j.TorrentHandle? = null
         var ext: String? = null
         var name = ""
@@ -603,7 +603,7 @@ class DownloaderActivity : AppCompatActivity() {
             barBox.addView(fill, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(8), Gravity.BOTTOM))
             barBox.addView(ImageView(ctx).apply {
                 setImageResource(R.drawable.ic_flag)
-                imageTintList = android.content.res.ColorStateList.valueOf(0xFF777777.toInt())
+                imageTintList = android.content.res.ColorStateList.valueOf(UiColors.muted(this@DownloaderActivity))
             }, FrameLayout.LayoutParams(dp(16), dp(16), Gravity.END or Gravity.TOP))
             runner.setImageResource(R.drawable.ic_run)
             barBox.addView(runner, FrameLayout.LayoutParams(dp(18), dp(18), Gravity.START or Gravity.TOP))
@@ -616,7 +616,7 @@ class DownloaderActivity : AppCompatActivity() {
             fun iconBtn(b: android.widget.ImageButton, res: Int) {
                 b.background = null
                 b.setImageResource(res)
-                b.imageTintList = android.content.res.ColorStateList.valueOf(0xFFFFFFFF.toInt())
+                b.imageTintList = android.content.res.ColorStateList.valueOf(UiColors.icon(this@DownloaderActivity))
                 bottom.addView(b, LinearLayout.LayoutParams(dp(38), dp(38)))
             }
             iconBtn(playNow, R.drawable.ic_play)
@@ -655,22 +655,22 @@ class DownloaderActivity : AppCompatActivity() {
             when {
                 done -> {
                     card.background = ContextCompat.getDrawable(ctx, R.drawable.bg_white_card)
-                    title.setTextColor(0xFF000000.toInt())
-                    meta.setTextColor(0xFF444444.toInt())
+                    title.setTextColor(UiColors.text(this@DownloaderActivity))
+                    meta.setTextColor(UiColors.muted(this@DownloaderActivity))
                     meta.text = getString(R.string.tf_ready_line) + if (tags.isNotEmpty()) " · $tags" else ""
                     iconBox.background = android.graphics.drawable.GradientDrawable().apply {
-                        setColor(0xFF000000.toInt()); cornerRadius = dp(12).toFloat()
+                        setColor(UiColors.accent(this@DownloaderActivity)); cornerRadius = dp(12).toFloat()
                     }
                     icon.setImageResource(R.drawable.ic_check)
-                    icon.imageTintList = android.content.res.ColorStateList.valueOf(0xFFFFFFFF.toInt())
+                    icon.imageTintList = android.content.res.ColorStateList.valueOf(UiColors.onAccent(this@DownloaderActivity))
                     chip.visibility = View.GONE
                     action.visibility = View.VISIBLE
                     action.text = getString(R.string.tf_watch)
-                    action.setTextColor(0xFFFFFFFF.toInt())
+                    action.setTextColor(UiColors.onAccent(this@DownloaderActivity))
                     action.background = ContextCompat.getDrawable(ctx, R.drawable.bg_black_pill)
                     action.setCompoundDrawablesRelative(
                         ContextCompat.getDrawable(ctx, R.drawable.ic_play)?.mutate()?.apply {
-                            setBounds(0, 0, dp(16), dp(16)); setTint(0xFFFFFFFF.toInt())
+                            setBounds(0, 0, dp(16), dp(16)); setTint(UiColors.onAccent(this@DownloaderActivity))
                         }, null, null, null)
                     barBox.visibility = View.GONE
                     bottom.visibility = View.GONE
@@ -681,13 +681,13 @@ class DownloaderActivity : AppCompatActivity() {
                     darkCard(ctx)
                     meta.text = getString(R.string.tf_nap_line, pct)
                     icon.setImageResource(R.drawable.ic_moon)
-                    icon.imageTintList = android.content.res.ColorStateList.valueOf(0xFFAAAAAA.toInt())
+                    icon.imageTintList = android.content.res.ColorStateList.valueOf(UiColors.muted(this@DownloaderActivity))
                     chip.visibility = View.GONE
                     action.visibility = View.VISIBLE
                     action.text = getString(R.string.tf_wake)
-                    action.setTextColor(0xFFFFFFFF.toInt())
+                    action.setTextColor(UiColors.text(this@DownloaderActivity))
                     action.background = android.graphics.drawable.GradientDrawable().apply {
-                        setStroke(dp(1), 0xFFFFFFFF.toInt()); cornerRadius = dp(999).toFloat()
+                        setStroke(dp(1), UiColors.line(this@DownloaderActivity)); cornerRadius = dp(999).toFloat()
                     }
                     action.setCompoundDrawablesRelative(null, null, null, null)
                     barBox.visibility = View.GONE
@@ -699,7 +699,7 @@ class DownloaderActivity : AppCompatActivity() {
                     darkCard(ctx)
                     meta.text = tags
                     icon.setImageResource(if (audio) R.drawable.ic_music else R.drawable.ic_tv)
-                    icon.imageTintList = android.content.res.ColorStateList.valueOf(0xFFFFFFFF.toInt())
+                    icon.imageTintList = android.content.res.ColorStateList.valueOf(UiColors.accent(this@DownloaderActivity))
                     action.visibility = View.GONE
                     chip.visibility = View.VISIBLE
                     val state = st?.state()
@@ -731,8 +731,8 @@ class DownloaderActivity : AppCompatActivity() {
 
         private fun darkCard(ctx: Context) {
             card.background = ContextCompat.getDrawable(ctx, R.drawable.bg_card)
-            title.setTextColor(0xFFFFFFFF.toInt())
-            meta.setTextColor(0xFF8A8A8A.toInt())
+            title.setTextColor(UiColors.text(this@DownloaderActivity))
+            meta.setTextColor(UiColors.muted(this@DownloaderActivity))
             iconBox.background = ContextCompat.getDrawable(ctx, R.drawable.bg_icon_box)
         }
 
@@ -890,7 +890,7 @@ class DownloaderActivity : AppCompatActivity() {
         chips.forEachIndexed { i, c ->
             c.text = labels[i]
             val on = i == trFilter
-            c.setTextColor(if (on) 0xFF000000.toInt() else 0xFFAAAAAA.toInt())
+            c.setTextColor(if (on) UiColors.onAccent(this@DownloaderActivity) else UiColors.text(this@DownloaderActivity))
             c.typeface = if (on) Typeface.DEFAULT_BOLD else Typeface.DEFAULT
             c.background = ContextCompat.getDrawable(this, if (on) R.drawable.bg_chip_white else R.drawable.bg_chip_outline)
         }
@@ -1021,7 +1021,7 @@ class DownloaderActivity : AppCompatActivity() {
                 gravity = Gravity.CENTER
                 textSize = 16f
                 setTypeface(typeface, if (on) Typeface.BOLD else Typeface.NORMAL)
-                setTextColor(if (on) 0xFF000000.toInt() else 0xFFFFFFFF.toInt())
+                setTextColor(if (on) UiColors.onAccent(this@DownloaderActivity) else UiColors.text(this@DownloaderActivity))
                 background = ContextCompat.getDrawable(this@DownloaderActivity,
                     if (on) R.drawable.bg_chip_on else R.drawable.bg_chip_off)
                 setOnClickListener {
@@ -1143,22 +1143,22 @@ class DownloaderActivity : AppCompatActivity() {
         }
         col.addView(TextView(this).apply {
             text = it.name
-            setTextColor(0xFFFFFFFF.toInt())
+            setTextColor(UiColors.text(this@DownloaderActivity))
             textSize = 14f
             maxLines = 1
             ellipsize = android.text.TextUtils.TruncateAt.MIDDLE
         })
         col.addView(TextView(this).apply {
             text = it.status
-            setTextColor(0xFFA3A3A3.toInt())
+            setTextColor(UiColors.muted(this@DownloaderActivity))
             textSize = 12f
         })
         if (it.running) {
             col.addView(ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply {
                 max = 100
                 progress = it.progress
-                progressTintList = android.content.res.ColorStateList.valueOf(0xFFFFFFFF.toInt())
-                progressBackgroundTintList = android.content.res.ColorStateList.valueOf(0x40FFFFFF)
+                progressTintList = android.content.res.ColorStateList.valueOf(UiColors.accent(this@DownloaderActivity))
+                progressBackgroundTintList = android.content.res.ColorStateList.valueOf(UiColors.line(this@DownloaderActivity))
             }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(6)).apply { topMargin = dp(6) })
         }
         row.addView(col, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))

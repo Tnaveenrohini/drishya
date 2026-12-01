@@ -311,7 +311,7 @@ class FetchService : Service() {
 
     private fun notification(text: String, progress: Int, indeterminate: Boolean): Notification =
         NotificationCompat.Builder(this, CHANNEL)
-            .setSmallIcon(R.drawable.ic_download)
+            .setSmallIcon(R.drawable.ic_n_download)
             .setContentTitle(getString(R.string.downloader))
             .setContentText(text)
             .setOnlyAlertOnce(true)
@@ -327,7 +327,7 @@ class FetchService : Service() {
 
     private fun finishNotice(job: Job) {
         val n = NotificationCompat.Builder(this, CHANNEL)
-            .setSmallIcon(R.drawable.ic_download)
+            .setSmallIcon(R.drawable.ic_n_download)
             .setContentTitle(job.name)
             .setContentText(getString(if (job.state == DONE) R.string.dl_done else R.string.dl_failed))
             .setAutoCancel(true)

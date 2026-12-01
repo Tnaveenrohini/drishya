@@ -1,4 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <attr name="flikkAccent" format="color" />
+    <attr name="flikkOnAccent" format="color" />
+    <attr name="flikkBg" format="color" />
+    <attr name="flikkSurface" format="color" />
+    <attr name="flikkSurface2" format="color" />
+    <attr name="flikkLine" format="color" />
+    <attr name="flikkText" format="color" />
+    <attr name="flikkMuted" format="color" />
+    <attr name="flikkIcon" format="color" />
 </resources>

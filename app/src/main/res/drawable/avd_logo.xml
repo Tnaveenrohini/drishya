@@ -21,7 +21,7 @@
                     android:strokeLineJoin="round" android:pathData="M50,39L61,46L50,53z" />
             </group>
             <group android:name="base" android:pivotX="54" android:pivotY="76.5" android:scaleX="0">
-                <path android:fillColor="#FFFFFF"
+                <path android:fillColor="#12141C"
                     android:pathData="M36.5,74h35a2.5,2.5 0,0 1,0 5h-35a2.5,2.5 0,0 1,0 -5z" />
             </group>
         </vector>

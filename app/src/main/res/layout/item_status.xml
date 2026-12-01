@@ -38,6 +38,6 @@
             android:padding="8dp"
             android:scaleType="fitCenter"
             android:src="@drawable/ic_download"
-            android:tint="#000000" />
+            android:tint="?attr/flikkOnAccent" />
     </com.drishya.player.SquareFrameLayout>
 </FrameLayout>

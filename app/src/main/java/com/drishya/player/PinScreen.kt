@@ -23,7 +23,7 @@ class PinScreen(
     private val setMode: Boolean,
     private val onSuccess: () -> Unit,
 ) {
-    private val dialog = Dialog(activity, android.R.style.Theme_Black_NoTitleBar_Fullscreen)
+    private val dialog = Dialog(activity, R.style.Theme_Flikk_Fullscreen)
     private val view = activity.layoutInflater.inflate(R.layout.screen_pin, null)
     private val title: TextView = view.findViewById(R.id.pin_title)
     private val sub: TextView = view.findViewById(R.id.pin_sub)
@@ -97,7 +97,7 @@ class PinScreen(
                     text = k
                     textSize = 28f
                     gravity = Gravity.CENTER
-                    setTextColor(0xFFFFFFFF.toInt())
+                    setTextColor(UiColors.text(activity))
                     background = ContextCompat.getDrawable(activity, R.drawable.bg_key)
                     isClickable = true
                     setOnClickListener { press(k) }

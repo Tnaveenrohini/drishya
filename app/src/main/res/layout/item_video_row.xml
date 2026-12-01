@@ -5,14 +5,14 @@
     android:background="?attr/selectableItemBackground"
     android:gravity="center_vertical"
     android:orientation="horizontal"
-    android:paddingStart="16dp"
+    android:paddingStart="20dp"
     android:paddingTop="8dp"
     android:paddingEnd="4dp"
     android:paddingBottom="8dp">
 
     <FrameLayout
-        android:layout_width="150dp"
-        android:layout_height="86dp">
+        android:layout_width="132dp"
+        android:layout_height="76dp">
 
         <ImageView
             android:id="@+id/thumb"
@@ -32,7 +32,7 @@
             android:paddingHorizontal="6dp"
             android:paddingVertical="1dp"
             android:text="@string/new_badge"
-            android:textColor="#000000"
+            android:textColor="?attr/flikkOnAccent"
             android:textSize="11sp"
             android:textStyle="bold"
             android:visibility="gone" />
@@ -79,8 +79,9 @@
             android:layout_height="wrap_content"
             android:ellipsize="end"
             android:maxLines="2"
-            android:textColor="@color/text"
-            android:textSize="16sp" />
+            android:textColor="?attr/flikkText"
+            android:textSize="15sp"
+            android:textStyle="bold" />
 
         <TextView
             android:id="@+id/video_meta"
@@ -89,7 +90,7 @@
             android:layout_marginTop="6dp"
             android:ellipsize="end"
             android:maxLines="1"
-            android:textColor="@color/muted"
+            android:textColor="?attr/flikkMuted"
             android:textSize="13sp" />
     </LinearLayout>
 
@@ -102,7 +103,7 @@
         android:padding="11dp"
         android:scaleType="fitCenter"
         android:src="@drawable/ic_more"
-        android:tint="@color/muted" />
+        android:tint="?attr/flikkMuted" />
 
     <ImageView
         android:id="@+id/item_check"

@@ -93,7 +93,7 @@ class CastSheet(
 
     private fun row(r: MediaRouter.RouteInfo): View {
         val on = r.isSelected && castCtx.sessionManager.currentCastSession?.isConnected == true
-        val fg = if (on) 0xFF000000.toInt() else 0xFFFFFFFF.toInt()
+        val fg = if (on) UiColors.onAccent(activity) else UiColors.text(activity)
         val row = LinearLayout(activity).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
@@ -125,7 +125,7 @@ class CastSheet(
         val desc = r.description?.toString()?.takeIf { it.isNotBlank() } ?: "Chromecast"
         texts.addView(TextView(activity).apply {
             text = if (on) activity.getString(R.string.cast_connected, desc) else desc
-            setTextColor(if (on) 0xFF555555.toInt() else 0xFFA3A3A3.toInt())
+            setTextColor(if (on) UiColors.onAccent(activity) else UiColors.muted(activity))
             textSize = 13f
             maxLines = 1
         })

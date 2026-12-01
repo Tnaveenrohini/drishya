@@ -3,7 +3,7 @@
     android:id="@+id/pin_root"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#000000"
+    android:background="?attr/flikkBg"
     android:orientation="vertical">
 
     <LinearLayout
@@ -24,7 +24,7 @@
             android:layout_height="wrap_content"
             android:layout_marginStart="6dp"
             android:text="@string/private_folder"
-            android:textColor="#FFFFFF"
+            android:textColor="?attr/flikkText"
             android:textSize="17sp"
             android:textStyle="bold" />
     </LinearLayout>
@@ -46,7 +46,7 @@
             android:layout_gravity="center"
             android:contentDescription="@null"
             android:src="@drawable/ic_lock"
-            android:tint="#000000" />
+            android:tint="?attr/flikkOnAccent" />
     </FrameLayout>
 
     <TextView
@@ -55,7 +55,7 @@
         android:layout_height="wrap_content"
         android:layout_marginTop="22dp"
         android:gravity="center"
-        android:textColor="#FFFFFF"
+        android:textColor="?attr/flikkText"
         android:textSize="24sp"
         android:textStyle="bold" />
 
@@ -67,7 +67,7 @@
         android:gravity="center"
         android:paddingHorizontal="24dp"
         android:text="@string/private_note"
-        android:textColor="#A3A3A3"
+        android:textColor="?attr/flikkMuted"
         android:textSize="13sp" />
 
     <LinearLayout
@@ -96,7 +96,7 @@
         android:gravity="center"
         android:paddingHorizontal="20dp"
         android:text="@string/unlock_fingerprint"
-        android:textColor="#FFFFFF"
+        android:textColor="?attr/flikkText"
         android:textSize="15sp" />
 
     <Space

@@ -20,7 +20,7 @@
             android:layout_weight="1"
             android:ellipsize="end"
             android:maxLines="1"
-            android:textColor="@color/text"
+            android:textColor="?attr/flikkText"
             android:textSize="17sp"
             android:textStyle="bold" />
 
@@ -32,7 +32,7 @@
             android:gravity="center"
             android:paddingHorizontal="12dp"
             android:text="@string/see_all"
-            android:textColor="@color/muted"
+            android:textColor="?attr/flikkMuted"
             android:textSize="13sp" />
     </LinearLayout>
 

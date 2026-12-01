@@ -36,7 +36,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="6dp"
-            android:textColor="#9A9A9A"
+            android:textColor="?attr/flikkMuted"
             android:textSize="13sp" />
     </LinearLayout>
 </LinearLayout>

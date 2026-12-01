@@ -1,4 +1,4 @@
-<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">
+<vector android:tint="?attr/flikkIcon" xmlns:android="http://schemas.android.com/apk/res/android" android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">
     <path android:fillColor="#FFFFFF" android:fillType="evenOdd" android:pathData="M12,1.5c3.2,2.6 4.8,6.2 4.8,10.5v4.5H7.2V12c0,-4.3 1.6,-7.9 4.8,-10.5zM12,6.6a1.9,1.9 0 1,0 0.01,0z" />
     <path android:fillColor="#FFFFFF" android:pathData="M7.2,12.5l-3,3v3.5l3,-1.6zM16.8,12.5l3,3v3.5l-3,-1.6zM9.8,17.5h4.4l-2.2,5z" />
 </vector>

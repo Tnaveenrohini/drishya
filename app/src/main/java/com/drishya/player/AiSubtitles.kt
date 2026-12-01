@@ -391,7 +391,7 @@ class SubtitleService : Service() {
 
     private fun finish(text: String, ok: Boolean) {
         val n = NotificationCompat.Builder(this, CHANNEL)
-            .setSmallIcon(R.drawable.ic_subtitle)
+            .setSmallIcon(R.drawable.ic_n_subtitle)
             .setContentTitle(if (ok) getString(R.string.ai_ready) else getString(R.string.ai_subs))
             .setContentText(if (ok) title else text)
             .setAutoCancel(true)
@@ -402,7 +402,7 @@ class SubtitleService : Service() {
     }
 
     private fun notif(text: String, pct: Int, indeterminate: Boolean) = NotificationCompat.Builder(this, CHANNEL)
-        .setSmallIcon(R.drawable.ic_subtitle)
+        .setSmallIcon(R.drawable.ic_n_subtitle)
         .setContentTitle(getString(R.string.ai_subs) + if (title.isNotBlank()) " · $title" else "")
         .setContentText(text)
         .setOnlyAlertOnce(true)

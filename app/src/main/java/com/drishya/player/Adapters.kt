@@ -131,18 +131,18 @@ class RowAdapter(private val rows: List<Row>) : RecyclerView.Adapter<RowAdapter.
                 h.letter.visibility = View.GONE
                 h.icon.setImageResource(R.drawable.ic_equalizer)
                 h.icon.setBackgroundResource(R.drawable.bg_chip_on)
-                h.icon.imageTintList = android.content.res.ColorStateList.valueOf(0xFF000000.toInt())
+                h.icon.imageTintList = android.content.res.ColorStateList.valueOf(UiColors.onAccent(h.itemView.context))
             }
             r.letter != null -> {
                 h.icon.setImageDrawable(null)
-                h.icon.setBackgroundResource(R.drawable.bg_card)
+                h.icon.setBackgroundResource(R.drawable.bg_icon_box)
                 h.letter.visibility = View.VISIBLE
                 h.letter.text = r.letter
             }
             else -> {
                 h.letter.visibility = View.GONE
-                h.icon.setBackgroundResource(R.drawable.bg_card)
-                h.icon.imageTintList = android.content.res.ColorStateList.valueOf(0xFFFFFFFF.toInt())
+                h.icon.setBackgroundResource(R.drawable.bg_icon_box)
+                h.icon.imageTintList = android.content.res.ColorStateList.valueOf(UiColors.accent(h.itemView.context))
                 h.icon.setImageResource(r.icon)
             }
         }
@@ -185,7 +185,7 @@ class QueueAdapter(
         val it = items[position]
         val isCurrent = position == current
         h.title.text = it.title
-        h.title.setTextColor(if (isCurrent) 0xFFFFFFFF.toInt() else 0xFFCFCFCF.toInt())
+        h.title.setTextColor(if (isCurrent) UiColors.accent(h.itemView.context) else UiColors.text(h.itemView.context))
         h.title.setTypeface(null, if (isCurrent) Typeface.BOLD else Typeface.NORMAL)
         h.sub.text = if (isCurrent) "▶  $nowPlaying" else it.sub
         if (it.uri.scheme == "content" || it.uri.scheme == "file") {
@@ -290,7 +290,7 @@ class ChipsAdapter(
             chip.textSize = 13f
             chip.gravity = android.view.Gravity.CENTER
             chip.setTypeface(null, if (on) Typeface.BOLD else Typeface.NORMAL)
-            chip.setTextColor(if (on) 0xFF000000.toInt() else 0xFFFFFFFF.toInt())
+            chip.setTextColor(if (on) UiColors.onAccent(c) else UiColors.text(c))
             chip.setBackgroundResource(if (on) R.drawable.bg_chip_on else R.drawable.bg_chip_off)
             chip.setPadding((16 * d).toInt(), 0, (16 * d).toInt(), 0)
             chip.minWidth = (56 * d).toInt()
@@ -490,7 +490,7 @@ class HeroAdapter(
             val ph = PH(LayoutInflater.from(parent.context).inflate(R.layout.item_hero_page, parent, false))
             val d = parent.resources.displayMetrics.density
             val icon = androidx.core.content.ContextCompat.getDrawable(parent.context, R.drawable.ic_play)?.mutate()
-            icon?.setTint(0xFF000000.toInt())
+            icon?.setTint(UiColors.onAccent(parent.context))
             icon?.setBounds(0, 0, (18 * d).toInt(), (18 * d).toInt())
             ph.resume.setCompoundDrawablesRelative(icon, null, null, null)
             return ph
