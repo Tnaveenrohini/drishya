@@ -33,10 +33,10 @@ object PlayerHolder {
 
     private var sleepAt = 0L
     var sleepAtEnd = false
+        private set
 
     /** Video kept playing in the small player on the library screen. */
     var miniVideo = false
-        private set
 
     // Sleep timer: chivari 10 seconds lo volume nemmadiga taggi, tarvata pause
     private const val FADE_MS = 10_000L
