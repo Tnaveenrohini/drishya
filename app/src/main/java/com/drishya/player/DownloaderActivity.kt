@@ -1115,7 +1115,21 @@ class DownloaderActivity : AppCompatActivity() {
         val items = collect()
         none.visibility = if (items.isEmpty()) View.VISIBLE else View.GONE
         list.removeAllViews()
-        items.forEach { it -> list.addView(row(it)) }
+        fun section(title: Int, entries: List<Item>) {
+            if (entries.isEmpty()) return
+            list.addView(TextView(this).apply {
+                text = getString(title)
+                setTextColor(UiColors.text(this@DownloaderActivity))
+                textSize = 17f
+                setTypeface(null, android.graphics.Typeface.BOLD)
+                setPadding(dp(4), dp(14), dp(4), dp(4))
+                androidx.core.view.ViewCompat.setAccessibilityHeading(this, true)
+            })
+            entries.forEach { list.addView(row(it)) }
+        }
+        section(R.string.command_download_active, items.filter { it.running })
+        section(R.string.command_download_completed, items.filter { !it.running && it.uri != null })
+        section(R.string.command_download_other, items.filter { !it.running && it.uri == null })
     }
 
     private fun row(it: Item): View {
@@ -1123,7 +1137,7 @@ class DownloaderActivity : AppCompatActivity() {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
             setPadding(dp(12), dp(10), dp(12), dp(10))
-            background = ContextCompat.getDrawable(this@DownloaderActivity, R.drawable.bg_card)
+            background = ContextCompat.getDrawable(this@DownloaderActivity, R.drawable.bg_command_tile)
             isClickable = true
         }
         val thumb = ImageView(this).apply {

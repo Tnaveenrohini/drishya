@@ -79,3 +79,67 @@ internal class CommandFolderAdapter(private val folders: List<CommandFolder>) :
 
     private fun Context.dp(value: Int) = (value * resources.displayMetrics.density).roundToInt()
 }
+
+/** Network shortcuts are distinct from the saved-server list and launch the existing screens. */
+internal class CommandActionAdapter(private val actions: List<Row>) :
+    RecyclerView.Adapter<CommandActionAdapter.Holder>() {
+    class Holder(val row: LinearLayout) : RecyclerView.ViewHolder(row)
+    override fun getItemCount() = (actions.size + 1) / 2
+
+    override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): Holder {
+        val c = parent.context
+        return Holder(LinearLayout(c).apply {
+            orientation = LinearLayout.HORIZONTAL
+            layoutParams = RecyclerView.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+            setPadding(c.dp(16), c.dp(4), c.dp(16), c.dp(4))
+        })
+    }
+
+    override fun onBindViewHolder(holder: Holder, position: Int) {
+        val c = holder.row.context
+        holder.row.removeAllViews()
+        repeat(2) { col ->
+            val p = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply {
+                if (col > 0) marginStart = c.dp(8)
+            }
+            val action = actions.getOrNull(position * 2 + col)
+            if (action == null) holder.row.addView(View(c), p)
+            else {
+                val tile = LinearLayout(c).apply {
+                    orientation = LinearLayout.VERTICAL
+                    setBackgroundResource(R.drawable.bg_command_tile)
+                    setPadding(c.dp(13), c.dp(10), c.dp(13), c.dp(10))
+                    minimumHeight = c.dp(96)
+                    val a = c.obtainStyledAttributes(intArrayOf(android.R.attr.selectableItemBackground))
+                    foreground = a.getDrawable(0)
+                    a.recycle()
+                    isFocusable = true
+                    setOnClickListener { action.onClick() }
+                    contentDescription = listOf(action.name, action.sub).filter { it.isNotBlank() }.joinToString(", ")
+                }
+                tile.addView(ImageView(c).apply {
+                    setImageResource(action.icon)
+                    imageTintList = ColorStateList.valueOf(UiColors.accent(c))
+                    importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+                }, LinearLayout.LayoutParams(c.dp(23), c.dp(23)))
+                tile.addView(TextView(c).apply {
+                    text = action.name
+                    textSize = 14f
+                    setTypeface(null, Typeface.BOLD)
+                    setTextColor(UiColors.text(c))
+                    setPadding(0, c.dp(5), 0, 0)
+                    importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+                })
+                if (action.sub.isNotBlank()) tile.addView(TextView(c).apply {
+                    text = action.sub
+                    textSize = 12f
+                    setTextColor(UiColors.muted(c))
+                    importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+                })
+                holder.row.addView(tile, p)
+            }
+        }
+    }
+
+    private fun Context.dp(value: Int) = (value * resources.displayMetrics.density).roundToInt()
+}

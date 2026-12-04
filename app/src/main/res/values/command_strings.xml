@@ -3,4 +3,7 @@
     <string name="command_suggestions">Suggestions for you</string>
     <string name="command_jump_folders">Jump to folders</string>
     <string name="command_no_matches">No matching videos.</string>
+    <string name="command_download_active">In progress</string>
+    <string name="command_download_completed">Completed</string>
+    <string name="command_download_other">Other downloads</string>
 </resources>

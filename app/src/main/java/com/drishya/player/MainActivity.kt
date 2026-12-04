@@ -1826,24 +1826,29 @@ class MainActivity : AppCompatActivity() {
         if (server == null) {
             hideEmpty()
             subTitle.text = getString(R.string.add_server_sub)
-            val rows = SmbStore.list(this).map { s ->
+            val servers = SmbStore.list(this).map { s ->
                 Row(
                     s.label, s.user.ifBlank { "guest" }, R.drawable.ic_computer,
                     onClick = { openSmb(s, "") },
                     onLongClick = { confirmRemoveServer(s) },
                 )
-            } + Row(getString(R.string.add_server), "", R.drawable.ic_add, onClick = { addServerDialog() })
+            }
             val tools = listOf(
                 Row(getString(R.string.open_url), getString(R.string.url_hint), R.drawable.ic_link,
                     onClick = { openUrlDialog() }),
                 Row(getString(R.string.dl_link_row), getString(R.string.dl_link_row_sub), R.drawable.ic_download,
                     onClick = { openDownloader(DownloaderActivity.TAB_LINK) }),
-                Row(getString(R.string.dl_status_row), getString(R.string.dl_status_row_sub), R.drawable.ic_status,
-                    onClick = { openDownloader(DownloaderActivity.TAB_STATUS) }),
+                Row(getString(R.string.add_server), getString(R.string.add_server_sub), R.drawable.ic_computer,
+                    onClick = { addServerDialog() }),
                 Row(getString(R.string.wifi_title), getString(R.string.wifi_row_sub), R.drawable.ic_computer,
                     onClick = { startActivity(Intent(this, WifiTransferActivity::class.java)) }),
             )
-            recycler.adapter = RowAdapter(tools + rows)
+            val status = Row(getString(R.string.dl_status_row), getString(R.string.dl_status_row_sub), R.drawable.ic_status,
+                onClick = { openDownloader(DownloaderActivity.TAB_STATUS) })
+            recycler.adapter = androidx.recyclerview.widget.ConcatAdapter(
+                CommandActionAdapter(tools),
+                RowAdapter(servers + status),
+            )
             return
         }
         subTitle.text = server.label

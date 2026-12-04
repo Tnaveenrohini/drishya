@@ -3,4 +3,7 @@
     <string name="command_suggestions">உங்களுக்கான பரிந்துரைகள்</string>
     <string name="command_jump_folders">கோப்புறைகளுக்குச் செல்லுங்கள்</string>
     <string name="command_no_matches">பொருந்தும் வீடியோக்கள் இல்லை.</string>
+    <string name="command_download_active">பதிவிறங்குகின்றன</string>
+    <string name="command_download_completed">முடிந்தவை</string>
+    <string name="command_download_other">பிற பதிவிறக்கங்கள்</string>
 </resources>
