@@ -52,6 +52,9 @@ class MainActivity : AppCompatActivity() {
     private lateinit var btnSelect: ImageButton
     private lateinit var btnMenu: ImageButton
     private lateinit var searchBox: EditText
+    private var searchActive = false
+    private var foldersOpen = false
+    private var commandFilter = 0
     private lateinit var bigTitle: TextView
     private lateinit var subTitle: TextView
     private lateinit var tabs: TabLayout
@@ -357,6 +360,20 @@ class MainActivity : AppCompatActivity() {
         selectBar = findViewById(R.id.select_bar)
         bottomNav = findViewById(R.id.bottom_nav)
         miniThumb.clipToOutline = true
+        searchBox.setOnFocusChangeListener { _, hasFocus ->
+            if (hasFocus) {
+                searchActive = true
+                backCallback.isEnabled = true
+            }
+        }
+        searchBox.setOnEditorActionListener { _, action, _ ->
+            if (action != android.view.inputmethod.EditorInfo.IME_ACTION_SEARCH) false
+            else {
+                (getSystemService(INPUT_METHOD_SERVICE) as InputMethodManager)
+                    .hideSoftInputFromWindow(searchBox.windowToken, 0)
+                true
+            }
+        }
 
         recycler.layoutManager = LinearLayoutManager(this)
         allowBtn.setOnClickListener { requestPermission(audio = section == Section.MUSIC) }
@@ -389,6 +406,8 @@ class MainActivity : AppCompatActivity() {
         tabs.addOnTabSelectedListener(object : TabLayout.OnTabSelectedListener {
             override fun onTabSelected(t: TabLayout.Tab) {
                 if (tabsRebuilding) return
+                foldersOpen = false
+                closeSearch()
                 if (tabsMusic == true) {
                     musicTab = t.position
                     openAlbum = null
@@ -401,7 +420,12 @@ class MainActivity : AppCompatActivity() {
             }
 
             override fun onTabUnselected(t: TabLayout.Tab) {}
-            override fun onTabReselected(t: TabLayout.Tab) {}
+            override fun onTabReselected(t: TabLayout.Tab) {
+                if (!tabsRebuilding && !selecting && searchActive) {
+                    closeSearch()
+                    render()
+                }
+            }
         })
 
         bottomNav.isItemActiveIndicatorEnabled = false
@@ -413,6 +437,8 @@ class MainActivity : AppCompatActivity() {
                 R.id.nav_me -> Section.ME
                 else -> Section.LOCAL
             }
+            closeSearch()
+            foldersOpen = false
             openFolder = null
             openPlaylist = null
             openServer = null
@@ -445,20 +471,21 @@ class MainActivity : AppCompatActivity() {
         right.removeAllViews()
         dockCells.clear()
         fun cell(d: DockItem, into: LinearLayout) {
+            val legacy = into.context
             // Daylight: icon in a chip (indigo capsule when open) + label underneath
-            val c = LinearLayout(this)
+            val c = LinearLayout(legacy)
             c.orientation = LinearLayout.VERTICAL
             c.gravity = android.view.Gravity.CENTER
             c.tag = d.id
             c.contentDescription = getString(d.label)
-            c.background = androidx.core.content.ContextCompat.getDrawable(this, R.drawable.bg_dock_item)
+            c.background = androidx.core.content.ContextCompat.getDrawable(legacy, R.drawable.bg_dock_item)
             c.setOnClickListener { if (bottomNav.selectedItemId != d.id) bottomNav.selectedItemId = d.id }
-            val chip = android.widget.FrameLayout(this)
-            val icon = ImageView(this)
+            val chip = android.widget.FrameLayout(legacy)
+            val icon = ImageView(legacy)
             icon.setImageResource(d.icon)
             chip.addView(icon, android.widget.FrameLayout.LayoutParams(dockDp(22), dockDp(22), android.view.Gravity.CENTER))
             c.addView(chip, LinearLayout.LayoutParams(dockDp(56), dockDp(30)))
-            val label = TextView(this)
+            val label = TextView(legacy)
             label.text = getString(d.label)
             label.textSize = 11f
             label.maxLines = 1
@@ -479,16 +506,17 @@ class MainActivity : AppCompatActivity() {
 
     /** Open page: indigo capsule with a white icon, dark label; the others muted. */
     private fun updateDock(selected: Int) {
-        val muted = UiColors.muted(this@MainActivity)
-        val text = UiColors.text(this@MainActivity)
-        val onAccent = UiColors.onAccent(this@MainActivity)
+        val legacy = findViewById<View>(R.id.nav_dock).context
+        val muted = UiColors.muted(legacy)
+        val text = UiColors.text(legacy)
+        val onAccent = UiColors.onAccent(legacy)
         dockCells.forEach { c ->
             val on = c.tag == selected
             val chip = c.getChildAt(0) as android.widget.FrameLayout
             val lp = chip.layoutParams
             lp.width = dockDp(if (on) 56 else 30)
             chip.layoutParams = lp
-            chip.background = if (on) androidx.core.content.ContextCompat.getDrawable(this, R.drawable.bg_nav_active) else null
+            chip.background = if (on) androidx.core.content.ContextCompat.getDrawable(legacy, R.drawable.bg_nav_active) else null
             (chip.getChildAt(0) as ImageView).imageTintList =
                 android.content.res.ColorStateList.valueOf(if (on) onAccent else muted)
             (c.getChildAt(1) as TextView).setTextColor(if (on) text else muted)
@@ -804,12 +832,17 @@ class MainActivity : AppCompatActivity() {
             }
             return
         }
-        if (searchBox.visibility == View.VISIBLE && openFolder == null && openPlaylist == null &&
-            openAlbum == null && openArtist == null
-        ) {
-            toggleSearch()
+        if (searchActive || query.isNotBlank()) {
+            closeSearch()
+            render()
             return
         }
+        if (openFolder != null && foldersOpen) {
+            openFolder = null
+            render()
+            return
+        }
+        foldersOpen = false
         openFolder = null
         openPlaylist = null
         openAlbum = null
@@ -818,18 +851,30 @@ class MainActivity : AppCompatActivity() {
         render()
     }
 
-    private fun toggleSearch() {
-        val imm = getSystemService(INPUT_METHOD_SERVICE) as InputMethodManager
-        if (searchBox.visibility == View.VISIBLE) {
-            searchBox.setText("")
-            searchBox.visibility = View.GONE
+    private fun closeSearch() {
+        searchActive = false
+        if (searchBox.hasFocus()) {
+            val imm = getSystemService(INPUT_METHOD_SERVICE) as InputMethodManager
             imm.hideSoftInputFromWindow(searchBox.windowToken, 0)
-        } else {
-            searchBox.visibility = View.VISIBLE
-            searchBox.requestFocus()
-            imm.showSoftInput(searchBox, InputMethodManager.SHOW_IMPLICIT)
+            searchBox.clearFocus()
+            rootView.requestFocus()
         }
+        if (searchBox.text.isNotEmpty()) {
+            searchBox.text.clear()
+        }
+    }
+
+    private fun toggleSearch() {
+        if (searchActive) {
+            closeSearch()
+            render()
+            return
+        }
+        searchActive = true
         render()
+        searchBox.requestFocus()
+        val imm = getSystemService(INPUT_METHOD_SERVICE) as InputMethodManager
+        imm.showSoftInput(searchBox, InputMethodManager.SHOW_IMPLICIT)
     }
 
     private fun showHomeMenu(anchor: View) {
@@ -904,8 +949,8 @@ class MainActivity : AppCompatActivity() {
     private fun render() {
         val server = openServer
         val inside = openFolder != null || openPlaylist != null || server != null ||
-            openAlbum != null || openArtist != null || privateOpen
-        backCallback.isEnabled = inside || selecting || searchBox.visibility == View.VISIBLE
+            openAlbum != null || openArtist != null || privateOpen || foldersOpen
+        backCallback.isEnabled = inside || selecting || searchActive || query.isNotBlank()
 
         setHeroTop(false)
         header.visibility = if (selecting) View.GONE else View.VISIBLE
@@ -916,8 +961,12 @@ class MainActivity : AppCompatActivity() {
         val local = section == Section.LOCAL
         btnSelect.visibility = if ((local && (tab == 1 || tab == 3 || inside)) || privateOpen) View.VISIBLE else View.GONE
         btnMenu.visibility = if (local || section == Section.MUSIC) View.VISIBLE else View.GONE
-        btnSearch.visibility = if (section == Section.LOCAL || section == Section.MUSIC) View.VISIBLE else View.GONE
         val music = section == Section.MUSIC
+        val commandHome = local && !inside && !selecting && tab == 0
+        val canSearch = (local || music) && !selecting
+        val showSearch = canSearch && (commandHome || searchActive)
+        searchBox.visibility = if (showSearch) View.VISIBLE else View.GONE
+        btnSearch.visibility = if (canSearch && !commandHome) View.VISIBLE else View.GONE
         if (local || music) setupTabs(music)
         tabs.visibility = if ((local || music) && !inside && !selecting) View.VISIBLE else View.GONE
         if (selecting) selCount.text = getString(R.string.selected_count, selected.size)
@@ -929,6 +978,7 @@ class MainActivity : AppCompatActivity() {
             openAlbum != null -> openAlbum
             openArtist != null -> openArtist
             privateOpen -> getString(R.string.private_folder)
+            foldersOpen -> getString(R.string.tab_folders)
             section == Section.MUSIC -> getString(R.string.tab_music)
             section == Section.NETWORK -> getString(R.string.tab_network)
             section == Section.ME -> getString(R.string.nav_me)
@@ -976,9 +1026,7 @@ class MainActivity : AppCompatActivity() {
         }
         if (!loaded) return
 
-        val showContinue = !inside && !selecting && tab == 0 && query.isBlank() &&
-            searchBox.visibility != View.VISIBLE
-        updateMiniBar(inside || selecting || showContinue)
+        updateMiniBar(inside || selecting || searchActive || query.isNotBlank())
         if (allVideos.isEmpty()) {
             subTitle.text = ""
             showEmpty(getString(R.string.no_videos), showButton = false)
@@ -999,6 +1047,7 @@ class MainActivity : AppCompatActivity() {
                     showVideos(vids, q)
                 }
             }
+            foldersOpen && q.isEmpty() -> showFolders()
             q.isNotEmpty() -> showVideos(sorted(allVideos), q)
             tab == 1 -> showVideos(sorted(allVideos), q)
             tab == 2 -> showPlaylists()
@@ -1011,84 +1060,67 @@ class MainActivity : AppCompatActivity() {
                     showVideos(r, q)
                 }
             }
-            else -> if (showContinue) showHome() else showFolders()
+            else -> showHome()
         }
     }
 
     // ------------------------------------------------------------ Home: hero + chips + shelves
 
-    private var homeChip = 0   // index into homeChips()
-
-    private enum class Cat { ALL, MOVIES, WHATSAPP, CAMERA, DOWNLOADS, SHORT }
-
-    private fun inCat(v: Video, c: Cat): Boolean = when (c) {
-        Cat.ALL -> true
-        Cat.MOVIES -> v.durationMs >= 60 * 60_000L
-        Cat.WHATSAPP -> v.folder.contains("whatsapp", true)
-        Cat.CAMERA -> v.folder.equals("camera", true) || v.folder.equals("dcim", true)
-        Cat.DOWNLOADS -> v.folder.contains("download", true)
-        Cat.SHORT -> v.durationMs in 1 until 60_000L
-    }
-
-    private fun catLabel(c: Cat) = getString(
-        when (c) {
-            Cat.ALL -> R.string.chip_all
-            Cat.MOVIES -> R.string.chip_movies
-            Cat.WHATSAPP -> R.string.chip_whatsapp
-            Cat.CAMERA -> R.string.chip_camera
-            Cat.DOWNLOADS -> R.string.chip_downloads
-            Cat.SHORT -> R.string.chip_short
-        }
-    )
-
-    /** Videos unna categories matrame chips ga. */
-    private fun homeChips(): List<Cat> =
-        Cat.values().filter { c -> c == Cat.ALL || allVideos.any { inCat(it, c) } }
-
-    private var homeFolder: String? = null
-
-    /** Home · Poster Wall: big banner, folder chips, then a 3-column poster grid of new videos. */
+    /** Command Bar: real library suggestions, fast filters, and folder shortcuts. */
     private fun showHome() {
         hideEmpty()
         val parts = ArrayList<RecyclerView.Adapter<out RecyclerView.ViewHolder>>()
-        val unfinished = lastUnfinished()
-        val featured = unfinished ?: allVideos.maxByOrNull { it.dateAdded }
-        if (featured != null) {
-            val saved = if (unfinished != null) resumePrefs.getLong(featured.uri.toString(), 0L) else 0L
-            val label = if (saved > 5000 && featured.durationMs > 0)
-                getString(R.string.hero_continue, (saved * 100 / featured.durationMs).toInt())
-            else getString(R.string.shelf_recent).uppercase()
-            parts += BannerAdapter(
-                featured, label, saved,
-                getString(if (saved > 5000) R.string.resume else R.string.play),
-                onPlay = { openPlayer(listOf(featured), 0) },
-                onInfo = { videoInfo(featured) },
-            )
-        }
-        val groups = allVideos.groupBy { it.folder }.toList().sortedByDescending { it.second.size }
-        if (homeFolder != null && groups.none { it.first == homeFolder }) homeFolder = null
-        val names = listOf<String?>(null) + groups.map { it.first }
-        val labels = listOf(getString(R.string.chip_all)) + groups.map { "${it.first} ${it.second.size}" }
-        parts += ChipsAdapter(labels, names.indexOf(homeFolder).coerceAtLeast(0)) { i ->
-            homeFolder = names[i]
+        parts += ChipsAdapter(
+            listOf(getString(R.string.chip_all), getString(R.string.command_unwatched), "4K"),
+            commandFilter,
+        ) { i ->
+            commandFilter = i
             render()
         }
-        val folder = homeFolder
-        val list = (if (folder == null) allVideos else allVideos.filter { it.folder == folder })
-            .sortedByDescending { it.dateAdded }
-        val shown = list.take(90)
-        parts += SectionAdapter(folder ?: getString(R.string.shelf_recent), getString(R.string.see_all)) {
-            if (folder == null) {
-                tabs.getTabAt(1)?.select()
-            } else {
-                openFolder = folder
-                render()
+        val newest = allVideos.sortedByDescending { it.dateAdded }
+        val filtered = when (commandFilter) {
+            1 -> newest.filter { isNew(it) }
+            2 -> newest.filter { it.quality == "4K" }
+            else -> {
+                val recent = Library.recent(this, allVideos)
+                    .filter { resumePrefs.getLong(it.uri.toString(), 0L) > 5000L }
+                (recent + newest).distinctBy { it.uri }
             }
         }
-        parts += PosterGridAdapter(shown, resumePrefs,
-            onClick = { i -> openPlayer(shown, i) },
-            onLongClick = { i -> videoMenu(shown[i]) },
-        )
+        val shown = filtered.take(3)
+        parts += SectionAdapter(
+            getString(if (commandFilter == 0) R.string.command_suggestions else R.string.all_videos),
+            getString(R.string.see_all),
+        ) { openLocalTab(1) }
+        if (shown.isEmpty()) {
+            parts += SectionTitleAdapter(getString(R.string.command_no_matches))
+        } else {
+            parts += VideoRowAdapter(
+                shown, resumePrefs,
+                isNew = { isNew(it) },
+                selected = selected,
+                selecting = { false },
+                onClick = { i -> openPlayer(filtered, i) },
+                onLongClick = { i -> videoMenu(shown[i]) },
+                onMore = { i -> videoMenu(shown[i]) },
+            )
+        }
+        val groups = allVideos.groupBy { it.folder }.entries
+            .sortedWith(compareByDescending<Map.Entry<String, List<Video>>> { it.value.size }.thenBy { it.key.lowercase() })
+        parts += SectionAdapter(getString(R.string.command_jump_folders), getString(R.string.see_all)) {
+            closeSearch()
+            foldersOpen = true
+            render()
+        }
+        parts += CommandFolderAdapter(groups.take(3).map { item ->
+            CommandFolder(item.key, getString(R.string.count_videos, item.value.size)) {
+                closeSearch()
+                foldersOpen = true
+                openFolder = item.key
+                render()
+            }
+        })
+        shownVideos = shown
         recycler.adapter = androidx.recyclerview.widget.ConcatAdapter(parts)
         subTitle.visibility = View.GONE
     }
@@ -1131,8 +1163,15 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun showVideos(source: List<Video>, q: String) {
-        val list = if (q.isEmpty()) source else source.filter { it.name.lowercase().contains(q) }
+        val list = if (q.isEmpty()) source else source.filter {
+            it.name.contains(q, ignoreCase = true) || it.folder.contains(q, ignoreCase = true)
+        }
         shownVideos = list
+        if (q.isNotEmpty() && list.isEmpty()) {
+            subTitle.text = getString(R.string.count_videos, 0)
+            showEmpty(getString(R.string.command_no_matches), showButton = false)
+            return
+        }
         hideEmpty()
         subTitle.text = getString(R.string.count_videos, list.size)
         recycler.adapter = VideoRowAdapter(
@@ -1180,7 +1219,7 @@ class MainActivity : AppCompatActivity() {
         } + Row(getString(R.string.new_playlist), "", R.drawable.ic_add, onClick = {
             askPlaylistName { name -> if (Library.create(this, name)) render() }
         })
-        recycler.adapter = RowAdapter(rows)
+        recycler.adapter = RowAdapter(listOf(rows.last()) + rows.dropLast(1))
     }
 
     private fun updateMiniBar(hide: Boolean) {
@@ -1665,13 +1704,15 @@ class MainActivity : AppCompatActivity() {
                 MeTile(getString(R.string.tab_playlists), R.drawable.ic_playlist) { openLocalTab(2) },
             ),
             groups = listOf(
+                MeGroup(getString(R.string.appearance), listOf(
+                    MeRow(getString(R.string.appearance), themeLabel()) { chooseTheme() },
+                    MeRow(getString(R.string.language), langLabel) { chooseLanguage() },
+                )),
                 MeGroup(getString(R.string.playback_settings), listOf(
                     MeRow(getString(R.string.background_play), toggle = bg) {
                         settings.edit().putBoolean(Prefs.BG_PLAY, !bg).apply()
                         render()
                     },
-                    MeRow(getString(R.string.language), langLabel) { chooseLanguage() },
-                    MeRow(getString(R.string.appearance), themeLabel()) { chooseTheme() },
                 )),
                 MeGroup(getString(R.string.title_videos), listOf(
                     MeRow(getString(R.string.private_folder), getString(R.string.count_videos, Privacy.all(this).size)) { unlockPrivate() },
@@ -1691,6 +1732,8 @@ class MainActivity : AppCompatActivity() {
 
     /** Jump to the Videos section on a given chip (2 = Playlists, 3 = Recent). */
     private fun openLocalTab(i: Int) {
+        closeSearch()
+        foldersOpen = false
         tab = i
         bottomNav.selectedItemId = R.id.nav_local
         tabs.getTabAt(i)?.select()
@@ -1783,22 +1826,29 @@ class MainActivity : AppCompatActivity() {
         if (server == null) {
             hideEmpty()
             subTitle.text = getString(R.string.add_server_sub)
-            val rows = SmbStore.list(this).map { s ->
+            val servers = SmbStore.list(this).map { s ->
                 Row(
                     s.label, s.user.ifBlank { "guest" }, R.drawable.ic_computer,
                     onClick = { openSmb(s, "") },
                     onLongClick = { confirmRemoveServer(s) },
                 )
-            } + Row(getString(R.string.add_server), "", R.drawable.ic_add, onClick = { addServerDialog() })
+            }
             val tools = listOf(
+                Row(getString(R.string.open_url), getString(R.string.url_hint), R.drawable.ic_link,
+                    onClick = { openUrlDialog() }),
                 Row(getString(R.string.dl_link_row), getString(R.string.dl_link_row_sub), R.drawable.ic_download,
                     onClick = { openDownloader(DownloaderActivity.TAB_LINK) }),
-                Row(getString(R.string.dl_status_row), getString(R.string.dl_status_row_sub), R.drawable.ic_status,
-                    onClick = { openDownloader(DownloaderActivity.TAB_STATUS) }),
+                Row(getString(R.string.add_server), getString(R.string.add_server_sub), R.drawable.ic_computer,
+                    onClick = { addServerDialog() }),
                 Row(getString(R.string.wifi_title), getString(R.string.wifi_row_sub), R.drawable.ic_computer,
                     onClick = { startActivity(Intent(this, WifiTransferActivity::class.java)) }),
             )
-            recycler.adapter = RowAdapter(tools + rows)
+            val status = Row(getString(R.string.dl_status_row), getString(R.string.dl_status_row_sub), R.drawable.ic_status,
+                onClick = { openDownloader(DownloaderActivity.TAB_STATUS) })
+            recycler.adapter = androidx.recyclerview.widget.ConcatAdapter(
+                CommandActionAdapter(tools),
+                RowAdapter(servers + status),
+            )
             return
         }
         subTitle.text = server.label

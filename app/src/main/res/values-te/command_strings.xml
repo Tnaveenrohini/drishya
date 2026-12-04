@@ -1,0 +1,9 @@
+<resources>
+    <string name="command_unwatched">చూడనివి</string>
+    <string name="command_suggestions">మీ కోసం సూచనలు</string>
+    <string name="command_jump_folders">ఫోల్డర్‌లకు వెళ్లండి</string>
+    <string name="command_no_matches">సరిపోలిన వీడియోలు లేవు.</string>
+    <string name="command_download_active">డౌన్‌లోడ్ అవుతున్నవి</string>
+    <string name="command_download_completed">పూర్తయినవి</string>
+    <string name="command_download_other">ఇతర డౌన్‌లోడ్‌లు</string>
+</resources>

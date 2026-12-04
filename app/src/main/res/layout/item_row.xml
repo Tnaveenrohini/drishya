@@ -1,18 +1,21 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Daylight list row: icon box · name / sub · chevron, thin divider -->
+<!-- Command Bar library row: lavender card and accent icon. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:background="?attr/selectableItemBackground"
     android:orientation="vertical"
-    android:paddingHorizontal="20dp">
+    android:paddingHorizontal="16dp"
+    android:paddingVertical="3dp">
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
+        android:background="@drawable/bg_command_tile"
+        android:foreground="?attr/selectableItemBackground"
         android:gravity="center_vertical"
         android:minHeight="62dp"
         android:orientation="horizontal"
+        android:paddingHorizontal="12dp"
         android:paddingVertical="8dp">
 
         <FrameLayout
@@ -76,8 +79,4 @@
             android:tint="?attr/flikkMuted" />
     </LinearLayout>
 
-    <View
-        android:layout_width="match_parent"
-        android:layout_height="1dp"
-        android:background="?attr/flikkLine" />
 </LinearLayout>

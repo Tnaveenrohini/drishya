@@ -11,8 +11,8 @@
     android:paddingBottom="8dp">
 
     <FrameLayout
-        android:layout_width="132dp"
-        android:layout_height="76dp">
+        android:layout_width="112dp"
+        android:layout_height="68dp">
 
         <ImageView
             android:id="@+id/thumb"
@@ -43,6 +43,9 @@
             android:layout_height="wrap_content"
             android:layout_gravity="bottom|end"
             android:layout_margin="6dp"
+            android:background="@drawable/bg_command_duration"
+            android:paddingHorizontal="4dp"
+            android:paddingVertical="2dp"
             android:shadowColor="#CC000000"
             android:shadowRadius="4"
             android:textColor="@android:color/white"

@@ -46,13 +46,14 @@
 
         <activity
             android:name=".MainActivity"
+            android:theme="@style/Theme.Flikk.Command"
             android:exported="false" />
 
         <activity
             android:name=".MusicActivity"
             android:exported="false"
             android:launchMode="singleTop"
-            android:theme="@style/Theme.Flikk.Music" />
+            android:theme="@style/Theme.Flikk.Command" />
 
         <activity
             android:name=".PlayerActivity"
@@ -94,6 +95,7 @@
 
         <activity
             android:name=".DownloaderActivity"
+            android:theme="@style/Theme.Flikk.Command"
             android:exported="true"
             android:launchMode="singleTop"
             android:label="@string/downloader"
@@ -144,6 +146,7 @@
         </service>
         <activity
             android:name=".WifiTransferActivity"
+            android:theme="@style/Theme.Flikk.Command"
             android:exported="false" />
 
         <receiver
