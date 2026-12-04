@@ -27,8 +27,8 @@ jobs:
           sudo udevadm trigger --name-match=kvm
       - name: Assemble x86_64 APK
         run: ./gradlew :app:assembleDebug -PsmokeTest=true --no-daemon --stacktrace
-      - name: Generate a local 1920×800 video
-        run: ffmpeg -hide_banner -loglevel error -f lavfi -i "color=size=1920x800:rate=15:color=blue" -t 45 -pix_fmt yuv420p -preset ultrafast -c:v libx264 smoke1080.mp4
+      - name: Stage the verified 1920×800 fixture
+        run: cp .github/nexplay-qa/smoke1080.mp4 smoke1080.mp4
       - name: Verify PiP on Android 14
         uses: reactivecircus/android-emulator-runner@v2
         with:
