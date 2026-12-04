@@ -1,0 +1,45 @@
+name: NexPlay playback check
+
+on:
+  push:
+    branches: [qa/nexplay-floating-video]
+
+permissions:
+  contents: read
+
+jobs:
+  playback:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Assemble x86_64 APK
+        run: ./gradlew :app:assembleDebug -PsmokeTest=true --no-daemon --stacktrace
+      - name: Generate a local 1920×800 video
+        run: ffmpeg -hide_banner -loglevel error -f lavfi -i "color=size=1920x800:rate=15:color=blue" -t 45 -pix_fmt yuv420p -preset ultrafast -c:v libx264 smoke1080.mp4
+      - name: Verify PiP on Android 14
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
+          script: bash .github/nexplay-qa/pip.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: playback-check
+          path: qa-output/
