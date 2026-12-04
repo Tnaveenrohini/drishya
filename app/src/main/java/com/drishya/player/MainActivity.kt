@@ -70,6 +70,7 @@ class MainActivity : AppCompatActivity() {
     private var allVideos: List<Video> = emptyList()   // private kakunda
     private var allTracks: List<Track> = emptyList()
     private var loaded = false
+    private var mediaRefreshId = 0
     private var section = Section.LOCAL
     private var tab = 0
     private var openFolder: String? = null
@@ -358,7 +359,7 @@ class MainActivity : AppCompatActivity() {
         miniThumb.clipToOutline = true
 
         recycler.layoutManager = LinearLayoutManager(this)
-        allowBtn.setOnClickListener { requestPermission() }
+        allowBtn.setOnClickListener { requestPermission(audio = section == Section.MUSIC) }
         onBackPressedDispatcher.addCallback(this, backCallback)
         btnBack.setOnClickListener { goBack() }
         btnMenu.setOnClickListener {
@@ -741,37 +742,45 @@ class MainActivity : AppCompatActivity() {
         if (Build.VERSION.SDK_INT >= 33) granted(Manifest.permission.READ_MEDIA_AUDIO)
         else granted(Manifest.permission.READ_EXTERNAL_STORAGE)
 
-    private fun requestPermission() {
+    private fun requestPermission(audio: Boolean = false) {
         val perms = when {
+            Build.VERSION.SDK_INT < 33 -> arrayOf(Manifest.permission.READ_EXTERNAL_STORAGE)
+            audio -> arrayOf(Manifest.permission.READ_MEDIA_AUDIO)
             Build.VERSION.SDK_INT >= 34 -> arrayOf(
                 Manifest.permission.READ_MEDIA_VIDEO,
                 Manifest.permission.READ_MEDIA_VISUAL_USER_SELECTED,
-                Manifest.permission.READ_MEDIA_AUDIO,
             )
-            Build.VERSION.SDK_INT >= 33 -> arrayOf(
-                Manifest.permission.READ_MEDIA_VIDEO,
-                Manifest.permission.READ_MEDIA_AUDIO,
-            )
-            else -> arrayOf(Manifest.permission.READ_EXTERNAL_STORAGE)
+            else -> arrayOf(Manifest.permission.READ_MEDIA_VIDEO)
         }
         permLauncher.launch(perms)
     }
 
     private fun refresh() {
-        if (!hasPermission()) {
+        val refreshId = ++mediaRefreshId
+        val canReadVideos = hasPermission()
+        val canReadAudio = hasAudioPermission()
+        if (!canReadVideos) {
+            rawVideos = emptyList()
+            applyPrivacy()
+        }
+        if (!canReadAudio) allTracks = emptyList()
+        if (!canReadVideos && !canReadAudio) {
+            loaded = false
             render()
             return
         }
         io.execute {
-            val list = try { VideoRepository.load(this) } catch (e: Exception) { emptyList() }
-            val tracks = if (hasAudioPermission()) {
+            val list = if (canReadVideos) {
+                try { VideoRepository.load(this) } catch (e: Exception) { emptyList() }
+            } else emptyList()
+            val tracks = if (canReadAudio) {
                 try { AudioRepository.load(this) } catch (e: Exception) { emptyList() }
             } else emptyList()
             runOnUiThread {
-                if (isDestroyed) return@runOnUiThread
-                rawVideos = list
+                if (isDestroyed || refreshId != mediaRefreshId) return@runOnUiThread
+                rawVideos = if (hasPermission()) list else emptyList()
                 applyPrivacy()
-                allTracks = tracks
+                allTracks = if (hasAudioPermission()) tracks else emptyList()
                 loaded = true
                 render()
             }
@@ -953,6 +962,12 @@ class MainActivity : AppCompatActivity() {
             else -> Unit
         }
 
+        if (section == Section.MUSIC) {
+            updateMusicBar()
+            if (!hasAudioPermission() || loaded) renderMusic(query.trim().lowercase())
+            return
+        }
+
         if (!hasPermission()) {
             subTitle.text = ""
             miniBar.visibility = View.GONE
@@ -960,12 +975,6 @@ class MainActivity : AppCompatActivity() {
             return
         }
         if (!loaded) return
-
-        if (section == Section.MUSIC) {
-            updateMusicBar()
-            renderMusic(query.trim().lowercase())
-            return
-        }
 
         val showContinue = !inside && !selecting && tab == 0 && query.isBlank() &&
             searchBox.visibility != View.VISIBLE
