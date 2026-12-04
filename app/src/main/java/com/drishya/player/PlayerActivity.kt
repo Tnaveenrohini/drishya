@@ -10,6 +10,7 @@ import android.content.pm.PackageManager
 import android.content.res.ColorStateList
 import android.content.res.Configuration
 import android.graphics.Bitmap
+import android.graphics.Rect
 import android.graphics.Typeface
 import android.media.MediaMetadataRetriever
 import android.media.AudioManager
@@ -291,6 +292,11 @@ class PlayerActivity : AppCompatActivity() {
         root = findViewById(R.id.root)
         playerView = findViewById(R.id.player_view)
         playerView360 = findViewById(R.id.player_view_360)
+        val pipLayoutListener = View.OnLayoutChangeListener { _, _, _, _, _, _, _, _, _ ->
+            updatePipParams()
+        }
+        playerView.addOnLayoutChangeListener(pipLayoutListener)
+        playerView360.addOnLayoutChangeListener(pipLayoutListener)
         controls = findViewById(R.id.controls)
         topBar = findViewById(R.id.top_bar)
         titleView = findViewById(R.id.player_title)
@@ -438,6 +444,7 @@ class PlayerActivity : AppCompatActivity() {
     override fun onResume() {
         super.onResume()
         hideSystemUi()
+        updatePipParams()
     }
 
     override fun onStop() {
@@ -459,6 +466,7 @@ class PlayerActivity : AppCompatActivity() {
         playerView.player = null
         playerView360.player = null
         player = null
+        updatePipParams()
     }
 
     override fun onDestroy() {
@@ -737,6 +745,7 @@ class PlayerActivity : AppCompatActivity() {
     }
 
     private fun checkSkip() {
+        if (isInPictureInPictureMode) return
         val p = player ?: return
         val key = currentKey()
         if (key == null || upNext.visibility == View.VISIBLE) {
@@ -774,7 +783,7 @@ class PlayerActivity : AppCompatActivity() {
         upNextTitle.text = n.name
         upNextLeft = 5
         upNextPlay.text = getString(R.string.up_next_in, upNextLeft)
-        upNext.visibility = View.VISIBLE
+        upNext.visibility = if (isInPictureInPictureMode) View.GONE else View.VISIBLE
         handler.removeCallbacks(upNextTick)
         handler.postDelayed(upNextTick, 1000)
     }
@@ -804,6 +813,20 @@ class PlayerActivity : AppCompatActivity() {
     }
 
     private val listener = object : Player.Listener {
+        override fun onEvents(player: Player, events: Player.Events) {
+            if (events.containsAny(
+                    Player.EVENT_PLAY_WHEN_READY_CHANGED, Player.EVENT_PLAYBACK_STATE_CHANGED,
+                    Player.EVENT_PLAYBACK_SUPPRESSION_REASON_CHANGED, Player.EVENT_TRACKS_CHANGED,
+                    Player.EVENT_VIDEO_SIZE_CHANGED, Player.EVENT_MEDIA_ITEM_TRANSITION,
+                )
+            ) updatePipParams()
+        }
+
+        override fun onRenderedFirstFrame() {
+            refreshGlass()
+            updatePipParams()
+        }
+
         override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
             titleView.text = mediaItem?.mediaMetadata?.title
             cancelUpNext()
@@ -857,8 +880,7 @@ class PlayerActivity : AppCompatActivity() {
         override fun onVideoSizeChanged(videoSize: VideoSize) {
             if (videoSize.width == 0 || videoSize.height == 0) return
             refreshGlass()
-            updatePipParams()
-            if (manualOrientation) return
+            if (manualOrientation || isInPictureInPictureMode) return
             val w = videoSize.width * videoSize.pixelWidthHeightRatio
             requestedOrientation =
                 if (w >= videoSize.height) ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
@@ -948,7 +970,11 @@ class PlayerActivity : AppCompatActivity() {
         val vf = p?.videoFormat
         val af = p?.audioFormat
         val parts = ArrayList<String>()
-        if (vf != null && vf.height > 0) parts += "${minOf(vf.width, vf.height).let { if (it > 0) it else vf.height }}p"
+        if (!audioOnly && !playingAudio()) {
+            val quality = vf?.let { VideoResolution.label(it.width, it.height) }
+                ?: p?.videoSize?.let { VideoResolution.label(it.width, it.height) }
+            quality?.let(parts::add)
+        }
         if (af != null) {
             val codec = af.sampleMimeType?.substringAfter('/')?.uppercase()?.replace("MP4A-LATM", "AAC")?.replace("EAC3", "E-AC3")
             val ch = when (af.channelCount) { 1 -> "1.0"; 2 -> "2.0"; 6 -> "5.1"; 8 -> "7.1"; else -> "" }
@@ -1695,6 +1721,7 @@ class PlayerActivity : AppCompatActivity() {
         p.trackSelectionParameters = p.trackSelectionParameters.buildUpon()
             .setTrackTypeDisabled(C.TRACK_TYPE_VIDEO, audioOnly)
             .build()
+        updatePipParams()
         showHud(getString(if (audioOnly) R.string.audio_only_on else R.string.audio_only_off), 1500)
     }
 
@@ -2306,40 +2333,75 @@ class PlayerActivity : AppCompatActivity() {
 
     // ================================================================ picture-in-picture
 
+    private val pipSupported by lazy {
+        packageManager.hasSystemFeature(PackageManager.FEATURE_PICTURE_IN_PICTURE)
+    }
+
+    /** Video takes the floating path; background audio remains available for audio-only playback. */
+    private fun shouldAutoEnterPip(): Boolean {
+        val p = player ?: return false
+        return pipSupported && !isFinishing && !isInPictureInPictureMode &&
+            castSession == null && !audioOnly && !playingAudio() &&
+            p.currentTracks.isTypeSelected(C.TRACK_TYPE_VIDEO) && p.playWhenReady &&
+            p.playbackSuppressionReason == Player.PLAYBACK_SUPPRESSION_REASON_NONE &&
+            (p.playbackState == Player.STATE_READY || p.playbackState == Player.STATE_BUFFERING)
+    }
+
     private fun pipParams(): PictureInPictureParams {
         val vs = player?.videoSize
-        var r = if (vs != null && vs.width > 0 && vs.height > 0) Rational(vs.width, vs.height)
-        else Rational(16, 9)
-        val f = r.toFloat()
-        if (f > 2.39f) r = Rational(239, 100) else if (f < 1f / 2.39f) r = Rational(100, 239)
-        val b = PictureInPictureParams.Builder().setAspectRatio(r)
-        if (Build.VERSION.SDK_INT >= 31) b.setSeamlessResizeEnabled(true)
+        val width = vs?.let { (it.width * it.pixelWidthHeightRatio).roundToInt() } ?: 0
+        val height = vs?.height ?: 0
+        val ratio = if (width > 0 && height > 0) width.toDouble() / height else 16.0 / 9.0
+        val aspect = when {
+            ratio > 2.39 -> Rational(239, 100)
+            ratio < 1.0 / 2.39 -> Rational(100, 239)
+            width > 0 && height > 0 -> Rational(width, height)
+            else -> Rational(16, 9)
+        }
+        val b = PictureInPictureParams.Builder().setAspectRatio(aspect)
+        val source = Rect()
+        val videoSurface = activeView.videoSurfaceView ?: activeView
+        if (videoSurface.getGlobalVisibleRect(source) && !source.isEmpty) {
+            b.setSourceRectHint(source)
+        }
+        if (Build.VERSION.SDK_INT >= 31) {
+            b.setAutoEnterEnabled(shouldAutoEnterPip())
+            b.setSeamlessResizeEnabled(true)
+        }
         return b.build()
     }
 
     private fun updatePipParams() {
+        if (!pipSupported || isFinishing) return
         try {
             setPictureInPictureParams(pipParams())
-        } catch (_: Exception) {
+        } catch (_: IllegalStateException) {
+            // The activity may already be stopping or switching window modes.
+        } catch (_: IllegalArgumentException) {
+            // A device may reject a ratio or source rectangle during a resize.
         }
     }
 
-    private fun enterPip() {
-        if (!packageManager.hasSystemFeature(PackageManager.FEATURE_PICTURE_IN_PICTURE)) {
-            showHud(getString(R.string.no_pip))
+    private fun enterPip(showFailure: Boolean = true) {
+        if (!pipSupported) {
+            if (showFailure) showHud(getString(R.string.no_pip))
             return
         }
-        try {
+        if (isInPictureInPictureMode || isFinishing) return
+        val entered = try {
             enterPictureInPictureMode(pipParams())
-        } catch (_: Exception) {
-            showHud(getString(R.string.pip_failed))
+        } catch (_: IllegalStateException) {
+            false
+        } catch (_: IllegalArgumentException) {
+            false
         }
+        if (!entered && showFailure) showHud(getString(R.string.pip_failed))
     }
 
     override fun onUserLeaveHint() {
         super.onUserLeaveHint()
-        // Background play / audio unte vinipistune untundi; ledante PiP window
-        if (!bgPlay && !audioOnly && !playingAudio() && !locked && player?.isPlaying == true) enterPip()
+        // Android 12+ owns the Home/gesture transition via setAutoEnterEnabled.
+        if (Build.VERSION.SDK_INT < 31 && shouldAutoEnterPip()) enterPip(showFailure = false)
     }
 
     override fun onPictureInPictureModeChanged(
@@ -2352,12 +2414,17 @@ class PlayerActivity : AppCompatActivity() {
             controls.visibility = View.GONE
             hud.visibility = View.GONE
             unlockPill.visibility = View.GONE
+            skipPill.visibility = View.GONE
+            upNext.visibility = View.GONE
+            levelLeft.visibility = View.INVISIBLE
+            levelRight.visibility = View.INVISIBLE
         } else if (lifecycle.currentState == Lifecycle.State.CREATED) {
-            // PiP window close chesaru
+            // The floating window was closed rather than expanded.
             finishAndRemoveTask()
         } else {
-            showControls()
+            if (locked) showUnlock() else showControls()
         }
+        updatePipParams()
     }
 
     // ================================================================ gestures
@@ -2587,6 +2654,7 @@ class PlayerActivity : AppCompatActivity() {
 
     private fun startCasting(session: CastSession) {
         castSession = session
+        updatePipParams()
         btnCast.setImageResource(R.drawable.ic_cast_connected)
         val p = player
         val item = p?.currentMediaItem ?: PlayerHolder.peek()?.currentMediaItem ?: return
@@ -2638,6 +2706,7 @@ class PlayerActivity : AppCompatActivity() {
     private fun stopCasting() {
         val last = castSession?.remoteMediaClient?.approximateStreamPosition ?: -1L
         castSession = null
+        updatePipParams()
         LocalServer.stop()
         btnCast.setImageResource(R.drawable.ic_cast)
         findViewById<View>(R.id.cast_overlay).visibility = View.GONE
@@ -2648,6 +2717,7 @@ class PlayerActivity : AppCompatActivity() {
     }
 
     private fun showHud(text: CharSequence, ms: Long = 700) {
+        if (isInPictureInPictureMode) return
         hud.text = text
         hud.visibility = View.VISIBLE
         handler.removeCallbacks(hideHud)

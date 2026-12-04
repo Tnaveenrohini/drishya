@@ -984,8 +984,10 @@ class MainActivity : AppCompatActivity() {
             section == Section.ME -> getString(R.string.nav_me)
             else -> getString(R.string.app_name)
         }
+        findViewById<View>(R.id.header_home_icon).visibility =
+            if (commandHome) View.VISIBLE else View.GONE
         findViewById<View>(R.id.header_logo).visibility =
-            if (local && !inside && !selecting) View.VISIBLE else View.GONE
+            if (local && !inside && !selecting && !commandHome) View.VISIBLE else View.GONE
         // Kids mode: no bottom bar, no select / delete; the menu button becomes "exit" (PIN)
         val kids = KidsMode.on(this)
         findViewById<View>(R.id.nav_dock).visibility = if (kids) View.GONE else View.VISIBLE

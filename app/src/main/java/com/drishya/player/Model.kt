@@ -8,7 +8,6 @@ import org.json.JSONArray
 import org.json.JSONObject
 import java.util.Locale
 import kotlin.math.abs
-import kotlin.math.min
 
 data class Video(
     val uri: Uri,
@@ -67,24 +66,12 @@ object VideoRepository {
                     durationMs = c.getLong(durCol),
                     sizeBytes = c.getLong(sizeCol),
                     folder = c.getString(bucketCol) ?: "Other",
-                    quality = qualityLabel(w, h),
+                    quality = VideoResolution.label(w, h),
                     dateAdded = if (dateCol >= 0) c.getLong(dateCol) else 0L,
                 )
             }
         }
         return out
-    }
-
-    private fun qualityLabel(w: Int, h: Int): String? {
-        if (w <= 0 || h <= 0) return null
-        val short = min(w, h)
-        return when {
-            short >= 2000 -> "4K"
-            short >= 1400 -> "1440P"
-            short >= 1000 -> "1080P"
-            short >= 700 -> "720P"
-            else -> null
-        }
     }
 }
 
