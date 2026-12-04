@@ -3,7 +3,8 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@drawable/bg_midnight_home"
+    android:background="?attr/flikkBg"
+    android:focusableInTouchMode="true"
     android:clipChildren="false"
     android:orientation="vertical">
 
@@ -117,15 +118,21 @@
             android:textSize="17sp" />
     </LinearLayout>
 
-    <!-- Search box -->
+    <!-- Command Bar: keep discovery within reach on the main library. -->
     <EditText
         android:id="@+id/search_box"
         android:layout_width="match_parent"
         android:layout_height="48dp"
         android:layout_marginHorizontal="16dp"
         android:layout_marginBottom="6dp"
-        android:background="@drawable/bg_card"
+        android:background="@drawable/bg_command_search"
+        android:drawableStart="@drawable/ic_search"
+        android:drawablePadding="10dp"
+        android:drawableTint="?attr/flikkAccent"
         android:hint="@string/search_hint"
+        android:imeOptions="actionSearch"
+        android:singleLine="true"
+        android:selectAllOnFocus="false"
         android:importantForAutofill="no"
         android:inputType="text"
         android:paddingHorizontal="16dp"
@@ -204,7 +211,7 @@
             android:layout_gravity="bottom"
             android:layout_marginHorizontal="14dp"
             android:layout_marginBottom="12dp"
-            android:background="@drawable/bg_card"
+            android:background="@drawable/bg_command_resume"
             android:elevation="6dp"
             android:foreground="?attr/selectableItemBackground"
             android:gravity="center_vertical"
@@ -233,7 +240,7 @@
                     android:layout_height="wrap_content"
                     android:ellipsize="end"
                     android:maxLines="1"
-                    android:textColor="?attr/flikkText"
+                    android:textColor="?attr/flikkOnAccent"
                     android:textSize="14sp"
                     android:textStyle="bold" />
 
@@ -242,7 +249,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:maxLines="1"
-                    android:textColor="?attr/flikkMuted"
+                    android:textColor="?attr/flikkOnAccent"
                     android:textSize="12sp" />
             </LinearLayout>
 
@@ -250,12 +257,12 @@
                 android:id="@+id/mini_play"
                 android:layout_width="46dp"
                 android:layout_height="46dp"
-                android:background="@drawable/bg_accent_circle"
+                android:background="@drawable/bg_command_tile"
                 android:contentDescription="@string/resume"
                 android:padding="12dp"
                 android:scaleType="fitCenter"
                 android:src="@drawable/ic_play"
-                android:tint="?attr/flikkOnAccent" />
+                android:tint="?attr/flikkText" />
         </LinearLayout>
 
         <!-- Mini player: the video keeps playing while you browse; swipe up or tap to open -->
@@ -415,6 +422,7 @@
         <!-- Daylight floating pill: Local · Music · Network · Me -->
         <LinearLayout
             android:id="@+id/nav_dock"
+            android:theme="@style/Theme.Flikk"
             android:layout_width="match_parent"
             android:layout_height="68dp"
             android:layout_marginHorizontal="14dp"

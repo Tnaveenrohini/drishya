@@ -58,7 +58,7 @@ class VideoRowAdapter(
         h.name.text = v.name
         h.duration.text = formatTime(v.durationMs)
         val date = if (v.dateAdded > 0) dateFormat.format(Date(v.dateAdded * 1000)) else ""
-        h.meta.text = listOf(date, formatSize(v.sizeBytes)).filter { it.isNotEmpty() }.joinToString(" · ")
+        h.meta.text = listOf(v.quality.orEmpty(), formatSize(v.sizeBytes), date).filter { it.isNotEmpty() }.joinToString(" · ")
         h.badge.visibility = if (isNew(v)) View.VISIBLE else View.GONE
         val saved = resume.getLong(key, 0L)
         if (saved > 5000 && v.durationMs > 0) {

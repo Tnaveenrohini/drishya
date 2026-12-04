@@ -1,0 +1,6 @@
+<resources>
+    <string name="command_unwatched">பார்க்காதவை</string>
+    <string name="command_suggestions">உங்களுக்கான பரிந்துரைகள்</string>
+    <string name="command_jump_folders">கோப்புறைகளுக்குச் செல்லுங்கள்</string>
+    <string name="command_no_matches">பொருந்தும் வீடியோக்கள் இல்லை.</string>
+</resources>

@@ -1,0 +1,6 @@
+<resources>
+    <string name="command_unwatched">अनदेखे</string>
+    <string name="command_suggestions">आपके लिए सुझाव</string>
+    <string name="command_jump_folders">फ़ोल्डर खोलें</string>
+    <string name="command_no_matches">कोई मिलता-जुलता वीडियो नहीं मिला।</string>
+</resources>

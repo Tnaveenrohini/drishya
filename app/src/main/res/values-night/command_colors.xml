@@ -1,0 +1,10 @@
+<resources>
+    <color name="command_bg">#170F28</color>
+    <color name="command_surface">#211637</color>
+    <color name="command_soft">#30204D</color>
+    <color name="command_line">#50386D</color>
+    <color name="command_text">#F5EEFF</color>
+    <color name="command_muted">#D1C1E8</color>
+    <color name="command_accent">#CBB5FF</color>
+    <color name="command_on_accent">#270E54</color>
+</resources>
