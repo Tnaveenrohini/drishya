@@ -35,10 +35,23 @@ def measure():
 
 
 def play():
-    bounds = re.findall(r'\d+', button.get('bounds'))
-    x1, y1, x2, y2 = map(int, bounds)
-    adb('shell', 'input', 'tap', str((x1+x2)//2), str((y1+y2)//2))
-    return marker('FIRST_FRAME')
+    # The accelerated launch can make the MediaStore callback beat window focus.
+    # Wait for the current display hierarchy, not coordinates from the preflight.
+    for attempt in range(3):
+        adb('shell', 'uiautomator', 'dump', '/sdcard/nexbench-live.xml')
+        xml = adb('shell', 'cat', '/sdcard/nexbench-live.xml')
+        (out / 'last-clickable.xml').write_text(xml)
+        root = ET.fromstring(xml)
+        match = next((n for n in root.iter('node')
+                      if n.get('resource-id') == pkg + ':id/video_name'
+                      and n.get('text') == 'NexPlayBench1080.mp4'), None)
+        if match is not None:
+            bounds = re.findall(r'\d+', match.get('bounds'))
+            x1, y1, x2, y2 = map(int, bounds)
+            adb('shell', 'input', 'tap', str((x1+x2)//2), str((y1+y2)//2))
+            return marker('FIRST_FRAME')
+        time.sleep(.25)
+    raise RuntimeError('The test video never became visible and tappable')
 
 
 adb('shell', 'input', 'keyevent', 'KEYCODE_WAKEUP')
