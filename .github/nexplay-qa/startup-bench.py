@@ -61,7 +61,7 @@ try:
         adb('shell','uiautomator','dump','/sdcard/nexbench.xml')
         xml = adb('shell','cat','/sdcard/nexbench.xml')
         (out / (name + '.xml')).write_text(xml)
-        button = next(n for n in ET.fromstring(xml).iter('node') if n.get('resource-id') == pkg+':id/nav_play')
+        button = next(n for n in ET.fromstring(xml).iter('node') if n.get('resource-id') == pkg+':id/video_name' and n.get('text') == 'NexPlayBench1080.mp4')
         samples = []
         for i in range(5):
             opened, library = measure()
