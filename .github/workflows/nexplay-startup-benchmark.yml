@@ -1,0 +1,50 @@
+name: NexPlay startup benchmark
+on:
+  push:
+    branches: [qa/nexplay-startup]
+permissions:
+  contents: read
+jobs:
+  benchmark:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Build both versions with matching timing markers
+        run: |
+          mkdir -p qa-output
+          git worktree add --detach "$RUNNER_TEMP/nexplay-baseline" 24d9f6e0b55c5fb94fb420b8d1ff156f62bf3cf1
+          python3 .github/nexplay-qa/instrument.py "$RUNNER_TEMP/nexplay-baseline" .
+          (cd "$RUNNER_TEMP/nexplay-baseline"; ./gradlew :app:assembleDebug -PsmokeTest=true --no-daemon --stacktrace)
+          cp "$RUNNER_TEMP/nexplay-baseline/app/build/outputs/apk/debug/app-debug.apk" qa-output/before.apk
+          ./gradlew :app:assembleDebug -PsmokeTest=true --no-daemon --stacktrace
+          cp app/build/outputs/apk/debug/app-debug.apk qa-output/after.apk
+      - name: Measure launch to first video frame on Android 14
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          disable-animations: false
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
+          script: python3 .github/nexplay-qa/startup-bench.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: startup-timing-results
+          path: |
+            qa-output/*.txt
+            qa-output/*.xml

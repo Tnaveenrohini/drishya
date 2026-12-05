@@ -1,0 +1,77 @@
+import pathlib
+import re
+import statistics
+import subprocess
+import time
+import xml.etree.ElementTree as ET
+
+pkg = 'com.flikk.player'
+out = pathlib.Path('qa-output')
+movie = '/sdcard/Movies/NexPlayBench1080.mp4'
+
+
+def adb(*args):
+    return subprocess.check_output(['adb', *args], text=True, timeout=15)
+
+
+def marker(name, timeout=16):
+    deadline = time.monotonic() + timeout
+    while time.monotonic() < deadline:
+        log = adb('logcat', '-d', '-v', 'brief', '-s', 'NexBench:I', '*:S')
+        found = re.search(r'\b' + name + r'=(\d+)', log)
+        if found:
+            return int(found.group(1))
+        time.sleep(.1)
+    raise RuntimeError(f'No {name} marker: {log}')
+
+
+def measure():
+    adb('shell', 'am', 'force-stop', pkg)
+    adb('logcat', '-c')
+    adb('shell', 'am', 'start', '-n', pkg + '/com.drishya.player.SplashActivity')
+    opened = marker('OPEN')
+    library = marker('LIBRARY')
+    return opened, library
+
+
+def play():
+    bounds = re.findall(r'\d+', button.get('bounds'))
+    x1, y1, x2, y2 = map(int, bounds)
+    adb('shell', 'input', 'tap', str((x1+x2)//2), str((y1+y2)//2))
+    return marker('FIRST_FRAME')
+
+
+adb('shell', 'input', 'keyevent', 'KEYCODE_WAKEUP')
+adb('shell', 'wm', 'dismiss-keyguard')
+for key in ('window_animation_scale','transition_animation_scale','animator_duration_scale'):
+    adb('shell', 'settings', 'put', 'global', key, '1')
+adb('shell','mkdir','-p','/sdcard/Movies')
+adb('push','.github/nexplay-qa/smoke1080.mp4',movie)
+adb('shell','am','broadcast','-a','android.intent.action.MEDIA_SCANNER_SCAN_FILE','-d','file://'+movie)
+
+results = {}
+try:
+    for name in ('before', 'after'):
+        adb('install', '-r', '-g', str(out / (name + '.apk')))
+        adb('shell', 'pm', 'grant', pkg, 'android.permission.READ_MEDIA_VIDEO')
+        measure()
+        adb('shell','uiautomator','dump','/sdcard/nexbench.xml')
+        xml = adb('shell','cat','/sdcard/nexbench.xml')
+        (out / (name + '.xml')).write_text(xml)
+        button = next(n for n in ET.fromstring(xml).iter('node') if n.get('resource-id') == pkg+':id/nav_play')
+        samples = []
+        for i in range(5):
+            opened, library = measure()
+            frame = play()
+            assert opened < library < frame
+            samples.append((library-opened, frame-opened, frame-library))
+            print(f'{name} #{i+1}: app-to-library={library-opened}ms app-to-first-frame={frame-opened}ms library-to-frame={frame-library}ms', flush=True)
+        results[name] = [statistics.median(x) for x in zip(*samples)]
+    old, new = results['before'], results['after']
+    msg = f'Median of 5 cold process launches; library / first frame / library-to-frame ms\nBefore: {old}\nAfter: {new}\n'
+    (out / 'medians.txt').write_text(msg)
+    print(msg, flush=True)
+    assert old[0] - new[0] >= 2500, msg
+    assert old[1] - new[1] >= 2500, msg
+finally:
+    (out / 'last-logcat.txt').write_text(adb('logcat', '-d', '-v', 'brief', '-s', 'NexBench:I', 'AndroidRuntime:E', '*:S'))
