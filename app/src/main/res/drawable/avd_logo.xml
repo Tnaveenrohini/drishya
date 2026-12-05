@@ -23,65 +23,65 @@
     <target android:name="gA">
         <aapt:attr name="android:animation">
             <set>
-                <objectAnimator android:propertyName="translateX" android:valueFrom="-26" android:valueTo="0" android:duration="560" android:startOffset="0" android:interpolator="@android:interpolator/fast_out_slow_in" />
+                <objectAnimator android:propertyName="translateX" android:valueFrom="-26" android:valueTo="0" android:duration="162" android:startOffset="0" android:interpolator="@android:interpolator/fast_out_slow_in" />
             </set>
         </aapt:attr>
     </target>
     <target android:name="fA">
         <aapt:attr name="android:animation">
             <set>
-                <objectAnimator android:propertyName="fillAlpha" android:valueFrom="0" android:valueTo="1" android:duration="360" android:startOffset="0" android:interpolator="@android:interpolator/fast_out_slow_in" />
+                <objectAnimator android:propertyName="fillAlpha" android:valueFrom="0" android:valueTo="1" android:duration="104" android:startOffset="0" android:interpolator="@android:interpolator/fast_out_slow_in" />
             </set>
         </aapt:attr>
     </target>
     <target android:name="gB">
         <aapt:attr name="android:animation">
             <set>
-                <objectAnimator android:propertyName="translateY" android:valueFrom="-26" android:valueTo="0" android:duration="560" android:startOffset="140" android:interpolator="@android:interpolator/fast_out_slow_in" />
+                <objectAnimator android:propertyName="translateY" android:valueFrom="-26" android:valueTo="0" android:duration="162" android:startOffset="41" android:interpolator="@android:interpolator/fast_out_slow_in" />
             </set>
         </aapt:attr>
     </target>
     <target android:name="fB">
         <aapt:attr name="android:animation">
             <set>
-                <objectAnimator android:propertyName="fillAlpha" android:valueFrom="0" android:valueTo="1" android:duration="360" android:startOffset="140" android:interpolator="@android:interpolator/fast_out_slow_in" />
+                <objectAnimator android:propertyName="fillAlpha" android:valueFrom="0" android:valueTo="1" android:duration="104" android:startOffset="41" android:interpolator="@android:interpolator/fast_out_slow_in" />
             </set>
         </aapt:attr>
     </target>
     <target android:name="gC">
         <aapt:attr name="android:animation">
             <set>
-                <objectAnimator android:propertyName="translateY" android:valueFrom="26" android:valueTo="0" android:duration="560" android:startOffset="280" android:interpolator="@android:interpolator/fast_out_slow_in" />
+                <objectAnimator android:propertyName="translateY" android:valueFrom="26" android:valueTo="0" android:duration="162" android:startOffset="81" android:interpolator="@android:interpolator/fast_out_slow_in" />
             </set>
         </aapt:attr>
     </target>
     <target android:name="fC">
         <aapt:attr name="android:animation">
             <set>
-                <objectAnimator android:propertyName="fillAlpha" android:valueFrom="0" android:valueTo="1" android:duration="360" android:startOffset="280" android:interpolator="@android:interpolator/fast_out_slow_in" />
+                <objectAnimator android:propertyName="fillAlpha" android:valueFrom="0" android:valueTo="1" android:duration="104" android:startOffset="81" android:interpolator="@android:interpolator/fast_out_slow_in" />
             </set>
         </aapt:attr>
     </target>
     <target android:name="outline">
         <aapt:attr name="android:animation">
             <set>
-                <objectAnimator android:propertyName="trimPathEnd" android:valueFrom="0" android:valueTo="1" android:duration="520" android:startOffset="700" android:interpolator="@android:interpolator/fast_out_slow_in" />
+                <objectAnimator android:propertyName="trimPathEnd" android:valueFrom="0" android:valueTo="1" android:duration="151" android:startOffset="203" android:interpolator="@android:interpolator/fast_out_slow_in" />
             </set>
         </aapt:attr>
     </target>
     <target android:name="shine">
         <aapt:attr name="android:animation">
             <set>
-                <objectAnimator android:propertyName="fillAlpha" android:valueFrom="0" android:valueTo="0.55" android:duration="180" android:startOffset="1250" android:interpolator="@android:interpolator/linear" />
-                <objectAnimator android:propertyName="fillAlpha" android:valueFrom="0.55" android:valueTo="0" android:duration="420" android:startOffset="1430" android:interpolator="@android:interpolator/linear" />
+                <objectAnimator android:propertyName="fillAlpha" android:valueFrom="0" android:valueTo="0.55" android:duration="52" android:startOffset="362" android:interpolator="@android:interpolator/linear" />
+                <objectAnimator android:propertyName="fillAlpha" android:valueFrom="0.55" android:valueTo="0" android:duration="122" android:startOffset="415" android:interpolator="@android:interpolator/linear" />
             </set>
         </aapt:attr>
     </target>
     <target android:name="all">
         <aapt:attr name="android:animation">
             <set>
-                <objectAnimator android:propertyName="scaleX" android:valueFrom="0.86" android:valueTo="1" android:duration="900" android:startOffset="0" android:interpolator="@android:interpolator/overshoot" />
-                <objectAnimator android:propertyName="scaleY" android:valueFrom="0.86" android:valueTo="1" android:duration="900" android:startOffset="0" android:interpolator="@android:interpolator/overshoot" />
+                <objectAnimator android:propertyName="scaleX" android:valueFrom="0.86" android:valueTo="1" android:duration="261" android:startOffset="0" android:interpolator="@android:interpolator/overshoot" />
+                <objectAnimator android:propertyName="scaleY" android:valueFrom="0.86" android:valueTo="1" android:duration="261" android:startOffset="0" android:interpolator="@android:interpolator/overshoot" />
             </set>
         </aapt:attr>
     </target>
