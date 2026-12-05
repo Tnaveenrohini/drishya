@@ -54,7 +54,9 @@ class MainActivity : AppCompatActivity() {
     private lateinit var searchBox: EditText
     private var searchActive = false
     private var foldersOpen = false
-    private var commandFilter = 0
+    private enum class VideoFilter { ALL, UNWATCHED, UHD }
+    private var commandFilter = VideoFilter.ALL
+    private var libraryFilter = VideoFilter.ALL
     private lateinit var bigTitle: TextView
     private lateinit var subTitle: TextView
     private lateinit var tabs: TabLayout
@@ -413,6 +415,7 @@ class MainActivity : AppCompatActivity() {
                     openAlbum = null
                     openArtist = null
                 } else {
+                    libraryFilter = VideoFilter.ALL
                     tab = t.position
                 }
                 stopSelecting(render = false)
@@ -439,6 +442,7 @@ class MainActivity : AppCompatActivity() {
             }
             closeSearch()
             foldersOpen = false
+            libraryFilter = VideoFilter.ALL
             openFolder = null
             openPlaylist = null
             openServer = null
@@ -1050,8 +1054,8 @@ class MainActivity : AppCompatActivity() {
                 }
             }
             foldersOpen && q.isEmpty() -> showFolders()
+            tab == 1 -> showLibrary(q)
             q.isNotEmpty() -> showVideos(sorted(allVideos), q)
-            tab == 1 -> showVideos(sorted(allVideos), q)
             tab == 2 -> showPlaylists()
             tab == 3 -> {
                 val r = Library.recent(this, allVideos)
@@ -1068,32 +1072,44 @@ class MainActivity : AppCompatActivity() {
 
     // ------------------------------------------------------------ Home: hero + chips + shelves
 
+    private fun filterChips(current: VideoFilter, apply: (VideoFilter) -> Unit) = ChipsAdapter(
+        listOf(getString(R.string.chip_all), getString(R.string.command_unwatched), "4K"),
+        current.ordinal,
+    ) { i -> apply(VideoFilter.entries[i]) }
+
+    private fun filteredVideos(source: List<Video>, filter: VideoFilter) = when (filter) {
+        VideoFilter.ALL -> source
+        VideoFilter.UNWATCHED -> source.filter(::isNew)
+        VideoFilter.UHD -> source.filter { it.quality == "4K" }
+    }
+
+    private fun showLibrary(query: String) {
+        val chips = if (selecting) null else filterChips(libraryFilter) {
+            libraryFilter = it
+            render()
+        }
+        showVideos(filteredVideos(sorted(allVideos), libraryFilter), query, chips)
+    }
+
     /** Command Bar: real library suggestions, fast filters, and folder shortcuts. */
     private fun showHome() {
         hideEmpty()
         val parts = ArrayList<RecyclerView.Adapter<out RecyclerView.ViewHolder>>()
-        parts += ChipsAdapter(
-            listOf(getString(R.string.chip_all), getString(R.string.command_unwatched), "4K"),
-            commandFilter,
-        ) { i ->
-            commandFilter = i
+        parts += filterChips(commandFilter) {
+            commandFilter = it
             render()
         }
         val newest = allVideos.sortedByDescending { it.dateAdded }
-        val filtered = when (commandFilter) {
-            1 -> newest.filter { isNew(it) }
-            2 -> newest.filter { it.quality == "4K" }
-            else -> {
-                val recent = Library.recent(this, allVideos)
-                    .filter { resumePrefs.getLong(it.uri.toString(), 0L) > 5000L }
-                (recent + newest).distinctBy { it.uri }
-            }
-        }
+        val filtered = if (commandFilter == VideoFilter.ALL) {
+            val recent = Library.recent(this, allVideos)
+                .filter { resumePrefs.getLong(it.uri.toString(), 0L) > 5000L }
+            (recent + newest).distinctBy { it.uri }
+        } else filteredVideos(newest, commandFilter)
         val shown = filtered.take(3)
         parts += SectionAdapter(
-            getString(if (commandFilter == 0) R.string.command_suggestions else R.string.all_videos),
+            getString(if (commandFilter == VideoFilter.ALL) R.string.command_suggestions else R.string.all_videos),
             getString(R.string.see_all),
-        ) { openLocalTab(1) }
+        ) { openLocalTab(1, commandFilter) }
         if (shown.isEmpty()) {
             parts += SectionTitleAdapter(getString(R.string.command_no_matches))
         } else {
@@ -1164,19 +1180,19 @@ class MainActivity : AppCompatActivity() {
         return Library.lastPlayed(this, key) == 0L && resumePrefs.getLong(key, 0L) == 0L
     }
 
-    private fun showVideos(source: List<Video>, q: String) {
+    private fun showVideos(source: List<Video>, q: String, filters: ChipsAdapter? = null) {
         val list = if (q.isEmpty()) source else source.filter {
             it.name.contains(q, ignoreCase = true) || it.folder.contains(q, ignoreCase = true)
         }
         shownVideos = list
-        if (q.isNotEmpty() && list.isEmpty()) {
+        if (filters == null && q.isNotEmpty() && list.isEmpty()) {
             subTitle.text = getString(R.string.count_videos, 0)
             showEmpty(getString(R.string.command_no_matches), showButton = false)
             return
         }
         hideEmpty()
         subTitle.text = getString(R.string.count_videos, list.size)
-        recycler.adapter = VideoRowAdapter(
+        val rows = VideoRowAdapter(
             list, resumePrefs,
             isNew = { isNew(it) },
             selected = selected,
@@ -1187,6 +1203,10 @@ class MainActivity : AppCompatActivity() {
             onLongClick = { i -> if (selecting) toggleSelected(list[i]) else startSelecting(list[i]) },
             onMore = { i -> videoMenu(list[i]) },
         )
+        recycler.adapter = if (filters == null) rows
+        else if (list.isEmpty()) androidx.recyclerview.widget.ConcatAdapter(
+            filters, SectionTitleAdapter(getString(R.string.command_no_matches)),
+        ) else androidx.recyclerview.widget.ConcatAdapter(filters, rows)
     }
 
     private fun showFolders() {
@@ -1733,12 +1753,14 @@ class MainActivity : AppCompatActivity() {
     }
 
     /** Jump to the Videos section on a given chip (2 = Playlists, 3 = Recent). */
-    private fun openLocalTab(i: Int) {
+    private fun openLocalTab(i: Int, filter: VideoFilter = VideoFilter.ALL) {
         closeSearch()
         foldersOpen = false
         tab = i
         bottomNav.selectedItemId = R.id.nav_local
         tabs.getTabAt(i)?.select()
+        // Tab selection clears a stale scope. Apply this explicit handoff afterwards.
+        libraryFilter = filter
         render()
     }
 
