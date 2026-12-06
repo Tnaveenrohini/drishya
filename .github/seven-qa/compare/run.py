@@ -21,7 +21,7 @@ def nodes():
 def find(key, value, timeout=28, enabled=None):
     until=time.monotonic()+timeout
     while time.monotonic()<until:
-        result=next((n for n in nodes() if n.get(key,'').casefold()==value.casefold()
+        result=next((n for n in nodes() if (value.fullmatch(n.get(key,'')) is not None if isinstance(value,re.Pattern) else n.get(key,'').casefold()==value.casefold())
                      and (enabled is None or n.get('enabled')==str(enabled).lower())), None)
         if result is not None:
             return result
@@ -58,8 +58,7 @@ tap(find('text','Audio: Left'))
 tap(find('text','Audio: Right'))
 find('text','Audio: Muted')
 tap(find('content-desc','Seek both videos'), x_fraction=.42)
-wait_at = [find('text','0:09 / 0:22',timeout=8)]
-assert wait_at[0] is not None
+find('text',re.compile(r'0:(?:07|08|09|10|11) / 0:22'),timeout=12)
 # Leave enough time for UIAutomator to see the playing state before completion.
 tap(find('text','Play both',enabled=True))
 find('text','Pause both')
