@@ -224,12 +224,19 @@ object TorrentEngine {
         val hex = hash(params)
         if (existing(s, params)) return AddResult.EXISTS
         val pathKey = "path_$hex"
-        val savedDir = prefs().getString(pathKey, null)?.let(::File)
+        val savedDir = prefs().getString(pathKey, null)?.let(::File)?.takeIf { it.isDirectory }
         val wasCompleted = hex in prefs().getStringSet("notified", emptySet()).orEmpty()
-        val dir = savedDir?.takeIf { it.isDirectory }
-            ?: (if (restoring || wasCompleted) legacyDir(name) else null)
-            ?: saveDir(app, hex)
-        val saved = readReady(hex, dir) ?: legacyReady(params, name, hex, dir)
+        val legacy = if (restoring || wasCompleted) legacyDir(name) else null
+        var dir = savedDir ?: legacy ?: saveDir(app, hex)
+        val hasSnapshot = prefs().contains("ready_$hex")
+        var saved = if (hasSnapshot) readReady(hex, dir) else legacyReady(params, name, hex, dir)
+        if (saved == null && !hasSnapshot && legacy != null && legacy != dir) {
+            val migrated = legacyReady(params, name, hex, legacy)
+            if (migrated != null) {
+                dir = legacy
+                saved = migrated
+            }
+        }
         val passive = restoring || saved != null
         if (passive) {
             // Apply before the native add so a restored magnet cannot contact
