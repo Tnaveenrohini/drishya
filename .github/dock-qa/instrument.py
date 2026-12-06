@@ -1,0 +1,19 @@
+from pathlib import Path
+p=Path('app/src/main/java/com/drishya/player/DockAccent.kt')
+s=p.read_text()
+needle='''                invalidateSelf()
+            }
+            start()'''
+assert s.count(needle)==1
+p.write_text(s.replace(needle,'''                if (f >= .2f && f <= .85f && position.left != from.left && position.left != rect.left) {
+                    android.util.Log.i("NexDockQA", "MID_GLIDE")
+                }
+'''+needle))
+p=Path('app/src/main/java/com/drishya/player/MainActivity.kt')
+s=p.read_text()
+needle='''        val accent = dockAccent().color(context)
+        val muted'''
+assert s.count(needle)==1
+p.write_text(s.replace(needle,'''        val accent = dockAccent().color(context)
+        android.util.Log.i("NexDockQA", "COLOR=" + dockAccent().key + ":" + Integer.toHexString(accent))
+        val muted'''))
