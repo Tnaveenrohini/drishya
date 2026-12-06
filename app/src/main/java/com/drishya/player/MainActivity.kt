@@ -914,7 +914,7 @@ class MainActivity : AppCompatActivity() {
     private fun showHomeMenu(anchor: View) {
         PopupMenu(this, anchor).apply {
             menuInflater.inflate(R.menu.home_more, menu)
-            menu.findItem(R.id.m_compare_videos).isVisible = !KidsMode.on(this)
+            menu.findItem(R.id.m_compare_videos).isVisible = !KidsMode.on(this@MainActivity)
             val sortId = when (settings.getString("sort", "date")) {
                 "name" -> R.id.m_sort_name
                 "length" -> R.id.m_sort_length
