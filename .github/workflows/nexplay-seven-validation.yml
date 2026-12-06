@@ -1,0 +1,57 @@
+name: NexPlay seven video tools validation
+on:
+  push:
+    branches: [qa/nexplay-seven-features]
+permissions:
+  contents: read
+jobs:
+  phone:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      matrix:
+        group: [library, player]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Enable KVM and prepare app fixtures
+        env:
+          GROUP: ${{ matrix.group }}
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg python3-pil
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+          mkdir -p qa-output
+          if [ "$GROUP" = library ]; then
+            python3 .github/seven-qa/search/prepare.py
+            sh tests/wifi-share/run.sh
+            ffmpeg -v error -f lavfi -i 'testsrc2=size=320x180:rate=24' -f lavfi -i 'sine=frequency=330' -t 12 -c:v libx264 -pix_fmt yuv420p -c:a aac .github/seven-qa/compare/NexCompare-Left.mp4
+            ffmpeg -v error -f lavfi -i 'smptebars=size=320x180:rate=24' -f lavfi -i 'sine=frequency=660' -t 8 -c:v libx264 -pix_fmt yuv420p -c:a aac .github/seven-qa/compare/NexCompare-Right.mp4
+          else
+            bash .github/seven-qa/pip/fixture.sh
+            python3 .github/seven-qa/player_fixture.py
+          fi
+          ./gradlew :app:assembleDebug -PsmokeTest=true --no-daemon --stacktrace
+      - name: Test real Android screens
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
+          script: bash .github/seven-qa/run-group.sh ${{ matrix.group }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: seven-qa-${{ matrix.group }}
+          path: qa-output/
