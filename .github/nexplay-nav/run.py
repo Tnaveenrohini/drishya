@@ -16,13 +16,20 @@ def bounds(node):
     return tuple(map(int,re.findall(r'\d+', node.get('bounds'))))
 
 def screen():
-    adb('shell','uiautomator','dump','/sdcard/nexnav.xml')
-    xml=adb('shell','cat','/sdcard/nexnav.xml')
+    adb('shell','rm','-f','/sdcard/nexnav.xml')
+    dump=adb('shell','uiautomator','dump','/sdcard/nexnav.xml')
+    try:
+        xml=adb('shell','cat','/sdcard/nexnav.xml')
+        nodes=list(ET.fromstring(xml).iter('node'))
+    except (subprocess.CalledProcessError, ET.ParseError):
+        print('UI not ready, retrying',dump.strip(),flush=True)
+        return []
     (out/'last-screen.xml').write_text(xml)
-    return list(ET.fromstring(xml).iter('node'))
+    return nodes
 
 def get_state(selected,title):
-    for _ in range(8):
+    deadline=time.monotonic()+65
+    while time.monotonic()<deadline:
         n=screen()
         entries=[next((v for v in n if v.get('content-desc')==k and v.get('clickable')=='true'),None) for k in labels]
         heading=next((v for v in n if v.get('resource-id')==pkg+':id/big_title'),None)
@@ -35,7 +42,9 @@ def get_state(selected,title):
             assert max(bb[3] for bb in b)<1600,b
             return dict(zip(labels, entries))
         time.sleep(.35)
-    raise AssertionError(f'Expected {selected} selected and title {title}')
+    snap('00-failed-state')
+    print(adb('shell','dumpsys','activity','activities')[-7000:],flush=True)
+    raise AssertionError(f'Expected {selected} selected and title {title}; prior hierarchy saved')
 
 def tap(node):
     x1,y1,x2,y2=bounds(node)
@@ -53,7 +62,7 @@ try:
     adb('install','-r','-g','app/build/outputs/apk/debug/app-debug.apk')
     adb('shell','pm','grant',pkg,'android.permission.READ_MEDIA_VIDEO')
     adb('shell','pm','grant',pkg,'android.permission.READ_MEDIA_AUDIO')
-    adb('shell','am','start','-n',launcher,'--ez','nav_qa_seed','true')
+    adb('shell','am','start','-W','-n',launcher,'--ez','nav_qa_seed','true')
     state=get_state('Videos','NexPlay')
     snap('01-light-home')
     for label,title in [('Music','Music'),('Network','Network'),('Me','Me'),('Videos','NexPlay')]:
@@ -61,7 +70,7 @@ try:
         state=get_state(label,title)
     adb('shell','cmd','uimode','night','yes')
     adb('shell','am','force-stop',pkg)
-    adb('shell','am','start','-n',launcher)
+    adb('shell','am','start','-W','-n',launcher)
     get_state('Videos','NexPlay')
     snap('02-dark-home')
     print('NEX_NAV_PASS four tab transitions, selected states, 48dp targets and 360dp light/dark layouts',flush=True)
