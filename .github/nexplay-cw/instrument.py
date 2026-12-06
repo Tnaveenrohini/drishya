@@ -36,11 +36,34 @@ for root in map(Path, sys.argv[1:]):
         marker = f'            {condition}android.util.Log.i("NexBench", "{label}=" + android.os.SystemClock.elapsedRealtime())\n'
         path.write_text(text.replace(needle, needle + (seed if label == 'OPEN' else '') + marker, 1))
 
+    # For the emulator fixture only, use the existing back-arrow click listener
+    # without racing the player's transient controls or device orientation.
     path = root / 'app/src/main/java/com/drishya/player/PlayerActivity.kt'
     text = path.read_text()
     seek = '        p.setMediaItems(items, pendingIndex, pos)\n'
     finish = '            if (playbackState == Player.STATE_ENDED) {\n'
-    assert text.count(seek) == 1 and text.count(finish) == 1
-    text = text.replace(seek, seek + '        android.util.Log.i("NexBench", "SEEK=" + pos)\n')
-    text = text.replace(finish, finish + '                android.util.Log.i("NexBench", "ENDED=1")\n')
+    frame = '        override fun onRenderedFirstFrame() {\n'
+    listener = '    private fun applyPending() {\n'
+    assert all(text.count(needle) == 1 for needle in (seek, finish, frame, listener))
+    text = text.replace(listener, '    private var nexCwQaNewPlayback = false\n\n' + listener)
+    text = text.replace(seek, seek + """
+        nexCwQaNewPlayback = pos == 0L
+        android.util.Log.i("NexBench", "SEEK=" + pos)
+""")
+    text = text.replace(frame, frame + """
+            if (nexCwQaNewPlayback) {
+                nexCwQaNewPlayback = false
+                handler.postDelayed({
+                    findViewById<View>(R.id.btn_back).performClick()
+                    android.util.Log.i("NexBench", "EXIT_EARLY=1")
+                }, 9_000L)
+            }
+""")
+    text = text.replace(finish, finish + """
+                android.util.Log.i("NexBench", "ENDED=1")
+                handler.postDelayed({
+                    findViewById<View>(R.id.btn_back).performClick()
+                    android.util.Log.i("NexBench", "EXIT_DONE=1")
+                }, 200L)
+""")
     path.write_text(text)

@@ -52,28 +52,8 @@ try:
     tap(node(home,'video_name','NexPlayContinueFixture.mp4'))
     marker('FIRST_FRAME')
     assert marker('SEEK') == 0
-    time.sleep(8)
-    # Wake playback controls; activity back arrow exits instead of minimizing.
-    bounds = adb('shell','wm','size')
-    w,h = map(int,re.findall(r'(\d+)x(\d+)',bounds)[-1])
-    # The fixture is landscape; display centre also works if playback stays portrait.
-    xml = screen()
-    player = node(xml,'player_view')
-    if player is not None:
-        tap(player)
-    else:
-        adb('shell','input','tap',str(min(w,h)//2),str(min(w,h)//2))
-    controls = screen()
-    back = node(controls,'btn_back')
-    if back is None:
-        player = node(controls,'player_view')
-        if player is not None:
-            tap(player)
-        else:
-            adb('shell','input','tap',str(min(w,h)//2),str(min(w,h)//2))
-        back = node(screen(),'btn_back')
-    tap(back)
-    time.sleep(1)
+    marker('EXIT_EARLY')
+    time.sleep(2)
     adb('shell','am','force-stop',pkg)
     adb('logcat','-c')
     adb('shell','am','start','-n',launcher)
@@ -89,17 +69,8 @@ try:
     pos = marker('SEEK')
     assert 5_000 < pos < 23_000, f'Unexpected resume position {pos}'
     marker('ENDED')
-    controls = screen()
-    back = node(controls,'btn_back')
-    if back is None:
-        player = node(controls,'player_view')
-        if player is not None:
-            tap(player)
-        else:
-            adb('shell','input','tap',str(min(w,h)//2),str(min(w,h)//2))
-        back = node(screen(),'btn_back')
-    tap(back)
-    time.sleep(1)
+    marker('EXIT_DONE')
+    time.sleep(2)
     home = screen()
     assert node(home,'video_name','NexPlayContinueFixture.mp4') is not None, 'Not back on Home'
     assert node(home,'cw_card') is None, 'Finished video must disappear'
