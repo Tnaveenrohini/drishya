@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dock_colour_title">Navigation button colour</string>
+    <string name="dock_colour_theme">Match app theme</string>
+    <string name="dock_colour_violet">Royal Violet</string>
+    <string name="dock_colour_ocean">Ocean Blue</string>
+    <string name="dock_colour_mint">Mint Green</string>
+    <string name="dock_colour_rose">Rose Pink</string>
+    <string name="dock_colour_amber">Amber Gold</string>
+</resources>

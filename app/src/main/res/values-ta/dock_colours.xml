@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dock_colour_title">வழிசெலுத்தல் பொத்தான் நிறம்</string>
+    <string name="dock_colour_theme">செயலியின் தீம் நிறம்</string>
+    <string name="dock_colour_violet">ராயல் வயலட்</string>
+    <string name="dock_colour_ocean">ஓஷன் ப்ளூ</string>
+    <string name="dock_colour_mint">மின்ட் கிரீன்</string>
+    <string name="dock_colour_rose">ரோஸ் பிங்க்</string>
+    <string name="dock_colour_amber">ஆம்பர் கோல்ட்</string>
+</resources>

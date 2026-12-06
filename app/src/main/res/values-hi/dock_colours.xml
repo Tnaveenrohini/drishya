@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dock_colour_title">नेविगेशन बटन का रंग</string>
+    <string name="dock_colour_theme">ऐप थीम का रंग</string>
+    <string name="dock_colour_violet">रॉयल वायलेट</string>
+    <string name="dock_colour_ocean">ओशन ब्लू</string>
+    <string name="dock_colour_mint">मिंट ग्रीन</string>
+    <string name="dock_colour_rose">रोज़ पिंक</string>
+    <string name="dock_colour_amber">ऐंबर गोल्ड</string>
+</resources>

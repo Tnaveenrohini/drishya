@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dock_colour_title">నావిగేషన్ బటన్ రంగు</string>
+    <string name="dock_colour_theme">యాప్ థీమ్ రంగు</string>
+    <string name="dock_colour_violet">రాయల్ వైలెట్</string>
+    <string name="dock_colour_ocean">ఓషన్ బ్లూ</string>
+    <string name="dock_colour_mint">మింట్ గ్రీన్</string>
+    <string name="dock_colour_rose">రోజ్ పింక్</string>
+    <string name="dock_colour_amber">అంబర్ గోల్డ్</string>
+</resources>

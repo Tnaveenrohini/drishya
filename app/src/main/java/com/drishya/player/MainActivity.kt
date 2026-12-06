@@ -461,6 +461,9 @@ class MainActivity : AppCompatActivity() {
     private class DockItem(val id: Int, val icon: Int, val label: Int)
 
     private val dockCells = ArrayList<LinearLayout>()
+    private val dockIndicator = DockIndicator()
+    private var lastDockSelection = View.NO_ID
+    private var dockIconMotion: android.animation.ObjectAnimator? = null
 
     private fun dockDp(v: Int) = (v * resources.displayMetrics.density + .5f).toInt()
 
@@ -476,9 +479,10 @@ class MainActivity : AppCompatActivity() {
         val context = dock.context
         val surface = UiColors.surface(context)
         val stroke = androidx.core.graphics.ColorUtils.setAlphaComponent(UiColors.line(context), 228)
-        dock.background = dockPill(
-            androidx.core.graphics.ColorUtils.setAlphaComponent(surface, 232), 36, stroke
-        )
+        dock.background = android.graphics.drawable.LayerDrawable(arrayOf(
+            dockPill(androidx.core.graphics.ColorUtils.setAlphaComponent(surface, 232), 36, stroke),
+            dockIndicator,
+        ))
         val tintRipple = android.content.res.ColorStateList.valueOf(
             androidx.core.graphics.ColorUtils.setAlphaComponent(UiColors.text(context), 36)
         )
@@ -500,6 +504,7 @@ class MainActivity : AppCompatActivity() {
                 )
                 setOnClickListener {
                     if (bottomNav.selectedItemId != item.id) bottomNav.selectedItemId = item.id
+                    else animateDockIcon(getChildAt(0) as ImageView)
                 }
             }
             val icon = ImageView(context).apply {
@@ -535,19 +540,51 @@ class MainActivity : AppCompatActivity() {
                 recycler.setPadding(recycler.paddingLeft, recycler.paddingTop, recycler.paddingRight, bottom)
             }
         }
-        updateDock(bottomNav.selectedItemId)
+        dock.addOnLayoutChangeListener { _, l, t, r, b, ol, ot, or, ob ->
+            if (l != ol || t != ot || r != or || b != ob) {
+                updateDock(bottomNav.selectedItemId, animate = false)
+            }
+        }
+        updateDock(bottomNav.selectedItemId, animate = false)
     }
 
-    private fun updateDock(selected: Int) {
+    private fun dockAccent() = DockAccent.read(settings.getString(DockAccent.PREF, null))
+
+    private fun animateDockIcon(icon: ImageView) {
+        if (!android.animation.ValueAnimator.areAnimatorsEnabled()) return
+        dockIconMotion?.cancel()
+        dockCells.forEach {
+            it.getChildAt(0).apply { scaleX = 1f; scaleY = 1f; translationY = 0f }
+        }
+        fun values(property: String, vararg stops: Float) =
+            android.animation.PropertyValuesHolder.ofFloat(property, *stops)
+        dockIconMotion = android.animation.ObjectAnimator.ofPropertyValuesHolder(
+            icon, values("scaleX", 1f, 1.15f, 1f), values("scaleY", 1f, 1.15f, 1f),
+            values("translationY", 0f, -dockDp(2).toFloat(), 0f),
+        ).apply {
+            duration = 260L
+            start()
+        }
+    }
+
+    private fun updateDock(selected: Int, animate: Boolean = true) {
         val context = findViewById<View>(R.id.nav_dock).context
-        val accent = UiColors.accent(context)
+        val accent = dockAccent().color(context)
         val muted = UiColors.muted(context)
         val text = UiColors.text(context)
         val highlighted = androidx.core.graphics.ColorUtils.blendARGB(UiColors.surface(context), accent, .15f)
         dockCells.forEach { cell ->
             val active = cell.tag == selected
             cell.isSelected = active
-            cell.background = if (active) dockPill(highlighted, 30) else null
+            if (active && cell.width > 0 && cell.height > 0) {
+                val moved = lastDockSelection != View.NO_ID && selected != lastDockSelection
+                dockIndicator.move(
+                    android.graphics.RectF(cell.left.toFloat(), cell.top.toFloat(),
+                        cell.right.toFloat(), cell.bottom.toFloat()), highlighted, dockDp(30).toFloat(),
+                    animate && moved,
+                )
+                if (animate && moved) animateDockIcon(cell.getChildAt(0) as ImageView)
+            }
             (cell.getChildAt(0) as ImageView).imageTintList =
                 android.content.res.ColorStateList.valueOf(if (active) accent else muted)
             (cell.getChildAt(1) as TextView).apply {
@@ -555,6 +592,7 @@ class MainActivity : AppCompatActivity() {
                 setTypeface(null, if (active) android.graphics.Typeface.BOLD else android.graphics.Typeface.NORMAL)
             }
         }
+        lastDockSelection = selected
     }
 
     /** Lotus "Play" button: continue the last unfinished video, else the newest one. */
@@ -1786,6 +1824,9 @@ class MainActivity : AppCompatActivity() {
             groups = listOf(
                 MeGroup(getString(R.string.appearance), listOf(
                     MeRow(getString(R.string.appearance), themeLabel()) { chooseTheme() },
+                    MeRow(getString(R.string.dock_colour_title), getString(dockAccent().label)) {
+                        chooseDockAccent()
+                    },
                     MeRow(getString(R.string.language), langLabel) { chooseLanguage() },
                 )),
                 MeGroup(getString(R.string.playback_settings), listOf(
@@ -1827,6 +1868,20 @@ class MainActivity : AppCompatActivity() {
             else -> R.string.theme_system
         }
     )
+
+    private fun chooseDockAccent() {
+        val choices = DockAccent.entries
+        MaterialAlertDialogBuilder(this)
+            .setTitle(R.string.dock_colour_title)
+            .setSingleChoiceItems(choices.map { getString(it.label) }.toTypedArray(), dockAccent().ordinal) { dialog, index ->
+                settings.edit().putString(DockAccent.PREF, choices[index].key).apply()
+                updateDock(bottomNav.selectedItemId, animate = false)
+                dialog.dismiss()
+                render()
+            }
+            .setNegativeButton(R.string.cancel, null)
+            .show()
+    }
 
     /** Appearance: follow the phone, always light, or always dark. */
     private fun chooseTheme() {
