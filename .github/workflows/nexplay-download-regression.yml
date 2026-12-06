@@ -1,0 +1,40 @@
+name: NexPlay download regression
+on:
+  push:
+    branches: [qa/nexplay-downloads]
+permissions:
+  contents: read
+jobs:
+  regression:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Build an isolated test APK
+        run: |
+          mkdir -p app/src/androidTest/java/com/drishya/player app/src/debug
+          cp .github/nex-download-qa/DownloadChecks.kt app/src/androidTest/java/com/drishya/player/
+          sed -i '/minSdk = 26/a\        testInstrumentationRunner = "com.drishya.player.DownloadChecks"' app/build.gradle.kts
+          echo '<manifest xmlns:android="http://schemas.android.com/apk/res/android"><application android:usesCleartextTraffic="true" /></manifest>' > app/src/debug/AndroidManifest.xml
+          ./gradlew :app:assembleDebug :app:assembleDebugAndroidTest -PsmokeTest=true --no-daemon --stacktrace
+      - name: Verify on Android 14 with a local fixture server
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
+          script: python3 .github/nex-download-qa/run.py
