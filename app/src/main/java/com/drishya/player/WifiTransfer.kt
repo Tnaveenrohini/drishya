@@ -2,6 +2,7 @@ package com.drishya.player
 
 import android.content.ContentValues
 import android.content.Context
+import android.content.Intent
 import android.media.MediaScannerConnection
 import android.net.Uri
 import android.os.Build
@@ -278,6 +279,7 @@ d.ondrop=function(e){e.preventDefault();d.className='';add(e.dataTransfer.files)
 /** The phone side: shows the address to open, keeps the screen on, lists what arrived. */
 class WifiTransferActivity : AppCompatActivity() {
     private var server: WifiServer? = null
+    private var outgoing: LocalVideoShareUi? = null
     private lateinit var received: LinearLayout
     private lateinit var waiting: TextView
 
@@ -286,6 +288,17 @@ class WifiTransferActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        if (intent.hasExtra(EXTRA_SEND_URI)) {
+            val uri = intent.getStringExtra(EXTRA_SEND_URI)?.let(Uri::parse)
+            if (uri == null || uri.scheme != "content" || uri.authority != "media") {
+                finish()
+                return
+            }
+            val name = intent.getStringExtra(EXTRA_SEND_NAME) ?: getString(R.string.title_videos)
+            val length = intent.getLongExtra(EXTRA_SEND_LENGTH, -1L)
+            outgoing = LocalVideoShareUi(this, uri, name, length).also { it.show() }
+            return
+        }
         val textCol = UiColors.text(this)
         val muted = UiColors.muted(this)
         val accent = UiColors.accent(this)
@@ -392,9 +405,34 @@ class WifiTransferActivity : AppCompatActivity() {
         })
     }
 
+    override fun onPause() {
+        outgoing?.close()
+        super.onPause()
+    }
+
     override fun onDestroy() {
         super.onDestroy()
+        outgoing?.close()
+        outgoing = null
         server?.stop()
         server = null
+    }
+
+    companion object {
+        private const val EXTRA_SEND_URI = "nexplay.wifi.send.uri"
+        private const val EXTRA_SEND_NAME = "nexplay.wifi.send.name"
+        private const val EXTRA_SEND_LENGTH = "nexplay.wifi.send.length"
+
+        fun shareVideo(context: AppCompatActivity, video: Video) {
+            if (video.uri.scheme != "content" || video.uri.authority != "media") {
+                android.widget.Toast.makeText(context, R.string.wifi_send_local_only, android.widget.Toast.LENGTH_SHORT).show()
+                return
+            }
+            context.startActivity(Intent(context, WifiTransferActivity::class.java).apply {
+                putExtra(EXTRA_SEND_URI, video.uri.toString())
+                putExtra(EXTRA_SEND_NAME, video.name)
+                putExtra(EXTRA_SEND_LENGTH, video.sizeBytes.takeIf { it > 0L } ?: -1L)
+            })
+        }
     }
 }

@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="nex_compare_videos">రెండు వీడియోలు పోల్చండి</string>
+    <string name="nex_wifi_video_share">Wi-Fi ద్వారా షేర్ చేయండి</string>
+    <string name="nex_scene_search">డైలాగ్‌తో సీన్ వెతకండి</string>
+    <string name="nex_scene_grid">సీన్ల చిత్రాలు</string>
+    <string name="nex_scene_tools">సీన్ వెతకండి</string>
+    <string name="nex_scene_use_loaded">ప్రస్తుత సబ్‌టైటిల్స్ వాడండి</string>
+    <string name="nex_scene_choose_subtitles">SRT లేదా VTT ఫైల్ ఎంచుకోండి</string>
+    <string name="nex_scene_local_only">ఈ టూల్స్ ఫోన్‌లో ఉన్న వీడియోలకు మాత్రమే.</string>
+    <string name="nex_scene_need_duration">వీడియో నిడివి లోడ్ అయ్యేవరకు ఆగండి.</string>
+</resources>

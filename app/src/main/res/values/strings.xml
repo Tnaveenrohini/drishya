@@ -479,4 +479,15 @@
     <string name="dl_already_queued">Already in your download queue</string>
     <string name="tr_exists">Torrent is already in your list</string>
     <string name="tr_storage_unavailable">Torrent storage is unavailable</string>
+    <string name="wifi_send_title">Share video over Wi-Fi</string>
+    <string name="wifi_send_disclosure">Use a trusted private Wi-Fi network. This direct transfer is not encrypted. Anyone on that network who gets the link can download this video until you stop sharing or the link expires.</string>
+    <string name="wifi_send_start">Start sharing</string>
+    <string name="wifi_send_stop">Stop sharing</string>
+    <string name="wifi_send_qr">Video download QR code</string>
+    <string name="wifi_send_active">On the other phone, scan the QR code or open the address in a browser. Stay on this screen. Link expires after 10 minutes.</string>
+    <string name="wifi_send_need_private_wifi">Connect to a private IPv4 Wi-Fi network first.</string>
+    <string name="wifi_send_expired">Link expired. Tap Start sharing for a new link.</string>
+    <string name="wifi_send_stopped">Sharing stopped.</string>
+    <string name="wifi_send_local_only">Choose a video from the local library to share over Wi-Fi.</string>
+    <string name="wifi_send_preparing">Preparing the video…</string>
 </resources>

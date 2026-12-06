@@ -54,7 +54,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var searchBox: EditText
     private var searchActive = false
     private var foldersOpen = false
-    private var commandFilter = 0
+    private var videoFilters = VideoSearchFilters()
     private lateinit var bigTitle: TextView
     private lateinit var subTitle: TextView
     private lateinit var tabs: TabLayout
@@ -914,6 +914,7 @@ class MainActivity : AppCompatActivity() {
     private fun showHomeMenu(anchor: View) {
         PopupMenu(this, anchor).apply {
             menuInflater.inflate(R.menu.home_more, menu)
+            menu.findItem(R.id.m_compare_videos).isVisible = !KidsMode.on(this)
             val sortId = when (settings.getString("sort", "date")) {
                 "name" -> R.id.m_sort_name
                 "length" -> R.id.m_sort_length
@@ -929,6 +930,7 @@ class MainActivity : AppCompatActivity() {
                     R.id.m_sort_length -> setSort("length")
                     R.id.m_sort_size -> setSort("size")
                     R.id.m_open_url -> openUrlDialog()
+                    R.id.m_compare_videos -> startActivity(Intent(this@MainActivity, CompareVideoActivity::class.java))
                 }
                 true
             }
@@ -998,9 +1000,10 @@ class MainActivity : AppCompatActivity() {
         val music = section == Section.MUSIC
         val commandHome = local && !inside && !selecting && tab == 0
         val canSearch = (local || music) && !selecting
-        val showSearch = canSearch && (commandHome || searchActive)
+        val allVideoSearch = local && !inside && !selecting && tab == 1
+        val showSearch = canSearch && (commandHome || allVideoSearch || searchActive)
         searchBox.visibility = if (showSearch) View.VISIBLE else View.GONE
-        btnSearch.visibility = if (canSearch && !commandHome) View.VISIBLE else View.GONE
+        btnSearch.visibility = if (canSearch && !commandHome && !allVideoSearch) View.VISIBLE else View.GONE
         if (local || music) setupTabs(music)
         tabs.visibility = if ((local || music) && !inside && !selecting) View.VISIBLE else View.GONE
         if (selecting) selCount.text = getString(R.string.selected_count, selected.size)
@@ -1084,8 +1087,9 @@ class MainActivity : AppCompatActivity() {
                 }
             }
             foldersOpen && q.isEmpty() -> showFolders()
+            !inside && (tab == 1 || (tab == 0 && q.isNotEmpty())) ->
+                showVideos(sorted(allVideos), q, applyFilters = true)
             q.isNotEmpty() -> showVideos(sorted(allVideos), q)
-            tab == 1 -> showVideos(sorted(allVideos), q)
             tab == 2 -> showPlaylists()
             tab == 3 -> {
                 val r = Library.recent(this, allVideos)
@@ -1106,13 +1110,7 @@ class MainActivity : AppCompatActivity() {
     private fun showHome() {
         hideEmpty()
         val parts = ArrayList<RecyclerView.Adapter<out RecyclerView.ViewHolder>>()
-        parts += ChipsAdapter(
-            listOf(getString(R.string.chip_all), getString(R.string.command_unwatched), "4K"),
-            commandFilter,
-        ) { i ->
-            commandFilter = i
-            render()
-        }
+        parts += videoFilterBar()
         val ongoingVideo = PlayerHolder.miniVideo && (PlayerHolder.peek()?.mediaItemCount ?: 0) > 0
         val resume = if (ongoingVideo) null else homeResume()
         if (resume != null) {
@@ -1125,18 +1123,16 @@ class MainActivity : AppCompatActivity() {
             parts += ContinueAdapter(video, position, subtitle) { openPlayer(listOf(video), 0) }
         }
         val newest = allVideos.sortedByDescending { it.dateAdded }
-        val filtered = when (commandFilter) {
-            1 -> newest.filter { isNew(it) }
-            2 -> newest.filter { it.quality == "4K" }
-            else -> {
-                val recent = Library.recent(this, allVideos)
-                    .filter { resumePrefs.getLong(it.uri.toString(), 0L) > 5000L }
-                (recent + newest).distinctBy { it.uri }
-            }
+        val filtered = if (videoFilters.isDefault) {
+            val recent = Library.recent(this, allVideos)
+                .filter { resumePrefs.getLong(it.uri.toString(), 0L) > 5000L }
+            (recent + newest).distinctBy { it.uri }
+        } else {
+            filterVideos(newest, "", videoFilters)
         }
         val shown = filtered.take(3)
         parts += SectionAdapter(
-            getString(if (commandFilter == 0) R.string.command_suggestions else R.string.all_videos),
+            getString(if (videoFilters.isDefault) R.string.command_suggestions else R.string.all_videos),
             getString(R.string.see_all),
         ) { openLocalTab(1) }
         if (shown.isEmpty()) {
@@ -1218,19 +1214,34 @@ class MainActivity : AppCompatActivity() {
         return Library.lastPlayed(this, key) == 0L && resumePrefs.getLong(key, 0L) == 0L
     }
 
-    private fun showVideos(source: List<Video>, q: String) {
-        val list = if (q.isEmpty()) source else source.filter {
-            it.name.contains(q, ignoreCase = true) || it.folder.contains(q, ignoreCase = true)
+    private fun videoFilterBar() = VideoFilterBarAdapter(videoFilters) { chip ->
+        videoFilters = videoFilters.toggle(chip)
+        render()
+    }
+
+    private fun filterVideos(
+        source: List<Video>, q: String, filters: VideoSearchFilters,
+    ): List<Video> {
+        val terms = VideoSearchFilters.terms(q)
+        if (terms.isEmpty() && filters.isDefault) return source
+        return source.filter { video ->
+            filters.matches(terms, video.name, video.folder, video.quality) { isNew(video) }
         }
+    }
+
+    private fun showVideos(source: List<Video>, q: String, applyFilters: Boolean = false) {
+        // Selection mode hides controls, not the current result set.
+        val exposeFilters = applyFilters && !selecting
+        val list = filterVideos(source, q, if (applyFilters) videoFilters else VideoSearchFilters())
         shownVideos = list
-        if (q.isNotEmpty() && list.isEmpty()) {
+        if (list.isEmpty() && !exposeFilters && q.isNotEmpty()) {
             subTitle.text = getString(R.string.count_videos, 0)
             showEmpty(getString(R.string.command_no_matches), showButton = false)
             return
         }
         hideEmpty()
         subTitle.text = getString(R.string.count_videos, list.size)
-        recycler.adapter = VideoRowAdapter(
+        val rows = VideoRowAdapter(
             list, resumePrefs,
             isNew = { isNew(it) },
             selected = selected,
@@ -1241,6 +1252,11 @@ class MainActivity : AppCompatActivity() {
             onLongClick = { i -> if (selecting) toggleSelected(list[i]) else startSelecting(list[i]) },
             onMore = { i -> videoMenu(list[i]) },
         )
+        recycler.adapter = if (exposeFilters) {
+            val results: RecyclerView.Adapter<out RecyclerView.ViewHolder> =
+                if (list.isEmpty()) SectionTitleAdapter(getString(R.string.command_no_matches)) else rows
+            androidx.recyclerview.widget.ConcatAdapter(videoFilterBar(), results)
+        } else rows
     }
 
     private fun showFolders() {
@@ -1380,6 +1396,10 @@ class MainActivity : AppCompatActivity() {
         )
         if (inPlaylist != null) options += getString(R.string.remove_from_playlist)
         val isPriv = Privacy.isPrivate(this, uri)
+        val wifiIndex = if (!isPriv) {
+            options += getString(R.string.nex_wifi_video_share)
+            options.lastIndex
+        } else -1
         options += getString(if (isPriv) R.string.remove_private else R.string.move_private)
         val privIndex = options.size - 1
         options += getString(R.string.delete_video)
@@ -1400,6 +1420,7 @@ class MainActivity : AppCompatActivity() {
                     }
                     which == 1 -> choosePlaylist(listOf(uri))
                     which == 2 -> shareVideos(listOf(v))
+                    which == wifiIndex -> WifiTransferActivity.shareVideo(this, v)
                     which == 3 && inPlaylist != null -> {
                         Library.remove(this, inPlaylist, uri)
                         render()

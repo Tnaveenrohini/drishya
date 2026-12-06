@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="compare_title">Compare Two Videos</string>
+    <string name="compare_back">Back</string>
+    <string name="compare_left">Left video preview</string>
+    <string name="compare_right">Right video preview</string>
+    <string name="compare_pick_left">Choose left video</string>
+    <string name="compare_pick_right">Choose right video</string>
+    <string name="compare_play">Play both</string>
+    <string name="compare_pause">Pause both</string>
+    <string name="compare_audio_left">Audio: Left</string>
+    <string name="compare_audio_right">Audio: Right</string>
+    <string name="compare_audio_mute">Audio: Muted</string>
+    <string name="compare_seek">Seek both videos</string>
+    <string name="compare_time">%1$s / %2$s</string>
+    <string name="compare_error_left">The left video could not play. Choose a different file or try lower-resolution clips.</string>
+    <string name="compare_error_right">The right video could not play. Choose a different file or try lower-resolution clips.</string>
+    <string name="compare_error_both">These videos could not play together. Try different files or lower-resolution clips.</string>
+    <string name="compare_select_both">Choose two videos to compare. Higher-resolution clips may exceed this phone’s decoder limits.</string>
+    <string name="compare_no_duration">A video’s duration is unknown. Choose two seekable clips.</string>
+    <string name="compare_loading">Preparing both videos…</string>
+    <string name="compare_shorter_clip">Playback ends with the shorter clip. Tap Audio to switch sides or mute.</string>
+</resources>

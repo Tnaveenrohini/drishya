@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="scene_search">సన్నివేశం వెతకండి</string>
+    <string name="scene_grid">సన్నివేశాల చిత్రాలు</string>
+    <string name="scene_choose_subtitles">సబ్‌టైటిల్ ఫైల్ ఎంచుకోండి</string>
+    <string name="scene_use_subtitles">లోడ్ చేసిన సబ్‌టైటిల్స్ వాడండి</string>
+    <string name="scene_choose_another">మరో ఫైల్ ఎంచుకోండి</string>
+    <string name="scene_search_input">గుర్తున్న డైలాగ్ టైప్ చేయండి</string>
+    <string name="scene_search_hint">ఫోన్‌లోని UTF-8 SRT లేదా WebVTT ఫైల్‌లో వెతకండి. సన్నివేశానికి వెళ్లడానికి ఫలితాన్ని నొక్కండి.</string>
+    <string name="scene_loading_cues">సబ్‌టైటిల్స్ చదువుతున్నాం…</string>
+    <string name="scene_no_matches">సరిపోలిన మాటలు లేవు.</string>
+    <string name="scene_no_cues">సమయంతో ఉన్న సబ్‌టైటిల్స్ దొరకలేదు. UTF-8 SRT లేదా WebVTT ఫైల్ ఎంచుకోండి.</string>
+    <string name="scene_too_large">ఫైల్ 1 MB కంటే పెద్దది. చిన్న UTF-8 SRT లేదా WebVTT ఫైల్ ఎంచుకోండి.</string>
+    <string name="scene_read_error">ఫైల్ చదవలేకపోయాం. UTF-8 SRT లేదా WebVTT ఫైల్ ఎంచుకోండి.</string>
+    <string name="scene_local_only">సమయం తెలిసిన, ఫోన్‌లో సేవ్ చేసిన వీడియోలకే ఈ సదుపాయం ఉంది.</string>
+    <string name="scene_grid_loading">సన్నివేశాల చిత్రాలు సిద్ధం చేస్తున్నాం…</string>
+    <string name="scene_grid_hint">వీడియోలో ఆ సమయానికి వెళ్లడానికి చిత్రాన్ని నొక్కండి.</string>
+    <string name="scene_grid_partial">కొన్ని చిత్రాలు కనిపించకపోయినా, సమయాన్ని నొక్కి సన్నివేశానికి వెళ్లొచ్చు.</string>
+    <string name="scene_jump_timestamp">%1$s వద్దకు వెళ్లండి</string>
+</resources>

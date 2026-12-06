@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="playback_doctor">ప్లేబ్యాక్ డాక్టర్</string>
+    <string name="doctor_no_video_sample">ఇంకా వీడియో గణాంకాలు లేవు. ఈ ఫోన్‌లో వీడియో ప్లే చేసి రిఫ్రెష్ నొక్కండి.</string>
+    <string name="doctor_cast_note">కాస్ట్ చేస్తున్న పరికరం ఈ వీడియోను డీకోడ్ చేస్తోంది. ఈ ఫోన్‌లో ప్లే అయ్యే వీడియోను మాత్రమే NexPlay కొలవగలదు.</string>
+    <string name="doctor_decoder_line">డీకోడర్: %1$s\nమోడ్: %2$s</string>
+    <string name="doctor_frames_line">చూపించిన ఫ్రేమ్‌లు: %1$d\nడ్రాప్ అయిన ఫ్రేమ్‌లు: %2$d</string>
+    <string name="doctor_hardware">హార్డ్‌వేర్ యాక్సిలరేషన్ (Android సమాచారం)</string>
+    <string name="doctor_software">సాఫ్ట్‌వేర్ మాత్రమే (Android సమాచారం)</string>
+    <string name="doctor_unknown">తెలియదు</string>
+    <string name="doctor_sample_note">ప్రస్తుతం ఈ ఫోన్‌లో ప్లే అవుతున్న వీడియో గణాంకాలు. వీడియో లేదా రెండరర్ మారితే లెక్క మళ్లీ మొదలవుతుంది. కొన్ని ఫ్రేమ్‌లు డ్రాప్ కావడం వల్లే వీడియో ఆగుతోందని చెప్పలేం.</string>
+    <string name="doctor_buffering_tip">వీడియో బఫర్ అవుతోంది. ఇది పదేపదే జరిగితే డీకోడర్ సెట్టింగ్స్ మార్చే ముందు ఫోన్‌లో ఉన్న కాపీని ప్లే చేయండి లేదా కనెక్షన్ చెక్ చేయండి.</string>
+    <string name="doctor_start_tip">కొన్ని సెకన్లు వీడియో ప్లే చేసి రిఫ్రెష్ నొక్కండి.</string>
+    <string name="doctor_software_tip">వీడియో ఆగుతూ ప్లే అయితే తక్కువ రిజల్యూషన్ ఉన్న H.264 కాపీని ప్రయత్నించండి. ఫోన్ సపోర్ట్ చేస్తే అది హార్డ్‌వేర్ డీకోడింగ్ ఉపయోగించవచ్చు.</string>
+    <string name="doctor_dropped_tip">వీడియో ఆగుతూ ప్లే అయితే 1× వేగంతో లేదా తక్కువ రిజల్యూషన్ ఉన్న కాపీని ప్రయత్నించండి.</string>
+    <string name="doctor_normal_tip">ఈ సమయంలో ఫ్రేమ్‌లు డ్రాప్ కాలేదు. వీడియో ఆగుతున్నప్పుడు మళ్లీ చెక్ చేయండి.</string>
+</resources>
