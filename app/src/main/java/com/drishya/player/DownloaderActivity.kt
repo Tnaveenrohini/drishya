@@ -161,7 +161,7 @@ class DownloaderActivity : AppCompatActivity() {
         val tab = intent.getIntExtra(EXTRA_TAB, TAB_LINK)
         tabs.getTabAt(tab)?.select()
         showTab(tab)
-        handleShare(intent)
+        if (savedInstanceState == null) handleShare(intent)
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -205,6 +205,13 @@ class DownloaderActivity : AppCompatActivity() {
             return
         }
         if (i.action != Intent.ACTION_SEND) return
+        if (i.type == "application/x-bittorrent") {
+            @Suppress("DEPRECATION")
+            val file = i.getParcelableExtra<Uri>(Intent.EXTRA_STREAM) ?: return
+            selectTab(TAB_TORRENT)
+            addTorrentUri(file)
+            return
+        }
         val text = i.getStringExtra(Intent.EXTRA_TEXT) ?: return
         Regex("magnet:\\?\\S+").find(text)?.value?.let {
             selectTab(TAB_TORRENT)
@@ -231,6 +238,7 @@ class DownloaderActivity : AppCompatActivity() {
                 io.execute {
                     try {
                         TorrentEngine.ensure(applicationContext)
+                        if (TorrentEngine.active().isNotEmpty()) TorrentService.start(applicationContext)
                     } catch (e: Throwable) {
                         handler.post { showError(e) }
                     }
@@ -264,8 +272,12 @@ class DownloaderActivity : AppCompatActivity() {
                 return@execute
             }
             handler.post {
-                toast(getString(if (ok) R.string.tr_added else R.string.tr_bad))
-                if (ok) {
+                toast(getString(when (ok) {
+                    TorrentEngine.AddResult.ADDED -> R.string.tr_added
+                    TorrentEngine.AddResult.EXISTS -> R.string.tr_exists
+                    TorrentEngine.AddResult.INVALID -> R.string.tr_bad
+                }))
+                if (ok != TorrentEngine.AddResult.INVALID) {
                     trMagnet.setText("")
                     markClipSeen(m)
                     hideClip()
@@ -285,7 +297,11 @@ class DownloaderActivity : AppCompatActivity() {
                 return@execute
             }
             handler.post {
-                toast(getString(if (ok) R.string.tr_added else R.string.tr_bad))
+                toast(getString(when (ok) {
+                    TorrentEngine.AddResult.ADDED -> R.string.tr_added
+                    TorrentEngine.AddResult.EXISTS -> R.string.tr_exists
+                    TorrentEngine.AddResult.INVALID -> R.string.tr_bad
+                }))
                 renderTorrents()
             }
         }
@@ -787,13 +803,24 @@ class DownloaderActivity : AppCompatActivity() {
             .setTitle(R.string.tf_bye_title)
             .setMessage(getString(R.string.tf_bye_msg, "${r.pct}%"))
             .setPositiveButton(R.string.tf_bye_all) { _, _ ->
-                TorrentEngine.remove(this, h, deleteFiles = true); renderTorrents()
+                removeTorrent(h, deleteFiles = true)
             }
             .setNeutralButton(R.string.tf_bye_keep) { _, _ ->
-                TorrentEngine.remove(this, h, deleteFiles = false); renderTorrents()
+                removeTorrent(h, deleteFiles = false)
             }
             .setNegativeButton(R.string.tf_bye_no, null)
             .show()
+    }
+
+    private fun removeTorrent(h: org.libtorrent4j.TorrentHandle, deleteFiles: Boolean) {
+        io.execute {
+            val failure = runCatching { TorrentEngine.remove(applicationContext, h, deleteFiles) }.exceptionOrNull()
+            handler.post {
+                if (!isDestroyed) {
+                    if (failure != null) showError(failure) else renderTorrents()
+                }
+            }
+        }
     }
 
     /** Right swipe = nap / wake, left swipe = remove. Tap = play (ready aithe), long press = remove. */
@@ -1041,22 +1068,39 @@ class DownloaderActivity : AppCompatActivity() {
         ) {
             requestPermissions(arrayOf(android.Manifest.permission.POST_NOTIFICATIONS), 7)
         }
-        try {
-            if (i.hls) {
-                val label = i.qualities[quality].first
-                val name = i.name.substringBeforeLast('.') + (if (label.endsWith("P")) "_$label" else "") + ".mp4"
-                ContextCompat.startForegroundService(this, Intent(this, FetchService::class.java)
-                    .putExtra(FetchService.EXTRA_URL, url)
-                    .putExtra(FetchService.EXTRA_NAME, name))
-            } else {
-                DownloadStore.startDirect(this, i.copy(url = url))
+        val button = findViewById<View>(R.id.dl_go)
+        if (!button.isEnabled) return
+        button.isEnabled = false
+        io.execute {
+            val resultStatus = runCatching {
+                if (i.hls) {
+                    val label = i.qualities.first { it.second == url }.first
+                    val name = i.name.substringBeforeLast('.') + (if (label.endsWith("P")) "_$label" else "") + ".mp4"
+                    FetchService.existing(applicationContext, url) ?: run {
+                        ContextCompat.startForegroundService(applicationContext, Intent(this, FetchService::class.java)
+                            .putExtra(FetchService.EXTRA_URL, url)
+                            .putExtra(FetchService.EXTRA_NAME, name))
+                        DownloadStart.STARTED
+                    }
+                } else {
+                    DownloadStore.startDirect(applicationContext, i.copy(url = url))
+                }
+            }.getOrNull()
+            handler.post {
+                if (isDestroyed) return@post
+                button.isEnabled = true
+                toast(getString(when (resultStatus) {
+                    DownloadStart.STARTED -> R.string.dl_started
+                    DownloadStart.SAVED -> R.string.dl_already_saved
+                    DownloadStart.QUEUED -> R.string.dl_already_queued
+                    null -> R.string.dl_failed
+                }))
+                if (resultStatus != null) {
+                    result.visibility = View.GONE
+                    urlBox.setText("")
+                    renderDownloads()
+                }
             }
-            toast(getString(R.string.dl_started))
-            result.visibility = View.GONE
-            urlBox.setText("")
-            renderDownloads()
-        } catch (e: Exception) {
-            toast(getString(R.string.dl_failed))
         }
     }
 

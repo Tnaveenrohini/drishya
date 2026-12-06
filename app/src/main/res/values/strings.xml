@@ -475,4 +475,8 @@
     <string name="theme_system">Same as phone</string>
     <string name="theme_light">Light</string>
     <string name="theme_dark">Dark</string>
+    <string name="dl_already_saved">Already downloaded</string>
+    <string name="dl_already_queued">Already in your download queue</string>
+    <string name="tr_exists">Torrent is already in your list</string>
+    <string name="tr_storage_unavailable">Torrent storage is unavailable</string>
 </resources>
