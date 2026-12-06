@@ -6,7 +6,6 @@ import android.graphics.Typeface
 import android.text.TextUtils
 import android.view.View
 import android.view.ViewGroup
-import android.widget.HorizontalScrollView
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
@@ -15,11 +14,11 @@ import kotlin.math.roundToInt
 
 internal data class CommandFolder(val name: String, val subtitle: String, val open: () -> Unit)
 
-/** Real folder shortcuts. Horizontal scrolling keeps full tap targets on small screens. */
+/** All visible folder shortcuts fit on Home without clipping at the screen edge. */
 internal class CommandFolderAdapter(private val folders: List<CommandFolder>) :
     RecyclerView.Adapter<CommandFolderAdapter.Holder>() {
 
-    class Holder(val scroll: HorizontalScrollView, val row: LinearLayout) : RecyclerView.ViewHolder(scroll)
+    class Holder(val row: LinearLayout) : RecyclerView.ViewHolder(row)
 
     override fun getItemCount() = if (folders.isEmpty()) 0 else 1
 
@@ -28,13 +27,10 @@ internal class CommandFolderAdapter(private val folders: List<CommandFolder>) :
         val row = LinearLayout(c).apply {
             orientation = LinearLayout.HORIZONTAL
             setPadding(c.dp(16), c.dp(2), c.dp(16), c.dp(12))
-        }
-        val scroll = HorizontalScrollView(c).apply {
             layoutParams = RecyclerView.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
-            isHorizontalScrollBarEnabled = false
-            addView(row, ViewGroup.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+            setBaselineAligned(false)
         }
-        return Holder(scroll, row)
+        return Holder(row)
     }
 
     override fun onBindViewHolder(holder: Holder, position: Int) {
@@ -44,6 +40,7 @@ internal class CommandFolderAdapter(private val folders: List<CommandFolder>) :
             val tile = LinearLayout(c).apply {
                 orientation = LinearLayout.VERTICAL
                 minimumHeight = c.dp(84)
+                gravity = android.view.Gravity.CENTER_VERTICAL
                 setPadding(c.dp(11), c.dp(9), c.dp(11), c.dp(9))
                 setBackgroundResource(R.drawable.bg_command_tile)
                 val a = c.obtainStyledAttributes(intArrayOf(android.R.attr.selectableItemBackground))
@@ -61,7 +58,7 @@ internal class CommandFolderAdapter(private val folders: List<CommandFolder>) :
             tile.addView(icon, LinearLayout.LayoutParams(c.dp(23), c.dp(23)))
             tile.addView(label(c, folder.name, true).apply { setPadding(0, c.dp(4), 0, 0) })
             tile.addView(label(c, folder.subtitle, false))
-            holder.row.addView(tile, LinearLayout.LayoutParams(c.dp(112), ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+            holder.row.addView(tile, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply {
                 if (index > 0) marginStart = c.dp(8)
             })
         }

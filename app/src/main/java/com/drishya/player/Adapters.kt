@@ -28,6 +28,7 @@ class VideoRowAdapter(
     private val onClick: (Int) -> Unit,
     private val onLongClick: (Int) -> Unit,
     private val onMore: (Int) -> Unit,
+    private val homeCard: Boolean = false,
 ) : RecyclerView.Adapter<VideoRowAdapter.VH>() {
 
     private val dateFormat = DateFormat.getDateInstance(DateFormat.LONG)
@@ -45,8 +46,31 @@ class VideoRowAdapter(
     }
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): VH {
-        val vh = VH(LayoutInflater.from(parent.context).inflate(R.layout.item_video_row, parent, false))
+        val row = LayoutInflater.from(parent.context).inflate(R.layout.item_video_row, parent, false)
+        if (homeCard) {
+            val scale = row.resources.displayMetrics.density
+            fun dp(v: Int) = (v * scale + .5f).toInt()
+            row.layoutParams = (row.layoutParams as RecyclerView.LayoutParams).apply {
+                marginStart = dp(16)
+                marginEnd = dp(16)
+                topMargin = dp(3)
+                bottomMargin = dp(3)
+            }
+            row.setBackgroundResource(R.drawable.bg_home_video_card)
+            val ripple = row.context.obtainStyledAttributes(intArrayOf(android.R.attr.selectableItemBackground))
+            row.foreground = ripple.getDrawable(0)
+            ripple.recycle()
+            row.setPaddingRelative(dp(10), dp(8), dp(4), dp(8))
+        }
+        val vh = VH(row)
         vh.thumb.clipToOutline = true
+        if (homeCard) {
+            (vh.thumb.parent as View).layoutParams = (vh.thumb.parent as View).layoutParams.apply {
+                val scale = row.resources.displayMetrics.density
+                width = (87 * scale + .5f).toInt()
+                height = (54 * scale + .5f).toInt()
+            }
+        }
         return vh
     }
 
@@ -57,7 +81,7 @@ class VideoRowAdapter(
         val key = v.uri.toString()
         h.name.text = v.name
         h.duration.text = formatTime(v.durationMs)
-        val date = if (v.dateAdded > 0) dateFormat.format(Date(v.dateAdded * 1000)) else ""
+        val date = if (!homeCard && v.dateAdded > 0) dateFormat.format(Date(v.dateAdded * 1000)) else ""
         h.meta.text = listOf(v.quality.orEmpty(), formatSize(v.sizeBytes), date).filter { it.isNotEmpty() }.joinToString(" · ")
         h.badge.visibility = if (isNew(v)) View.VISIBLE else View.GONE
         val saved = resume.getLong(key, 0L)

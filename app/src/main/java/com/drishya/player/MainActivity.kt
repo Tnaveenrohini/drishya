@@ -1110,9 +1110,10 @@ class MainActivity : AppCompatActivity() {
     private fun showHome() {
         hideEmpty()
         val parts = ArrayList<RecyclerView.Adapter<out RecyclerView.ViewHolder>>()
-        parts += videoFilterBar()
+        val groups = allVideos.groupBy { it.folder }.entries
+            .sortedWith(compareByDescending<Map.Entry<String, List<Video>>> { it.value.size }.thenBy { it.key.lowercase() })
         val ongoingVideo = PlayerHolder.miniVideo && (PlayerHolder.peek()?.mediaItemCount ?: 0) > 0
-        val resume = if (ongoingVideo) null else homeResume()
+        val resume = if (ongoingVideo || !videoFilters.isDefault) null else homeResume()
         if (resume != null) {
             val (video, position) = resume
             val subtitle = if (video.durationMs > 0L) {
@@ -1121,7 +1122,10 @@ class MainActivity : AppCompatActivity() {
                 getString(R.string.paused_at, formatTime(position))
             }
             parts += ContinueAdapter(video, position, subtitle) { openPlayer(listOf(video), 0) }
+        } else if (videoFilters.isDefault && !ongoingVideo) {
+            parts += HomeOverviewAdapter(allVideos.size, groups.size) { openLocalTab(1) }
         }
+        parts += videoFilterBar()
         val newest = allVideos.sortedByDescending { it.dateAdded }
         val filtered = if (videoFilters.isDefault) {
             val recent = Library.recent(this, allVideos)
@@ -1146,10 +1150,9 @@ class MainActivity : AppCompatActivity() {
                 onClick = { i -> openPlayer(filtered, i) },
                 onLongClick = { i -> videoMenu(shown[i]) },
                 onMore = { i -> videoMenu(shown[i]) },
+                homeCard = true,
             )
         }
-        val groups = allVideos.groupBy { it.folder }.entries
-            .sortedWith(compareByDescending<Map.Entry<String, List<Video>>> { it.value.size }.thenBy { it.key.lowercase() })
         parts += SectionAdapter(getString(R.string.command_jump_folders), getString(R.string.see_all)) {
             closeSearch()
             foldersOpen = true
