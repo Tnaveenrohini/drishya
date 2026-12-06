@@ -27,7 +27,12 @@ jobs:
           mkdir -p app/src/debug/assets
           ffmpeg -v error -f lavfi -i 'gradients=s=320x180:c0=0x2E1743:c1=0xC95366:c2=0x2A8892:n=3:d=22:r=12' -c:v libx264 -pix_fmt yuv420p app/src/debug/assets/nav-fixture.mp4
           python3 .github/home-qa/fixture.py
-          ./gradlew :app:assembleDebug -PsmokeTest=true --no-daemon --stacktrace
+          set -o pipefail
+          if ! ./gradlew :app:assembleDebug -PsmokeTest=true --no-daemon --stacktrace 2>&1 | tee "$RUNNER_TEMP/gradle-home.log"; then
+            grep -q 'Received status code 429' "$RUNNER_TEMP/gradle-home.log" || exit 1
+            sleep 35
+            ./gradlew :app:assembleDebug -PsmokeTest=true --no-daemon --stacktrace
+          fi
       - name: Verify and capture the new Home on Android 14
         uses: reactivecircus/android-emulator-runner@v2
         with:

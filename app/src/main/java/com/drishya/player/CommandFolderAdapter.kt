@@ -28,7 +28,7 @@ internal class CommandFolderAdapter(private val folders: List<CommandFolder>) :
             orientation = LinearLayout.HORIZONTAL
             setPadding(c.dp(16), c.dp(2), c.dp(16), c.dp(12))
             layoutParams = RecyclerView.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
-            baselineAligned = false
+            setBaselineAligned(false)
         }
         return Holder(row)
     }
