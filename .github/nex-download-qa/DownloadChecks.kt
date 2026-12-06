@@ -79,7 +79,21 @@ class DownloadChecks : Instrumentation() {
                         if (!st.isFinished && st.numPeers() == 0) handle.swig().connect_peer(peer.swig())
                         st.isFinished
                     }
-                    check(File(handle.savePath(), "nex-fixture.bin").readBytes().contentEquals(data))
+                    val payload = File(handle.savePath(), "nex-fixture.bin")
+                    // Piece verification can complete before the native writer flushes to disk.
+                    var actual = byteArrayOf()
+                    val diskDeadline = SystemClock.elapsedRealtime() + 15_000
+                    do {
+                        actual = if (payload.isFile) payload.readBytes() else byteArrayOf()
+                        if (actual.contentEquals(data)) break
+                        Thread.sleep(200)
+                    } while (SystemClock.elapsedRealtime() < diskDeadline)
+                    check(actual.contentEquals(data)) {
+                        val st = handle.status()
+                        val mismatch = (0 until minOf(actual.size, data.size)).firstOrNull { actual[it] != data[it] }
+                        "Torrent bytes mismatch: disk=${actual.size}, expected=${data.size}, firstMismatch=$mismatch, " +
+                            "finished=${st.isFinished}, wanted=${st.totalWanted()}, received=${st.totalWantedDone()}"
+                    }
                     check(TorrentEngine.handles.size == 1)
                 }
                 "restore" -> {

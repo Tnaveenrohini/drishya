@@ -23,10 +23,10 @@ with tempfile.TemporaryDirectory() as tmp:
                     '-pix_fmt', 'yuv420p', '-f', 'hls', '-hls_time', '1',
                     '-hls_playlist_type', 'vod', 'fixture.m3u8'], cwd=td, check=True)
     # Private fixture with one local TCP peer; no discovery service or public tracker.
-    payload = bytes(range(256)) * 128
+    payload = bytes(range(256)) * 64 + bytes(reversed(range(256))) * 64
     direct_hits = []
     info = {b'name': b'nex-fixture.bin', b'length': len(payload),
-            b'piece length': 16384, b'pieces': sha1(payload[:16384]).digest() * 2,
+            b'piece length': 16384, b'pieces': sha1(payload[:16384]).digest() + sha1(payload[16384:]).digest(),
             b'private': 1}
     metainfo = benc({b'info': info})
     (td / 'fixture.torrent').write_bytes(metainfo)
