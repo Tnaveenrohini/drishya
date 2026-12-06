@@ -1028,7 +1028,7 @@ class MainActivity : AppCompatActivity() {
         }
         if (!loaded) return
 
-        updateMiniBar(inside || selecting || searchActive || query.isNotBlank())
+        updateMiniBar(commandHome || inside || selecting || searchActive || query.isNotBlank())
         if (allVideos.isEmpty()) {
             subTitle.text = ""
             showEmpty(getString(R.string.no_videos), showButton = false)
@@ -1078,6 +1078,17 @@ class MainActivity : AppCompatActivity() {
         ) { i ->
             commandFilter = i
             render()
+        }
+        val ongoingVideo = PlayerHolder.miniVideo && (PlayerHolder.peek()?.mediaItemCount ?: 0) > 0
+        val resume = if (ongoingVideo) null else homeResume()
+        if (resume != null) {
+            val (video, position) = resume
+            val subtitle = if (video.durationMs > 0L) {
+                getString(R.string.time_left, formatTime(video.durationMs - position))
+            } else {
+                getString(R.string.paused_at, formatTime(position))
+            }
+            parts += ContinueAdapter(video, position, subtitle) { openPlayer(listOf(video), 0) }
         }
         val newest = allVideos.sortedByDescending { it.dateAdded }
         val filtered = when (commandFilter) {
@@ -1155,6 +1166,15 @@ class MainActivity : AppCompatActivity() {
             .setNegativeButton(R.string.close, null)
             .show()
     }
+
+    /** Only suggest saved progress from the visible library, never private files. */
+    private fun homeResume(): Pair<Video, Long>? = allVideos.asSequence()
+        .mapNotNull { video ->
+            val position = resumePrefs.getLong(video.uri.toString(), 0L)
+            val hasTimeLeft = video.durationMs <= 0L || position <= video.durationMs - PlayerActivity.RESUME_MIN_MS
+            if (position > PlayerActivity.RESUME_MIN_MS && hasTimeLeft) video to position else null
+        }
+        .maxByOrNull { (video, _) -> Library.lastPlayed(this, video.uri.toString()) }
 
     private fun lastUnfinished(): Video? = Library.recent(this, allVideos)
         .firstOrNull { resumePrefs.getLong(it.uri.toString(), 0L) > 5000 }

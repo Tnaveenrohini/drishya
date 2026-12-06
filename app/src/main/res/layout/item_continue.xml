@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Daylight: Continue watching card (thumb · label/title/time left · indigo resume) -->
+<!-- Home: Continue watching card -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
@@ -13,6 +13,8 @@
         android:layout_height="wrap_content"
         android:background="@drawable/bg_card"
         android:foreground="?attr/selectableItemBackground"
+        android:focusable="true"
+        android:screenReaderFocusable="true"
         android:gravity="center_vertical"
         android:orientation="horizontal"
         android:padding="12dp">
@@ -77,10 +79,10 @@
         </LinearLayout>
 
         <ImageView
-            android:layout_width="44dp"
-            android:layout_height="44dp"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
             android:background="@drawable/bg_accent_circle"
-            android:contentDescription="@string/resume"
+            android:contentDescription="@null"
             android:padding="13dp"
             android:src="@drawable/ic_play"
             android:tint="?attr/flikkOnAccent" />
