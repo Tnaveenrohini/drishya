@@ -14,31 +14,30 @@ import kotlin.random.Random
 
 /** Roju ki entha download ayyindo lekka (daily stats card kosam). */
 object TorrentStats {
-    private val last = HashMap<String, Long>()
+    private var lastPayload = 0L
     private val fmt = SimpleDateFormat("yyyyMMdd", Locale.US)
 
-    private fun prefs(c: Context) = c.getSharedPreferences("torrent_stats", Context.MODE_PRIVATE)
+    private fun prefs(c: Context) = c.getSharedPreferences("torrent_network_stats_v2", Context.MODE_PRIVATE)
 
     private fun key(d: Date) = "d_" + fmt.format(d)
 
-    /** hash -> ippati varaku download ayina bytes. Kotha bytes ni ee roju lo kaluputhundi. */
+    /** Actual network payload since the new session began. Disk rechecks add nothing. */
     @Synchronized
-    fun sample(c: Context, done: Map<String, Long>) {
-        var add = 0L
-        done.forEach { (h, v) ->
-            val prev = last[h]
-            if (prev != null && v > prev) add += v - prev
-            last[h] = v
-        }
+    fun sample(c: Context, totalPayload: Long) {
+        val add = totalPayload - lastPayload
+        if (add <= 0) return
+        lastPayload = totalPayload
         if (add <= 0) return
         val p = prefs(c)
         val k = key(Date())
         p.edit().putLong(k, p.getLong(k, 0) + add).apply()
     }
 
+    @Synchronized
     fun today(c: Context): Long = prefs(c).getLong(key(Date()), 0)
 
     /** Last 7 days, paatadi modhata. */
+    @Synchronized
     fun week(c: Context): List<Long> {
         val p = prefs(c)
         val cal = Calendar.getInstance()

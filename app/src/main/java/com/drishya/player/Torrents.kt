@@ -21,16 +21,22 @@ import org.libtorrent4j.AlertListener
 import org.libtorrent4j.Sha1Hash
 import org.libtorrent4j.SessionHandle
 import org.libtorrent4j.SessionManager
+import org.libtorrent4j.StatsMetric
+import org.libtorrent4j.TorrentFlags
 import org.libtorrent4j.TorrentHandle
 import org.libtorrent4j.TorrentInfo
 import org.libtorrent4j.TorrentStatus
 import org.libtorrent4j.alerts.Alert
 import org.libtorrent4j.alerts.AlertType
+import org.libtorrent4j.alerts.SessionStatsAlert
 import org.libtorrent4j.alerts.TorrentAlert
 import org.libtorrent4j.swig.error_code
 import java.io.File
 import java.io.IOException
 import java.util.concurrent.CopyOnWriteArrayList
+import java.util.concurrent.ConcurrentHashMap
+import org.json.JSONArray
+import org.json.JSONObject
 
 /** libtorrent session: magnet / .torrent downloads. */
 object TorrentEngine {
@@ -39,6 +45,7 @@ object TorrentEngine {
     private fun hexOf(h: TorrentHandle): String = try { h.infoHash().toHex() } catch (_: Throwable) { "" }
     val handles = CopyOnWriteArrayList<TorrentHandle>()
     private lateinit var app: Context
+    private val readyFiles = ConcurrentHashMap<String, List<File>>()
 
     private fun prefs() = app.getSharedPreferences("torrents", Context.MODE_PRIVATE)
 
@@ -60,15 +67,30 @@ object TorrentEngine {
         app = c.applicationContext
         val s = SessionManager(false)
         s.addListener(object : AlertListener {
-            override fun types(): IntArray = intArrayOf(AlertType.TORRENT_FINISHED.swig())
+            override fun types(): IntArray =
+                intArrayOf(AlertType.TORRENT_FINISHED.swig(), AlertType.SESSION_STATS.swig())
+
             override fun alert(alert: Alert<*>) {
-                if (alert.type() == AlertType.TORRENT_FINISHED) {
-                    try {
-                        val h = (alert as TorrentAlert<*>).handle()
-                        scan(h)
-                        notifyDone(h)
-                    } catch (_: Exception) {
+                try {
+                    when (alert.type()) {
+                        AlertType.SESSION_STATS -> {
+                            val payload = (alert as SessionStatsAlert)
+                                .value(StatsMetric.NET_RECV_PAYLOAD_BYTES_COUNTER_INDEX)
+                            TorrentStats.sample(app, payload)
+                        }
+                        AlertType.TORRENT_FINISHED -> {
+                            val h = (alert as TorrentAlert<*>).handle()
+                            val hex = hexOf(h)
+                            if (hex.isEmpty() || readyFiles.containsKey(hex)) return
+                            h.unsetFlags(TorrentFlags.AUTO_MANAGED)
+                            h.pause()
+                            rememberCompletion(h)
+                            scan(h)
+                            notifyDone(h)
+                        }
+                        else -> Unit
                     }
+                } catch (_: Exception) {
                 }
             }
         })
@@ -135,24 +157,96 @@ object TorrentEngine {
         return dir?.takeIf { File(it, name).exists() }
     }
 
+    private fun safeFile(root: File, relative: String): File? = runCatching {
+        val file = File(root, relative).canonicalFile
+        file.takeIf { it.path.startsWith(root.canonicalPath + File.separator) }
+    }.getOrNull()
+
+    private fun readReady(hex: String, root: File): List<File>? = runCatching {
+        val entries = JSONArray(prefs().getString("ready_$hex", null) ?: return null)
+        if (entries.length() == 0) return null
+        (0 until entries.length()).map { i ->
+            val entry = entries.getJSONObject(i)
+            val file = safeFile(root, entry.getString("path")) ?: return null
+            if (!file.isFile || file.length() != entry.getLong("size")) return null
+            file
+        }
+    }.getOrNull()
+
+    private fun rememberCompletion(h: TorrentHandle) {
+        val hex = hexOf(h)
+        val fs = h.torrentFile()?.files() ?: return
+        val root = File(h.savePath())
+        val entries = JSONArray()
+        for (i in 0 until fs.numFiles()) {
+            if (fs.padFileAt(i) || fs.fileSize(i) <= 0) continue
+            val path = fs.filePath(i)
+            if (safeFile(root, path) == null) return
+            entries.put(JSONObject().put("path", path).put("size", fs.fileSize(i)))
+        }
+        if (entries.length() > 0) {
+            // File sizes are validated against disk on restore, after native writes finish.
+            prefs().edit().putString("ready_$hex", entries.toString()).commit()
+        }
+    }
+
+    private fun legacyReady(params: AddTorrentParams, name: String, hex: String, root: File): List<File>? {
+        // Trust the previous app's completion marker, not size alone: partially
+        // downloaded files may have been preallocated to their final length.
+        if (hex !in prefs().getStringSet("notified", emptySet()).orEmpty()) return null
+        val fs = params.swig().ti_ptr()?.let { TorrentInfo(it).files() }
+        if (fs != null) {
+            return (0 until fs.numFiles()).filter { !fs.padFileAt(it) && fs.fileSize(it) > 0 }.map { i ->
+                val file = safeFile(root, fs.filePath(i)) ?: return null
+                if (!file.isFile || file.length() != fs.fileSize(i)) return null
+                file
+            }.takeIf { it.isNotEmpty() }
+        }
+        // Old magnets didn't retain metadata. Look only in the torrent's
+        // own hash directory or an exact named entry in the legacy location.
+        val candidate = safeFile(root, name)
+        if (candidate?.isFile == true && candidate.length() > 0) return listOf(candidate)
+        val folder = when {
+            root.name == hex -> root
+            candidate?.isDirectory == true -> candidate
+            else -> return null
+        }
+        val rootPath = root.canonicalPath + File.separator
+        return folder.walkTopDown().maxDepth(6)
+            .onEnter { !it.name.startsWith('.') && (it == root || it.canonicalPath.startsWith(rootPath)) }
+            .filter { it.isFile && !it.name.startsWith('.') && it.length() > 0 &&
+                it.canonicalPath.startsWith(rootPath) }
+            .take(512).toList().takeIf { it.isNotEmpty() }
+    }
+
     private fun addInternal(s: SessionManager, params: AddTorrentParams, name: String,
                             restoring: Boolean = false): AddResult {
         val hex = hash(params)
         if (existing(s, params)) return AddResult.EXISTS
         val pathKey = "path_$hex"
         val savedDir = prefs().getString(pathKey, null)?.let(::File)
+        val wasCompleted = hex in prefs().getStringSet("notified", emptySet()).orEmpty()
         val dir = savedDir?.takeIf { it.isDirectory }
-            ?: (if (restoring) legacyDir(name) else null)
+            ?: (if (restoring || wasCompleted) legacyDir(name) else null)
             ?: saveDir(app, hex)
+        val saved = readReady(hex, dir) ?: legacyReady(params, name, hex, dir)
+        val passive = restoring || saved != null
+        if (passive) {
+            // Apply before the native add so a restored magnet cannot contact
+            // peers or be unpaused automatically while the screen is opening.
+            val p = params.swig()
+            p.setFlags(p.getFlags().or_(TorrentFlags.PAUSED).and_(TorrentFlags.AUTO_MANAGED.inv()))
+        }
         params.swig().setSave_path(dir.absolutePath)
         val ec = error_code()
         // The synchronous call gives us an owned handle and the real result, not an alert
         // pointer whose memory expires on callback return.
         val handle = TorrentHandle(s.swig().add_torrent(params.swig(), ec))
         if (ec.value() != 0 || !handle.isValid) throw IOException(ec.message())
+        if (saved != null) readyFiles[hexOf(handle)] = saved
         handles += handle
         prefs().edit().putString(pathKey, dir.absolutePath).apply()
-        handle.resume()
+        if (!passive) handle.resume()
         return AddResult.ADDED
     }
 
@@ -217,24 +311,31 @@ object TorrentEngine {
         val matchingSources = sources().filter { src ->
             runCatching { parseSource(src)?.first?.let(::hashes)?.any { it.toHex() == hex } == true }.getOrDefault(false)
         }
+        val cachedFiles = if (deleteFiles && h.torrentFile() == null) readReady(hex, File(h.savePath())) else null
         val remaining = sources() - matchingSources.toSet()
         val edit = prefs().edit().putString("src", remaining.joinToString("\n"))
         if (deleteFiles) {
             val seen = prefs().getStringSet("notified", emptySet()).orEmpty()
-            edit.remove("path_$hex").putStringSet("notified", seen - hex)
+            edit.remove("path_$hex").remove("ready_$hex").putStringSet("notified", seen - hex)
         }
         // Acknowledged removals must survive an immediate process stop. Otherwise
         // the saved source can be restored on next launch and restart the torrent.
         if (!edit.commit()) throw IOException(c.getString(R.string.tr_storage_unavailable))
-        if (deleteFiles) s.remove(h, SessionHandle.DELETE_FILES) else s.remove(h)
+        if (deleteFiles) {
+            // A restored magnet may not have its metadata in the native
+            // engine. Remove its verified local files only on this explicit action.
+            cachedFiles?.forEach { it.delete() }
+            s.remove(h, SessionHandle.DELETE_FILES)
+        } else s.remove(h)
         handles.removeAll { it === h || hexOf(it) == hex }
+        readyFiles.remove(hex)
         matchingSources.filterNot { it.startsWith("magnet:") }.forEach { File(it).delete() }
     }
 
     fun active(): List<TorrentHandle> = handles.filter { h ->
         try {
             val st = h.status()
-            h.isValid && !st.isFinished && st.flags().and_(org.libtorrent4j.TorrentFlags.PAUSED).to_int() == 0
+            h.isValid && !isReady(h, st) && st.flags().and_(org.libtorrent4j.TorrentFlags.PAUSED).to_int() == 0
         } catch (_: Throwable) {
             false
         }
@@ -250,34 +351,24 @@ object TorrentEngine {
         }
     }
 
-    /** Torrent lo pedda video / audio file (play cheyyadaniki). */
-    fun mainMedia(h: TorrentHandle): File? = try {
-        val ti = h.torrentFile()
-        val fs = ti.files()
-        (0 until fs.numFiles())
-            .map { File(h.savePath(), fs.filePath(it)) to fs.fileSize(it) }
-            .filter { (f, _) ->
-                val n = f.name.lowercase()
-                listOf(".mp4", ".mkv", ".avi", ".webm", ".mov", ".m4v", ".ts", ".mp3", ".flac", ".m4a")
-                    .any { n.endsWith(it) }
-            }
-            .maxByOrNull { it.second }?.first
-    } catch (_: Throwable) {
-        null
-    }
+    fun isReady(h: TorrentHandle, st: TorrentStatus?): Boolean =
+        readyFiles.containsKey(hexOf(h)) || st?.isFinished == true
+
+    /** Largest media file, including an already completed item restored without network. */
+    fun mainMedia(h: TorrentHandle): File? = runCatching {
+        val saved = readyFiles[hexOf(h)]
+        val files = saved?.map { it to it.length() } ?: run {
+            val fs = h.torrentFile()?.files() ?: return null
+            (0 until fs.numFiles()).map { File(h.savePath(), fs.filePath(it)) to fs.fileSize(it) }
+        }
+        files.filter { (f, _) ->
+            f.extension.lowercase() in setOf("mp4", "mkv", "avi", "webm", "mov", "m4v", "ts", "mp3", "flac", "m4a")
+        }.maxByOrNull { it.second }?.first
+    }.getOrNull()
 
     fun hex(h: TorrentHandle): String = hexOf(h)
 
     fun find(hex: String): TorrentHandle? = handles.firstOrNull { it.isValid && hexOf(it) == hex }
-
-    /** hash -> download ayina bytes (daily stats kosam). */
-    fun doneMap(): Map<String, Long> = handles.mapNotNull { h ->
-        try {
-            hexOf(h) to h.status().totalWantedDone()
-        } catch (_: Throwable) {
-            null
-        }
-    }.toMap()
 
     /** Play while downloading: mundu nunchi varusaga download. */
     fun sequential(h: TorrentHandle) {
@@ -297,7 +388,7 @@ object TorrentEngine {
         val p = app.getSharedPreferences("torrents", Context.MODE_PRIVATE)
         val seen = p.getStringSet("notified", emptySet())!!
         if (hex in seen) return
-        p.edit().putStringSet("notified", seen + hex).apply()
+        p.edit().putStringSet("notified", seen + hex).commit()
         val name = TorrentText.clean(try { h.name } catch (_: Throwable) { "" } ?: "")
         val nm = app.getSystemService(NotificationManager::class.java)
         if (Build.VERSION.SDK_INT >= 26 && nm.getNotificationChannel(DONE_CHANNEL) == null) {
@@ -347,7 +438,6 @@ class TorrentService : Service() {
     private val handler = Handler(Looper.getMainLooper())
     private val tick = object : Runnable {
         override fun run() {
-            TorrentStats.sample(this@TorrentService, TorrentEngine.doneMap())
             val act = TorrentEngine.active()
             if (act.isEmpty()) {
                 stopForeground(STOP_FOREGROUND_REMOVE)
