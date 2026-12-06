@@ -233,7 +233,7 @@ class WideFrameLayout @JvmOverloads constructor(
     }
 }
 
-/** Candy home: Continue watching card (thumb · label/title/time left · violet resume). */
+/** Home resume card with a thumbnail and playback progress. */
 class ContinueAdapter(
     private val video: Video,
     private val savedMs: Long,
@@ -261,7 +261,7 @@ class ContinueAdapter(
         h.title.text = video.name
         h.sub.text = sub
         h.progress.pivotX = 0f
-        h.progress.scaleX = if (video.durationMs > 0) (savedMs.toFloat() / video.durationMs).coerceIn(0.02f, 1f) else 0f
+        h.progress.scaleX = if (video.durationMs > 0) (savedMs.toFloat() / video.durationMs).coerceIn(0f, 1f) else 0f
         Glide.with(h.thumb).load(video.uri).centerCrop().into(h.thumb)
         h.card.setOnClickListener { onClick() }
     }

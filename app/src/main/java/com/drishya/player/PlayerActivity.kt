@@ -105,7 +105,7 @@ class PlayerActivity : AppCompatActivity() {
         const val EXTRA_AUDIO = "audio"
         const val EXTRA_ARTISTS = "artists"
         const val EXTRA_SIZES = "sizes"
-        private const val RESUME_MIN_MS = 5_000L
+        internal const val RESUME_MIN_MS = 5_000L
         private const val KEY_SIZE = "size"
         private val SPEEDS = floatArrayOf(0.5f, 0.75f, 1f, 1.25f, 1.5f, 2f, 3f)
     }
