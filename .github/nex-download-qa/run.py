@@ -6,6 +6,8 @@ import re
 import subprocess
 import tempfile
 from threading import Thread
+import libtorrent as lt
+import time
 
 def benc(x):
     if isinstance(x, bytes):
@@ -20,13 +22,24 @@ with tempfile.TemporaryDirectory() as tmp:
                     'color=c=purple:s=96x96:d=2:r=25', '-c:v', 'libx264',
                     '-pix_fmt', 'yuv420p', '-f', 'hls', '-hls_time', '1',
                     '-hls_playlist_type', 'vod', 'fixture.m3u8'], cwd=td, check=True)
-    # Peerless, private torrent served entirely by the test's controlled web seed.
+    # Private fixture with one local TCP peer; no discovery service or public tracker.
     payload = bytes(range(256)) * 128
-    direct_hits, torrent_hits = [], []
+    direct_hits = []
     info = {b'name': b'nex-fixture.bin', b'length': len(payload),
             b'piece length': 16384, b'pieces': sha1(payload[:16384]).digest() * 2,
             b'private': 1}
-    metainfo = benc({b'info': info, b'url-list': b'http://10.0.2.2:18765/nex-fixture.bin'})
+    metainfo = benc({b'info': info})
+    (td / 'fixture.torrent').write_bytes(metainfo)
+    (td / 'nex-fixture.bin').write_bytes(payload)
+    seeder = lt.session({'listen_interfaces': '0.0.0.0:18766', 'enable_dht': False,
+                         'enable_lsd': False, 'enable_upnp': False, 'enable_natpmp': False})
+    seeded = seeder.add_torrent({'ti': lt.torrent_info(str(td / 'fixture.torrent')), 'save_path': str(td)})
+    for _ in range(100):
+        if seeded.status().is_seeding:
+            break
+        time.sleep(0.1)
+    assert seeded.status().is_seeding, 'Local seed did not start'
+    assert seeder.listen_port() == 18766, 'Unexpected seed port'
 
     class Server(BaseHTTPRequestHandler):
         def do_GET(self):
@@ -35,8 +48,6 @@ with tempfile.TemporaryDirectory() as tmp:
                 direct_hits.append(path)
                 body, kind = payload, 'video/mp4'
             elif path == '/nex-fixture.bin':
-                if 'Range' in self.headers:
-                    torrent_hits.append(path)
                 body, kind = payload, 'application/octet-stream'
             elif path == '/hash':
                 body, kind = sha1(benc(info)).hexdigest().encode(), 'text/plain'
@@ -75,7 +86,7 @@ with tempfile.TemporaryDirectory() as tmp:
             raise SystemExit(1)
         subprocess.run(['adb','shell','am','force-stop','com.flikk.player'], check=True)
         if phase == 'add':
-            transfer_counts = (len(direct_hits), len(torrent_hits))
-            assert transfer_counts[0] == 1, transfer_counts
+            transfer_counts = (len(direct_hits), seeded.status().total_payload_upload)
+            assert transfer_counts == (1, len(payload)), transfer_counts
         else:
-            assert transfer_counts == (len(direct_hits), len(torrent_hits)), 'Unexpected payload re-download'
+            assert transfer_counts == (len(direct_hits), seeded.status().total_payload_upload), 'Unexpected payload re-download'

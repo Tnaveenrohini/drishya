@@ -72,7 +72,13 @@ class DownloadChecks : Instrumentation() {
                     check(TorrentEngine.addTorrentFile(c, Uri.fromFile(torrentFile)) == TorrentEngine.AddResult.EXISTS)
                     val handle = checkNotNull(TorrentEngine.find(hash))
                     check(handle.savePath().startsWith(checkNotNull(c.getExternalFilesDir("Download")).absolutePath + "/Torrents/"))
-                    waitFor("torrent payload finished") { handle.status().isFinished }
+                    val peer = org.libtorrent4j.TcpEndpoint("10.0.2.2", 18766)
+                    waitFor("torrent payload finished") {
+                        val st = handle.status()
+                        check(!st.errorCode().isError) { st.errorCode().message }
+                        if (!st.isFinished && st.numPeers() == 0) handle.swig().connect_peer(peer.swig())
+                        st.isFinished
+                    }
                     check(File(handle.savePath(), "nex-fixture.bin").readBytes().contentEquals(data))
                     check(TorrentEngine.handles.size == 1)
                 }
