@@ -456,70 +456,104 @@ class MainActivity : AppCompatActivity() {
         if (!hasPermission()) requestPermission()
     }
 
-    // ------------------------------------------------------------ Bottom bar: split glass pills
+    // ------------------------------------------------------------ Bottom bar: floating glass pill
 
     private class DockItem(val id: Int, val icon: Int, val label: Int)
 
     private val dockCells = ArrayList<LinearLayout>()
 
-    private fun dockDp(v: Int) = (v * resources.displayMetrics.density).toInt()
+    private fun dockDp(v: Int) = (v * resources.displayMetrics.density + .5f).toInt()
+
+    private fun dockPill(fill: Int, radius: Int, stroke: Int? = null) =
+        android.graphics.drawable.GradientDrawable().apply {
+            setColor(fill)
+            cornerRadius = dockDp(radius).toFloat()
+            stroke?.let { setStroke(dockDp(1), it) }
+        }
 
     private fun buildDock() {
-        val left = findViewById<LinearLayout>(R.id.nav_pill_left)
-        val right = findViewById<LinearLayout>(R.id.nav_pill_right)
-        left.removeAllViews()
-        right.removeAllViews()
-        dockCells.clear()
-        fun cell(d: DockItem, into: LinearLayout) {
-            val legacy = into.context
-            // Daylight: icon in a chip (indigo capsule when open) + label underneath
-            val c = LinearLayout(legacy)
-            c.orientation = LinearLayout.VERTICAL
-            c.gravity = android.view.Gravity.CENTER
-            c.tag = d.id
-            c.contentDescription = getString(d.label)
-            c.background = androidx.core.content.ContextCompat.getDrawable(legacy, R.drawable.bg_dock_item)
-            c.setOnClickListener { if (bottomNav.selectedItemId != d.id) bottomNav.selectedItemId = d.id }
-            val chip = android.widget.FrameLayout(legacy)
-            val icon = ImageView(legacy)
-            icon.setImageResource(d.icon)
-            chip.addView(icon, android.widget.FrameLayout.LayoutParams(dockDp(22), dockDp(22), android.view.Gravity.CENTER))
-            c.addView(chip, LinearLayout.LayoutParams(dockDp(56), dockDp(30)))
-            val label = TextView(legacy)
-            label.text = getString(d.label)
-            label.textSize = 11f
-            label.maxLines = 1
-            label.setTypeface(null, android.graphics.Typeface.BOLD)
-            label.setPadding(0, dockDp(4), 0, 0)
-            label.gravity = android.view.Gravity.CENTER
-            c.addView(label, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT))
-            into.addView(c, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f))
-            dockCells += c
+        val dock = findViewById<LinearLayout>(R.id.nav_dock)
+        val context = dock.context
+        val surface = UiColors.surface(context)
+        val stroke = androidx.core.graphics.ColorUtils.setAlphaComponent(UiColors.line(context), 228)
+        dock.background = dockPill(
+            androidx.core.graphics.ColorUtils.setAlphaComponent(surface, 232), 36, stroke
+        )
+        val tintRipple = android.content.res.ColorStateList.valueOf(
+            androidx.core.graphics.ColorUtils.setAlphaComponent(UiColors.text(context), 36)
+        )
+        val items = listOf(
+            DockItem(R.id.nav_local, R.drawable.ic_library, R.string.title_videos),
+            DockItem(R.id.nav_music, R.drawable.ic_music, R.string.tab_music),
+            DockItem(R.id.nav_network, R.drawable.ic_computer, R.string.tab_network),
+            DockItem(R.id.nav_me, R.drawable.ic_person, R.string.nav_me),
+        )
+        items.forEach { item ->
+            val cell = LinearLayout(context).apply {
+                orientation = LinearLayout.VERTICAL
+                gravity = android.view.Gravity.CENTER
+                tag = item.id
+                contentDescription = getString(item.label)
+                isFocusable = true
+                foreground = android.graphics.drawable.RippleDrawable(
+                    tintRipple, null, dockPill(android.graphics.Color.WHITE, 30)
+                )
+                setOnClickListener {
+                    if (bottomNav.selectedItemId != item.id) bottomNav.selectedItemId = item.id
+                }
+            }
+            val icon = ImageView(context).apply {
+                setImageResource(item.icon)
+                importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+            }
+            cell.addView(icon, LinearLayout.LayoutParams(dockDp(22), dockDp(22)))
+            val label = TextView(context).apply {
+                text = getString(item.label)
+                gravity = android.view.Gravity.CENTER
+                maxLines = 1
+                ellipsize = android.text.TextUtils.TruncateAt.END
+                importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+                setPadding(dockDp(2), 0, dockDp(2), 0)
+            }
+            androidx.core.widget.TextViewCompat.setAutoSizeTextTypeUniformWithConfiguration(
+                label, 9, 12, 1, android.util.TypedValue.COMPLEX_UNIT_SP
+            )
+            cell.addView(label, LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, dockDp(20)
+            ).apply { topMargin = dockDp(3) })
+            dock.addView(cell, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f).apply {
+                marginStart = dockDp(1)
+                marginEnd = dockDp(1)
+            })
+            dockCells += cell
         }
-        cell(DockItem(R.id.nav_local, R.drawable.ic_library, R.string.title_videos), left)
-        cell(DockItem(R.id.nav_music, R.drawable.ic_music, R.string.tab_music), left)
-        cell(DockItem(R.id.nav_network, R.drawable.ic_computer, R.string.tab_network), right)
-        cell(DockItem(R.id.nav_me, R.drawable.ic_person, R.string.nav_me), right)
         findViewById<View>(R.id.nav_play).setOnClickListener { resumeLast() }
+        // Scroll the final row above whatever floating controls are currently visible.
+        findViewById<View>(R.id.floating_controls).addOnLayoutChangeListener { v, _, _, _, _, _, _, _, _ ->
+            val bottom = v.height + dockDp(10)
+            if (recycler.paddingBottom != bottom) {
+                recycler.setPadding(recycler.paddingLeft, recycler.paddingTop, recycler.paddingRight, bottom)
+            }
+        }
         updateDock(bottomNav.selectedItemId)
     }
 
-    /** Open page: indigo capsule with a white icon, dark label; the others muted. */
     private fun updateDock(selected: Int) {
-        val legacy = findViewById<View>(R.id.nav_dock).context
-        val muted = UiColors.muted(legacy)
-        val text = UiColors.text(legacy)
-        val onAccent = UiColors.onAccent(legacy)
-        dockCells.forEach { c ->
-            val on = c.tag == selected
-            val chip = c.getChildAt(0) as android.widget.FrameLayout
-            val lp = chip.layoutParams
-            lp.width = dockDp(if (on) 56 else 30)
-            chip.layoutParams = lp
-            chip.background = if (on) androidx.core.content.ContextCompat.getDrawable(legacy, R.drawable.bg_nav_active) else null
-            (chip.getChildAt(0) as ImageView).imageTintList =
-                android.content.res.ColorStateList.valueOf(if (on) onAccent else muted)
-            (c.getChildAt(1) as TextView).setTextColor(if (on) text else muted)
+        val context = findViewById<View>(R.id.nav_dock).context
+        val accent = UiColors.accent(context)
+        val muted = UiColors.muted(context)
+        val text = UiColors.text(context)
+        val highlighted = androidx.core.graphics.ColorUtils.blendARGB(UiColors.surface(context), accent, .15f)
+        dockCells.forEach { cell ->
+            val active = cell.tag == selected
+            cell.isSelected = active
+            cell.background = if (active) dockPill(highlighted, 30) else null
+            (cell.getChildAt(0) as ImageView).imageTintList =
+                android.content.res.ColorStateList.valueOf(if (active) accent else muted)
+            (cell.getChildAt(1) as TextView).apply {
+                setTextColor(if (active) text else muted)
+                setTypeface(null, if (active) android.graphics.Typeface.BOLD else android.graphics.Typeface.NORMAL)
+            }
         }
     }
 
