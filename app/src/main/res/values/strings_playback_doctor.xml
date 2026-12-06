@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="playback_doctor">Playback Doctor</string>
+    <string name="doctor_no_video_sample">There is no local video measurement yet. Play a video on this device, then tap Refresh.</string>
+    <string name="doctor_cast_note">The receiver is decoding this video. NexPlay can only measure playback on this device.</string>
+    <string name="doctor_decoder_line">Decoder: %1$s\nMode: %2$s</string>
+    <string name="doctor_frames_line">Rendered frames: %1$d\nDropped frames: %2$d</string>
+    <string name="doctor_hardware">Hardware-accelerated (reported by Android)</string>
+    <string name="doctor_software">Software-only (reported by Android)</string>
+    <string name="doctor_unknown">Unknown</string>
+    <string name="doctor_sample_note">A snapshot of the current video renderer on this device. Counts restart when the video or renderer changes. Dropped frames alone do not identify the cause of lag.</string>
+    <string name="doctor_buffering_tip">Playback is buffering. If this keeps happening, try a local copy or check the connection before changing decoder settings.</string>
+    <string name="doctor_start_tip">Play for a few seconds and tap Refresh to collect a sample.</string>
+    <string name="doctor_software_tip">If this video stutters, try a lower-resolution H.264 copy. It may be easier to decode or use hardware decoding when supported.</string>
+    <string name="doctor_dropped_tip">If playback keeps stuttering, try 1× speed or a lower-resolution copy.</string>
+    <string name="doctor_normal_tip">No dropped frames in this sample. If you still notice lag, check again while it is happening.</string>
+</resources>

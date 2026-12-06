@@ -146,6 +146,10 @@
                 android:value="true" />
         </service>
         <activity
+            android:name=".CompareVideoActivity"
+            android:theme="@style/Theme.Flikk.Command"
+            android:exported="false" />
+        <activity
             android:name=".WifiTransferActivity"
             android:theme="@style/Theme.Flikk.Command"
             android:exported="false" />

@@ -29,6 +29,7 @@ import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 @OptIn(UnstableApi::class)
 object PlayerHolder {
     private var player: ExoPlayer? = null
+    private var playbackDoctor: PlaybackDoctor? = null
     private val handler = Handler(Looper.getMainLooper())
 
     private var sleepAt = 0L
@@ -89,6 +90,7 @@ object PlayerHolder {
             )
             .setHandleAudioBecomingNoisy(true)
             .build()
+        playbackDoctor = PlaybackDoctor(p)
         appCtx = app
         openSystemSession(p.audioSessionId)
         p.addListener(object : Player.Listener {
@@ -116,6 +118,9 @@ object PlayerHolder {
 
     fun peek(): ExoPlayer? = player
 
+    internal fun diagnosticsFor(p: ExoPlayer): PlaybackDoctor? =
+        if (p === player) playbackDoctor else null
+
     // ---------------------------------------------------------------- audio delay (lip-sync)
 
     @Volatile
@@ -135,6 +140,8 @@ object PlayerHolder {
         audioDelayMs = 0L
         releaseEffects()
         player?.let { closeSystemSession(it.audioSessionId) }
+        playbackDoctor?.detach()
+        playbackDoctor = null
         player?.release()
         player = null
         appCtx?.let { NexWidget.update(it) }

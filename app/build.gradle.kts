@@ -20,8 +20,8 @@ android {
                 arguments += listOf("-DCMAKE_BUILD_TYPE=Release", "-DANDROID_STL=c++_static")
             }
         }
-        versionCode = 58
-        versionName = "2.25.6"
+        versionCode = 59
+        versionName = "2.25.7"
     }
 
     // Signing: GitHub Secrets lo unna private release key matrame (repo lo key ledu).
@@ -117,6 +117,7 @@ dependencies {
     implementation("org.jellyfin.media3:media3-ffmpeg-decoder:$media3+1")
 
     implementation("com.github.bumptech.glide:glide:4.16.0")
+    implementation("com.google.zxing:core:3.5.3") // Local sharing QR generation
 
     // PC / NAS shared folders (SMB, Windows "Share" folder) — Wi-Fi lo stream
     implementation("com.hierynomus:smbj:0.13.0")

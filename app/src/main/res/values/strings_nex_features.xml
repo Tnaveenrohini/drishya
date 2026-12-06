@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="nex_compare_videos">Compare two videos</string>
+    <string name="nex_wifi_video_share">Share over Wi-Fi</string>
+    <string name="nex_scene_search">Scene search</string>
+    <string name="nex_scene_grid">Scene grid</string>
+    <string name="nex_scene_tools">Find a scene</string>
+    <string name="nex_scene_use_loaded">Use loaded subtitles</string>
+    <string name="nex_scene_choose_subtitles">Choose an SRT or VTT file</string>
+    <string name="nex_scene_local_only">Scene tools are available for local videos.</string>
+    <string name="nex_scene_need_duration">Wait for the video duration to load.</string>
+</resources>

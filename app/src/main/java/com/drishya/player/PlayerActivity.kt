@@ -71,7 +71,9 @@ import androidx.media3.transformer.ProgressHolder
 import androidx.media3.transformer.Transformer
 import androidx.media3.ui.AspectRatioFrameLayout
 import androidx.media3.ui.DefaultTimeBar
+import androidx.media3.ui.CaptionStyleCompat
 import androidx.media3.ui.PlayerView
+import androidx.media3.ui.SubtitleView
 import androidx.media3.ui.TimeBar
 import androidx.mediarouter.app.MediaRouteChooserDialog
 import androidx.mediarouter.app.MediaRouteControllerDialog
@@ -222,6 +224,14 @@ class PlayerActivity : AppCompatActivity() {
         registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
             if (uri != null) attachSubtitle(uri)
         }
+    private var scenePickerMediaId: String? = null
+    private val pickSceneSubtitle =
+        registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+            val id = scenePickerMediaId
+            scenePickerMediaId = null
+            if (uri != null && id != null && currentId() == id) showSceneSearch(id, uri, 0L)
+        }
+
     private val notifPermission =
         registerForActivityResult(ActivityResultContracts.RequestPermission()) { }
 
@@ -297,6 +307,13 @@ class PlayerActivity : AppCompatActivity() {
         }
         playerView.addOnLayoutChangeListener(pipLayoutListener)
         playerView360.addOnLayoutChangeListener(pipLayoutListener)
+        // SubtitleView follows the video bounds, which can differ from the PiP window
+        // for portrait or letterboxed videos. Refit the text on each PiP resize.
+        val pipCaptionLayoutListener = View.OnLayoutChangeListener { view, _, _, _, _, _, _, _, _ ->
+            if (pipCaptionPresentation) updatePipCaptionSize(view as SubtitleView)
+        }
+        playerView.subtitleView?.addOnLayoutChangeListener(pipCaptionLayoutListener)
+        playerView360.subtitleView?.addOnLayoutChangeListener(pipCaptionLayoutListener)
         controls = findViewById(R.id.controls)
         topBar = findViewById(R.id.top_bar)
         titleView = findViewById(R.id.player_title)
@@ -640,20 +657,51 @@ class PlayerActivity : AppCompatActivity() {
 
     // ================================================================ subtitle style
 
+    private var pipCaptionPresentation = false
+
     /** Size, colour and outline/box of subtitles, from Settings → Subtitle style. */
-    private fun applySubtitleStyle() {
+    private fun applySubtitleStyle(inPip: Boolean = isInPictureInPictureMode) {
+        val color = settings.getInt(PREF_SUB_COLOR, 0).coerceIn(0, 2)
+        val fg = intArrayOf(0xFFFFFFFF.toInt(), 0xFFFFE066.toInt(), 0xFFC4B5FD.toInt())[color]
+        val wasInPip = pipCaptionPresentation
+        pipCaptionPresentation = inPip
+        if (inPip) {
+            val compactStyle = CaptionStyleCompat(
+                fg, 0xDB000000.toInt(), 0, CaptionStyleCompat.EDGE_TYPE_OUTLINE,
+                0xFF000000.toInt(), null,
+            )
+            // Keep Media3's cue handling so selected text/bitmap tracks, seeking and
+            // disabling subtitles work exactly as they do in the full player.
+            listOfNotNull(playerView.subtitleView, playerView360.subtitleView).forEach {
+                it.setApplyEmbeddedStyles(false)
+                it.setStyle(compactStyle)
+                it.setBottomPaddingFraction(.12f)
+                updatePipCaptionSize(it)
+            }
+            return
+        }
+
+        // 360° previously used Media3 defaults; do not give it the fullscreen
+        // player overrides just because we temporarily styled it for PiP.
+        if (wasInPip) {
+            playerView360.subtitleView?.apply {
+                setApplyEmbeddedStyles(true)
+                setUserDefaultStyle()
+                setBottomPaddingFraction(SubtitleView.DEFAULT_BOTTOM_PADDING_FRACTION)
+                setUserDefaultTextSize()
+            }
+        }
+
         val sv = playerView.subtitleView ?: return
         val size = settings.getInt(PREF_SUB_SIZE, 1).coerceIn(0, 3)
-        val color = settings.getInt(PREF_SUB_COLOR, 0).coerceIn(0, 2)
         val bg = settings.getInt(PREF_SUB_BG, 0).coerceIn(0, 2)
-        val fg = intArrayOf(0xFFFFFFFF.toInt(), 0xFFFFE066.toInt(), 0xFFC4B5FD.toInt())[color]
         val edge = when (bg) {
-            0 -> androidx.media3.ui.CaptionStyleCompat.EDGE_TYPE_OUTLINE
-            2 -> androidx.media3.ui.CaptionStyleCompat.EDGE_TYPE_DROP_SHADOW
-            else -> androidx.media3.ui.CaptionStyleCompat.EDGE_TYPE_NONE
+            0 -> CaptionStyleCompat.EDGE_TYPE_OUTLINE
+            2 -> CaptionStyleCompat.EDGE_TYPE_DROP_SHADOW
+            else -> CaptionStyleCompat.EDGE_TYPE_NONE
         }
         sv.setStyle(
-            androidx.media3.ui.CaptionStyleCompat(
+            CaptionStyleCompat(
                 fg,
                 if (bg == 1) 0xB3000000.toInt() else 0,
                 0,
@@ -663,9 +711,24 @@ class PlayerActivity : AppCompatActivity() {
             )
         )
         sv.setApplyEmbeddedStyles(false)
+        sv.setBottomPaddingFraction(SubtitleView.DEFAULT_BOTTOM_PADDING_FRACTION)
         sv.setFractionalTextSize(
-            androidx.media3.ui.SubtitleView.DEFAULT_TEXT_SIZE_FRACTION * floatArrayOf(0.8f, 1f, 1.25f, 1.55f)[size]
+            SubtitleView.DEFAULT_TEXT_SIZE_FRACTION * floatArrayOf(0.8f, 1f, 1.25f, 1.55f)[size]
         )
+    }
+
+    private fun updatePipCaptionSize(view: SubtitleView) {
+        val size = settings.getInt(PREF_SUB_SIZE, 1).coerceIn(0, 3)
+        val heightScale = when (size) { 0 -> .09f; 2 -> .115f; 3 -> .13f; else -> .105f }
+        val width = view.width - view.paddingLeft - view.paddingRight
+        val height = view.height - view.paddingTop - view.paddingBottom
+        if (width > 0 && height > 0) {
+            // Height sets readability; width caps wrapping in narrow/portrait PiP.
+            val pixels = min(height * heightScale, width * .08f)
+            view.setFixedTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, pixels)
+        } else {
+            view.setFractionalTextSize(heightScale)
+        }
     }
 
     // ================================================================ series: skip intro · up next · mini player
@@ -1474,6 +1537,14 @@ class PlayerActivity : AppCompatActivity() {
         }, 3).forEach { row -> styleCard.addView(row, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(8) }) }
         c.addView(styleCard)
 
+        c.addView(sectionLabel(getString(R.string.nex_scene_tools)))
+        val scenes = card()
+        tileRows(listOf(
+            iconTile(R.drawable.ic_subtitle, getString(R.string.nex_scene_search)) { startSceneSearch() },
+            iconTile(R.drawable.ic_library, getString(R.string.nex_scene_grid)) { startSceneGrid() },
+        )).forEach { scenes.addView(it) }
+        c.addView(scenes)
+
         // 4 · PLAYBACK
         c.addView(sectionLabel(getString(R.string.playback_mode)))
         val play = card()
@@ -1520,6 +1591,9 @@ class PlayerActivity : AppCompatActivity() {
                 lock()
             },
             iconTile(R.drawable.ic_info, getString(R.string.info)) { showInfo() },
+            iconTile(R.drawable.ic_diagnostics, getString(R.string.playback_doctor)) {
+                openPlaybackDoctor()
+            },
         )).forEach { video.addView(it) }
         c.addView(video)
 
@@ -1723,6 +1797,19 @@ class PlayerActivity : AppCompatActivity() {
             .build()
         updatePipParams()
         showHud(getString(if (audioOnly) R.string.audio_only_on else R.string.audio_only_off), 1500)
+    }
+
+    private fun openPlaybackDoctor() {
+        val diagnostics = player?.let(PlayerHolder::diagnosticsFor)
+        if (castSession != null || diagnostics == null) {
+            MaterialAlertDialogBuilder(this)
+                .setTitle(R.string.playback_doctor)
+                .setMessage(if (castSession != null) R.string.doctor_cast_note else R.string.doctor_no_video_sample)
+                .setPositiveButton(android.R.string.ok, null)
+                .show()
+            return
+        }
+        diagnostics.show(this)
     }
 
     private fun showInfo() {
@@ -2098,6 +2185,68 @@ class PlayerActivity : AppCompatActivity() {
 
     // ================================================================ subtitles
 
+    private fun currentSceneUri(): Uri? {
+        if (castSession?.isConnected == true || playingAudio()) return null
+        return player?.currentMediaItem?.localConfiguration?.uri?.takeIf(SceneTools::isLocalUri)
+    }
+
+    private fun chooseSceneSubtitle(id: String) {
+        if (currentId() != id || currentSceneUri() == null) return
+        scenePickerMediaId = id
+        try {
+            pickSceneSubtitle.launch(arrayOf("*/*"))
+        } catch (_: android.content.ActivityNotFoundException) {
+            scenePickerMediaId = null
+            showHud(getString(R.string.nex_scene_choose_subtitles))
+        }
+    }
+
+    private fun showSceneSearch(id: String, uri: Uri, offsetMs: Long) {
+        if (currentId() != id || currentSceneUri() == null) return
+        closePanels()
+        SceneTools.search(this, uri, onChooseAnother = { chooseSceneSubtitle(id) }) { position ->
+            seekToScene(id, (position + offsetMs).coerceAtLeast(0L))
+        }
+    }
+
+    private fun startSceneSearch() {
+        val id = currentId()
+        if (id == null || currentSceneUri() == null) {
+            showHud(getString(R.string.nex_scene_local_only))
+            return
+        }
+        val source = subOriginal?.takeIf(SceneTools::isLocalUri)
+        if (source != null) showSceneSearch(id, source, subDelayMs)
+        else {
+            closePanels()
+            chooseSceneSubtitle(id)
+        }
+    }
+
+    private fun startSceneGrid() {
+        val id = currentId()
+        val uri = currentSceneUri()
+        if (id == null || uri == null) {
+            showHud(getString(R.string.nex_scene_local_only))
+            return
+        }
+        val duration = player?.duration ?: 0L
+        if (duration <= 0L) {
+            showHud(getString(R.string.nex_scene_need_duration))
+            return
+        }
+        closePanels()
+        SceneTools.grid(this, uri, duration) { position -> seekToScene(id, position) }
+    }
+
+    private fun seekToScene(id: String, position: Long) {
+        val p = player ?: return
+        if (currentId() != id || currentSceneUri() == null) return
+        val duration = p.duration
+        p.seekTo(if (duration > 0L) position.coerceIn(0L, duration) else position.coerceAtLeast(0L))
+        showControls()
+    }
+
     private fun attachSubtitle(uri: Uri) {
         try {
             contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
@@ -2409,6 +2558,7 @@ class PlayerActivity : AppCompatActivity() {
         newConfig: Configuration,
     ) {
         super.onPictureInPictureModeChanged(isInPictureInPictureMode, newConfig)
+        applySubtitleStyle(inPip = isInPictureInPictureMode)
         if (isInPictureInPictureMode) {
             closePanels()
             controls.visibility = View.GONE

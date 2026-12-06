@@ -341,4 +341,15 @@
     <string name="dl_already_queued">ఇప్పటికే డౌన్‌లోడ్ క్యూలో ఉంది</string>
     <string name="tr_exists">ఈ టొరెంట్ ఇప్పటికే మీ లిస్ట్‌లో ఉంది</string>
     <string name="tr_storage_unavailable">టొరెంట్‌ను సేవ్ చేయడానికి స్టోరేజ్ అందుబాటులో లేదు</string>
+    <string name="wifi_send_title">Wi-Fi ద్వారా వీడియో షేర్ చేయండి</string>
+    <string name="wifi_send_disclosure">నమ్మకమైన ప్రైవేట్ Wi-Fi వాడండి. ఈ బదిలీ ఎన్‌క్రిప్ట్ కాదు. అదే నెట్‌వర్క్‌లో లింక్ తెలిసినవారు షేరింగ్ ఆపే వరకు లేదా గడువు ముగిసే వరకు ఈ వీడియోను డౌన్‌లోడ్ చేయగలరు.</string>
+    <string name="wifi_send_start">షేరింగ్ ప్రారంభించండి</string>
+    <string name="wifi_send_stop">షేరింగ్ ఆపండి</string>
+    <string name="wifi_send_qr">వీడియో డౌన్‌లోడ్ QR కోడ్</string>
+    <string name="wifi_send_active">మరో ఫోన్‌లో QR కోడ్ స్కాన్ చేయండి లేదా బ్రౌజర్‌లో చిరునామా తెరవండి. ఈ స్క్రీన్ తెరిచి ఉంచండి. లింక్ గడువు 10 నిమిషాలు.</string>
+    <string name="wifi_send_need_private_wifi">ముందు ప్రైవేట్ IPv4 Wi-Fi నెట్‌వర్క్‌కు కనెక్ట్ చేయండి.</string>
+    <string name="wifi_send_expired">లింక్ గడువు ముగిసింది. కొత్త లింక్ కోసం మళ్లీ షేరింగ్ ప్రారంభించండి.</string>
+    <string name="wifi_send_stopped">షేరింగ్ ఆపబడింది.</string>
+    <string name="wifi_send_local_only">Wi-Fi ద్వారా షేర్ చేయడానికి ఫోన్‌లోని వీడియోను ఎంచుకోండి.</string>
+    <string name="wifi_send_preparing">వీడియో సిద్ధమవుతోంది…</string>
 </resources>

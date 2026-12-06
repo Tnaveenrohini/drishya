@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="scene_search">Scene Search</string>
+    <string name="scene_grid">Scene Grid</string>
+    <string name="scene_choose_subtitles">Choose subtitle file</string>
+    <string name="scene_use_subtitles">Use loaded subtitles</string>
+    <string name="scene_choose_another">Choose another</string>
+    <string name="scene_search_input">Type a line of dialogue</string>
+    <string name="scene_search_hint">Search this UTF-8 SRT or WebVTT file on your device. Tap a match to jump to it.</string>
+    <string name="scene_loading_cues">Reading subtitles…</string>
+    <string name="scene_no_matches">No matching lines.</string>
+    <string name="scene_no_cues">No readable timed cues. Choose a UTF-8 SRT or WebVTT file.</string>
+    <string name="scene_too_large">This subtitle file is larger than 1 MB. Choose a smaller UTF-8 SRT or WebVTT file.</string>
+    <string name="scene_read_error">Couldn’t read this subtitle file. Choose a UTF-8 SRT or WebVTT file.</string>
+    <string name="scene_local_only">Scene Grid is available for saved videos with a known duration.</string>
+    <string name="scene_grid_loading">Preparing sample frames…</string>
+    <string name="scene_grid_hint">Tap a frame to jump to its timestamp.</string>
+    <string name="scene_grid_partial">Some frames couldn’t be generated. The timestamps still work.</string>
+    <string name="scene_jump_timestamp">Jump to %1$s</string>
+</resources>
