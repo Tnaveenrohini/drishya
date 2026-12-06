@@ -59,9 +59,25 @@ tap(find('text','Audio: Right'))
 find('text','Audio: Muted')
 tap(find('content-desc','Seek both videos'), x_fraction=.42)
 find('text',re.compile(r'0:(?:07|08|09|10|11) / 0:22'),timeout=12)
-# Leave enough time for UIAutomator to see the playing state before completion.
-tap(find('text','Play both',enabled=True))
-find('text','Pause both')
-find('text','Play both',timeout=34,enabled=True)
-find('text','0:22 / 0:22')
-print('NEX_COMPARE_PASS local picks, audio selection, shared transport and shortest duration',flush=True)
+def check_log(marker, timeout=12):
+    end=time.monotonic()+timeout
+    while time.monotonic()<end:
+        log=adb('logcat','-d','-s','NexCompareQA:I','*:S')
+        if marker in log:
+            return
+        time.sleep(.25)
+    raise AssertionError(f'Playback observation not found: {marker}')
+
+play=find('text','Play both',enabled=True)
+adb('logcat','-c')
+tap(play)
+check_log('BOTH_PLAYING',timeout=16)
+# UiAutomator cannot reliably get an idle window while a shared timer updates.
+# Click the same transport button to pause and check its real paused state.
+tap(play)
+check_log('USER_PAUSED')
+find('text','Play both',enabled=True)
+tap(play)
+find('text','0:22 / 0:22',timeout=40)
+find('text','Play both',enabled=True)
+print('NEX_COMPARE_PASS picks, audio selection, stable shared seek, synchronized playback, pause and shortest duration',flush=True)
