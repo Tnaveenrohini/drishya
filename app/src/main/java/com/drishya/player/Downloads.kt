@@ -31,6 +31,7 @@ import java.io.File
 import java.io.InputStream
 import java.net.HttpURLConnection
 import java.net.URL
+import java.security.MessageDigest
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 
@@ -102,8 +103,9 @@ object LinkProbe {
                 readTimeout = 12_000
                 instanceFollowRedirects = true
                 setRequestProperty("User-Agent", "LotusPlay/2 (Android)")
-                setRequestProperty("Range", "bytes=0-")
+                setRequestProperty("Range", "bytes=0-0")
             }
+            if (conn.responseCode !in 200..299) return null
             val type = (conn.contentType ?: "").lowercase()
             val finalUrl = conn.url.toString()
             if (type.contains("mpegurl")) return hls(finalUrl)
@@ -161,6 +163,17 @@ object LinkProbe {
     }
 }
 
+// Preserve query parameters: different signed URLs, qualities, or assets aren't interchangeable.
+private fun sourceKey(url: String): String = MessageDigest.getInstance("SHA-256")
+    .digest(url.substringBefore('#').toByteArray(Charsets.UTF_8))
+    .joinToString("") { "%02x".format(it) }
+
+private fun stillReadable(c: Context, uri: Uri?): Boolean = uri != null &&
+    runCatching { c.contentResolver.openFileDescriptor(uri, "r")?.use { true } == true }
+        .getOrDefault(false)
+
+enum class DownloadStart { STARTED, QUEUED, SAVED }
+
 /** Mana downloads list (system DownloadManager ids + HLS jobs). */
 object DownloadStore {
     private fun prefs(c: Context) = c.getSharedPreferences("downloads", Context.MODE_PRIVATE)
@@ -169,7 +182,7 @@ object DownloadStore {
         prefs(c).getString("ids", "")!!.split(',').mapNotNull { it.toLongOrNull() }
 
     fun add(c: Context, id: Long) {
-        prefs(c).edit().putString("ids", (listOf(id) + ids(c)).take(50).joinToString(",")).apply()
+        prefs(c).edit().putString("ids", (listOf(id) + ids(c)).distinct().take(50).joinToString(",")).apply()
     }
 
     fun remove(c: Context, id: Long) {
@@ -177,7 +190,31 @@ object DownloadStore {
     }
 
     /** Direct mp4 lanti files: Android DownloadManager (notification, background, resume). */
-    fun startDirect(c: Context, info: LinkInfo): Long {
+    @Synchronized
+    fun startDirect(c: Context, info: LinkInfo): DownloadStart {
+        val dm = c.getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager
+        val key = sourceKey(info.url)
+        // Query our full DownloadManager history, including entries before this update
+        // and entries that have dropped out of the visible list.
+        dm.query(DownloadManager.Query())?.use { cur ->
+            val idCol = cur.getColumnIndexOrThrow(DownloadManager.COLUMN_ID)
+            val urlCol = cur.getColumnIndexOrThrow(DownloadManager.COLUMN_URI)
+            val statusCol = cur.getColumnIndexOrThrow(DownloadManager.COLUMN_STATUS)
+            while (cur.moveToNext()) {
+                if (cur.getString(urlCol)?.let(::sourceKey) != key) continue
+                val id = cur.getLong(idCol)
+                when (cur.getInt(statusCol)) {
+                    DownloadManager.STATUS_SUCCESSFUL -> if (stillReadable(c, dm.getUriForDownloadedFile(id))) {
+                        add(c, id)
+                        return DownloadStart.SAVED
+                    }
+                    DownloadManager.STATUS_PAUSED, DownloadManager.STATUS_PENDING, DownloadManager.STATUS_RUNNING -> {
+                        add(c, id)
+                        return DownloadStart.QUEUED
+                    }
+                }
+            }
+        }
         val req = DownloadManager.Request(Uri.parse(info.url))
             .setTitle(info.name)
             .setDescription("NexPlay")
@@ -185,10 +222,9 @@ object DownloadStore {
             .addRequestHeader("User-Agent", "LotusPlay/2 (Android)")
             .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
             .setDestinationInExternalPublicDir(Environment.DIRECTORY_MOVIES, "LotusPlay/${info.name}")
-        val dm = c.getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager
         val id = dm.enqueue(req)
         add(c, id)
-        return id
+        return DownloadStart.STARTED
     }
 }
 
@@ -201,6 +237,7 @@ class FetchService : Service() {
         @Volatile var progress: Int = 0,
         @Volatile var state: Int = RUNNING,
         val uri: Uri? = null,
+        val source: String = "",
     )
 
     companion object {
@@ -222,9 +259,18 @@ class FetchService : Service() {
                     ?: return@mapNotNull null
                 val uri = entry.optString("uri")
                 if (uri.isBlank()) return@mapNotNull null
-                Job(id, entry.optString("name"), progress = 100, state = DONE, uri = Uri.parse(uri))
+                Job(id, entry.optString("name"), progress = 100, state = DONE, uri = Uri.parse(uri),
+                    source = entry.optString("source"))
             }
             return (jobs.values + completed).sortedByDescending { it.id }
+        }
+
+        fun existing(c: Context, url: String): DownloadStart? {
+            val key = sourceKey(url)
+            if (jobs.values.any { it.source == key && it.state == RUNNING }) return DownloadStart.QUEUED
+            return if (listJobs(c).any { it.source == key && it.state == DONE && stillReadable(c, it.uri) }) {
+                DownloadStart.SAVED
+            } else null
         }
 
         fun removeJob(c: Context, id: String) {
@@ -261,12 +307,12 @@ class FetchService : Service() {
         } else {
             startForeground(NOTIF_ID, first)
         }
-        if (url != null) {
-            val job = Job("${System.currentTimeMillis()}_${UUID.randomUUID()}", name)
+        if (url != null && existing(this, url) == null) {
+            val job = Job("${System.currentTimeMillis()}_${UUID.randomUUID()}", name, source = sourceKey(url))
             jobs[job.id] = job
             queue.addLast(job to url)
-            if (current == null) next()
         }
+        if (current == null) next()
         return START_NOT_STICKY
     }
 
@@ -286,11 +332,13 @@ class FetchService : Service() {
                     val uri = Saver.save(this@FetchService, job.name, "video/mp4", "LotusPlay") { out.inputStream() }
                     out.delete()
                     job.progress = 100
-                    job.state = if (uri != null) DONE else FAILED
-                    if (uri != null && jobs.remove(job.id) != null) {
+                    if (uri != null) {
                         val entry = JSONObject().put("name", job.name).put("uri", uri.toString())
+                            .put("source", job.source)
                         completedDownloads(this@FetchService).edit().putString(job.id, entry.toString()).apply()
+                        jobs.remove(job.id)
                     }
+                    job.state = if (uri != null) DONE else FAILED
                     finishNotice(job)
                     current = null
                     next()
@@ -362,7 +410,13 @@ class FetchService : Service() {
 
     override fun onDestroy() {
         handler.removeCallbacksAndMessages(null)
-        current?.second?.cancel()
+        current?.let { (job, transformer) ->
+            transformer.cancel()
+            jobs.remove(job.id)
+            File(cacheDir, "fetch_${job.id}.mp4").delete()
+        }
+        queue.forEach { (job, _) -> jobs.remove(job.id) }
+        queue.clear()
         super.onDestroy()
     }
 }

@@ -323,4 +323,8 @@
     <string name="rewind_10">10 सेकंड पीछे</string>
     <string name="forward_10">10 सेकंड आगे</string>
     <string name="resume_none">अभी कोई वीडियो अधूरा नहीं है</string>
+    <string name="dl_already_saved">पहले से डाउनलोड है</string>
+    <string name="dl_already_queued">पहले से डाउनलोड कतार में है</string>
+    <string name="tr_exists">टोरेंट पहले से सूची में है</string>
+    <string name="tr_storage_unavailable">टोरेंट स्टोरेज उपलब्ध नहीं है</string>
 </resources>

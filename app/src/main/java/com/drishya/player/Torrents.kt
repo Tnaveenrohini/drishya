@@ -16,24 +16,25 @@ import android.os.IBinder
 import android.os.Looper
 import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
+import org.libtorrent4j.AddTorrentParams
 import org.libtorrent4j.AlertListener
+import org.libtorrent4j.Sha1Hash
 import org.libtorrent4j.SessionHandle
 import org.libtorrent4j.SessionManager
 import org.libtorrent4j.TorrentHandle
 import org.libtorrent4j.TorrentInfo
 import org.libtorrent4j.TorrentStatus
-import org.libtorrent4j.alerts.AddTorrentAlert
 import org.libtorrent4j.alerts.Alert
 import org.libtorrent4j.alerts.AlertType
 import org.libtorrent4j.alerts.TorrentAlert
-import org.libtorrent4j.swig.torrent_flags_t
+import org.libtorrent4j.swig.error_code
 import java.io.File
+import java.io.IOException
 import java.util.concurrent.CopyOnWriteArrayList
 
 /** libtorrent session: magnet / .torrent downloads. */
 object TorrentEngine {
     @Volatile private var sm: SessionManager? = null
-    @Volatile private var pendingSm: SessionManager? = null
 
     private fun hexOf(h: TorrentHandle): String = try { h.infoHash().toHex() } catch (_: Throwable) { "" }
     val handles = CopyOnWriteArrayList<TorrentHandle>()
@@ -41,16 +42,16 @@ object TorrentEngine {
 
     private fun prefs() = app.getSharedPreferences("torrents", Context.MODE_PRIVATE)
 
-    /** Android 11+: Download/LotusPlay Torrents (gallery lo kanipistayi). Paata phones: app folder. */
-    fun saveDir(c: Context): File {
-        val dir = if (Build.VERSION.SDK_INT >= 30) {
-            @Suppress("DEPRECATION")
-            File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS), "LotusPlay Torrents")
-        } else {
-            File(c.getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS), "Torrents")
+    enum class AddResult { ADDED, EXISTS, INVALID }
+
+    private fun saveDir(c: Context, hash: String): File {
+        // Scoped storage does not allow libtorrent to create arbitrary files in public Downloads.
+        val root = c.getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS) ?: c.filesDir
+        return File(root, "Torrents/$hash").also {
+            if ((!it.isDirectory && !it.mkdirs()) || !it.canWrite()) {
+                throw IOException(c.getString(R.string.tr_storage_unavailable))
+            }
         }
-        dir.mkdirs()
-        return dir
     }
 
     @Synchronized
@@ -58,41 +59,28 @@ object TorrentEngine {
         sm?.let { return it }
         app = c.applicationContext
         val s = SessionManager(false)
-        pendingSm = s
         s.addListener(object : AlertListener {
-            override fun types(): IntArray? = null
+            override fun types(): IntArray = intArrayOf(AlertType.TORRENT_FINISHED.swig())
             override fun alert(alert: Alert<*>) {
-                when (alert.type()) {
-                    AlertType.ADD_TORRENT -> try {
-                        // alert.handle() alert memory ni point chestundi; callback ayyaka
-                        // adi free aipothundi (old code crash ki karanam). Session nunchi
-                        // sontha handle copy teeskuntunnam.
-                        val a = alert as AddTorrentAlert
-                        if (!a.error().isError) {
-                            val hash = a.handle().infoHash()
-                            val h = sm?.find(hash) ?: pendingSm?.find(hash)
-                            if (h != null && h.isValid) {
-                                val hex = hash.toHex()
-                                if (handles.none { hexOf(it) == hex }) handles += h
-                                h.resume()
-                            }
-                        }
-                    } catch (_: Throwable) {
-                    }
-                    AlertType.TORRENT_FINISHED -> try {
+                if (alert.type() == AlertType.TORRENT_FINISHED) {
+                    try {
                         val h = (alert as TorrentAlert<*>).handle()
                         scan(h)
                         notifyDone(h)
-                    } catch (_: Throwable) {
+                    } catch (_: Exception) {
                     }
-                    else -> {}
                 }
             }
         })
         s.start()
+        // Restore old entries without deleting or relocating any existing payload.
+        sources().forEach { src ->
+            runCatching { parseSource(src) }
+                .getOrNull()?.let { (params, name) ->
+                    runCatching { addInternal(s, params, name, restoring = true) }
+                }
+        }
         sm = s
-        // Mundu add chesinavi malli (files unte check chesi continue avuthayi)
-        sources().forEach { src -> addInternal(src) }
         return s
     }
 
@@ -103,64 +91,140 @@ object TorrentEngine {
         prefs().edit().putString("src", list.distinct().joinToString("\n")).apply()
     }
 
-    private fun addInternal(src: String) {
-        val s = sm ?: return
-        try {
-            if (src.startsWith("magnet:")) {
-                s.download(src, saveDir(app), torrent_flags_t())
-            } else {
-                val f = File(src)
-                if (f.exists()) s.download(TorrentInfo(f), saveDir(app))
-            }
-        } catch (_: Throwable) {
+    private fun parseSource(src: String): Pair<AddTorrentParams, String>? =
+        if (src.startsWith("magnet:?")) {
+            val params = AddTorrentParams.parseMagnetUri(src)
+            params to params.swig().getName().orEmpty()
+        } else {
+            val f = File(src)
+            if (f.isFile) parseTorrent(TorrentInfo(f)) else null
+        }
+
+    private fun parseTorrent(info: TorrentInfo): Pair<AddTorrentParams, String>? {
+        if (!info.isValid) return null
+        val params = AddTorrentParams()
+        params.swig().set_ti(info.swig())
+        return params to info.name()
+    }
+
+    private fun hashes(params: AddTorrentParams): List<Sha1Hash> {
+        val p = params.swig()
+        val hashes = p.ti_ptr()?.info_hashes() ?: p.getInfo_hashes()
+        // A hybrid torrent can be opened by either swarm identity.
+        return buildList {
+            if (hashes.has_v1()) add(Sha1Hash(hashes.get(org.libtorrent4j.swig.protocol_version.V1)))
+            if (hashes.has_v2()) add(Sha1Hash(hashes.get(org.libtorrent4j.swig.protocol_version.V2)))
         }
     }
 
-    /** Mundu add chesina torrents unte matrame engine start (tab open chesinappudu). */
+    private fun hash(params: AddTorrentParams): String = hashes(params).first().toHex()
+
+    private fun existing(s: SessionManager, params: AddTorrentParams): Boolean =
+        hashes(params).any { s.find(it)?.isValid == true }
+
+    @Suppress("DEPRECATION")
+    private fun legacyDir(name: String): File? {
+        if (name.isBlank() || name == "." || name == ".." || name.contains('/') || name.contains('\\')) {
+            return null
+        }
+        val dir = if (Build.VERSION.SDK_INT >= 30) {
+            File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS), "LotusPlay Torrents")
+        } else {
+            app.getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS)?.let { File(it, "Torrents") }
+        }
+        return dir?.takeIf { File(it, name).exists() }
+    }
+
+    private fun addInternal(s: SessionManager, params: AddTorrentParams, name: String,
+                            restoring: Boolean = false): AddResult {
+        val hex = hash(params)
+        if (existing(s, params)) return AddResult.EXISTS
+        val pathKey = "path_$hex"
+        val savedDir = prefs().getString(pathKey, null)?.let(::File)
+        val dir = savedDir?.takeIf { it.isDirectory }
+            ?: (if (restoring) legacyDir(name) else null)
+            ?: saveDir(app, hex)
+        params.swig().setSave_path(dir.absolutePath)
+        val ec = error_code()
+        // The synchronous call gives us an owned handle and the real result, not an alert
+        // pointer whose memory expires on callback return.
+        val handle = TorrentHandle(s.swig().add_torrent(params.swig(), ec))
+        if (ec.value() != 0 || !handle.isValid) throw IOException(ec.message())
+        handles += handle
+        prefs().edit().putString(pathKey, dir.absolutePath).apply()
+        handle.resume()
+        return AddResult.ADDED
+    }
+
     fun hasSaved(c: Context): Boolean =
         c.getSharedPreferences("torrents", Context.MODE_PRIVATE).getString("src", "")!!.isNotBlank()
 
-    /** true = add ayyindi. */
-    fun addMagnet(c: Context, magnet: String): Boolean {
-        if (!magnet.startsWith("magnet:?")) return false
-        ensure(c)
-        saveSources(sources() + magnet)
-        addInternal(magnet)
-        TorrentService.start(c)
-        return true
+    @Synchronized
+    fun addMagnet(c: Context, magnet: String): AddResult {
+        if (!magnet.startsWith("magnet:?") || magnet.any { it == '\n' || it == '\r' }) return AddResult.INVALID
+        val s = ensure(c)
+        val (params, name) = try { parseSource(magnet) } catch (_: IllegalArgumentException) { null }
+            ?: return AddResult.INVALID
+        val result = addInternal(s, params, name)
+        if (result == AddResult.ADDED) {
+            saveSources(sources() + magnet)
+            TorrentService.start(c)
+        }
+        return result
     }
 
-    fun addTorrentFile(c: Context, uri: Uri): Boolean {
-        ensure(c)
-        return addFileInternal(c, uri)
-    }
-
-    private fun addFileInternal(c: Context, uri: Uri): Boolean = try {
-        val bytes = c.contentResolver.openInputStream(uri)!!.use { it.readBytes() }
-        TorrentInfo.bdecode(bytes) // valid aa ani check
+    @Synchronized
+    fun addTorrentFile(c: Context, uri: Uri): AddResult {
+        val s = ensure(c)
+        val bytes = try {
+            c.contentResolver.openInputStream(uri)?.use { input ->
+                val out = java.io.ByteArrayOutputStream()
+                val buffer = ByteArray(8192)
+                while (true) {
+                    val n = input.read(buffer)
+                    if (n < 0) break
+                    if (out.size() + n > 8 * 1024 * 1024) return AddResult.INVALID
+                    out.write(buffer, 0, n)
+                }
+                out.toByteArray()
+            }
+        } catch (_: IOException) { null } ?: return AddResult.INVALID
+        val (params, name) = runCatching { parseTorrent(TorrentInfo.bdecode(bytes)) }.getOrNull()
+            ?: return AddResult.INVALID
+        val hex = hash(params)
+        if (existing(s, params)) return AddResult.EXISTS
         val dir = File(c.filesDir, "torrents").apply { mkdirs() }
-        val f = File(dir, "${System.currentTimeMillis()}.torrent")
+        val f = File(dir, "$hex.torrent")
         f.writeBytes(bytes)
-        saveSources(sources() + f.absolutePath)
-        addInternal(f.absolutePath)
-        TorrentService.start(c)
-        true
-    } catch (_: Throwable) {
-        false
+        val result = try {
+            addInternal(s, params, name)
+        } catch (e: Exception) {
+            if (f.absolutePath !in sources()) f.delete()
+            throw e
+        }
+        if (result == AddResult.ADDED) {
+            saveSources(sources() + f.absolutePath)
+            TorrentService.start(c)
+        }
+        return result
     }
 
+    @Synchronized
     fun remove(c: Context, h: TorrentHandle, deleteFiles: Boolean) {
         val s = ensure(c)
-        val hash = try { h.infoHash().toHex() } catch (_: Throwable) { "" }
-        handles.removeAll { hexOf(it) == hash }
-        try {
-            if (deleteFiles) s.remove(h, SessionHandle.DELETE_FILES) else s.remove(h)
-        } catch (_: Throwable) {
+        val hex = hexOf(h)
+        if (hex.isEmpty()) return
+        val matchingSources = sources().filter { src ->
+            runCatching { parseSource(src)?.first?.let(::hashes)?.any { it.toHex() == hex } == true }.getOrDefault(false)
         }
-        // source list nunchi kuda teeseyi
-        saveSources(sources().filterNot { src ->
-            hash.isNotEmpty() && src.lowercase().contains(hash.lowercase())
-        })
+        if (deleteFiles) s.remove(h, SessionHandle.DELETE_FILES) else s.remove(h)
+        handles.removeAll { hexOf(it) == hex || it === h }
+        saveSources(sources() - matchingSources.toSet())
+        matchingSources.filterNot { it.startsWith("magnet:") }.forEach { File(it).delete() }
+        if (deleteFiles) {
+            val seen = prefs().getStringSet("notified", emptySet()).orEmpty()
+            prefs().edit().remove("path_$hex").putStringSet("notified", seen - hex).apply()
+        }
     }
 
     fun active(): List<TorrentHandle> = handles.filter { h ->
@@ -200,7 +264,7 @@ object TorrentEngine {
 
     fun hex(h: TorrentHandle): String = hexOf(h)
 
-    fun find(hex: String): TorrentHandle? = handles.firstOrNull { hexOf(it) == hex }
+    fun find(hex: String): TorrentHandle? = handles.firstOrNull { it.isValid && hexOf(it) == hex }
 
     /** hash -> download ayina bytes (daily stats kosam). */
     fun doneMap(): Map<String, Long> = handles.mapNotNull { h ->

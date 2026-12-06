@@ -323,4 +323,8 @@
     <string name="rewind_10">10 வினாடி பின்</string>
     <string name="forward_10">10 வினாடி முன்</string>
     <string name="resume_none">தொடர எந்த வீடியோவும் இல்லை</string>
+    <string name="dl_already_saved">ஏற்கனவே பதிவிறக்கப்பட்டது</string>
+    <string name="dl_already_queued">ஏற்கனவே பதிவிறக்க வரிசையில் உள்ளது</string>
+    <string name="tr_exists">டொரன்ட் ஏற்கனவே பட்டியலில் உள்ளது</string>
+    <string name="tr_storage_unavailable">டொரன்ட் சேமிப்பிடம் கிடைக்கவில்லை</string>
 </resources>
