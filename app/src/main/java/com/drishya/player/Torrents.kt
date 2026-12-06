@@ -217,14 +217,18 @@ object TorrentEngine {
         val matchingSources = sources().filter { src ->
             runCatching { parseSource(src)?.first?.let(::hashes)?.any { it.toHex() == hex } == true }.getOrDefault(false)
         }
-        if (deleteFiles) s.remove(h, SessionHandle.DELETE_FILES) else s.remove(h)
-        handles.removeAll { hexOf(it) == hex || it === h }
-        saveSources(sources() - matchingSources.toSet())
-        matchingSources.filterNot { it.startsWith("magnet:") }.forEach { File(it).delete() }
+        val remaining = sources() - matchingSources.toSet()
+        val edit = prefs().edit().putString("src", remaining.joinToString("\n"))
         if (deleteFiles) {
             val seen = prefs().getStringSet("notified", emptySet()).orEmpty()
-            prefs().edit().remove("path_$hex").putStringSet("notified", seen - hex).apply()
+            edit.remove("path_$hex").putStringSet("notified", seen - hex)
         }
+        // Acknowledged removals must survive an immediate process stop. Otherwise
+        // the saved source can be restored on next launch and restart the torrent.
+        if (!edit.commit()) throw IOException(c.getString(R.string.tr_storage_unavailable))
+        if (deleteFiles) s.remove(h, SessionHandle.DELETE_FILES) else s.remove(h)
+        handles.removeAll { it === h || hexOf(it) == hex }
+        matchingSources.filterNot { it.startsWith("magnet:") }.forEach { File(it).delete() }
     }
 
     fun active(): List<TorrentHandle> = handles.filter { h ->

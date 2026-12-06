@@ -110,7 +110,9 @@ class DownloadChecks : Instrumentation() {
                 }
                 "removed" -> {
                     TorrentEngine.ensure(c)
-                    check(!TorrentEngine.hasSaved(c) && TorrentEngine.handles.isEmpty())
+                    check(!TorrentEngine.hasSaved(c) && TorrentEngine.handles.isEmpty()) {
+                        "Removal was not durable: saved=" + TorrentEngine.hasSaved(c) + ", handles=" + TorrentEngine.handles.size
+                    }
                 }
                 else -> error("Unknown phase $phase")
             }
