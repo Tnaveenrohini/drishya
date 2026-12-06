@@ -53,14 +53,16 @@ find('text','Play both',enabled=False)
 pick('Choose left video','NexCompare-Left.mp4')
 pick('Choose right video','NexCompare-Right.mp4')
 find('text','Play both',enabled=True)
-find('text','0:00 / 0:08')
+find('text','0:00 / 0:22')
 tap(find('text','Audio: Left'))
 tap(find('text','Audio: Right'))
 find('text','Audio: Muted')
-tap(find('content-desc','Seek both videos'), x_fraction=.41)
-# The screenshot check may take 2s; start around 3s for a beat of test playback.
+tap(find('content-desc','Seek both videos'), x_fraction=.42)
+wait_at = [find('text','0:09 / 0:22',timeout=8)]
+assert wait_at[0] is not None
+# Leave enough time for UIAutomator to see the playing state before completion.
 tap(find('text','Play both',enabled=True))
 find('text','Pause both')
-find('text','Play both',timeout=16,enabled=True)
-find('text','0:08 / 0:08')
+find('text','Play both',timeout=34,enabled=True)
+find('text','0:22 / 0:22')
 print('NEX_COMPARE_PASS local picks, audio selection, shared transport and shortest duration',flush=True)

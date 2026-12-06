@@ -25,8 +25,10 @@ def wait_for(predicate):
     while time.monotonic() < deadline:
         nodes = screen()
         result = predicate(nodes)
-        if result:
+        if isinstance(result, ET.Element) or result:
             return result
+    from pathlib import Path
+    Path("qa-output/search-last.xml").write_text(adb("shell", "cat", "/sdcard/nex-smart-search.xml"))
     raise AssertionError("Expected Smart Search result did not become visible")
 
 def tap(node):
@@ -48,20 +50,20 @@ adb("shell", "am", "start", "-W", "-n", pkg + "/com.drishya.player.SplashActivit
     "--ez", "nex_smart_search_seed", "true")
 tap(wait_for(lambda n: button(n, "1080p")))
 tap(wait_for(lambda n: button(n, "Unwatched")))
-home = wait_for(lambda n: n if button(n, "1080p", True) and button(n, "Unwatched", True)
+home = wait_for(lambda n: n if (button(n, "1080p", True) is not None) and (button(n, "Unwatched", True) is not None)
                 and "Ridge New.mp4" in video_names(n) else None)
 assert "Ridge Watched.mp4" not in video_names(home)
 assert "Ridge FourK.mp4" not in video_names(home)
 tap(button(home, "See all") or wait_for(lambda n: button(n, "See all")))
-library = wait_for(lambda n: n if button(n, "1080p", True) and button(n, "Unwatched", True)
+library = wait_for(lambda n: n if (button(n, "1080p", True) is not None) and (button(n, "Unwatched", True) is not None)
                    and "Ridge New.mp4" in video_names(n) else None)
 assert "Ridge Watched.mp4" not in video_names(library)
 assert "Ridge FourK.mp4" not in video_names(library)
 tap(next(n for n in library if n.get("resource-id")==pkg+":id/search_box"))
 adb("shell", "input", "text", "camera%sridge")
-adb("shell", "input", "keyevent", "KEYCODE_ENTER")
+adb("shell", "input", "keyevent", "KEYCODE_BACK")
 results = wait_for(lambda n: n if video_names(n) == {"Ridge New.mp4"} else None)
 tap(button(results, "4K") or wait_for(lambda n: button(n, "4K")))
-wait_for(lambda n: video_names(n) == {"Ridge FourK.mp4"} and button(n, "Unwatched", True)
-         and button(n, "4K", True))
+wait_for(lambda n: video_names(n) == {"Ridge FourK.mp4"} and (button(n, "Unwatched", True) is not None)
+         and (button(n, "4K", True) is not None))
 print("NEX_SMART_SEARCH_PASS Home See all preserved 1080p + Unwatched; title/folder terms and 4K switch passed.")
