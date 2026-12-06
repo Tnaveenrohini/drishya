@@ -36,7 +36,7 @@ try:
     adb('shell','wm','size','720x1600')
     adb('shell','wm','density','320')
     adb('shell','cmd','uimode','night','no')
-    adb('shell','settings','put','global','animator_duration_scale','1')
+    adb('shell','settings','put','global','animator_duration_scale','2')
     adb('install','-r','-g','app/build/outputs/apk/debug/app-debug.apk')
     adb('shell','pm','grant',pkg,'android.permission.READ_MEDIA_VIDEO')
     adb('shell','pm','grant',pkg,'android.permission.READ_MEDIA_AUDIO')
@@ -46,6 +46,8 @@ try:
     tap(expect(lambda n:node(n,'content-desc','Me')))
     me=chosen('Me')
     assert bound(me)[1:4:2] == before[1:4:2]
+    end=time.monotonic()+4
+    while 'MID_GLIDE' not in logs() and time.monotonic()<end: time.sleep(.3)
     assert 'MID_GLIDE' in logs(),logs()
     tap(expect(lambda n:node(n,'text','Navigation button colour')))
     choices=expect(lambda n:n if node(n,'text','Mint Green') is not None else None)
@@ -67,7 +69,7 @@ try:
     chosen('Music')
     log=logs()
     assert 'COLOR=mint:ff80e9c9' in log,log
-    assert 'MID_GLIDE' not in log,log
+    assert 'ANIM_START' not in log and 'MID_GLIDE' not in log,log
     print('NEX_DOCK_COLOR_PASS animated capsule, manual accent, light/dark restart persistence and disabled motion',flush=True)
 finally:
     out.joinpath('dock-log.txt').write_text(logs())

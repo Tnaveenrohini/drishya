@@ -1,6 +1,10 @@
 from pathlib import Path
 p=Path('app/src/main/java/com/drishya/player/DockAccent.kt')
 s=p.read_text()
+start='''        glide = ValueAnimator.ofFloat(0f, 1f).apply {'''
+assert s.count(start)==1
+s=s.replace(start,'''        android.util.Log.i("NexDockQA", "ANIM_START")
+'''+start)
 needle='''                invalidateSelf()
             }
             start()'''

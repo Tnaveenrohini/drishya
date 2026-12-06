@@ -430,7 +430,6 @@ class MainActivity : AppCompatActivity() {
 
         bottomNav.isItemActiveIndicatorEnabled = false
         bottomNav.setOnItemSelectedListener { item ->
-            updateDock(item.itemId)
             section = when (item.itemId) {
                 R.id.nav_music -> Section.MUSIC
                 R.id.nav_network -> Section.NETWORK
@@ -448,6 +447,12 @@ class MainActivity : AppCompatActivity() {
             privateOpen = false
             stopSelecting(render = false)
             render()
+            // Start the glide after the new page has a chance to complete layout.
+            val selected = item.itemId
+            val dock = findViewById<View>(R.id.nav_dock)
+            dock.post {
+                if (bottomNav.selectedItemId == selected) updateDock(selected)
+            }
             true
         }
 
@@ -541,7 +546,7 @@ class MainActivity : AppCompatActivity() {
             }
         }
         dock.addOnLayoutChangeListener { _, l, t, r, b, ol, ot, or, ob ->
-            if (l != ol || t != ot || r != or || b != ob) {
+            if (r - l != or - ol || b - t != ob - ot) {
                 updateDock(bottomNav.selectedItemId, animate = false)
             }
         }
