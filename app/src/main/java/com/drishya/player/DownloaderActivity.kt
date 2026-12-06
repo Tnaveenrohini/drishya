@@ -238,7 +238,6 @@ class DownloaderActivity : AppCompatActivity() {
                 io.execute {
                     try {
                         TorrentEngine.ensure(applicationContext)
-                        if (TorrentEngine.active().isNotEmpty()) TorrentService.start(applicationContext)
                     } catch (e: Throwable) {
                         handler.post { showError(e) }
                     }
@@ -658,8 +657,8 @@ class DownloaderActivity : AppCompatActivity() {
             name = TorrentText.clean(raw)
             title.text = name
             val paused = st != null && st.flags().and_(org.libtorrent4j.TorrentFlags.PAUSED).to_int() != 0
-            val done = st?.isFinished == true
-            pct = ((st?.progress() ?: 0f) * 100).toInt()
+            val done = TorrentEngine.isReady(h, st)
+            pct = if (done) 100 else ((st?.progress() ?: 0f) * 100).toInt()
             val total = st?.totalWanted() ?: 0L
             if (ext == null && total > 0) {
                 ext = TorrentEngine.mainMedia(h)?.extension?.uppercase() ?: ""
@@ -763,7 +762,7 @@ class DownloaderActivity : AppCompatActivity() {
         }
     }
 
-    private fun isDone(h: org.libtorrent4j.TorrentHandle) = try { h.status().isFinished } catch (_: Throwable) { false }
+    private fun isDone(h: org.libtorrent4j.TorrentHandle) = try { TorrentEngine.isReady(h, h.status()) } catch (_: Throwable) { false }
 
     private fun isPaused(h: org.libtorrent4j.TorrentHandle) = try {
         h.status().flags().and_(org.libtorrent4j.TorrentFlags.PAUSED).to_int() != 0
@@ -772,12 +771,14 @@ class DownloaderActivity : AppCompatActivity() {
     }
 
     private fun napToggle(h: org.libtorrent4j.TorrentHandle) {
+        if (isDone(h)) return
         try {
             if (isPaused(h)) {
                 h.resume()
                 TorrentService.start(this)
                 toast(getString(R.string.tf_awake))
             } else {
+                h.unsetFlags(org.libtorrent4j.TorrentFlags.AUTO_MANAGED)
                 h.pause()
                 toast(getString(R.string.tf_napping))
             }
@@ -900,16 +901,12 @@ class DownloaderActivity : AppCompatActivity() {
     private fun renderTorrents() {
         if (swiping) return
         val all = TorrentEngine.handles.filter { try { it.isValid } catch (_: Throwable) { false } }
-        try {
-            TorrentStats.sample(this, TorrentEngine.doneMap())
-        } catch (_: Throwable) {
-        }
         val withSt = all.map { h -> Triple(TorrentEngine.hex(h), h, try { h.status() } catch (_: Throwable) { null }) }
-        val ready = withSt.count { it.third?.isFinished == true }
+        val ready = withSt.count { TorrentEngine.isReady(it.second, it.third) }
         val way = withSt.size - ready
         // celebration: ee screen lo unnappude complete ayithe
-        withSt.forEach { (hex, _, st) ->
-            if (st?.isFinished == true) {
+        withSt.forEach { (hex, h, st) ->
+            if (TorrentEngine.isReady(h, st)) {
                 if (hex in wasUnfinished && celebrated.add(hex)) celebrate()
             } else if (st != null) wasUnfinished += hex
         }
@@ -927,10 +924,10 @@ class DownloaderActivity : AppCompatActivity() {
         val rate = withSt.sumOf { (it.third?.downloadPayloadRate() ?: 0).toLong() }
         bindStats(withSt.isNotEmpty(), rate)
 
-        val shown = withSt.filter { (_, _, st) ->
+        val shown = withSt.filter { (_, h, st) ->
             when (trFilter) {
-                1 -> st?.isFinished != true
-                2 -> st?.isFinished == true
+                1 -> !TorrentEngine.isReady(h, st)
+                2 -> TorrentEngine.isReady(h, st)
                 else -> true
             }
         }
