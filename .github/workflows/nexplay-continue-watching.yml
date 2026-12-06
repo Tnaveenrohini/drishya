@@ -1,0 +1,44 @@
+name: NexPlay Continue Watching regression
+on:
+  push:
+    branches: [qa/nexplay-continue-watching]
+permissions:
+  contents: read
+jobs:
+  regression:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Prepare a local test video and enable KVM
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+          mkdir -p app/src/debug/assets
+          ffmpeg -v error -f lavfi -i testsrc2=size=320x180:rate=24 -t 28 -c:v libx264 -pix_fmt yuv420p app/src/debug/assets/nexbench.mp4
+          python3 .github/nexplay-cw/instrument.py .
+          ./gradlew :app:assembleDebug -PsmokeTest=true --no-daemon --stacktrace
+      - name: Verify on Android 14
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
+          script: python3 .github/nexplay-cw/run.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: NexPlay-continue-watching-qa
+          path: qa-output/
