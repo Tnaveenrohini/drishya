@@ -803,13 +803,24 @@ class DownloaderActivity : AppCompatActivity() {
             .setTitle(R.string.tf_bye_title)
             .setMessage(getString(R.string.tf_bye_msg, "${r.pct}%"))
             .setPositiveButton(R.string.tf_bye_all) { _, _ ->
-                TorrentEngine.remove(this, h, deleteFiles = true); renderTorrents()
+                removeTorrent(h, deleteFiles = true)
             }
             .setNeutralButton(R.string.tf_bye_keep) { _, _ ->
-                TorrentEngine.remove(this, h, deleteFiles = false); renderTorrents()
+                removeTorrent(h, deleteFiles = false)
             }
             .setNegativeButton(R.string.tf_bye_no, null)
             .show()
+    }
+
+    private fun removeTorrent(h: org.libtorrent4j.TorrentHandle, deleteFiles: Boolean) {
+        io.execute {
+            val failure = runCatching { TorrentEngine.remove(applicationContext, h, deleteFiles) }.exceptionOrNull()
+            handler.post {
+                if (!isDestroyed) {
+                    if (failure != null) showError(failure) else renderTorrents()
+                }
+            }
+        }
     }
 
     /** Right swipe = nap / wake, left swipe = remove. Tap = play (ready aithe), long press = remove. */
