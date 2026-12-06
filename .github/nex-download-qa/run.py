@@ -77,7 +77,7 @@ with tempfile.TemporaryDirectory() as tmp:
     subprocess.run(['adb','install','-g','app/build/outputs/apk/debug/app-debug.apk'], check=True)
     subprocess.run(['adb','install','-t','app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk'], check=True)
     transfer_counts = None
-    for phase in ('add','restore','legacy','removed'):
+    for phase in ('add','restore','missing','legacy','removed'):
         out = subprocess.check_output(['adb','shell','am','instrument','-w','-e','phase',phase,
                               'com.flikk.player.test/com.drishya.player.DownloadChecks'], text=True, timeout=170)
         print(out, flush=True)

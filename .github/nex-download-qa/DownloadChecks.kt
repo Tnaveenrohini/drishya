@@ -147,8 +147,17 @@ class DownloadChecks : Instrumentation() {
                         it.status().flags().and_(org.libtorrent4j.TorrentFlags.PAUSED).non_zero()
                     }) { "A restored torrent was unpaused" }
                     check(TorrentStats.today(c) == before) { "Opening the tab changed Today" }
-                    // Replicate the v2.25.3 saved state: old completion notification
-                    // plus actual files, but no v2.25.4 snapshot.
+                    check(saved.renameTo(File(saved.parentFile, "fixture-temporarily-missing.bin")))
+                }
+                "missing" -> {
+                    waitFor("both torrents restored") { TorrentEngine.handles.size == 2 }
+                    checkReadyChip(0)
+                    val h = checkNotNull(TorrentEngine.find(hash))
+                    check(TorrentEngine.active().isEmpty() && !TorrentEngine.isReady(h, h.status()))
+                    val root = File(h.savePath())
+                    check(File(root, "fixture-temporarily-missing.bin").renameTo(File(root, "nex-fixture.bin")))
+                    // Replicate the v2.25.3 state: a past completion notification,
+                    // real files, and no new snapshot.
                     check(c.getSharedPreferences("torrents", Context.MODE_PRIVATE)
                         .edit().remove("ready_$hash").commit())
                 }
