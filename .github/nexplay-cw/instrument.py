@@ -8,6 +8,9 @@ markers = {
 }
 seed = """
         if (intent.getBooleanExtra("nexbench_seed", false)) {
+            // Verify the one-play end state, not the default looping behavior.
+            check(getSharedPreferences(Prefs.SETTINGS, MODE_PRIVATE).edit()
+                .putInt("play_mode", PlayerHolder.MODE_OFF).commit())
             val values = android.content.ContentValues().apply {
                 put(android.provider.MediaStore.Video.Media.DISPLAY_NAME, "NexPlayContinueFixture.mp4")
                 put(android.provider.MediaStore.Video.Media.MIME_TYPE, "video/mp4")
