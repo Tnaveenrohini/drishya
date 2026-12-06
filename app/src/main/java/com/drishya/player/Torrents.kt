@@ -97,10 +97,11 @@ object TorrentEngine {
         s.start()
         // Restore old entries without deleting or relocating any existing payload.
         sources().forEach { src ->
-            runCatching { parseSource(src) }
-                .getOrNull()?.let { (params, name) ->
-                    runCatching { addInternal(s, params, name, restoring = true) }
-                }
+            runCatching {
+                parseSource(src)?.let { (params, name) -> addInternal(s, params, name, restoring = true) }
+            }.onFailure { e ->
+                android.util.Log.w("NexTorrent", "Saved torrent restore failed: ${e.javaClass.simpleName}")
+            }
         }
         sm = s
         return s
@@ -110,7 +111,11 @@ object TorrentEngine {
         prefs().getString("src", "")!!.split('\n').filter { it.isNotBlank() }
 
     private fun saveSources(list: List<String>) {
-        prefs().edit().putString("src", list.distinct().joinToString("\n")).apply()
+        // The app can be stopped immediately after Add. Persist the queue
+        // before reporting success, just as for removal.
+        if (!prefs().edit().putString("src", list.distinct().joinToString("\n")).commit()) {
+            throw IOException(app.getString(R.string.tr_storage_unavailable))
+        }
     }
 
     private fun parseSource(src: String): Pair<AddTorrentParams, String>? =

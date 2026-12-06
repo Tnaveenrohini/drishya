@@ -125,6 +125,9 @@ class DownloadChecks : Instrumentation() {
                 "restore" -> {
                     check(DownloadStore.startDirect(c, media) == DownloadStart.SAVED)
                     check(FetchService.existing(c, hls) == DownloadStart.SAVED)
+                    val records = c.getSharedPreferences("torrents", Context.MODE_PRIVATE)
+                        .getString("src", "").orEmpty().lineSequence().count { it.isNotBlank() }
+                    check(records == 2) { "Saved records after force-stop: $records" }
                     waitFor("saved torrents rendered by opening the tab") { TorrentEngine.handles.size == 2 }
                     checkReadyChip(1)
                     val handle = checkNotNull(TorrentEngine.find(hash))
