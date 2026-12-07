@@ -10,7 +10,7 @@ android {
     compileSdk = 36
 
     defaultConfig {
-        applicationId = "com.flikk.player"
+        applicationId = "com.nexwavestudio.nexplay"
         minSdk = 26
         targetSdk = 36
         // AI Subtitles native lib: 64-bit phones kosam matrame build
@@ -20,8 +20,8 @@ android {
                 arguments += listOf("-DCMAKE_BUILD_TYPE=Release", "-DANDROID_STL=c++_static")
             }
         }
-        versionCode = 63
-        versionName = "2.25.11"
+        versionCode = 64
+        versionName = "2.25.12"
     }
 
     // Signing: GitHub Secrets lo unna private release key matrame (repo lo key ledu).

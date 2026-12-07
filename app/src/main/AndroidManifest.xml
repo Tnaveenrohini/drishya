@@ -59,7 +59,7 @@
             android:name=".PlayerActivity"
             android:exported="true"
             android:launchMode="singleTask"
-            android:taskAffinity="com.flikk.player.playback"
+            android:taskAffinity="${applicationId}.playback"
             android:autoRemoveFromRecents="true"
             android:supportsPictureInPicture="true"
             android:resizeableActivity="true"
