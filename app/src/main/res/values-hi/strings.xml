@@ -327,4 +327,5 @@
     <string name="dl_already_queued">पहले से डाउनलोड कतार में है</string>
     <string name="tr_exists">टोरेंट पहले से सूची में है</string>
     <string name="tr_storage_unavailable">टोरेंट स्टोरेज उपलब्ध नहीं है</string>
+    <string name="privacy_policy_title">गोपनीयता नीति</string>
 </resources>

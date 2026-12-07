@@ -490,4 +490,6 @@
     <string name="wifi_send_stopped">Sharing stopped.</string>
     <string name="wifi_send_local_only">Choose a video from the local library to share over Wi-Fi.</string>
     <string name="wifi_send_preparing">Preparing the video…</string>
+    <string name="privacy_policy_title">Privacy Policy</string>
+    <string name="privacy_policy_unavailable">Could not open the privacy policy.</string>
 </resources>
