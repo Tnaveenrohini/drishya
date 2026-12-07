@@ -24,3 +24,15 @@ assert s.count(needle)==1
 p.write_text(s.replace(needle,'''        val accent = dockAccent().color(context)
         android.util.Log.i("NexDockQA", "COLOR=" + dockAccent().key + ":" + Integer.toHexString(accent))
         val muted'''))
+
+p=Path('app/src/main/java/com/drishya/player/Adapters.kt')
+s=p.read_text()
+marker='this.text = t.label; textSize = 12f'
+assert s.count(marker)==1
+p.write_text(s.replace(marker, marker + """
+                    post {
+                        val count = lineCount
+                        val ellipsized = (0 until count).any { (layout?.getEllipsisCount(it) ?: 0) > 0 }
+                        android.util.Log.i("NexDockQA", (if (count == 1 && !ellipsized) "SINGLE_SHORTCUT " else "WRAP_SHORTCUT ") + t.label)
+                    }
+"""))

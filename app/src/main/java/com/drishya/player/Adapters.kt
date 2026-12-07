@@ -692,42 +692,48 @@ class MeAdapter(
         col.addView(card, android.widget.LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(112)))
 
         // Four balanced touch targets; keep complete labels in every locale.
-        val tileRow = android.widget.LinearLayout(c).apply {
-            orientation = android.widget.LinearLayout.HORIZONTAL
-        }
-        tiles.forEachIndexed { i, t ->
-            val tile = android.widget.LinearLayout(c).apply {
-                orientation = android.widget.LinearLayout.VERTICAL
-                gravity = android.view.Gravity.CENTER
-                background = drawable(R.drawable.bg_tile)
-                foreground = drawable(android.R.drawable.list_selector_background)
-                isFocusable = true
-                contentDescription = t.label
-                setOnClickListener { t.onClick() }
+        val config = c.resources.configuration
+        val columns = if (config.screenWidthDp / config.fontScale.coerceAtLeast(1f) < 342) 2 else 4
+        tiles.chunked(columns).forEachIndexed { rowIndex, shortcuts ->
+            val tileRow = android.widget.LinearLayout(c).apply {
+                orientation = android.widget.LinearLayout.HORIZONTAL
             }
-            tile.addView(ImageView(c).apply {
-                setImageResource(t.icon)
-                imageTintList = android.content.res.ColorStateList.valueOf(accent)
-                background = drawable(R.drawable.bg_command_tile)
-                setPadding(dp(7), dp(7), dp(7), dp(7))
-                importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
-            }, android.widget.LinearLayout.LayoutParams(dp(34), dp(34)))
-            tile.addView(TextView(c).apply {
-                this.text = t.label; textSize = 12f
-                setTypeface(null, Typeface.BOLD); setTextColor(text)
-                gravity = android.view.Gravity.CENTER
-                maxLines = 2
-                ellipsize = android.text.TextUtils.TruncateAt.END
-                importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
-                setPadding(dp(3), 0, dp(3), 0)
-            }, android.widget.LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
-                topMargin = dp(6)
-            })
-            val lp = android.widget.LinearLayout.LayoutParams(0, dp(90), 1f)
-            if (i > 0) lp.marginStart = dp(7)
-            tileRow.addView(tile, lp)
+            shortcuts.forEachIndexed { i, t ->
+                val tile = android.widget.LinearLayout(c).apply {
+                    orientation = android.widget.LinearLayout.VERTICAL
+                    gravity = android.view.Gravity.CENTER
+                    background = drawable(R.drawable.bg_tile)
+                    foreground = drawable(android.R.drawable.list_selector_background)
+                    isFocusable = true
+                    contentDescription = t.label
+                    setOnClickListener { t.onClick() }
+                }
+                tile.addView(ImageView(c).apply {
+                    setImageResource(t.icon)
+                    imageTintList = android.content.res.ColorStateList.valueOf(accent)
+                    background = drawable(R.drawable.bg_command_tile)
+                    setPadding(dp(7), dp(7), dp(7), dp(7))
+                    importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+                }, android.widget.LinearLayout.LayoutParams(dp(34), dp(34)))
+                tile.addView(TextView(c).apply {
+                    this.text = t.label; textSize = 12f
+                    setTypeface(null, Typeface.BOLD); setTextColor(text)
+                    gravity = android.view.Gravity.CENTER
+                    maxLines = 2
+                    ellipsize = android.text.TextUtils.TruncateAt.END
+                    importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+                    setPadding(dp(3), 0, dp(3), 0)
+                }, android.widget.LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+                    topMargin = dp(6)
+                })
+                val lp = android.widget.LinearLayout.LayoutParams(0, dp(90), 1f)
+                if (i > 0) lp.marginStart = dp(7)
+                tileRow.addView(tile, lp)
+            }
+            col.addView(tileRow, android.widget.LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT,
+            ).apply { topMargin = dp(if (rowIndex == 0) 14 else 7) })
         }
-        col.addView(tileRow, android.widget.LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(14) })
 
         // Settings groups
         groups.forEach { g ->

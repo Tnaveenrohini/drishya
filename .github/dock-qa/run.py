@@ -58,7 +58,13 @@ try:
     widths=[c-a for a,_,c,_ in cells]
     assert min(widths) >= 96 and max(widths)-min(widths) <= 2,cells
     assert all(left[2] < right[0] for left,right in zip(cells,cells[1:])),cells
-    assert all(node(screen,'content-desc',k) is not None for k in ['Recent','Downloads','Private folder','Playlists'])
+    shortcuts=[node(screen,'content-desc',k) for k in ['Recent','Downloads','Private folder','Playlists']]
+    assert all(v is not None for v in shortcuts)
+    a,b,c,d=[bound(v) for v in shortcuts]
+    assert a[1] == b[1] and c[1] == d[1] and a[3] < c[1],(a,b,c,d)
+    assert a[0] == c[0] and b[0] == d[0] and a[2]-a[0] >= 240,(a,b,c,d)
+    assert all("WRAP_SHORTCUT " + name not in logs() for name in ['Recent','Downloads','Private folder','Playlists']),logs()
+    assert all("SINGLE_SHORTCUT " + name in logs() for name in ['Recent','Downloads','Private folder','Playlists']),logs()
     heading=node(screen,'text','Navigation button colour')
     secondary=node(screen,'text','Match app theme')
     assert heading is not None and secondary is not None
