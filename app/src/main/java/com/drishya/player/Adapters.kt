@@ -630,7 +630,7 @@ class ShuffleHeaderAdapter(private val label: String, private val onClick: () ->
 // ---------------------------------------------------------------- Candy "Me" page
 
 data class MeTile(val label: String, val icon: Int, val onClick: () -> Unit)
-data class MeRow(val label: String, val value: String = "", val toggle: Boolean? = null, val onClick: () -> Unit = {})
+data class MeRow(val label: String, val value: String = "", val toggle: Boolean? = null, val onClick: (() -> Unit)? = null)
 data class MeGroup(val title: String, val rows: List<MeRow>)
 
 /** Profile card, 4 quick tiles, then grouped settings cards (label · value › or a switch). */
@@ -691,27 +691,40 @@ class MeAdapter(
         card.addView(names, android.widget.LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
         col.addView(card, android.widget.LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(112)))
 
-        // Quick tiles
-        val tileRow = android.widget.LinearLayout(c).apply { orientation = android.widget.LinearLayout.HORIZONTAL }
+        // Four balanced touch targets; keep complete labels in every locale.
+        val tileRow = android.widget.LinearLayout(c).apply {
+            orientation = android.widget.LinearLayout.HORIZONTAL
+        }
         tiles.forEachIndexed { i, t ->
             val tile = android.widget.LinearLayout(c).apply {
                 orientation = android.widget.LinearLayout.VERTICAL
                 gravity = android.view.Gravity.CENTER
                 background = drawable(R.drawable.bg_tile)
-                isClickable = true
+                foreground = drawable(android.R.drawable.list_selector_background)
+                isFocusable = true
+                contentDescription = t.label
                 setOnClickListener { t.onClick() }
             }
             tile.addView(ImageView(c).apply {
                 setImageResource(t.icon)
                 imageTintList = android.content.res.ColorStateList.valueOf(accent)
-            }, android.widget.LinearLayout.LayoutParams(dp(22), dp(22)))
+                background = drawable(R.drawable.bg_command_tile)
+                setPadding(dp(7), dp(7), dp(7), dp(7))
+                importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+            }, android.widget.LinearLayout.LayoutParams(dp(34), dp(34)))
             tile.addView(TextView(c).apply {
-                this.text = t.label; textSize = 12f; setTypeface(null, Typeface.BOLD); setTextColor(text)
-                gravity = android.view.Gravity.CENTER; maxLines = 1
-                setPadding(dp(2), dp(8), dp(2), 0)
-            }, android.widget.LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
-            val lp = android.widget.LinearLayout.LayoutParams(0, dp(84), 1f)
-            if (i > 0) lp.marginStart = dp(8)
+                this.text = t.label; textSize = 12f
+                setTypeface(null, Typeface.BOLD); setTextColor(text)
+                gravity = android.view.Gravity.CENTER
+                maxLines = 2
+                ellipsize = android.text.TextUtils.TruncateAt.END
+                importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+                setPadding(dp(3), 0, dp(3), 0)
+            }, android.widget.LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+                topMargin = dp(6)
+            })
+            val lp = android.widget.LinearLayout.LayoutParams(0, dp(90), 1f)
+            if (i > 0) lp.marginStart = dp(7)
             tileRow.addView(tile, lp)
         }
         col.addView(tileRow, android.widget.LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(14) })
@@ -735,14 +748,26 @@ class MeAdapter(
                 val row = android.widget.LinearLayout(c).apply {
                     orientation = android.widget.LinearLayout.HORIZONTAL
                     gravity = android.view.Gravity.CENTER_VERTICAL
-                    setPadding(dp(14), 0, dp(14), 0)
-                    background = drawable(R.drawable.bg_row_ripple)
-                    isClickable = true
-                    setOnClickListener { r.onClick() }
+                    minimumHeight = dp(54)
+                    setPadding(dp(14), dp(10), dp(14), dp(10))
+                    r.onClick?.let { action ->
+                        background = drawable(R.drawable.bg_row_ripple)
+                        isFocusable = true
+                        setOnClickListener { action() }
+                    }
                 }
-                row.addView(TextView(c).apply {
-                    this.text = r.label; textSize = 14f; setTypeface(null, Typeface.BOLD); setTextColor(text); maxLines = 1
-                }, android.widget.LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+                val copy = android.widget.LinearLayout(c).apply {
+                    orientation = android.widget.LinearLayout.VERTICAL
+                }
+                copy.addView(TextView(c).apply {
+                    this.text = r.label; textSize = 14f
+                    setTypeface(null, Typeface.BOLD); setTextColor(text)
+                })
+                if (r.value.isNotEmpty()) copy.addView(TextView(c).apply {
+                    this.text = r.value; textSize = 12f; setTextColor(muted)
+                    setPadding(0, dp(3), 0, 0)
+                })
+                row.addView(copy, android.widget.LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
                 if (r.toggle != null) {
                     val on = r.toggle == true
                     val track = android.widget.FrameLayout(c).apply {
@@ -752,18 +777,18 @@ class MeAdapter(
                     track.addView(View(c).apply { background = drawable(R.drawable.bg_switch_knob) },
                         android.widget.FrameLayout.LayoutParams(dp(22), dp(22),
                             if (on) android.view.Gravity.END else android.view.Gravity.START))
-                    row.addView(track, android.widget.LinearLayout.LayoutParams(dp(46), dp(28)))
-                } else {
-                    if (r.value.isNotEmpty()) row.addView(TextView(c).apply {
-                        this.text = r.value; textSize = 13f; setTextColor(muted); maxLines = 1
+                    row.addView(track, android.widget.LinearLayout.LayoutParams(dp(46), dp(28)).apply {
+                        marginStart = dp(12)
                     })
+                } else if (r.onClick != null) {
                     row.addView(ImageView(c).apply {
                         setImageResource(R.drawable.ic_chevron_down)
                         rotation = -90f
                         imageTintList = android.content.res.ColorStateList.valueOf(muted)
-                    }, android.widget.LinearLayout.LayoutParams(dp(16), dp(16)).apply { marginStart = dp(4) })
+                        importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+                    }, android.widget.LinearLayout.LayoutParams(dp(16), dp(16)).apply { marginStart = dp(12) })
                 }
-                box.addView(row, android.widget.LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(52)))
+                box.addView(row, android.widget.LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
             }
             col.addView(box)
         }

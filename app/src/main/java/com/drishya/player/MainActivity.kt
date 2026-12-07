@@ -516,7 +516,7 @@ class MainActivity : AppCompatActivity() {
                 setImageResource(item.icon)
                 importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
             }
-            cell.addView(icon, LinearLayout.LayoutParams(dockDp(22), dockDp(22)))
+            cell.addView(icon, LinearLayout.LayoutParams(dockDp(21), dockDp(21)))
             val label = TextView(context).apply {
                 text = getString(item.label)
                 gravity = android.view.Gravity.CENTER
@@ -530,10 +530,10 @@ class MainActivity : AppCompatActivity() {
             )
             cell.addView(label, LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, dockDp(20)
-            ).apply { topMargin = dockDp(3) })
+            ).apply { topMargin = dockDp(5) })
             dock.addView(cell, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f).apply {
-                marginStart = dockDp(1)
-                marginEnd = dockDp(1)
+                marginStart = dockDp(2)
+                marginEnd = dockDp(2)
             })
             dockCells += cell
         }
@@ -584,8 +584,9 @@ class MainActivity : AppCompatActivity() {
             if (active && cell.width > 0 && cell.height > 0) {
                 val moved = lastDockSelection != View.NO_ID && selected != lastDockSelection
                 dockIndicator.move(
-                    android.graphics.RectF(cell.left.toFloat(), cell.top.toFloat(),
-                        cell.right.toFloat(), cell.bottom.toFloat()), highlighted, dockDp(30).toFloat(),
+                    android.graphics.RectF(cell.left.toFloat(), (cell.top + dockDp(2)).toFloat(),
+                        cell.right.toFloat(), (cell.bottom - dockDp(2)).toFloat()),
+                    highlighted, dockDp(28).toFloat(),
                     animate && moved,
                 )
                 if (animate && moved) animateDockIcon(cell.getChildAt(0) as ImageView)
@@ -1820,10 +1821,10 @@ class MainActivity : AppCompatActivity() {
             sub = getString(R.string.version, version),
             tiles = listOf(
                 MeTile(getString(R.string.tab_recent), R.drawable.ic_timer) { openLocalTab(3) },
-                MeTile(getString(R.string.dl_link_row).substringBefore(' '), R.drawable.ic_download) {
+                MeTile(getString(R.string.chip_downloads), R.drawable.ic_download) {
                     openDownloader(DownloaderActivity.TAB_LINK)
                 },
-                MeTile(getString(R.string.private_folder).substringBefore(' '), R.drawable.ic_lock) { unlockPrivate() },
+                MeTile(getString(R.string.private_folder), R.drawable.ic_lock) { unlockPrivate() },
                 MeTile(getString(R.string.tab_playlists), R.drawable.ic_playlist) { openLocalTab(2) },
             ),
             groups = listOf(
@@ -1882,7 +1883,10 @@ class MainActivity : AppCompatActivity() {
                 settings.edit().putString(DockAccent.PREF, choices[index].key).apply()
                 updateDock(bottomNav.selectedItemId, animate = false)
                 dialog.dismiss()
+                // Rebind the selected value without sending the reader back to the top.
+                val scroll = recycler.layoutManager?.onSaveInstanceState()
                 render()
+                if (scroll != null) recycler.layoutManager?.onRestoreInstanceState(scroll)
             }
             .setNegativeButton(R.string.cancel, null)
             .show()
