@@ -52,7 +52,9 @@ jobs:
           PKG="com.flikk.player"
           NAME="NexPlay-v2.25.13.apk"
           def adb(*a, check=True):
-              r=subprocess.run(["adb",*a],capture_output=True,text=True,timeout=28,check=check)
+              r=subprocess.run(["adb",*a],capture_output=True,text=True,timeout=70,check=False)
+              if check and r.returncode:
+                  raise RuntimeError(f"adb {a[0]} failed: {r.stdout.strip()} {r.stderr.strip()}")
               return r.stdout.strip()
           def sh(*a): return adb("shell",*a)
           def hier():
@@ -69,7 +71,7 @@ jobs:
                       ns=hier()
                       for n in ns:
                           if predicate(n): return n
-                  except (ET.ParseError, subprocess.SubprocessError): pass
+                  except (ET.ParseError, subprocess.SubprocessError, RuntimeError): pass
                   time.sleep(1)
               raise RuntimeError(f"Expected UI not found: {labels(ns)!r}")
           def tap(n):
@@ -80,10 +82,21 @@ jobs:
               assert sh("getprop","ro.build.version.sdk")=="36"
               assert not sh("pm","list","packages",PKG), "Clean install required"
               sh("input","keyevent","82")
-              sh("mkdir","-p","/sdcard/Download")
               path="/sdcard/Download/"+NAME
-              apk="app/build/outputs/apk/release/app-release.apk"
-              print(adb("push",apk,path))
+              apk=os.environ.get("NEX_APK") or os.path.join(os.environ["GITHUB_WORKSPACE"],"app/build/outputs/apk/release/app-release.apk")
+              assert os.path.getsize(apk)>50_000_000
+              temp="/data/local/tmp/"+NAME
+              print(adb("push",apk,temp))
+              for attempt in range(8):
+                  try:
+                      sh("mkdir","-p","/storage/emulated/0/Download")
+                      sh("cp",temp,path)
+                      break
+                  except RuntimeError as exc:
+                      if attempt==7: raise
+                      print(exc)
+                      time.sleep(3)
+              sh("rm",temp)
               print("FILES_DEVICE_SHA",sh("sha256sum",path))
               pkgs=sh("pm","list","packages","documentsui")
               for p in ("com.google.android.documentsui","com.android.documentsui"):
