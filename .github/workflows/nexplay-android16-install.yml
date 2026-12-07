@@ -1,0 +1,41 @@
+name: Verify the published signed NexPlay APK installs
+on:
+  push:
+    branches: [qa/nexplay-v22512-android16]
+permissions:
+  contents: read
+jobs:
+  install:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Verify the exact published APK
+        env:
+          URL: https://github.com/Tnaveenrohini/drishya/releases/download/v2.25.12/NexPlay.apk
+        run: |
+          set -euo pipefail
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+          curl -fLsS --retry 2 "$URL" -o NexPlay.apk
+          echo '81985b976012ed4ada6c8de7a24f260635476b7b8e69bae345e83c905cb01b9d  NexPlay.apk' | sha256sum -c
+          buildtools=$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -1)
+          "$buildtools/apksigner" verify --verbose --print-certs NexPlay.apk | tee signature.log
+          grep -F '0b206acd44810b36c650bbbecf4aa662cfd2784fa5b36102a862b5a3454d3534' signature.log
+      - name: Android 16 package parser and actual cold launch
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 36
+          arch: x86_64
+          target: google_apis
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
+          script: |
+            set -euo pipefail
+            adb install -g NexPlay.apk | tee install.log
+            grep -x Success install.log
+            adb shell pm path com.nexwavestudio.nexplay | grep -F 'base.apk'
+            adb shell am start -W -n com.nexwavestudio.nexplay/com.drishya.player.SplashActivity | tee launch.log
+            grep -F 'Status: ok' launch.log
+            timeout 50 bash -c 'until adb shell dumpsys activity activities | grep -E "(topResumedActivity|mResumedActivity).*com.nexwavestudio.nexplay/com.drishya.player.MainActivity"; do sleep 2; done'
+            echo NEX_ANDROID16_SIGNED_INSTALL_PASS
