@@ -1852,9 +1852,24 @@ class MainActivity : AppCompatActivity() {
                 )),
                 MeGroup(getString(R.string.about), listOf(
                     MeRow(getString(R.string.about), getString(R.string.version, version)),
+                    MeRow(getString(R.string.privacy_policy_title)) { showPrivacyPolicy() },
                 )),
             ),
         )
+    }
+
+    private fun showPrivacyPolicy() {
+        val policy = try {
+            assets.open("nexplay_privacy_policy.txt").bufferedReader(Charsets.UTF_8).use { it.readText() }
+        } catch (_: java.io.IOException) {
+            toast(getString(R.string.privacy_policy_unavailable))
+            return
+        }
+        MaterialAlertDialogBuilder(this)
+            .setTitle(R.string.privacy_policy_title)
+            .setMessage(policy.trim())
+            .setPositiveButton(android.R.string.ok, null)
+            .show()
     }
 
     /** Jump to the Videos section on a given chip (2 = Playlists, 3 = Recent). */

@@ -327,4 +327,5 @@
     <string name="dl_already_queued">ஏற்கனவே பதிவிறக்க வரிசையில் உள்ளது</string>
     <string name="tr_exists">டொரன்ட் ஏற்கனவே பட்டியலில் உள்ளது</string>
     <string name="tr_storage_unavailable">டொரன்ட் சேமிப்பிடம் கிடைக்கவில்லை</string>
+    <string name="privacy_policy_title">தனியுரிமைக் கொள்கை</string>
 </resources>
