@@ -1,0 +1,86 @@
+name: Build encrypted NexPlay ARM64 diagnostic APK
+on:
+  push:
+    branches: [qa/nexplay-arm64-phone-test]
+permissions:
+  contents: read
+jobs:
+  bundle:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 1799ece58bf05b05b2dec989af93715313d33edc
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Build with the existing NexPlay signing key
+        env:
+          KS: ${{ secrets.FLIKK_KEYSTORE }}
+          FLIKK_KEY_PASSWORD: ${{ secrets.FLIKK_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          umask 077
+          test -n "$KS"
+          test -n "$FLIKK_KEY_PASSWORD"
+          export FLIKK_KEYSTORE_FILE="$RUNNER_TEMP/nexplay-release.p12"
+          trap 'rm -f "$FLIKK_KEYSTORE_FILE"' EXIT
+          printf '%s' "$KS" | base64 -d > "$FLIKK_KEYSTORE_FILE"
+          unset KS
+          sed -i '/targetSdk = 36/a\        ndk { abiFilters += "arm64-v8a" }' app/build.gradle.kts
+          grep -F 'ndk { abiFilters += "arm64-v8a" }' app/build.gradle.kts
+          ./gradlew :app:assembleRelease --no-daemon --stacktrace
+      - name: Verify signature and encrypt the bundle for private delivery
+        run: |
+          set -euo pipefail
+          export LC_ALL=C
+          bundle=app/build/outputs/apk/release/app-release.apk
+          tools=$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -1)
+          "$tools/apksigner" verify --verbose --print-certs "$bundle" | tee "$RUNNER_TEMP/apk-signature.txt"
+          grep -F '0b206acd44810b36c650bbbecf4aa662cfd2784fa5b36102a862b5a3454d3534' "$RUNNER_TEMP/apk-signature.txt"
+          "$tools/aapt" dump badging "$bundle" | grep -F "package: name='com.nexwavestudio.nexplay' versionCode='64' versionName='2.25.12'"
+          unzip -Z1 "$bundle" | awk -F/ '$1=="lib" && /[.]so$/ {print $2}' | sort -u | grep -x 'arm64-v8a' > "$RUNNER_TEMP/arm64"
+          test "$(unzip -Z1 "$bundle" | awk -F/ '$1=="lib" && /[.]so$/ {print $2}' | sort -u | wc -l)" -eq 1
+          "$tools/zipalign" -c -P 16 4 "$bundle"
+          sha256sum "$bundle"
+          echo NEX_ARM64_SIGNATURE_ALIGNMENT_PASS
+          cat > "$RUNNER_TEMP/transfer.crt" <<'PEM'
+          -----BEGIN CERTIFICATE-----
+          MIIEQTCCAqmgAwIBAgIUHBru03CdvlFesAGcRNHsXeYRcegwDQYJKoZIhvcNAQEL
+          BQAwMDEuMCwGA1UEAwwlTmV4UGxheSBBUk02NCB0ZW1wb3JhcnkgdGVzdCB0cmFu
+          c2ZlcjAeFw0yNjEyMDcxMTI1MDRaFw0yNjEyMTAxMTI1MDRaMDAxLjAsBgNVBAMM
+          JU5leFBsYXkgQVJNNjQgdGVtcG9yYXJ5IHRlc3QgdHJhbnNmZXIwggGiMA0GCSqG
+          SIb3DQEBAQUAA4IBjwAwggGKAoIBgQCEGy+kidmCBeGRIEs9AKNlxk+ObHqmUHEu
+          27yR6CmLNzBZmVqlVX+Ww5NR5Lzr88bpP2baxLx2w7FW9nqc05vyjQ0p5EyYRXpg
+          2Eozb8YE1EL7+zDthgdcuQv3Ny4N9JaveMvYdmYwcQnhemnBULEpvQ9WxrJHiPSo
+          7Zsyoo57o59/AH1LMLIm3ej8++ti1FDje3w3u9KOD1u/3mLNBdx2U3TnqGB0V6NP
+          oqgm4gk00+9AibRbil1G6nzCeNrb8ZGl6uYut8XaA+j/IKxS1AIdhtHkvc4VzFiD
+          2a+iL7a29pCvXAzz2g0bPNe1wgKZMM0Y2buTexUo+2Is0r56EOwu9vOMhzRk9HZJ
+          YQ/9jJTwqMdLO9ithieXz369uESrDzMpmybVxy4GtSJWosJ0dUM+ycGams+cPrVn
+          shPZLW6GenI6QCjwyPW44S7akeWfnwPDaqI88UqbttEvzPuCcgSevXFKfz/3zLd4
+          ODfCh3lnGrjwdciP8JJBPEt6wOaTXikCAwEAAaNTMFEwHQYDVR0OBBYEFKb2NfFe
+          MQ/B0lO64xIMO9P0LgLKMB8GA1UdIwQYMBaAFKb2NfFeMQ/B0lO64xIMO9P0LgLK
+          MA8GA1UdEwEB/wQFMAMBAf8wDQYJKoZIhvcNAQELBQADggGBABifam4xwzEenpU9
+          fTcau6nxYcABbyMpV7uRZiMsLP74S9gWRbgZuj4Qw7WdmaxcixJu1nEs6GELhjxJ
+          CZAr80ZN8LfyvG+t5ICSUJp+hmOpOXuTd7ESCs44iKfoWGg6+hMgBFmVA2CVNVFe
+          B8ARCz+e/WXg1wjp6+4vZj4qURYWYWBQUsaVJ+KhWDd7qstbwerFgijsFsHLt/Rb
+          pdqHrbyPigV+DYfysE8kHzZdpBmCn5bGUAerdYu6NTnG1IDn80S04iOZWhPS3s4x
+          d5pDXBRjTXfXHDNYwJHmqfPO+btxxqtsz8gQeOeafnN926L+jn3a3Ylgqhg8lUZz
+          bdUjnt3ETl8B94yfcgUDdhbv00x8vcnoEpkAvnV99tWbtwBAiGhUBqBFu6tVh2Qe
+          L4YmbqA0CY1iLNWpEMn4GlxQMmEFUZtu8DPR8dwYEwtmvh1Da2JlMYK9BbETjLRR
+          4QPiHvWKwr6kTRjYkx2JO7HmeSWByB3OnrzSjzM9Dd2ClH3Bmw==
+          -----END CERTIFICATE-----
+          PEM
+          openssl cms -encrypt -binary -aes-256-gcm -in "$bundle" -outform DER \
+            -out "$RUNNER_TEMP/NexPlay-v2.25.12-ARM64.apk.cms" "$RUNNER_TEMP/transfer.crt"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: NexPlay-ARM64-encrypted-test
+          path: ${{ runner.temp }}/NexPlay-v2.25.12-ARM64.apk.cms
+          retention-days: 1
+          if-no-files-found: error
+          compression-level: 0
