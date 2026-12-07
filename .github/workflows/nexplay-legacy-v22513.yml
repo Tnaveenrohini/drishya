@@ -104,6 +104,8 @@ jobs:
               else: raise RuntimeError("No Android Files activity")
               # Grant this source's normal per-app install permission only on the disposable emulator.
               sh("appops","set",p,"REQUEST_INSTALL_PACKAGES","allow")
+              for source in sh("pm","list","packages","providers.downloads").splitlines():
+                  sh("appops","set",source.removeprefix("package:"),"REQUEST_INSTALL_PACKAGES","allow")
               sh("am","start","-W","-a","android.intent.action.MAIN","-n",p+"/com.android.documentsui.files.FilesActivity")
               try:
                   n=find(lambda n:n.get("package")==p and n.get("text")==NAME,10)
