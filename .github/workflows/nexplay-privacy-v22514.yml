@@ -1,0 +1,141 @@
+name: Build and test NexPlay privacy policy
+on:
+  push:
+    branches: [qa/nexplay-privacy-v22514]
+permissions:
+  contents: read
+jobs:
+  bundle:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ff7dac4aeecb12f0b7382985b18ed0e09cf12c3e
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Build with the existing NexPlay signing key
+        env:
+          KS: ${{ secrets.FLIKK_KEYSTORE }}
+          FLIKK_KEY_PASSWORD: ${{ secrets.FLIKK_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          umask 077
+          test -n "$KS"
+          test -n "$FLIKK_KEY_PASSWORD"
+          export FLIKK_KEYSTORE_FILE="$RUNNER_TEMP/nexplay-release.p12"
+          trap 'rm -f "$FLIKK_KEYSTORE_FILE"' EXIT
+          printf '%s' "$KS" | base64 -d > "$FLIKK_KEYSTORE_FILE"
+          unset KS
+          ./gradlew :app:assembleRelease --no-daemon --stacktrace
+      - name: Verify signature and encrypt the bundle for private delivery
+        run: |
+          set -euo pipefail
+          export LC_ALL=C
+          bundle=app/build/outputs/apk/release/app-release.apk
+          tools=$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -1)
+          "$tools/apksigner" verify --verbose --print-certs "$bundle" | tee "$RUNNER_TEMP/apk-signature.txt"
+          grep -F '0b206acd44810b36c650bbbecf4aa662cfd2784fa5b36102a862b5a3454d3534' "$RUNNER_TEMP/apk-signature.txt"
+          "$tools/aapt" dump badging "$bundle" | grep -F "package: name='com.nexwavestudio.nexplay' versionCode='66' versionName='2.25.14'"
+          "$tools/zipalign" -c -P 16 4 "$bundle"
+          unzip -p "$bundle" assets/nexplay_privacy_policy.txt | cmp - app/src/main/assets/nexplay_privacy_policy.txt
+          sha256sum "$bundle"
+          echo NEX_PRIVACY_SIGNATURE_ALIGNMENT_PASS
+          cat > "$RUNNER_TEMP/transfer.crt" <<'PEM'
+          -----BEGIN CERTIFICATE-----
+          MIIELzCCApegAwIBAgIUWtDno14P8DLmLOqT6NDfI/NfFpcwDQYJKoZIhvcNAQEL
+          BQAwJzElMCMGA1UEAwwcTmV4UGxheSBwcml2YWN5IEFQSyB0cmFuc2ZlcjAeFw0y
+          NjEyMDcxNDQ3MzFaFw0yNjEyMTAxNDQ3MzFaMCcxJTAjBgNVBAMMHE5leFBsYXkg
+          cHJpdmFjeSBBUEsgdHJhbnNmZXIwggGiMA0GCSqGSIb3DQEBAQUAA4IBjwAwggGK
+          AoIBgQC0nl/xRPpq8hCyuXj221YRmMX54daGn6IJCchtXI6V+DWavvBn9TZ6UOtG
+          iQpFlof2wwfT7F3C1Pnzw2tr4JCAHov8xTpY+Sz+gWihKdOXuh09Bi59p1MTwJpy
+          AsMUOZ8OdSRCx2aF8f6mNAQpocVzuR71Tx4dYT0ODELhiII+F86ICq9HUzEJb1Dn
+          JmlmfWlhNr1QZ8qF8WrjdzKC/2Gfxr34thsjBdYfZR1I3htl9mSofz5VCDN6scno
+          q3gkN9Yio0xjCtUlRGXYHV/0eFrwl/JGMhk/C6bz7lQVWK6Bbs8Dci3bKT5udBD9
+          R/48p2vA94Cl7YpISJG4lmPSr/0UwalxUxs1nxcVgF2BB16X8v/J458fTIxsyxGW
+          ViLPqqejS2Gug2jHeNX6QXDd9pZ5cYtEYxOE1eA0SU37yrkCmDNbHSXDI2xoFgwv
+          Akl5qN76z4ecd/IVCpezaJaqJVQSsBp2POO9GQf5awevFjJN+AkobD+WpZsajOjw
+          VTt7WR8CAwEAAaNTMFEwHQYDVR0OBBYEFJlfhZKcJ+5CKVnC/rQnFedY6lehMB8G
+          A1UdIwQYMBaAFJlfhZKcJ+5CKVnC/rQnFedY6lehMA8GA1UdEwEB/wQFMAMBAf8w
+          DQYJKoZIhvcNAQELBQADggGBAClL9W0ryhDqs6sQKoJ+Ldwl3cysDY0s2I6j6Y8L
+          sl2oWqm1nMa600A/0dLdbrgaCgMuBtDHrXFnskyC9fu2eh2H3/SRvtCVByuommxI
+          EtPv+Lt72q2oBM8Nqv2zsSiOPUvWljsk+e3r/KNRVggbxPloTCXtO3q8MeomDcBt
+          abmf7kOp7mhBCU/fwk4vVqUqOCahwA9qQd9ZKhuuTkfCjGLMGY7tLD26ywsx4Fu5
+          MP8x4hhshS8I9zkNjeE1OliBjiD3av7chNXWuxgiayIXqPWwD66WDzBmj4yjXMUG
+          XmuzPgLs4mhtYRP76vqTZkfLGS3rtUijslSb1sblpSmO++PjVU99QwlceSIqeiAn
+          OEbHaLUcMRSG74d4i2YBTeRt5pr98A2D+qAcIUNfdV9apiJtnnSnIRCDlzTvUnJa
+          LLhFJiFVdCWhQAcqvJPSXlfwpGmSICIVsCPmySJLa2RNMRFseAIeHeK3O4bqBd3B
+          byFO8MyCyY0zqiBqcNFxmQJ3Ww==
+          -----END CERTIFICATE-----
+          PEM
+          openssl cms -encrypt -binary -aes-256-gcm -in "$bundle" -outform DER \
+            -out "$RUNNER_TEMP/NexPlay-v2.25.14-Privacy.apk.cms" "$RUNNER_TEMP/transfer.crt"
+      - name: Prepare privacy policy screen test
+        run: |
+          cat > "$RUNNER_TEMP/nex-privacy.py" <<'PYTHON'
+          import re, subprocess, time, xml.etree.ElementTree as ET
+          def adb(*args):
+              return subprocess.check_output(["adb",*args],text=True,timeout=35).strip()
+          def sh(*args): return adb("shell",*args)
+          def nodes():
+              sh("uiautomator","dump","/sdcard/nexplay.xml")
+              return list(ET.fromstring(sh("cat","/sdcard/nexplay.xml")).iter("node"))
+          def find(label=None, resource=None):
+              for n in nodes():
+                  if label is not None and label in (n.get("text"),n.get("content-desc")): return n
+                  if resource is not None and n.get("resource-id","").endswith("/"+resource): return n
+              return None
+          def tap(n):
+              assert n is not None
+              a,b,c,d=map(int,re.findall(r"\d+",n.get("bounds")))
+              sh("input","tap",str((a+c)//2),str((b+d)//2))
+          assert sh("getprop","ro.build.version.sdk")=="36"
+          assert "Success" in adb("install","-g","app/build/outputs/apk/release/app-release.apk")
+          apk="com.nexwavestudio.nexplay"
+          print(sh("am","start","-W","-n",apk+"/com.drishya.player.SplashActivity"))
+          for attempt in range(8):
+              item=find("Me", "nav_me")
+              if item is not None: break
+              time.sleep(2)
+          else: raise RuntimeError("Settings tab not found")
+          tap(item)
+          w,h=map(int,re.findall(r"\d+",sh("wm","size").splitlines()[-1])[-2:])
+          for attempt in range(9):
+              item=find("Privacy Policy")
+              if item is not None: break
+              sh("input","swipe",str(w//2),str(h*3//4),str(w//2),str(h//4),"330")
+          else: raise RuntimeError("Privacy Policy row not found")
+          tap(item)
+          for attempt in range(4):
+              text="\n".join(n.get("text","") for n in nodes())
+              if all(section in text for section in ("Wi-Fi sharing and receiving","Torrents","Subtitle model downloads")): break
+          else: raise RuntimeError("Privacy disclosures missing")
+          tap(find("OK", "button1"))
+          assert find("Privacy Policy") is not None
+          print("NEX_PRIVACY_ANDROID16_SETTINGS_PASS",flush=True)
+          PYTHON
+      - name: Enable the emulator’s KVM device
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Open privacy policy on Android 16
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 36
+          arch: x86_64
+          target: google_apis
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
+          script: python3 "$RUNNER_TEMP/nex-privacy.py"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: NexPlay-v22514-privacy-encrypted
+          path: ${{ runner.temp }}/NexPlay-v2.25.14-Privacy.apk.cms
+          retention-days: 1
+          if-no-files-found: error
+          compression-level: 0
