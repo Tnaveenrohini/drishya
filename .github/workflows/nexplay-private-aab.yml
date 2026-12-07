@@ -1,0 +1,80 @@
+name: Build encrypted NexPlay Android App Bundle
+on:
+  push:
+    branches: [qa/nexplay-new-package]
+permissions:
+  contents: read
+jobs:
+  bundle:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: a134237e3cd4cb5cc3b34e08fadfd8a9202a06ba
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Build with the existing NexPlay signing key
+        env:
+          KS: ${{ secrets.FLIKK_KEYSTORE }}
+          FLIKK_KEY_PASSWORD: ${{ secrets.FLIKK_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          umask 077
+          test -n "$KS"
+          test -n "$FLIKK_KEY_PASSWORD"
+          export FLIKK_KEYSTORE_FILE="$RUNNER_TEMP/nexplay-release.p12"
+          trap 'rm -f "$FLIKK_KEYSTORE_FILE"' EXIT
+          printf '%s' "$KS" | base64 -d > "$FLIKK_KEYSTORE_FILE"
+          unset KS
+          ./gradlew :app:bundleRelease --no-daemon --stacktrace
+      - name: Verify signature and encrypt the bundle for private delivery
+        run: |
+          set -euo pipefail
+          export LC_ALL=C
+          bundle=app/build/outputs/bundle/release/app-release.aab
+          jarsigner -verify "$bundle" | tee "$RUNNER_TEMP/bundle-signature.txt"
+          grep -F 'jar verified.' "$RUNNER_TEMP/bundle-signature.txt"
+          cert=$(keytool -printcert -jarfile "$bundle" | awk '/SHA256:/{print $2; exit}' | tr -d : | tr 'A-F' 'a-f')
+          test "$cert" = '0b206acd44810b36c650bbbecf4aa662cfd2784fa5b36102a862b5a3454d3534'
+          sha256sum "$bundle"
+          cat > "$RUNNER_TEMP/transfer.crt" <<'PEM'
+          -----BEGIN CERTIFICATE-----
+          MIIERzCCAq+gAwIBAgIUFf49d88JHp9zGxMwJ6aNQKE/OLYwDQYJKoZIhvcNAQEL
+          BQAwMzExMC8GA1UEAwwoTmV4UGxheSAyLjI1LjEyIG9uZS10aW1lIGJ1bmRsZSB0
+          cmFuc2ZlcjAeFw0yNjEyMDcxMDU3MzVaFw0yNjEyMTAxMDU3MzVaMDMxMTAvBgNV
+          BAMMKE5leFBsYXkgMi4yNS4xMiBvbmUtdGltZSBidW5kbGUgdHJhbnNmZXIwggGi
+          MA0GCSqGSIb3DQEBAQUAA4IBjwAwggGKAoIBgQCJcwTKDnetRWvqjx5PJraNsFgf
+          cjjatgS27iLG4Gv0IysAMNXKx+pbZsQKN7pRbObtxQ5XsrugGP5oGn9vTeNj9S2U
+          qEbS9w7fL39ehyJR7k1u4YpbuidW/6GdA8fkrEH/oOJnUT1FVHSD7//3fpKy2rhm
+          ViIzETt7QfAHV971CF6vB35gOjJBLm06m3z2YhMt3Jdz07foTjLJnfGJ3nOludkv
+          whS/A4qaOQomCeEbOzJ//3agLk5o/4oZ8aROdCLT6lc28QO3T1FXsnzuIorWNL1i
+          xvIcQQ/B6Lrby+IwAzqNlS0dPySMagS2TJ4xUG6yadZ6q28MQVaGLxAnW8f/zJX2
+          skfCWUE4AvZzGtYUJ4JWWouHu5Jxkql01S+1BxPH+u/l36CIzBQ8E3e8WFptDhgQ
+          N1xtqvSdE7dvqSIBwB+aPBg1scL8OQ6/qrmflGTlHecPVSJZPskzolJOajOgbIMQ
+          2lMTr30o92hlx97DTs4dIE7CTEI7OMAR6HwDwRUCAwEAAaNTMFEwHQYDVR0OBBYE
+          FGIy/sDO4kkbiJ743VeEugUC7P0bMB8GA1UdIwQYMBaAFGIy/sDO4kkbiJ743VeE
+          ugUC7P0bMA8GA1UdEwEB/wQFMAMBAf8wDQYJKoZIhvcNAQELBQADggGBAGmrlFsy
+          BF8lv0AJCiQDZ9wfFfIQeXjNzS+IQPPCRdhgR4XX38aTYA7ai+4qSFljgHuUSCD/
+          EXpOFoaYyY72AP1GjXS8K3Bocv6NzkcjOce6v0JYgjA+HBvH8NPH3vGe+9B7kc/G
+          4Oi/Z8lWQoJIDI/HZe6x4e4BUv1uAOiDWWEZEfAiQSRakz/tFU+G3i3Dg8Burnrq
+          GFmxRH3uIzb1ioc2MqDD7+ItEPXKYy0bh5CrSvfb0gfiDyOCyj8EMQ0kbYUjvlX/
+          xtCL3/B4M61BUc5UqX231RqjvKg+CpVYwmDjyhUvrWrsjoW+gxm8SIFNnNASA8bI
+          QU0iWzy+Vy/VpEIE9ox6IqVLK6ykp+v3mWZ42FCoQR4Tqjtek2edg+qYc8vQ7XDr
+          79W/g2Dk78K9eSgd1cyraKMEnw9Ym8AzxKy/0MNerm+4rccanlBB3zHBMTF4ZgRB
+          F17njIArOmeY762+bUCaFttqd84ugQ1c5mxSeTi+/H3lYJlpJn9nytoA3g==
+          -----END CERTIFICATE-----
+          PEM
+          openssl cms -encrypt -binary -aes-256-gcm -in "$bundle" -outform DER \
+            -out "$RUNNER_TEMP/NexPlay-v2.25.12.aab.cms" "$RUNNER_TEMP/transfer.crt"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: NexPlay-version-2.25.12-encrypted-bundle
+          path: ${{ runner.temp }}/NexPlay-v2.25.12.aab.cms
+          retention-days: 1
+          if-no-files-found: error
+          compression-level: 0

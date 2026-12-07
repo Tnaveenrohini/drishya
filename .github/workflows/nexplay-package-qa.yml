@@ -1,0 +1,49 @@
+name: NexPlay new package coexistence
+on:
+  push:
+    branches: [qa/nexplay-new-package]
+permissions:
+  contents: read
+jobs:
+  phone:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Prepare local fixtures and build debug APK
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+          mkdir -p app/src/debug/assets
+          ffmpeg -v error -f lavfi -i 'gradients=s=320x180:c0=0x2E1743:c1=0xC95366:c2=0x2A8892:n=3:d=22:r=12' -c:v libx264 -pix_fmt yuv420p app/src/debug/assets/nav-fixture.mp4
+          python3 .github/home-qa/fixture.py
+          set -o pipefail
+          if ! ./gradlew :app:assembleDebug -PsmokeTest=true --no-daemon --stacktrace 2>&1 | tee "$RUNNER_TEMP/gradle-home.log"; then
+            grep -q 'Received status code 429' "$RUNNER_TEMP/gradle-home.log" || exit 1
+            sleep 35
+            ./gradlew :app:assembleDebug -PsmokeTest=true --no-daemon --stacktrace
+          fi
+      - name: Verify and capture the new Home on Android 14
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
+          script: python3 .github/home-qa/run.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: NexPlay-package-qa
+          path: qa-output/
