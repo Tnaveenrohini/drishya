@@ -159,6 +159,9 @@ jobs:
               dump=sh("dumpsys","package",PKG)
               assert "versionCode=65 " in dump and "versionName=2.25.13" in dump
               print("NEX_NEW_FILES_ANDROID16_INSTALL_PASS",flush=True)
+              # Set normal app runtime permissions after the Files install on this test device.
+              for perm in ("READ_MEDIA_VIDEO","READ_MEDIA_AUDIO","POST_NOTIFICATIONS"):
+                  sh("pm","grant",PKG,"android.permission."+perm)
               print(sh("am","start","-W","-n",PKG+"/com.drishya.player.SplashActivity"))
               end=time.monotonic()+55
               while time.monotonic()<end:
