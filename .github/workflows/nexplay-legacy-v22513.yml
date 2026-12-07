@@ -1,0 +1,104 @@
+name: Build private NexPlay original-package APK
+on:
+  push:
+    branches: [qa/nexplay-legacy-v22513]
+permissions:
+  contents: read
+jobs:
+  bundle:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: b7233fe88f9b80a41d51b6bc35ad1b4760a3874f
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Build with the existing NexPlay signing key
+        env:
+          KS: ${{ secrets.FLIKK_KEYSTORE }}
+          FLIKK_KEY_PASSWORD: ${{ secrets.FLIKK_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          umask 077
+          test -n "$KS"
+          test -n "$FLIKK_KEY_PASSWORD"
+          export FLIKK_KEYSTORE_FILE="$RUNNER_TEMP/nexplay-release.p12"
+          trap 'rm -f "$FLIKK_KEYSTORE_FILE"' EXIT
+          printf '%s' "$KS" | base64 -d > "$FLIKK_KEYSTORE_FILE"
+          unset KS
+          sed -i 's/versionCode = 63/versionCode = 65/; s/versionName = "2.25.11"/versionName = "2.25.13"/' app/build.gradle.kts
+          ./gradlew :app:assembleRelease --no-daemon --stacktrace
+      - name: Verify signature and encrypt the bundle for private delivery
+        run: |
+          set -euo pipefail
+          export LC_ALL=C
+          bundle=app/build/outputs/apk/release/app-release.apk
+          tools=$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -1)
+          "$tools/apksigner" verify --verbose --print-certs "$bundle" | tee "$RUNNER_TEMP/apk-signature.txt"
+          grep -F '0b206acd44810b36c650bbbecf4aa662cfd2784fa5b36102a862b5a3454d3534' "$RUNNER_TEMP/apk-signature.txt"
+          "$tools/aapt" dump badging "$bundle" | grep -F "package: name='com.flikk.player' versionCode='65' versionName='2.25.13'"
+          "$tools/zipalign" -c -P 16 4 "$bundle"
+          sha256sum "$bundle"
+          echo NEX_LEGACY_SIGNATURE_ALIGNMENT_PASS
+          cat > "$RUNNER_TEMP/transfer.crt" <<'PEM'
+          -----BEGIN CERTIFICATE-----
+          MIIEPTCCAqWgAwIBAgIUDhQIt5M8LfQuW71KIO8kUnhuJIowDQYJKoZIhvcNAQEL
+          BQAwLjEsMCoGA1UEAwwjTmV4UGxheSBsZWdhY3kgQVBLIDIuMjUuMTMgdHJhbnNm
+          ZXIwHhcNMjYxMjA3MTE1NTEwWhcNMjYxMjEwMTE1NTEwWjAuMSwwKgYDVQQDDCNO
+          ZXhQbGF5IGxlZ2FjeSBBUEsgMi4yNS4xMyB0cmFuc2ZlcjCCAaIwDQYJKoZIhvcN
+          AQEBBQADggGPADCCAYoCggGBANzz3wnGlA2w4fmwPgf2dUx1FzLU2nm+rE6QufKE
+          DGK0yOuBIadbVr0yDBGnPA/DatNhreGf9aUHp+Hk07e12i9pSZtzrZf8mvytWNcw
+          2X2TyH0EFgOC2ejnNcGWHiLyJ91j5Agx5ts4EiWykEKVHwPWlue9QhSiehJk/ALR
+          p6BnN+e6VlRlMUggm+12nAgvT8tA0cpqTPm0UQ5KjxvDJLZ//4jguaIWUaw0IDRT
+          pwF2xf1k3JzjqZZp7oi33KmjrUvM7ouGYLTwC1IwF/yHz3PUMwzhPNvpDVpkWq+a
+          7g471mfv+63VgyTbiGQpx7xdVxynmlHsj11fdxVBJASJ3GgBbU/ZBPhr1ezn9RFZ
+          5cl53zi5W7KmazyoPXsvRPys/gky7ZuL6eTxHjhjzMjjwFK/jUY3taPRPEq2ROxQ
+          ZRN5mJzHzoDH4bnOhJp6LaTtVUK2mNkMgLxMqF2tlVP7JZtjWAFyYkChwhTrBBsW
+          03nxZn0NEFG94jHayeeUvJsk2wIDAQABo1MwUTAdBgNVHQ4EFgQUOr9Ewq4VL3+t
+          km9fZKCpD3WPN7EwHwYDVR0jBBgwFoAUOr9Ewq4VL3+tkm9fZKCpD3WPN7EwDwYD
+          VR0TAQH/BAUwAwEB/zANBgkqhkiG9w0BAQsFAAOCAYEAw/Fn9ITLooTwb9fv5nJF
+          6D1WmhObcgtMRug6ekOfBK/pna2y03LP20cvynIiKxgLmysu0IrywOWnH1omc+nE
+          aLQ0rY0S9uy36fw9q0iBzyvjL/U207LV0ef+X5UVCIhrOpkW9JXWzPHJkf/dcBTz
+          YKS0b7EAT4hjgxV5eJpHIMJgcCA13nJ/DyxE+6S2yzVx5olrYAZJYQ/cYyGtM02j
+          GVK1XgcvSNYEd2pFaf6mZihzVp+k3ciq1MhsKkLVTT1On6cAZkLEALb2AL3cTW1z
+          VyYkb8JWeImw/5ISFz6MHkYe5fxo3N/t0lCuZ2PzQmrEE3JC5lVBqyH+Gafh+R52
+          cfMqo3i0vr61pOPrVVsqY5HZ+HirV3aNlrKaua9AcW+yqZR1qDOFy0Gap9hnxdR0
+          diVdWHhhvFZ7F/6eaq8t7KulV0ueWejvUBp/7ls+JMeJqyZk2X1g+1xMpaZa7LRd
+          ScTGpBrXj6JkJLedFBTJc+TB8Dey3ICulIbmFyXDkZYy
+          -----END CERTIFICATE-----
+          PEM
+          openssl cms -encrypt -binary -aes-256-gcm -in "$bundle" -outform DER \
+            -out "$RUNNER_TEMP/NexPlay-v2.25.13-Legacy.apk.cms" "$RUNNER_TEMP/transfer.crt"
+      - name: Enable the emulator’s KVM device
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Install and launch the signed original-package APK on Android 16
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 36
+          arch: x86_64
+          target: google_apis
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
+          script: |
+            set -euo pipefail
+            adb install -g app/build/outputs/apk/release/app-release.apk | tee install.log
+            grep -x Success install.log
+            adb shell am start -W -n com.flikk.player/com.drishya.player.SplashActivity | tee launch.log
+            grep -F 'Status: ok' launch.log
+            timeout 60 bash -c 'until adb shell dumpsys activity activities | grep -E "(topResumedActivity|mResumedActivity).*com.flikk.player/com.drishya.player.MainActivity"; do sleep 2; done'
+            echo NEX_LEGACY_ANDROID16_INSTALL_PASS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: NexPlay-v22513-original-package-encrypted
+          path: ${{ runner.temp }}/NexPlay-v2.25.13-Legacy.apk.cms
+          retention-days: 1
+          if-no-files-found: error
+          compression-level: 0
