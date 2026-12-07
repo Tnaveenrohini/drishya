@@ -1,0 +1,195 @@
+name: Verify NexPlay APK with the Play package
+on:
+  push:
+    branches: [qa/nexplay-playid-v22513]
+permissions:
+  contents: read
+jobs:
+  bundle:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 1799ece58bf05b05b2dec989af93715313d33edc
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Build with the existing NexPlay signing key
+        env:
+          KS: ${{ secrets.FLIKK_KEYSTORE }}
+          FLIKK_KEY_PASSWORD: ${{ secrets.FLIKK_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          umask 077
+          test -n "$KS"
+          test -n "$FLIKK_KEY_PASSWORD"
+          export FLIKK_KEYSTORE_FILE="$RUNNER_TEMP/nexplay-release.p12"
+          trap 'rm -f "$FLIKK_KEYSTORE_FILE"' EXIT
+          printf '%s' "$KS" | base64 -d > "$FLIKK_KEYSTORE_FILE"
+          unset KS
+          sed -i 's/versionCode = 64/versionCode = 65/; s/versionName = "2.25.12"/versionName = "2.25.13"/' app/build.gradle.kts
+          ./gradlew :app:assembleRelease --no-daemon --stacktrace
+      - name: Verify signature and encrypt the bundle for private delivery
+        run: |
+          set -euo pipefail
+          export LC_ALL=C
+          bundle=app/build/outputs/apk/release/app-release.apk
+          tools=$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -1)
+          "$tools/apksigner" verify --verbose --print-certs "$bundle" | tee "$RUNNER_TEMP/apk-signature.txt"
+          grep -F '0b206acd44810b36c650bbbecf4aa662cfd2784fa5b36102a862b5a3454d3534' "$RUNNER_TEMP/apk-signature.txt"
+          "$tools/aapt" dump badging "$bundle" | grep -F "package: name='com.nexwavestudio.nexplay' versionCode='65' versionName='2.25.13'"
+          "$tools/zipalign" -c -P 16 4 "$bundle"
+          sha256sum "$bundle"
+          echo NEX_NEW_SIGNATURE_ALIGNMENT_PASS
+          cat > "$RUNNER_TEMP/transfer.crt" <<'PEM'
+          -----BEGIN CERTIFICATE-----
+          MIIEPzCCAqegAwIBAgIUe+Znpkz9eE6YcdUl/lDgie1jxJwwDQYJKoZIhvcNAQEL
+          BQAwLzEtMCsGA1UEAwwkTmV4UGxheSBuZXcgcGFja2FnZSBwcml2YXRlIHRyYW5z
+          ZmVyMB4XDTI2MTIwNzE0MDEwOVoXDTI2MTIxMDE0MDEwOVowLzEtMCsGA1UEAwwk
+          TmV4UGxheSBuZXcgcGFja2FnZSBwcml2YXRlIHRyYW5zZmVyMIIBojANBgkqhkiG
+          9w0BAQEFAAOCAY8AMIIBigKCAYEAqtGucG121FaIgFTuQLgSr2Y58U38B8dS5rHX
+          q+8NHrRZ6OVlDc+tFsN6g7Gwy1H1VSa4uJHCvqMqY6WM/DIPaJRSW1CUr9CHCubF
+          tCgNM3ld7OqNenGo9uxiT0wYmA12oDbN2GArRda162j3vZInNcW2xZwPJ9RDdecN
+          yEzI5NkYQ1+4bWXtuW/SRGGx4Mjr1zw+fH0jDR8tplvIr4JPVuO3DDS/D3xQP8C/
+          hbLK2DOZCozTFujUmOeNLI8zwRnXIuJJ6Xw37wTZ2/WPDFtzLKIyj2+khSvD9p8+
+          liaShvKZIRJtEZOgLsrCcoL8C9Bs1U3bKZxyZHZCe1xCwc/h4FZ6yhu4UjCR/vFA
+          9hVjTZeL5x8aUz7Io03zCeIFwN6gkV7Dh6fRQUbOZkGUSWTstTPifhrbJpYVs4yT
+          rVvtKs/iw4K7z6gd35VqE/0qWbd3xT6av2/1oEKAs6n76ZdjLFp45cAViXPBfVpn
+          KjMy5hDeKIUVbRvbaKoVJkIwyinHAgMBAAGjUzBRMB0GA1UdDgQWBBTLI0AJu1sO
+          rHWdepk7bpVY3sruJDAfBgNVHSMEGDAWgBTLI0AJu1sOrHWdepk7bpVY3sruJDAP
+          BgNVHRMBAf8EBTADAQH/MA0GCSqGSIb3DQEBCwUAA4IBgQBGTFQxVyiUO4N4Z2Ur
+          XFnHsQtqzMk5ydV3T60voVZgeX4X9aEgDSHpOoKFGQ5+jDEJKKLNndDUoJwawSpC
+          /eHOEjgvYEJ2+VX/kIYnQnHF5HH28YoS7ZjM4mUS/uCDiDKdLTDwuLG05a9xOLPl
+          ViXq//58VnjHCeWWKEjBFwOmjGo86ZURjTfi1xbVlwlaknvl/IjU0OlDNHh4SM+a
+          bFoZK8A5x+UGepIw36MDAGT7NQZFR3mThPuQBzwuxwgFHxUEbj79ofo2j90d5SrX
+          W8+K0qIPY5fx7yvGXdXpPGV6AaihY/hUcHK4cRoVI2GleA2LBzl+nuSGfup+ZRQ4
+          YsE1+Vwxg5mQNcX0+rzE/4rvzpjpp5VqN8kVG+I9K3LWFcGlCpdTT8pLtI8xWaX2
+          2UNo/LcCWRtcVddlpBuPh6kWpMO6vMhUSSplpoXoF0OuHmXTbBAKOqOvPjBk3uIL
+          yL5Bp2WkpGoPfk03cw4ppQDjKNI0emqqBUc2a1e9jDAf59E=
+          -----END CERTIFICATE-----
+          PEM
+          openssl cms -encrypt -binary -aes-256-gcm -in "$bundle" -outform DER \
+            -out "$RUNNER_TEMP/NexPlay-v2.25.13-PlayID.apk.cms" "$RUNNER_TEMP/transfer.crt"
+      - name: Prepare Files UI test
+        run: |
+          cat > "$RUNNER_TEMP/nex-files-test.py" <<'PYTHON'
+          import os,re,subprocess,time,xml.etree.ElementTree as ET
+          PKG="com.nexwavestudio.nexplay"
+          NAME="NexPlay-v2.25.13.apk"
+          def adb(*a, check=True):
+              r=subprocess.run(["adb",*a],capture_output=True,text=True,timeout=70,check=False)
+              if check and r.returncode:
+                  raise RuntimeError(f"adb {a[0]} failed: {r.stdout.strip()} {r.stderr.strip()}")
+              return r.stdout.strip()
+          def sh(*a): return adb("shell",*a)
+          def hier():
+              adb("shell","uiautomator","dump","/sdcard/nex-qa.xml",check=False)
+              s=sh("cat","/sdcard/nex-qa.xml")
+              return [n.attrib for n in ET.fromstring(s).iter("node")]
+          def labels(ns):
+              return [(n.get("text"),n.get("content-desc"),n.get("package")) for n in ns if n.get("text") or n.get("content-desc")]
+          def find(predicate, seconds=32):
+              end=time.monotonic()+seconds
+              ns=[]
+              while time.monotonic()<end:
+                  try:
+                      ns=hier()
+                      for n in ns:
+                          if predicate(n): return n
+                  except (ET.ParseError, subprocess.SubprocessError, RuntimeError): pass
+                  time.sleep(1)
+              raise RuntimeError(f"Expected UI not found: {labels(ns)!r}")
+          def tap(n):
+              x1,y1,x2,y2=map(int,re.findall(r"\d+",n["bounds"]))
+              assert x2>x1 and y2>y1,n
+              sh("input","tap",str((x1+x2)//2),str((y1+y2)//2))
+          try:
+              assert sh("getprop","ro.build.version.sdk")=="36"
+              assert not sh("pm","list","packages",PKG), "Clean install required"
+              sh("input","keyevent","82")
+              path="/sdcard/Download/"+NAME
+              apk=os.environ.get("NEX_APK") or os.path.join(os.environ["GITHUB_WORKSPACE"],"app/build/outputs/apk/release/app-release.apk")
+              assert os.path.getsize(apk)>50_000_000
+              temp="/data/local/tmp/"+NAME
+              print(adb("push",apk,temp))
+              for attempt in range(8):
+                  try:
+                      sh("mkdir","-p","/storage/emulated/0/Download")
+                      sh("cp",temp,path)
+                      break
+                  except RuntimeError as exc:
+                      if attempt==7: raise
+                      print(exc)
+                      time.sleep(3)
+              sh("rm",temp)
+              print("FILES_DEVICE_SHA",sh("sha256sum",path))
+              pkgs=sh("pm","list","packages","documentsui")
+              for p in ("com.google.android.documentsui","com.android.documentsui"):
+                  if "package:"+p in pkgs: break
+              else: raise RuntimeError("No Android Files activity")
+              # Grant this source's normal per-app install permission only on the disposable emulator.
+              sh("appops","set",p,"REQUEST_INSTALL_PACKAGES","allow")
+              for source in sh("pm","list","packages","providers.downloads").splitlines():
+                  sh("appops","set",source.removeprefix("package:"),"REQUEST_INSTALL_PACKAGES","allow")
+              sh("am","start","-W","-a","android.intent.action.MAIN","-n",p+"/com.android.documentsui.files.FilesActivity")
+              try:
+                  n=find(lambda n:n.get("package")==p and n.get("text")==NAME,10)
+              except RuntimeError:
+                  tap(find(lambda n:n.get("package")==p and n.get("content-desc","").lower() in ("show roots","open navigation drawer","show navigation drawer"),15))
+                  tap(find(lambda n:n.get("package")==p and n.get("text")=="Downloads",16))
+                  n=find(lambda n:n.get("package")==p and n.get("text")==NAME,35)
+              tap(n)
+              print("NEX_FILES_APK_TAPPED",flush=True)
+              def result(n):
+                  v=n.get("text","").strip().lower()
+                  ip=n.get("package","").lower()
+                  return ("packageinstaller" in ip or "permissioncontroller" in ip) and (
+                    v=="install" or "parsing the package" in v or "not installed" in v or "not allowed" in v)
+              n=find(result,45)
+              print("NEX_FILES_INSTALLER_UI",n.get("package"),n.get("text"),flush=True)
+              if n["text"].strip().lower()!="install": raise RuntimeError("Installer rejected package before confirmation")
+              tap(n)
+              end=time.monotonic()+70
+              while time.monotonic()<end and f"package:{PKG}" not in sh("pm","list","packages",PKG): time.sleep(2)
+              assert f"package:{PKG}" in sh("pm","list","packages",PKG), "APK not installed after UI confirmation"
+              dump=sh("dumpsys","package",PKG)
+              assert "versionCode=65 " in dump and "versionName=2.25.13" in dump
+              print("NEX_NEW_FILES_ANDROID16_INSTALL_PASS",flush=True)
+              print(sh("am","start","-W","-n",PKG+"/com.drishya.player.SplashActivity"))
+              end=time.monotonic()+55
+              while time.monotonic()<end:
+                  if any("MainActivity" in l and PKG in l and ("topResumedActivity" in l or "mResumedActivity" in l) for l in sh("dumpsys","activity","activities").splitlines()):
+                      print("NEX_NEW_FILES_ANDROID16_LAUNCH_PASS",flush=True)
+                      break
+                  time.sleep(2)
+              else: raise RuntimeError("MainActivity not resumed")
+          finally:
+              logs=adb("logcat","-d","-v","brief",check=False)
+              for line in [l for l in logs.splitlines() if re.search(r"INSTALL_(?:PARSE_)?FAILED|[Pp]arsing the package|NexPlay-v2.25.13|com\.nexwavestudio\.nexplay|InstallStaging",l)][-65:]:
+                  print(line)
+          PYTHON
+      - name: Enable the emulator’s KVM device
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Install and launch the signed Play-package APK on Android 16
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 36
+          arch: x86_64
+          target: google_apis
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
+          script: python3 "$RUNNER_TEMP/nex-files-test.py"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: NexPlay-v22513-play-package-encrypted
+          path: ${{ runner.temp }}/NexPlay-v2.25.13-PlayID.apk.cms
+          retention-days: 1
+          if-no-files-found: error
+          compression-level: 0
