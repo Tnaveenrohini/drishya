@@ -42,6 +42,7 @@ jobs:
           ./gradlew :app:assembleDebug -PsmokeTest=true --no-daemon --stacktrace
           cp app/build/outputs/apk/debug/app-debug.apk "$RUNNER_TEMP/nexplay-emulator-only.apk"
       - name: Verify and encrypt the Preview APK
+        id: signed
         run: |
           set -euo pipefail
           export LC_ALL=C
@@ -93,69 +94,52 @@ jobs:
       - name: Prepare private APK smoke test
         run: |
           cat > "$RUNNER_TEMP/nex-privacy.py" <<'PYTHON'
-          import os, re, shlex, subprocess, time, xml.etree.ElementTree as ET
+          import os, shlex, subprocess, time
           apk = "com.nexwavestudio.nexplay.preview"
           component = apk + "/com.drishya.player.DownloaderActivity"
           name = "NexPlayStartupQA"
           magnet = "magnet:?xt=urn:btih:31b3fccba91bda6127c69d4ddddf67bcddb56152&dn=" + name
-          def adb(*args):
-              return subprocess.check_output(["adb", *args], text=True, timeout=35).strip()
-          def sh(*args):
-              return adb("shell", *args)
-          def nodes():
-              adb("shell", "uiautomator", "dump", "/sdcard/nexplay.xml")
-              return list(ET.fromstring(sh("cat", "/sdcard/nexplay.xml")).iter("node"))
-          def find(ns, res=None, text=None):
-              return next((n for n in ns if (res and n.get("resource-id", "").endswith("/"+res)) or
-                  (text and n.get("text") == text)), None)
-          def tap(n):
-              assert n is not None
-              a,b,c,d=map(int,re.findall(r"\d+",n.get("bounds")))
-              sh("input","tap",str((a+c)//2),str((b+d)//2))
-          def wait_row():
-              for _ in range(10):
-                  ns=nodes()
-                  deny=find(ns,res="permission_deny_button")
-                  if deny is not None:
-                      tap(deny)
-                      continue
-                  if find(ns,text=name) is not None:
-                      return
+          def adb(*args, ok=True):
+              p = subprocess.run(["adb", *args], text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=45)
+              if ok and p.returncode:
+                  raise RuntimeError(p.stdout)
+              return p.stdout.strip()
+          def sh(*args, **kwargs):
+              return adb("shell", *args, **kwargs)
+          def resumed():
+              return any("resumedactivity" in x.lower() and component in x
+                  for x in sh("dumpsys","activity","activities").splitlines())
+          try:
+              assert sh("getprop","ro.build.version.sdk") == "36"
+              assert "Success" in adb("install", os.environ["RUNNER_TEMP"]+"/NexPlay-v2.25.16-Preview.apk")
+              sh("am","start","-W","-n",component,"--ei","tab","2")
+              assert resumed(), "Signed Preview APK did not open the Torrent screen"
+              assert "Success" in adb("uninstall", apk)
+              assert "Success" in adb("install","-g", os.environ["RUNNER_TEMP"]+"/nexplay-emulator-only.apk")
+              sh("svc","wifi","disable")
+              sh("svc","data","disable")
+              adb("logcat","-c")
+              sh("am","start","-W","-n",component,"--ei","tab","2")
+              assert resumed(), "Expected the downloader before the torrent was added"
+              pid=sh("pidof",apk)
+              assert pid
+              print(sh("am start -W -n "+component+" -a android.intent.action.VIEW -d "+shlex.quote(magnet)), flush=True)
+              for _ in range(15):
+                  prefs=sh("run-as", apk, "cat", "shared_prefs/torrents.xml", ok=False)
+                  if name in prefs and 'name="src"' in prefs: break
                   time.sleep(1)
-              raise AssertionError("Test magnet was not queued in the downloader")
-          def test_stayed():
+              else: raise RuntimeError("The test magnet was not saved to the torrent queue")
+              time.sleep(8)
               assert sh("pidof",apk) == pid, "NexPlay process restarted"
-              activities = sh("dumpsys","activity","activities")
-              assert any("resumedactivity" in x.lower() and component in x for x in activities.splitlines()), activities
+              assert resumed(), "NexPlay left the downloader after starting the torrent"
               assert "FATAL EXCEPTION" not in adb("logcat","-d","-b","crash")
-          assert sh("getprop","ro.build.version.sdk") == "36"
-          assert "Success" in adb("install", os.environ["RUNNER_TEMP"]+"/NexPlay-v2.25.16-Preview.apk")
-          assert "Success" in adb("uninstall", apk)
-          assert "Success" in adb("install", os.environ["RUNNER_TEMP"]+"/nexplay-emulator-only.apk")
-          sh("svc","wifi","disable")
-          sh("svc","data","disable")
-          adb("logcat","-c")
-          sh("am","start","-W","-n",component,"--ei","tab","2")
-          for _ in range(10):
-              ns=nodes()
-              field=find(ns,res="tr_magnet")
-              if field is not None: break
-              time.sleep(1)
-          else: raise AssertionError("Torrents screen not found")
-          pid=sh("pidof",apk)
-          assert pid
-          tap(field)
-          sh("input text " + shlex.quote(magnet))
-          ns=nodes()
-          if find(ns,res="tr_add") is None:
-              sh("input","keyevent","KEYCODE_BACK")
-              ns=nodes()
-          tap(find(ns,res="tr_add"))
-          wait_row()
-          time.sleep(5)
-          test_stayed()
-          assert find(nodes(),text=name) is not None
-          print("NEX_V22516_ANDROID16_TORRENT_START_PASS", flush=True)
+              print("NEX_V22516_ANDROID16_TORRENT_START_PASS", flush=True)
+          except Exception:
+              print(adb("logcat","-d","-b","crash",ok=False)[-12000:], flush=True)
+              print(sh("dumpsys","activity","exit-info",apk,ok=False)[-8000:], flush=True)
+              print("\n".join(x for x in adb("logcat","-d","-t","650",ok=False).splitlines()
+                  if any(t in x for t in ("NexTorrent","drishya","libtorrent","AndroidRuntime","NexPlayStartupQA")))[-10000:], flush=True)
+              raise
           PYTHON
       - name: Enable the emulator’s KVM device
         run: |
@@ -172,6 +156,7 @@ jobs:
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
           script: python3 "$RUNNER_TEMP/nex-privacy.py"
       - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() && steps.signed.outcome == 'success' }}
         with:
           name: NexPlay-v22516-private-encrypted
           path: ${{ runner.temp }}/NexPlay-v2.25.16-Preview.apk.cms
