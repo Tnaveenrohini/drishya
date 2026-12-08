@@ -1090,7 +1090,8 @@ class DownloaderActivity : AppCompatActivity() {
         val box = findViewById<LinearLayout>(R.id.dl_quality)
         box.removeAllViews()
         val q = info?.qualities ?: return
-        box.visibility = if (q.size > 1 || info?.hls == true) View.VISIBLE else View.GONE
+        val explicitSocialQuality = info?.playUrl != null && q.firstOrNull()?.first != "Original"
+        box.visibility = if (q.size > 1 || info?.hls == true || explicitSocialQuality) View.VISIBLE else View.GONE
         q.take(4).forEachIndexed { idx, (label, _) ->
             val on = idx == quality
             box.addView(TextView(this).apply {
@@ -1119,7 +1120,7 @@ class DownloaderActivity : AppCompatActivity() {
 
     private fun startDownload() {
         val i = info ?: return
-        val (_, url) = i.qualities.getOrNull(quality) ?: return
+        val (label, url) = i.qualities.getOrNull(quality) ?: return
         if (Build.VERSION.SDK_INT >= 33 &&
             ContextCompat.checkSelfPermission(this, android.Manifest.permission.POST_NOTIFICATIONS) !=
             android.content.pm.PackageManager.PERMISSION_GRANTED
@@ -1132,7 +1133,6 @@ class DownloaderActivity : AppCompatActivity() {
         io.execute {
             val resultStatus = runCatching {
                 if (i.hls) {
-                    val label = i.qualities.first { it.second == url }.first
                     val name = i.name.substringBeforeLast('.') + (if (label.endsWith("P")) "_$label" else "") + ".mp4"
                     FetchService.existing(applicationContext, url) ?: run {
                         ContextCompat.startForegroundService(applicationContext, Intent(this, FetchService::class.java)
@@ -1141,7 +1141,7 @@ class DownloaderActivity : AppCompatActivity() {
                         DownloadStart.STARTED
                     }
                 } else {
-                    DownloadStore.startDirect(applicationContext, i.copy(url = url))
+                    DownloadStore.startDirect(applicationContext, i.copy(url = url, name = WaveRiseLinks.downloadName(i, label)))
                 }
             }.getOrNull()
             handler.post {
