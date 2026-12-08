@@ -11,7 +11,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: a80d8417f002e8468087f4ed36fa817202a144f6
+          ref: 5df1c7dec11a756b5c54f159f83edcf7eb282062
           persist-credentials: false
       - uses: actions/setup-java@v4
         with:
@@ -23,8 +23,8 @@ jobs:
           python3 - <<'PY'
           import pathlib,re,urllib.parse,xml.etree.ElementTree as E
           root=pathlib.Path("app/src/main")
-          entries=re.findall(r'"((?:udp|http)://[^"]+)"',(root/"java/com/drishya/player/PublicTorrentTrackers.kt").read_text())
-          assert len(entries)==len(set(entries))==20
+          entries=re.findall(r'"((?:udp|https?)://[^"]+)"',(root/"java/com/drishya/player/PublicTorrentTrackers.kt").read_text())
+          assert len(entries)==len(set(entries))==91
           assert all(urllib.parse.urlparse(x).path=="/announce" for x in entries)
           a,b=[{node.attrib["name"] for node in E.parse(root/"res"/d/"strings_extra_trackers.xml").getroot()} for d in ("values","values-te")]
           assert a==b and len(a)==8

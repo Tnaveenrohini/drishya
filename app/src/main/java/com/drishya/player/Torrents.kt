@@ -46,6 +46,7 @@ object TorrentEngine {
     val handles = CopyOnWriteArrayList<TorrentHandle>()
     private lateinit var app: Context
     private val readyFiles = ConcurrentHashMap<String, List<File>>()
+    private val smartTrackersApplied = ConcurrentHashMap.newKeySet<String>()
 
     private fun prefs() = app.getSharedPreferences("torrents", Context.MODE_PRIVATE)
 
@@ -70,7 +71,8 @@ object TorrentEngine {
         val s = SessionManager(false)
         s.addListener(object : AlertListener {
             override fun types(): IntArray =
-                intArrayOf(AlertType.TORRENT_FINISHED.swig(), AlertType.SESSION_STATS.swig())
+                intArrayOf(AlertType.TORRENT_FINISHED.swig(), AlertType.SESSION_STATS.swig(),
+                    AlertType.TRACKER_ANNOUNCE.swig(), AlertType.TRACKER_REPLY.swig(), AlertType.TRACKER_ERROR.swig())
 
             override fun alert(alert: Alert<*>) {
                 try {
@@ -79,6 +81,17 @@ object TorrentEngine {
                             val payload = (alert as SessionStatsAlert)
                                 .value(StatsMetric.NET_RECV_PAYLOAD_BYTES_COUNTER_INDEX)
                             TorrentStats.sample(app, payload)
+                        }
+                        AlertType.TRACKER_ANNOUNCE -> {
+                            PublicTorrentTrackers.onAnnounce((alert as org.libtorrent4j.alerts.TrackerAlert<*>).trackerUrl())
+                        }
+                        AlertType.TRACKER_REPLY -> {
+                            val reply = alert as org.libtorrent4j.alerts.TrackerReplyAlert
+                            PublicTorrentTrackers.onResult(app, reply.trackerUrl(), reply.numPeers())
+                        }
+                        AlertType.TRACKER_ERROR -> {
+                            val error = alert as org.libtorrent4j.alerts.TrackerAlert<*>
+                            PublicTorrentTrackers.onResult(app, error.trackerUrl(), null)
                         }
                         AlertType.TORRENT_FINISHED -> {
                             val h = (alert as TorrentAlert<*>).handle()
@@ -344,6 +357,7 @@ object TorrentEngine {
         } else s.remove(h)
         handles.removeAll { it === h || hexOf(it) == hex }
         readyFiles.remove(hex)
+        smartTrackersApplied.remove(hex)
         matchingSources.filterNot { it.startsWith("magnet:") }.forEach { File(it).delete() }
     }
 
@@ -395,12 +409,17 @@ object TorrentEngine {
         // A magnet's privacy flag is not known until its metadata arrives.
         val info = h.torrentFile()?.takeIf { it.isValid } ?: return ExtraTrackersResult.WAIT_FOR_METADATA
         if (info.isPrivate || info.isI2p) return ExtraTrackersResult.PRIVATE
+        val hex = hexOf(h)
+        if (hex.isEmpty()) return ExtraTrackersResult.INACTIVE
+        if (hex in smartTrackersApplied) return ExtraTrackersResult.ALREADY_PRESENT
         val original = h.trackers()
         val seen = original.mapTo(HashSet()) { it.url() }
         val tier = ((original.maxOfOrNull { it.tier() } ?: -1) + 1).coerceIn(0, 255).toShort()
-        val additions = PublicTorrentTrackers.urls.filter { seen.add(it) }
+        val additions = PublicTorrentTrackers.select(app, seen)
         if (additions.isEmpty()) return ExtraTrackersResult.ALREADY_PRESENT
+        smartTrackersApplied.add(hex)
         additions.forEach { url ->
+            PublicTorrentTrackers.watch(url)
             val fallback = org.libtorrent4j.AnnounceEntry(url)
             fallback.tier(tier)
             fallback.failLimit(2.toShort())
