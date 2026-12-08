@@ -17,7 +17,7 @@ import android.view.ViewGroup
 import android.widget.EditText
 import android.widget.ImageButton
 import android.widget.ImageView
-import android.widget.PopupMenu
+import androidx.appcompat.widget.PopupMenu
 import android.widget.TextView
 import android.widget.Toast
 import androidx.annotation.OptIn
@@ -565,6 +565,7 @@ class MusicActivity : AppCompatActivity() {
             h.more.setOnClickListener { v ->
                 PopupMenu(this@MusicActivity, v).apply {
                     menuInflater.inflate(R.menu.track_more, menu)
+                    setForceShowIcon(true)
                     setOnMenuItemClickListener {
                         when (it.itemId) {
                             R.id.t_play -> { p.seekTo(r.index, 0); p.play() }
@@ -624,6 +625,7 @@ class MusicActivity : AppCompatActivity() {
     private fun showMore(anchor: View) {
         PopupMenu(this, anchor).apply {
             menuInflater.inflate(R.menu.music_more, menu)
+            setForceShowIcon(true)
             menu.findItem(R.id.mm_vinyl)?.isChecked = vinylOn()
             val curId = player?.currentMediaItem?.mediaId
             if (curId != null && Library.isFavourite(this@MusicActivity, curId)) {

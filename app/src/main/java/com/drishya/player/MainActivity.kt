@@ -19,7 +19,6 @@ import android.widget.FrameLayout
 import android.widget.ImageButton
 import android.widget.ImageView
 import android.widget.LinearLayout
-import android.widget.PopupMenu
 import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
@@ -27,6 +26,7 @@ import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.IntentSenderRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
+import androidx.appcompat.widget.PopupMenu
 import androidx.biometric.BiometricManager
 import androidx.biometric.BiometricPrompt
 import androidx.appcompat.app.AppCompatDelegate
@@ -958,6 +958,7 @@ class MainActivity : AppCompatActivity() {
     private fun showHomeMenu(anchor: View) {
         PopupMenu(this, anchor).apply {
             menuInflater.inflate(R.menu.home_more, menu)
+            setForceShowIcon(true)
             menu.findItem(R.id.m_compare_videos).isVisible = !KidsMode.on(this@MainActivity)
             val sortId = when (settings.getString("sort", "date")) {
                 "name" -> R.id.m_sort_name
@@ -973,7 +974,6 @@ class MainActivity : AppCompatActivity() {
                     R.id.m_sort_name -> setSort("name")
                     R.id.m_sort_length -> setSort("length")
                     R.id.m_sort_size -> setSort("size")
-                    R.id.m_open_url -> openUrlDialog()
                     R.id.m_compare_videos -> startActivity(Intent(this@MainActivity, CompareVideoActivity::class.java))
                 }
                 true
@@ -1655,7 +1655,8 @@ class MainActivity : AppCompatActivity() {
 
     private fun showMusicMenu(anchor: View) {
         PopupMenu(this, anchor).apply {
-            menu.add(0, 1, 0, R.string.show_all_audio).isCheckable = true
+            setForceShowIcon(true)
+            menu.add(0, 1, 0, R.string.show_all_audio).setIcon(R.drawable.ic_music).isCheckable = true
             menu.findItem(1).isChecked = showAllAudio()
             setOnMenuItemClickListener {
                 settings.edit().putBoolean("all_audio", !showAllAudio()).apply()
@@ -1829,30 +1830,27 @@ class MainActivity : AppCompatActivity() {
             ),
             groups = listOf(
                 MeGroup(getString(R.string.appearance), listOf(
-                    MeRow(getString(R.string.appearance), themeLabel()) { chooseTheme() },
-                    MeRow(getString(R.string.dock_colour_title), getString(dockAccent().label)) {
+                    MeRow(getString(R.string.appearance), R.drawable.ic_sun, themeLabel()) { chooseTheme() },
+                    MeRow(getString(R.string.dock_colour_title), R.drawable.ic_tune, getString(dockAccent().label)) {
                         chooseDockAccent()
                     },
-                    MeRow(getString(R.string.language), langLabel) { chooseLanguage() },
+                    MeRow(getString(R.string.language), R.drawable.ic_language, langLabel) { chooseLanguage() },
                 )),
                 MeGroup(getString(R.string.playback_settings), listOf(
-                    MeRow(getString(R.string.background_play), toggle = bg) {
+                    MeRow(getString(R.string.background_play), R.drawable.ic_headphones, toggle = bg) {
                         settings.edit().putBoolean(Prefs.BG_PLAY, !bg).apply()
                         render()
                     },
                 )),
                 MeGroup(getString(R.string.title_videos), listOf(
-                    MeRow(getString(R.string.private_folder), getString(R.string.count_videos, Privacy.all(this).size)) { unlockPrivate() },
-                    MeRow(getString(R.string.open_url)) { openUrlDialog() },
-                    MeRow(getString(R.string.scan_videos)) { scanForVideos() },
-                    MeRow(getString(R.string.bin_title), getString(R.string.bin_sub)) { openRecycleBin() },
-                    MeRow(getString(R.string.cleaner_title), getString(R.string.cleaner_sub)) { openCleaner() },
-                    MeRow(getString(R.string.kids_title), getString(R.string.kids_sub)) { setupKids() },
-                    MeRow(getString(R.string.wifi_title)) { startActivity(Intent(this, WifiTransferActivity::class.java)) },
+                    MeRow(getString(R.string.private_folder), R.drawable.ic_lock, getString(R.string.count_videos, Privacy.all(this).size)) { unlockPrivate() },
+                    MeRow(getString(R.string.scan_videos), R.drawable.ic_refresh) { scanForVideos() },
+                    MeRow(getString(R.string.bin_title), R.drawable.ic_delete, getString(R.string.bin_sub)) { openRecycleBin() },
+                    MeRow(getString(R.string.wifi_title), R.drawable.ic_share) { startActivity(Intent(this, WifiTransferActivity::class.java)) },
                 )),
                 MeGroup(getString(R.string.about), listOf(
-                    MeRow(getString(R.string.about), getString(R.string.version, version)),
-                    MeRow(getString(R.string.privacy_policy_title)) { showPrivacyPolicy() },
+                    MeRow(getString(R.string.about), R.drawable.ic_info, getString(R.string.version, version)),
+                    MeRow(getString(R.string.privacy_policy_title), R.drawable.ic_lock) { showPrivacyPolicy() },
                 )),
             ),
         )
@@ -1993,13 +1991,11 @@ class MainActivity : AppCompatActivity() {
                 )
             }
             val tools = listOf(
-                Row(getString(R.string.open_url), getString(R.string.url_hint), R.drawable.ic_link,
-                    onClick = { openUrlDialog() }),
                 Row(getString(R.string.dl_link_row), getString(R.string.dl_link_row_sub), R.drawable.ic_download,
                     onClick = { openDownloader(DownloaderActivity.TAB_LINK) }),
                 Row(getString(R.string.add_server), getString(R.string.add_server_sub), R.drawable.ic_computer,
                     onClick = { addServerDialog() }),
-                Row(getString(R.string.wifi_title), getString(R.string.wifi_row_sub), R.drawable.ic_computer,
+                Row(getString(R.string.wifi_title), getString(R.string.wifi_row_sub), R.drawable.ic_share,
                     onClick = { startActivity(Intent(this, WifiTransferActivity::class.java)) }),
             )
             val status = Row(getString(R.string.dl_status_row), getString(R.string.dl_status_row_sub), R.drawable.ic_status,

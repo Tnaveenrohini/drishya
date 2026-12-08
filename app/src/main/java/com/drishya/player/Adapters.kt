@@ -630,7 +630,7 @@ class ShuffleHeaderAdapter(private val label: String, private val onClick: () ->
 // ---------------------------------------------------------------- Candy "Me" page
 
 data class MeTile(val label: String, val icon: Int, val onClick: () -> Unit)
-data class MeRow(val label: String, val value: String = "", val toggle: Boolean? = null, val onClick: (() -> Unit)? = null)
+data class MeRow(val label: String, val icon: Int, val value: String = "", val toggle: Boolean? = null, val onClick: (() -> Unit)? = null)
 data class MeGroup(val title: String, val rows: List<MeRow>)
 
 /** Profile card, 4 quick tiles, then grouped settings cards (label · value › or a switch). */
@@ -762,6 +762,13 @@ class MeAdapter(
                         setOnClickListener { action() }
                     }
                 }
+                row.addView(ImageView(c).apply {
+                    setImageResource(r.icon)
+                    imageTintList = android.content.res.ColorStateList.valueOf(accent)
+                    importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+                }, android.widget.LinearLayout.LayoutParams(dp(22), dp(22)).apply {
+                    marginEnd = dp(12)
+                })
                 val copy = android.widget.LinearLayout(c).apply {
                     orientation = android.widget.LinearLayout.VERTICAL
                 }

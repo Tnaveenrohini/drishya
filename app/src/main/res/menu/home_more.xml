@@ -1,12 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <menu xmlns:android="http://schemas.android.com/apk/res/android">
-    <item android:id="@+id/m_scan" android:title="@string/scan_videos" />
+    <item android:id="@+id/m_scan" android:icon="@drawable/ic_refresh" android:title="@string/scan_videos" />
     <group android:id="@+id/g_sort" android:checkableBehavior="single">
-        <item android:id="@+id/m_sort_date" android:title="@string/sort_date" />
-        <item android:id="@+id/m_sort_name" android:title="@string/sort_name" />
-        <item android:id="@+id/m_sort_length" android:title="@string/sort_length" />
-        <item android:id="@+id/m_sort_size" android:title="@string/sort_size" />
+        <item android:id="@+id/m_sort_date" android:icon="@drawable/ic_timer" android:title="@string/sort_date" />
+        <item android:id="@+id/m_sort_name" android:icon="@drawable/ic_language" android:title="@string/sort_name" />
+        <item android:id="@+id/m_sort_length" android:icon="@drawable/ic_play_once" android:title="@string/sort_length" />
+        <item android:id="@+id/m_sort_size" android:icon="@drawable/ic_library" android:title="@string/sort_size" />
     </group>
-    <item android:id="@+id/m_open_url" android:title="@string/open_url" />
-    <item android:id="@+id/m_compare_videos" android:title="@string/nex_compare_videos" />
+    <item android:id="@+id/m_compare_videos" android:icon="@drawable/ic_ab" android:title="@string/nex_compare_videos" />
 </menu>
