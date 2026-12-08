@@ -112,6 +112,13 @@ jobs:
                   if any(t in x for t in ("NexTorrent","AndroidRuntime","drishya","NexPlayPeerQA","libtorrent")))[-13000:],flush=True)
               raise
           PY
+          cat > "$RUNNER_TEMP/nex-run.sh" <<'BASH'
+          set -euo pipefail
+          /usr/bin/python3 "$RUNNER_TEMP/nex-peer.py" >"$RUNNER_TEMP/nex-peer.log" 2>&1 &
+          seed=$!
+          trap 'kill "$seed" 2>/dev/null || true; cat "$RUNNER_TEMP/nex-peer.log"' EXIT
+          python3 "$RUNNER_TEMP/nex-device.py"
+          BASH
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
@@ -123,8 +130,4 @@ jobs:
           target: google_apis
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
-          script: |
-            /usr/bin/python3 "$RUNNER_TEMP/nex-peer.py" >"$RUNNER_TEMP/nex-peer.log" 2>&1 &
-            seed=$!
-            trap 'kill "$seed" 2>/dev/null || true; cat "$RUNNER_TEMP/nex-peer.log"' EXIT
-            python3 "$RUNNER_TEMP/nex-device.py"
+          script: bash "$RUNNER_TEMP/nex-run.sh"
