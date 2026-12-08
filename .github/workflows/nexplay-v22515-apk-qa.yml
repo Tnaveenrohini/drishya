@@ -1,0 +1,163 @@
+name: Verify signed NexPlay v2.25.15 APKs
+on:
+  push:
+    branches: [qa/nexplay-v22515-apk]
+permissions:
+  contents: read
+jobs:
+  bundle:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 0a9b569a257b7a34efb8d932eb8afb606ee22f82
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Build with the existing NexPlay signing key
+        env:
+          KS: ${{ secrets.FLIKK_KEYSTORE }}
+          FLIKK_KEY_PASSWORD: ${{ secrets.FLIKK_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          umask 077
+          test -n "$KS"
+          test -n "$FLIKK_KEY_PASSWORD"
+          export FLIKK_KEYSTORE_FILE="$RUNNER_TEMP/nexplay-release.p12"
+          trap 'rm -f "$FLIKK_KEYSTORE_FILE"' EXIT
+          printf '%s' "$KS" | base64 -d > "$FLIKK_KEYSTORE_FILE"
+          unset KS
+          sed -i -e 's/versionCode = 66/versionCode = 67/' -e 's/versionName = "2.25.14"/versionName = "2.25.15"/' app/build.gradle.kts
+          grep -F 'versionCode = 67' app/build.gradle.kts
+          ./gradlew :app:assembleRelease --no-daemon --stacktrace
+          cp app/build/outputs/apk/release/app-release.apk "$RUNNER_TEMP/NexPlay-v2.25.15.apk"
+          sed -i 's/applicationId = "com.nexwavestudio.nexplay"/applicationId = "com.nexwavestudio.nexplay.preview"/' app/build.gradle.kts
+          sed -i 's/>NexPlay<\/string>/>NexPlay Preview<\/string>/' app/src/main/res/values/strings.xml
+          ./gradlew :app:assembleRelease --no-daemon --stacktrace
+          cp app/build/outputs/apk/release/app-release.apk "$RUNNER_TEMP/NexPlay-v2.25.15-Preview.apk"
+      - name: Verify both APKs and encrypt for private delivery
+        run: |
+          set -euo pipefail
+          export LC_ALL=C
+          tools=$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -1)
+          cat > "$RUNNER_TEMP/transfer.crt" <<'PEM'
+          -----BEGIN CERTIFICATE-----
+          MIIEOTCCAqGgAwIBAgIUDFfg9vCnNBSWFfzVFw+JiGESudMwDQYJKoZIhvcNAQEL
+          BQAwLDEqMCgGA1UEAwwhTmV4UGxheSB2Mi4yNS4xNSBwcml2YXRlIHRyYW5zZmVy
+          MB4XDTI2MTIwODEyMjc1OFoXDTI2MTIxMTEyMjc1OFowLDEqMCgGA1UEAwwhTmV4
+          UGxheSB2Mi4yNS4xNSBwcml2YXRlIHRyYW5zZmVyMIIBojANBgkqhkiG9w0BAQEF
+          AAOCAY8AMIIBigKCAYEAu/OeiK43XyMzgPhKNVc+N42cJvabpWHUm2V3FVqZXz0G
+          zkFy5bEmwx0C63/NsAaKti5kiXfah0wHinBbKiba7GvXR+786fMgFV+6ZhfpXy0c
+          xTYdEEBfrjXS/jUzERR06HcCS0HDkVwPoavnYXYhr0lI8PRPTBDQq7EP/lVSpzta
+          i0nwd6U7kSRcu1WX9r+1w6QTAQR1gWFl6em0lS2EUr8tPGhekjd5enx+3EsP/FYu
+          SQqo3RPYOjlCFLjlxKHPoXhkZfdYiTzY9XLGWTU6nYKhPVi3whJuJkSa/vvWNZ3h
+          cALDITd3sOdSRvLP3ERw7p8rgFCiMGk8wHFYYHJUc+efPIpNEuvDK8UyPi/juibc
+          klKrsg7eBIKqZ/FceIBtE8SToCsEaSYkO2pbB0rHykvulbvzOCAuftGIBXf6vlaU
+          O/nQ2/kgq2W+KFBThZjo4N8wxLjxDDlBn4rYTPs2CC85w6hGfqw9i9tahhqfMN9B
+          5HS3JJLFNoQxT2okhFelAgMBAAGjUzBRMB0GA1UdDgQWBBQUR8piRWntulWEwX0S
+          GWuhItu4JTAfBgNVHSMEGDAWgBQUR8piRWntulWEwX0SGWuhItu4JTAPBgNVHRMB
+          Af8EBTADAQH/MA0GCSqGSIb3DQEBCwUAA4IBgQAL2WllAhpCwVoM3SgJHKhcRzGW
+          ij7rA0eocRWiVXKLg9jwKoiEso7jG6Fr4TEtZ+sF9NNikn5FSRPmwULoPK5vnoN5
+          8ObmPMetCAptii98La3OEGuGn7YD29TO+47c57fm9EuCQWllm6CGC5bOcM4QMpAl
+          8irzem98DTArLi6s7KbSFBgRsNveqfJN4BARI2N5eQe3kufW1DYQvDXPmtqzTjk6
+          su3Si8GqfT9IsLE2cBtHAbX5gEDBOlRkKIDwaUgXXbea0eJFR7lc3PJ6uwZi74KZ
+          SgBuFv273Pq4u/o3CnbZaHOfVHAHj1+FOfZY4Ayc/5cVtL9kFjqzmAN3VTuYc34t
+          u3by80LGw/PZ+IUL/3HSJc5TiRGAHIcPnzoTGoh/CfN5bDwbGx2M+PP78YVUi/68
+          qtn7DxY9h0s2f+QXyA9naFEsdYz3wRCeiE6SrpNfC6MGmucorGmWtMI+c9NY8xsk
+          Ei0/gdMP3c8cXBlnXCF97rXDRjNF8+omV1Dv5p0=
+          -----END CERTIFICATE-----
+          PEM
+          for suffix in '' '-Preview'; do
+            bundle="$RUNNER_TEMP/NexPlay-v2.25.15${suffix}.apk"
+            app_id=com.nexwavestudio.nexplay
+            if [ -n "$suffix" ]; then app_id="$app_id.preview"; fi
+            "$tools/apksigner" verify --verbose --print-certs "$bundle" | tee "$RUNNER_TEMP/apk-signature.txt"
+            grep -F '0b206acd44810b36c650bbbecf4aa662cfd2784fa5b36102a862b5a3454d3534' "$RUNNER_TEMP/apk-signature.txt"
+            "$tools/aapt" dump badging "$bundle" > "$RUNNER_TEMP/badging.txt"
+            grep -F "package: name='$app_id' versionCode='67' versionName='2.25.15'" "$RUNNER_TEMP/badging.txt"
+            grep -F "sdkVersion:'26'" "$RUNNER_TEMP/badging.txt"
+            grep -F "targetSdkVersion:'36'" "$RUNNER_TEMP/badging.txt"
+            "$tools/zipalign" -c -P 16 4 "$bundle"
+            unzip -p "$bundle" assets/nexplay_privacy_policy.txt | cmp - app/src/main/assets/nexplay_privacy_policy.txt
+            sha256sum "$bundle"
+            openssl cms -encrypt -binary -aes-256-gcm -in "$bundle" -outform DER \
+              -out "$bundle.cms" "$RUNNER_TEMP/transfer.crt"
+          done
+          echo NEX_V22515_SIGNATURE_ALIGNMENT_PASS
+      - name: Prepare private APK smoke test
+        run: |
+          cat > "$RUNNER_TEMP/nex-privacy.py" <<'PYTHON'
+          import os, re, subprocess, time, xml.etree.ElementTree as ET
+          def adb(*args):
+              return subprocess.check_output(["adb",*args],text=True,timeout=35).strip()
+          def sh(*args): return adb("shell",*args)
+          def nodes():
+              sh("uiautomator","dump","/sdcard/nexplay.xml")
+              return list(ET.fromstring(sh("cat","/sdcard/nexplay.xml")).iter("node"))
+          def find(label=None, resource=None):
+              for n in nodes():
+                  if label is not None and label in (n.get("text"),n.get("content-desc")): return n
+                  if resource is not None and n.get("resource-id","").endswith("/"+resource): return n
+              return None
+          def tap(n):
+              assert n is not None
+              a,b,c,d=map(int,re.findall(r"\d+",n.get("bounds")))
+              sh("input","tap",str((a+c)//2),str((b+d)//2))
+          assert sh("getprop","ro.build.version.sdk")=="36"
+          scratch=os.environ["RUNNER_TEMP"]
+          for suffix in ("","-Preview"):
+              assert "Success" in adb("install","-g",f"{scratch}/NexPlay-v2.25.15{suffix}.apk")
+          apk="com.nexwavestudio.nexplay.preview"
+          print(sh("am","start","-W","-n",apk+"/com.drishya.player.SplashActivity"))
+          for attempt in range(8):
+              item=find("Me", "nav_me")
+              if item is not None: break
+              time.sleep(2)
+          else: raise RuntimeError("Settings tab not found")
+          tap(item)
+          w,h=map(int,re.findall(r"\d+",sh("wm","size").splitlines()[-1])[-2:])
+          for attempt in range(5):
+              item=find("Appearance")
+              if item is not None: break
+              time.sleep(1)
+          else: raise RuntimeError("Appearance row not found")
+          tap(item)
+          labels={n.get("text","") for n in nodes()}
+          assert {"Pearl Glass","Midnight Violet","Ocean Blue"}.issubset(labels),labels
+          tap(find("Ocean Blue"))
+          time.sleep(2)
+          print(sh("am","start","-W","-n",apk+"/com.drishya.player.DownloaderActivity"))
+          for attempt in range(8):
+              labels={n.get("text","") for n in nodes()}
+              if {"Link","Torrents"}.issubset(labels): break
+              time.sleep(1)
+          else: raise RuntimeError("Downloader tabs not found")
+          assert "WhatsApp Status" not in labels
+          assert any("WaveRise" in t for t in labels),labels
+          print("NEX_V22515_ANDROID16_SMOKE_PASS",flush=True)
+          PYTHON
+      - name: Enable the emulator’s KVM device
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Verify both APKs and new settings on Android 16
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 36
+          arch: x86_64
+          target: google_apis
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
+          script: python3 "$RUNNER_TEMP/nex-privacy.py"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: NexPlay-v22515-private-encrypted
+          path: ${{ runner.temp }}/NexPlay-v2.25.15*.apk.cms
+          retention-days: 1
+          if-no-files-found: error
+          compression-level: 0
