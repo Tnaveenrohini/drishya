@@ -1,6 +1,6 @@
 # NexPlay Privacy Policy
 
-Effective: 7 December 2026
+Effective: 8 December 2026
 App: NexPlay · Developer: NexWave Studio
 
 ## What stays on your device
@@ -22,6 +22,8 @@ When you choose automatic subtitles and the selected model is not on the device,
 ## Other optional network features
 
 If you open a stream link, the provider serving that link receives the connection request. If you connect to a PC or NAS, NexPlay connects to the address you enter and uses the credentials you provide for that connection. If you cast a video, the selected receiver can access that video to play it. External services and devices handle their own network data.
+
+When you submit a supported public video post in Link Downloads, NexPlay sends the post link to WaveRise for preview, playback or download. WaveRise requests the media from the provider and can receive your IP address and standard connection details. NexPlay does not send login credentials or local media for this feature. Direct video links still connect to their own provider instead of going through WaveRise.
 
 ## Your choices and retention
 

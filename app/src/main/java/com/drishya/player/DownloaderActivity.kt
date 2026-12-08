@@ -26,6 +26,7 @@ import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
+import androidx.core.widget.doAfterTextChanged
 import com.bumptech.glide.Glide
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.tabs.TabLayout
@@ -55,6 +56,7 @@ class DownloaderActivity : AppCompatActivity() {
     private lateinit var trList: LinearLayout
     private lateinit var trMagnet: EditText
     private var info: LinkInfo? = null
+    private var probeSerial = 0
     private var quality = 0
     private val prefs by lazy { getSharedPreferences("downloads", MODE_PRIVATE) }
 
@@ -121,6 +123,13 @@ class DownloaderActivity : AppCompatActivity() {
             val url = URL_RE.find(text)?.value ?: text
             urlBox.setText(url.trim())
             urlBox.setSelection(urlBox.text.length)
+            probe()
+        }
+        urlBox.doAfterTextChanged {
+            probeSerial++
+            info = null
+            probeBar.visibility = View.GONE
+            result.visibility = View.GONE
         }
         findViewById<View>(R.id.dl_check).setOnClickListener { probe() }
         urlBox.setOnEditorActionListener { _, id, _ ->
@@ -130,6 +139,8 @@ class DownloaderActivity : AppCompatActivity() {
             } else false
         }
         findViewById<View>(R.id.dl_go).setOnClickListener { startDownload() }
+        findViewById<View>(R.id.dl_play).setOnClickListener { playResult() }
+        findViewById<View>(R.id.dl_thumb_box).setOnClickListener { playResult() }
 
         selectTab(intent.getIntExtra(EXTRA_TAB, TAB_LINK))
         if (savedInstanceState == null) handleShare(intent)
@@ -189,6 +200,7 @@ class DownloaderActivity : AppCompatActivity() {
             return
         }
         val url = URL_RE.find(text)?.value ?: return
+        selectTab(TAB_LINK)
         urlBox.setText(url)
         probe()
     }
@@ -955,17 +967,22 @@ class DownloaderActivity : AppCompatActivity() {
         val url = urlBox.text.toString().trim()
         if (url.isEmpty()) return
         (getSystemService(INPUT_METHOD_SERVICE) as InputMethodManager).hideSoftInputFromWindow(urlBox.windowToken, 0)
+        val serial = ++probeSerial
+        val waveRise = WaveRiseLinks.supports(url)
+        info = null
         result.visibility = View.GONE
         probeBar.visibility = View.VISIBLE
         io.execute {
-            val found = LinkProbe.probe(url)
+            val found = runCatching {
+                if (waveRise) WaveRiseLinks.probe(url) else LinkProbe.probe(url)
+            }.getOrNull()
             handler.post {
-                if (isDestroyed) return@post
+                if (isDestroyed || serial != probeSerial) return@post
                 probeBar.visibility = View.GONE
                 if (found == null) {
                     MaterialAlertDialogBuilder(this)
                         .setTitle(R.string.dl_not_video)
-                        .setMessage(R.string.dl_not_video_msg)
+                        .setMessage(if (waveRise) R.string.dl_waverise_unavailable else R.string.dl_not_video_msg)
                         .setPositiveButton(android.R.string.ok, null)
                         .show()
                 } else {
@@ -974,11 +991,11 @@ class DownloaderActivity : AppCompatActivity() {
                     showResult(found)
                 }
             }
-            if (found != null && !found.hls) loadThumb(found.url)
+            if (found != null && !found.hls && !waveRise) loadThumb(found.url, serial)
         }
     }
 
-    private fun loadThumb(url: String) {
+    private fun loadThumb(url: String, serial: Int) {
         val bmp = try {
             MediaMetadataRetriever().run {
                 setDataSource(url, HashMap())
@@ -990,16 +1007,19 @@ class DownloaderActivity : AppCompatActivity() {
             null
         }
         handler.post {
-            if (!isDestroyed && bmp != null && info?.url == url) findViewById<ImageView>(R.id.dl_thumb).setImageBitmap(bmp)
+            if (!isDestroyed && serial == probeSerial && bmp != null && info?.url == url) findViewById<ImageView>(R.id.dl_thumb).setImageBitmap(bmp)
         }
     }
 
     private fun showResult(i: LinkInfo) {
         result.visibility = View.VISIBLE
-        findViewById<ImageView>(R.id.dl_thumb).setImageDrawable(null)
+        val thumbnail = findViewById<ImageView>(R.id.dl_thumb)
+        Glide.with(this).clear(thumbnail)
+        thumbnail.setImageDrawable(null)
+        i.thumbnailUrl?.let { Glide.with(this).load(it).centerCrop().into(thumbnail) }
         findViewById<TextView>(R.id.dl_name).text = i.name
         findViewById<TextView>(R.id.dl_meta).text = listOfNotNull(
-            if (i.hls) getString(R.string.dl_stream) else null,
+            if (i.playUrl != null) "WaveRise" else if (i.hls) getString(R.string.dl_stream) else null,
             if (i.size > 0) formatSize(i.size) else null,
         ).joinToString(" · ").ifBlank { getString(R.string.dl_ready) }
         renderQualities()
@@ -1026,6 +1046,14 @@ class DownloaderActivity : AppCompatActivity() {
                 }
             }, LinearLayout.LayoutParams(0, dp(48), 1f).apply { if (idx > 0) marginStart = dp(8) })
         }
+    }
+
+    private fun playResult() {
+        val i = info ?: return
+        val url = i.playUrl ?: i.qualities.getOrNull(quality)?.second ?: return
+        startActivity(Intent(this, PlayerActivity::class.java)
+            .putStringArrayListExtra(PlayerActivity.EXTRA_URIS, arrayListOf(url))
+            .putStringArrayListExtra(PlayerActivity.EXTRA_TITLES, arrayListOf(i.name)))
     }
 
     private fun startDownload() {
@@ -1065,8 +1093,10 @@ class DownloaderActivity : AppCompatActivity() {
                     null -> R.string.dl_failed
                 }))
                 if (resultStatus != null) {
-                    result.visibility = View.GONE
-                    urlBox.setText("")
+                    if (info === i) {
+                        result.visibility = View.GONE
+                        urlBox.setText("")
+                    }
                     renderDownloads()
                 }
             }

@@ -84,7 +84,9 @@ data class LinkInfo(
     val mime: String,
     val size: Long,
     val hls: Boolean,
-    val qualities: List<Pair<String, String>>, // label to url
+    val qualities: List<Pair<String, String>>, // label to download URL
+    val playUrl: String? = null,
+    val thumbnailUrl: String? = null,
 )
 
 object LinkProbe {
