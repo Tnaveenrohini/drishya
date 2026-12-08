@@ -45,12 +45,31 @@ internal object WaveRiseLinks {
 
     fun supports(link: String): Boolean = post(link) != null
 
-    private fun mediaUrl(post: Post, index: Int, inline: Boolean): String =
+    private fun mediaUrl(post: Post, index: Int, inline: Boolean, shortSide: Int? = null): String =
         Uri.parse("$ORIGIN/api/download").buildUpon()
             .appendQueryParameter("url", post.url)
             .appendQueryParameter("index", index.toString())
             .appendQueryParameter("inline", if (inline) "1" else "0")
+            .apply { if (!inline && shortSide != null) appendQueryParameter("q", shortSide.toString()) }
             .build().toString()
+
+    // WaveRise advertises ready-made MP4s for this exact item by their short side.
+    // Do not infer a rendition from the thumbnail or from the item's generic dimensions.
+    internal fun nativeShortSides(item: JSONObject): List<Int> {
+        val variants = item.optJSONArray("qs") ?: return emptyList()
+        return (0 until variants.length()).mapNotNull { index ->
+            val raw = variants.opt(index) as? Number ?: return@mapNotNull null
+            val side = raw.toInt()
+            side.takeIf { it in 64..8192 && raw.toDouble() == it.toDouble() }
+        }.distinct().sortedDescending().take(4)
+    }
+
+    fun downloadName(info: LinkInfo, label: String): String {
+        // Keep different explicit qualities in distinct files. Direct links and
+        // unlabelled originals retain the existing naming behavior.
+        if (info.playUrl == null || !label.matches(Regex("[0-9]{2,4}p"))) return info.name
+        return info.name.removeSuffix(".mp4") + "_" + label + ".mp4"
+    }
 
     private fun publicThumbnail(raw: String): String? {
         val u = try { URI(raw) } catch (_: Exception) { return null }
@@ -103,9 +122,14 @@ internal object WaveRiseLinks {
             val title = candidate.filter { it.code >= 32 && it.code != 127 }.take(72)
             val name = if (title.isBlank()) "WaveRise-${original.tool}-video.mp4"
                 else title.map { if (it in "/\\:*?\"<>|.%") '_' else it }.joinToString("").trim().ifBlank { "WaveRise-video" } + ".mp4"
-            val download = mediaUrl(original, index, inline = false)
-            LinkInfo(download, name, "video/mp4", item.optLong("size", -1).coerceAtLeast(-1),
-                false, listOf("Original" to download),
+            val sides = if (original.tool == "instagram" || original.tool == "x") {
+                nativeShortSides(item)
+            } else emptyList()
+            val choices = sides.map { side -> "${side}p" to mediaUrl(original, index, inline = false, shortSide = side) }
+                .ifEmpty { listOf("Original" to mediaUrl(original, index, inline = false)) }
+            // The item's generic size is for the default source, not for each variant.
+            val size = if (sides.isEmpty()) item.optLong("size", -1).coerceAtLeast(-1) else -1L
+            LinkInfo(choices.first().second, name, "video/mp4", size, false, choices,
                 playUrl = mediaUrl(original, index, inline = true),
                 thumbnailUrl = if (index == 0) publicThumbnail(response.optString("thumb", "")) else null)
         } catch (_: Exception) {
