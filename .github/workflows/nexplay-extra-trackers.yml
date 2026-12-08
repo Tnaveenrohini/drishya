@@ -1,0 +1,32 @@
+name: Verify optional NexPlay tracker source
+on:
+  push:
+    branches: [qa/nexplay-extra-trackers]
+permissions:
+  contents: read
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: a80d8417f002e8468087f4ed36fa817202a144f6
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Validate local tracker preset without using it
+        run: |
+          python3 - <<'PY'
+          import pathlib,re,urllib.parse,xml.etree.ElementTree as E
+          root=pathlib.Path("app/src/main")
+          entries=re.findall(r'"((?:udp|http)://[^"]+)"',(root/"java/com/drishya/player/PublicTorrentTrackers.kt").read_text())
+          assert len(entries)==len(set(entries))==20
+          assert all(urllib.parse.urlparse(x).path=="/announce" for x in entries)
+          a,b=[{node.attrib["name"] for node in E.parse(root/"res"/d/"strings_extra_trackers.xml").getroot()} for d in ("values","values-te")]
+          assert a==b and len(a)==8
+          PY
+          ./gradlew :app:compileDebugKotlin --no-daemon --stacktrace
