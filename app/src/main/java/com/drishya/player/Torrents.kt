@@ -274,7 +274,6 @@ object TorrentEngine {
         val result = addInternal(s, params, name)
         if (result == AddResult.ADDED) {
             saveSources(sources() + magnet)
-            TorrentService.start(c)
         }
         return result
     }
@@ -310,7 +309,6 @@ object TorrentEngine {
         }
         if (result == AddResult.ADDED) {
             saveSources(sources() + f.absolutePath)
-            TorrentService.start(c)
         }
         return result
     }
@@ -442,7 +440,8 @@ class TorrentService : Service() {
         fun start(c: Context) {
             try {
                 ContextCompat.startForegroundService(c, Intent(c, TorrentService::class.java))
-            } catch (_: Exception) {
+            } catch (e: RuntimeException) {
+                android.util.Log.w("NexTorrent", "Android declined torrent service start", e)
             }
         }
     }
@@ -478,17 +477,24 @@ class TorrentService : Service() {
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        if (Build.VERSION.SDK_INT >= 26) {
-            val nm = getSystemService(NotificationManager::class.java)
-            if (nm.getNotificationChannel(CHANNEL) == null) {
-                nm.createNotificationChannel(
-                    NotificationChannel(CHANNEL, getString(R.string.downloader), NotificationManager.IMPORTANCE_LOW)
-                )
+        try {
+            if (Build.VERSION.SDK_INT >= 26) {
+                val nm = getSystemService(NotificationManager::class.java)
+                if (nm.getNotificationChannel(CHANNEL) == null) {
+                    nm.createNotificationChannel(
+                        NotificationChannel(CHANNEL, getString(R.string.downloader), NotificationManager.IMPORTANCE_LOW)
+                    )
+                }
             }
+            val n = build(getString(R.string.dl_preparing), 0)
+            if (Build.VERSION.SDK_INT >= 29) startForeground(NOTIF_ID, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC)
+            else startForeground(NOTIF_ID, n)
+        } catch (e: RuntimeException) {
+            android.util.Log.w("NexTorrent", "Could not promote torrent service", e)
+            handler.removeCallbacks(tick)
+            stopSelfResult(startId)
+            return START_NOT_STICKY
         }
-        val n = build(getString(R.string.dl_preparing), 0)
-        if (Build.VERSION.SDK_INT >= 29) startForeground(NOTIF_ID, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC)
-        else startForeground(NOTIF_ID, n)
         try {
             TorrentEngine.ensure(this)
         } catch (_: Throwable) {

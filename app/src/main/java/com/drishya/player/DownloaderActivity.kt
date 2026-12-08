@@ -58,6 +58,8 @@ class DownloaderActivity : AppCompatActivity() {
     private var info: LinkInfo? = null
     private var probeSerial = 0
     private var quality = 0
+    private var downloaderResumed = false
+    private var torrentServicePending = false
     private val prefs by lazy { getSharedPreferences("downloads", MODE_PRIVATE) }
 
     private val refresher = object : Runnable {
@@ -153,10 +155,13 @@ class DownloaderActivity : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
+        downloaderResumed = true
+        startPendingTorrentService()
         handler.post(refresher)
     }
 
     override fun onPause() {
+        downloaderResumed = false
         handler.removeCallbacks(refresher)
         super.onPause()
     }
@@ -241,12 +246,25 @@ class DownloaderActivity : AppCompatActivity() {
         ) requestPermissions(arrayOf(android.Manifest.permission.POST_NOTIFICATIONS), 7)
     }
 
+    private fun onTorrentQueued() {
+        torrentServicePending = true
+        startPendingTorrentService()
+    }
+
+    private fun startPendingTorrentService() {
+        // A document picker or a permission prompt can pause this activity.
+        // Start the service from the visible downloader, not the engine thread.
+        if (!torrentServicePending || !downloaderResumed || isFinishing || isDestroyed) return
+        torrentServicePending = false
+        TorrentService.start(this)
+        askNotif()
+    }
+
     private fun addMagnet(m: String) {
         if (!m.startsWith("magnet:?")) {
             toast(getString(R.string.tr_bad))
             return
         }
-        askNotif()
         io.execute {
             val ok = try {
                 TorrentEngine.addMagnet(applicationContext, m)
@@ -255,6 +273,8 @@ class DownloaderActivity : AppCompatActivity() {
                 return@execute
             }
             handler.post {
+                if (isFinishing || isDestroyed) return@post
+                if (ok == TorrentEngine.AddResult.ADDED) onTorrentQueued()
                 toast(getString(when (ok) {
                     TorrentEngine.AddResult.ADDED -> R.string.tr_added
                     TorrentEngine.AddResult.EXISTS -> R.string.tr_exists
@@ -271,7 +291,6 @@ class DownloaderActivity : AppCompatActivity() {
     }
 
     private fun addTorrentUri(uri: Uri) {
-        askNotif()
         io.execute {
             val ok = try {
                 TorrentEngine.addTorrentFile(applicationContext, uri)
@@ -280,6 +299,8 @@ class DownloaderActivity : AppCompatActivity() {
                 return@execute
             }
             handler.post {
+                if (isFinishing || isDestroyed) return@post
+                if (ok == TorrentEngine.AddResult.ADDED) onTorrentQueued()
                 toast(getString(when (ok) {
                     TorrentEngine.AddResult.ADDED -> R.string.tr_added
                     TorrentEngine.AddResult.EXISTS -> R.string.tr_exists
@@ -292,6 +313,7 @@ class DownloaderActivity : AppCompatActivity() {
 
     /** Error ni screen meeda chupinchi, copy / share cheyyochu. */
     private fun showError(e: Throwable) {
+        if (isFinishing || isDestroyed) return
         val text = CrashLog.text(e)
         MaterialAlertDialogBuilder(this)
             .setTitle(R.string.tr_error)
