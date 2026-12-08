@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tr_extra_trackers">అదనపు ట్రాకర్లు</string>
+    <string name="tr_extra_trackers_disclosure">ఈ డౌన్‌లోడ్‌కి ఈ సెషన్‌లో పబ్లిక్ బ్యాకప్ ట్రాకర్లను జోడించాలా? ట్రాకర్లకు మీ IP అడ్రస్, టొరెంట్ ID తెలియవచ్చు. ప్రైవేట్ టొరెంట్లకు ఇవి జోడించబడవు.</string>
+    <string name="tr_extra_trackers_add">ట్రాకర్లను జోడించు</string>
+    <string name="tr_extra_trackers_added">ఈ టొరెంట్‌కి బ్యాకప్ ట్రాకర్లు జోడించబడ్డాయి.</string>
+    <string name="tr_extra_trackers_present">ఈ టొరెంట్‌లో ఈ ట్రాకర్లు ఇప్పటికే ఉన్నాయి.</string>
+    <string name="tr_extra_trackers_wait">టొరెంట్ వివరాలు లోడ్ అయ్యాక మళ్లీ ప్రయత్నించండి.</string>
+    <string name="tr_extra_trackers_private">ఈ టొరెంట్‌కి అదనపు ట్రాకర్లను జోడించలేము.</string>
+    <string name="tr_extra_trackers_inactive">యాక్టివ్ డౌన్‌లోడ్లకు మాత్రమే అదనపు ట్రాకర్లు పనిచేస్తాయి.</string>
+</resources>

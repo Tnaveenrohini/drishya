@@ -383,6 +383,32 @@ object TorrentEngine {
         }.maxByOrNull { it.second }?.first
     }.getOrNull()
 
+    enum class ExtraTrackersResult { ADDED, ALREADY_PRESENT, WAIT_FOR_METADATA, PRIVATE, INACTIVE }
+
+    @Synchronized
+    fun addExtraTrackers(h: TorrentHandle): ExtraTrackersResult {
+        if (!h.isValid) return ExtraTrackersResult.INACTIVE
+        val st = h.status()
+        if (isReady(h, st) || st.flags().and_(TorrentFlags.PAUSED).to_int() != 0) {
+            return ExtraTrackersResult.INACTIVE
+        }
+        // A magnet's privacy flag is not known until its metadata arrives.
+        val info = h.torrentFile()?.takeIf { it.isValid } ?: return ExtraTrackersResult.WAIT_FOR_METADATA
+        if (info.isPrivate || info.isI2p) return ExtraTrackersResult.PRIVATE
+        val original = h.trackers()
+        val seen = original.mapTo(HashSet()) { it.url() }
+        val tier = ((original.maxOfOrNull { it.tier() } ?: -1) + 1).coerceIn(0, 255).toShort()
+        val additions = PublicTorrentTrackers.urls.filter { seen.add(it) }
+        if (additions.isEmpty()) return ExtraTrackersResult.ALREADY_PRESENT
+        additions.forEach { url ->
+            val fallback = org.libtorrent4j.AnnounceEntry(url)
+            fallback.tier(tier)
+            fallback.failLimit(2.toShort())
+            h.addTracker(fallback)
+        }
+        return ExtraTrackersResult.ADDED
+    }
+
     fun hex(h: TorrentHandle): String = hexOf(h)
 
     fun find(hex: String): TorrentHandle? = handles.firstOrNull { it.isValid && hexOf(it) == hex }

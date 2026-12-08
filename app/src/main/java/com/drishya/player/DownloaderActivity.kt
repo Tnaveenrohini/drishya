@@ -570,6 +570,7 @@ class DownloaderActivity : AppCompatActivity() {
         val line = label("", 11.5f, UiColors.muted(this@DownloaderActivity))
         val playNow = android.widget.ImageButton(this@DownloaderActivity)
         val pause = android.widget.ImageButton(this@DownloaderActivity)
+        val extraTrackers = android.widget.ImageButton(this@DownloaderActivity)
         val peers = label("", 11f, UiColors.muted(this@DownloaderActivity))
         var handle: org.libtorrent4j.TorrentHandle? = null
         var ext: String? = null
@@ -643,6 +644,9 @@ class DownloaderActivity : AppCompatActivity() {
             }
             iconBtn(playNow, R.drawable.ic_play)
             iconBtn(pause, R.drawable.ic_pause)
+            iconBtn(extraTrackers, R.drawable.ic_tune)
+            extraTrackers.contentDescription = getString(R.string.tr_extra_trackers)
+            extraTrackers.setOnClickListener { handle?.let { askExtraTrackers(it) } }
             card.addView(bottom, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
                 topMargin = dp(2)
             })
@@ -672,6 +676,7 @@ class DownloaderActivity : AppCompatActivity() {
             title.text = name
             val paused = st != null && st.flags().and_(org.libtorrent4j.TorrentFlags.PAUSED).to_int() != 0
             val done = TorrentEngine.isReady(h, st)
+            extraTrackers.visibility = if (done || paused) View.GONE else View.VISIBLE
             pct = if (done) 100 else ((st?.progress() ?: 0f) * 100).toInt()
             val total = st?.totalWanted() ?: 0L
             if (ext == null && total > 0) {
@@ -963,6 +968,32 @@ class DownloaderActivity : AppCompatActivity() {
             }
         }
         shown.forEach { (hex, h, st) -> trRows[hex]?.bind(h, st) }
+    }
+
+    private fun askExtraTrackers(h: org.libtorrent4j.TorrentHandle) {
+        MaterialAlertDialogBuilder(this)
+            .setTitle(R.string.tr_extra_trackers)
+            .setMessage(R.string.tr_extra_trackers_disclosure)
+            .setNegativeButton(android.R.string.cancel, null)
+            .setPositiveButton(R.string.tr_extra_trackers_add) { _, _ ->
+                io.execute {
+                    val result = runCatching { TorrentEngine.addExtraTrackers(h) }
+                    handler.post {
+                        if (isFinishing || isDestroyed) return@post
+                        result.fold(onSuccess = { added ->
+                            val message = when (added) {
+                                TorrentEngine.ExtraTrackersResult.ADDED -> R.string.tr_extra_trackers_added
+                                TorrentEngine.ExtraTrackersResult.ALREADY_PRESENT -> R.string.tr_extra_trackers_present
+                                TorrentEngine.ExtraTrackersResult.WAIT_FOR_METADATA -> R.string.tr_extra_trackers_wait
+                                TorrentEngine.ExtraTrackersResult.PRIVATE -> R.string.tr_extra_trackers_private
+                                TorrentEngine.ExtraTrackersResult.INACTIVE -> R.string.tr_extra_trackers_inactive
+                            }
+                            toast(getString(message))
+                        }, onFailure = { showError(it) })
+                    }
+                }
+            }
+            .show()
     }
 
     private fun playTorrent(h: org.libtorrent4j.TorrentHandle) {
