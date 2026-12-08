@@ -11,7 +11,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 06f56079e1b681df73d4061e72df10a8543c8249
+          ref: e019c9e66710dc01d4344ac0ab224a1c144217b5
           persist-credentials: false
       - uses: actions/setup-java@v4
         with:
@@ -79,7 +79,7 @@ jobs:
           drawer=apk+"/com.drishya.player.DownloaderActivity"
           root=pathlib.Path(os.environ["RUNNER_TEMP"])/"nex-fixture"
           def run(*args, check=True):
-              p=subprocess.run(["adb",*args],text=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,timeout=35)
+              p=subprocess.run(["adb",*args],text=True,errors="replace",stdout=subprocess.PIPE,stderr=subprocess.STDOUT,timeout=35)
               if check and p.returncode: raise RuntimeError(p.stdout)
               return p.stdout.strip()
           def shell(*args,**kw): return run("shell",*args,**kw)
@@ -108,14 +108,14 @@ jobs:
               for second in range(85):
                   rs=presumed()
                   assert any(drawer in line for line in rs), ("left Torrents",second,rs)
-                  assert shell("pidof",apk)==pid, ("process restarted",second)
+                  assert shell("pidof",apk,check=False)==pid, ("process restarted",second)
                   if second%3==0:
                       if second==3:
                           pref=shell("run-as",apk,"cat","shared_prefs/torrents.xml",check=False)
                           assert info_hash in pref, ("fixture not queued",pref)
                           print("LOCAL_FIXTURE_QUEUED",flush=True)
                       out=shell("run-as",apk,"sha256sum",
-                          f"/sdcard/Android/data/{apk}/files/Download/Torrents/{info_hash}/NexPlayPeerQA.mp4",check=False)
+                          f"files/torrent-payloads/{info_hash}/NexPlayPeerQA.mp4",check=False)
                       if expected in out:
                           print("NEX_LOCAL_PEER_PAYLOAD_VERIFIED",flush=True)
                           time.sleep(4)
@@ -123,7 +123,7 @@ jobs:
                           break
                   time.sleep(1)
               else:
-                  print(shell("run-as",apk,"ls","-lR",f"/sdcard/Android/data/{apk}/files/Download/Torrents",check=False),flush=True)
+                  print(shell("run-as",apk,"ls","-lR",f"files/torrent-payloads",check=False),flush=True)
                   raise RuntimeError("Local peer payload never completed")
               assert "FATAL EXCEPTION" not in run("logcat","-d","-b","crash")
               print("NEX_LIVE_PEER_STAYED_ON_TORRENTS",flush=True)

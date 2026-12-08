@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="crash_report_title">క్రాష్ రిపోర్ట్</string>
+    <string name="crash_report_empty">ఇటీవల యాప్ అకస్మాత్తుగా ఆగిన వివరాలు ఏవీ నమోదు కాలేదు.</string>
+</resources>

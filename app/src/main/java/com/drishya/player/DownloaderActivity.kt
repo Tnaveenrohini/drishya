@@ -247,6 +247,7 @@ class DownloaderActivity : AppCompatActivity() {
     }
 
     private fun onTorrentQueued() {
+        CrashDiagnostics.torrentStage(this, CrashDiagnostics.TORRENT_QUEUED)
         torrentServicePending = true
         startPendingTorrentService()
     }
@@ -659,6 +660,13 @@ class DownloaderActivity : AppCompatActivity() {
 
         fun bind(h: org.libtorrent4j.TorrentHandle, st: org.libtorrent4j.TorrentStatus?) {
             handle = h
+            if (st != null) {
+                if (st.downloadPayloadRate() > 0) {
+                    CrashDiagnostics.torrentStage(this@DownloaderActivity, CrashDiagnostics.TRANSFER_STARTED)
+                } else if (st.numPeers() > 0) {
+                    CrashDiagnostics.torrentStage(this@DownloaderActivity, CrashDiagnostics.PEER_CONNECTED)
+                }
+            }
             val raw = (try { h.name } catch (_: Throwable) { null }) ?: st?.name() ?: "Torrent"
             name = TorrentText.clean(raw)
             title.text = name

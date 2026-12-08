@@ -1851,9 +1851,29 @@ class MainActivity : AppCompatActivity() {
                 MeGroup(getString(R.string.about), listOf(
                     MeRow(getString(R.string.about), R.drawable.ic_info, getString(R.string.version, version)),
                     MeRow(getString(R.string.privacy_policy_title), R.drawable.ic_lock) { showPrivacyPolicy() },
+                    MeRow(getString(R.string.crash_report_title), R.drawable.ic_info) { showCrashReport() },
                 )),
             ),
         )
+    }
+
+    private fun showCrashReport() {
+        Thread {
+            val report = CrashDiagnostics.report(applicationContext)
+            runOnUiThread {
+                if (isFinishing || isDestroyed) return@runOnUiThread
+                val dialog = MaterialAlertDialogBuilder(this)
+                    .setTitle(R.string.crash_report_title)
+                    .setMessage(report ?: getString(R.string.crash_report_empty))
+                    .setPositiveButton(android.R.string.ok, null)
+                if (report != null) dialog.setNeutralButton(R.string.share) { _, _ ->
+                    val share = Intent(Intent.ACTION_SEND).setType("text/plain")
+                        .putExtra(Intent.EXTRA_TEXT, report)
+                    startActivity(Intent.createChooser(share, null))
+                }
+                dialog.show()
+            }
+        }.start()
     }
 
     private fun showPrivacyPolicy() {

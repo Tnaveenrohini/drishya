@@ -52,14 +52,16 @@ object TorrentEngine {
     enum class AddResult { ADDED, EXISTS, INVALID }
 
     private fun saveDir(c: Context, hash: String): File {
-        // Scoped storage does not allow libtorrent to create arbitrary files in public Downloads.
-        val root = c.getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS) ?: c.filesDir
-        return File(root, "Torrents/$hash").also {
+        // Native torrent writes belong on private internal storage, not Android's
+        // emulated external storage. Read-only paths for older completed jobs are kept.
+        return payloadDir(c, hash).also {
             if ((!it.isDirectory && !it.mkdirs()) || !it.canWrite()) {
                 throw IOException(c.getString(R.string.tr_storage_unavailable))
             }
         }
     }
+
+    private fun payloadDir(c: Context, hash: String) = File(c.filesDir, "torrent-payloads/$hash")
 
     @Synchronized
     fun ensure(c: Context): SessionManager {
@@ -242,6 +244,9 @@ object TorrentEngine {
                 saved = migrated
             }
         }
+        // Keep verified completed data where it is. Incomplete jobs switch
+        // to private storage on the next start; never delete their old files.
+        if (saved == null && dir != payloadDir(app, hex)) dir = saveDir(app, hex)
         val passive = restoring || saved != null
         if (passive) {
             // Apply before the native add so a restored magnet cannot contact
@@ -355,8 +360,10 @@ object TorrentEngine {
         try {
             val ti = h.torrentFile() ?: return
             val fs = ti.files()
-            val paths = (0 until fs.numFiles()).map { File(h.savePath(), fs.filePath(it)).absolutePath }
-            MediaScannerConnection.scanFile(app, paths.toTypedArray(), null, null)
+            val root = File(h.savePath()).canonicalFile
+            if (root.path.startsWith(app.filesDir.canonicalPath + File.separator)) return
+            val paths = (0 until fs.numFiles()).mapNotNull { safeFile(root, fs.filePath(it))?.absolutePath }
+            if (paths.isNotEmpty()) MediaScannerConnection.scanFile(app, paths.toTypedArray(), null, null)
         } catch (_: Throwable) {
         }
     }
@@ -461,9 +468,15 @@ class TorrentService : Service() {
             act.forEach {
                 try {
                     val st = it.status()
+                    val payloadRate = st.downloadPayloadRate()
+                    if (payloadRate > 0) {
+                        CrashDiagnostics.torrentStage(this@TorrentService, CrashDiagnostics.TRANSFER_STARTED)
+                    } else if (st.numPeers() > 0) {
+                        CrashDiagnostics.torrentStage(this@TorrentService, CrashDiagnostics.PEER_CONNECTED)
+                    }
                     done += st.totalWantedDone()
                     total += st.totalWanted()
-                    rate += st.downloadPayloadRate()
+                    rate += payloadRate
                 } catch (_: Throwable) {
                 }
             }
