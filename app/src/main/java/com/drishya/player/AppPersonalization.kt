@@ -130,7 +130,7 @@ internal class WallpaperDrawable(
             val y = area.exactCenterY()
             destination.set(x - halfW, y - halfH, x + halfW, y + halfH)
             paint.style = Paint.Style.FILL
-            paint.alpha = 74
+            paint.alpha = 63
             val save = canvas.save()
             canvas.clipRect(area)
             canvas.drawBitmap(image, null, destination, paint)
