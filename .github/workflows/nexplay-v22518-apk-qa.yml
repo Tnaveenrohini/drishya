@@ -158,12 +158,12 @@ jobs:
               expected_pref("app_backdrop_v1","mint")
               expected_pref("app_icon_colour_v1","amber")
               open_label("Me")
-    open_label("App background",scroll=True)
-    open_label("Choose a photo")
-    states=sh("dumpsys","activity","activities").lower()
-    assert any("resumedactivity" in row and ("photopicker" in row or "documentsui" in row) for row in states.splitlines()), "System photo picker did not open"
-    sh("input","keyevent","KEYCODE_BACK")
-    assert "FATAL EXCEPTION" not in adb("logcat","-d","-b","crash")
+              open_label("App background",scroll=True)
+              open_label("Choose a photo")
+              states=sh("dumpsys","activity","activities").lower()
+              assert any("resumedactivity" in row and ("photopicker" in row or "documentsui" in row) for row in states.splitlines()), "System photo picker did not open"
+              sh("input","keyevent","KEYCODE_BACK")
+              assert "FATAL EXCEPTION" not in adb("logcat","-d","-b","crash")
               print("NEX_V22518_APPEARANCE_PERSISTENCE_PASS",flush=True)
           except Exception:
               print(adb("logcat","-d","-b","crash",ok=False)[-10000:],flush=True)
