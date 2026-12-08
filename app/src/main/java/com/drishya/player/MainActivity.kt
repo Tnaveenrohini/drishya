@@ -1995,11 +1995,9 @@ class MainActivity : AppCompatActivity() {
                 Row(getString(R.string.wifi_title), getString(R.string.wifi_row_sub), R.drawable.ic_share,
                     onClick = { startActivity(Intent(this, WifiTransferActivity::class.java)) }),
             )
-            val status = Row(getString(R.string.dl_status_row), getString(R.string.dl_status_row_sub), R.drawable.ic_status,
-                onClick = { openDownloader(DownloaderActivity.TAB_STATUS) })
             recycler.adapter = androidx.recyclerview.widget.ConcatAdapter(
                 CommandActionAdapter(tools),
-                RowAdapter(servers + status),
+                RowAdapter(servers),
             )
             return
         }

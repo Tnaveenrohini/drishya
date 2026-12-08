@@ -1,6 +1,5 @@
 package com.drishya.player
 
-import android.app.Dialog
 import android.app.DownloadManager
 import android.content.ClipboardManager
 import android.content.Context
@@ -12,9 +11,7 @@ import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
-import android.provider.DocumentsContract
 import android.view.Gravity
-import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.view.inputmethod.EditorInfo
@@ -29,22 +26,19 @@ import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
-import androidx.documentfile.provider.DocumentFile
-import androidx.recyclerview.widget.GridLayoutManager
-import androidx.recyclerview.widget.RecyclerView
 import com.bumptech.glide.Glide
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.tabs.TabLayout
 import java.util.Locale
 import java.util.concurrent.Executors
 
-/** Link downloader + WhatsApp Status saver (+ Torrents). */
+/** Link and torrent downloader. */
 class DownloaderActivity : AppCompatActivity() {
 
     companion object {
         const val EXTRA_TAB = "tab"
         const val TAB_LINK = 0
-        const val TAB_STATUS = 1
+        // Keep the legacy ID used by existing torrent notifications.
         const val TAB_TORRENT = 2
         private val URL_RE = Regex("https?://\\S+")
     }
@@ -57,9 +51,6 @@ class DownloaderActivity : AppCompatActivity() {
     private lateinit var list: LinearLayout
     private lateinit var none: View
     private lateinit var pageLink: View
-    private lateinit var pageStatus: View
-    private lateinit var grid: RecyclerView
-    private lateinit var stEmpty: View
     private lateinit var pageTorrent: View
     private lateinit var trList: LinearLayout
     private lateinit var trMagnet: EditText
@@ -72,18 +63,6 @@ class DownloaderActivity : AppCompatActivity() {
             if (pageLink.visibility == View.VISIBLE) renderDownloads()
             if (pageTorrent.visibility == View.VISIBLE) renderTorrents()
             handler.postDelayed(this, 1000)
-        }
-    }
-
-    private var pickingBusiness = false
-    private val pickTree = registerForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
-        if (uri != null) {
-            try {
-                contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
-            } catch (_: Exception) {
-            }
-            prefs.edit().putString(if (pickingBusiness) "tree_wb" else "tree_wa", uri.toString()).apply()
-            loadStatuses()
         }
     }
 
@@ -103,9 +82,6 @@ class DownloaderActivity : AppCompatActivity() {
         list = findViewById(R.id.dl_list)
         none = findViewById(R.id.dl_none)
         pageLink = findViewById(R.id.page_link)
-        pageStatus = findViewById(R.id.page_status)
-        grid = findViewById(R.id.st_grid)
-        stEmpty = findViewById(R.id.st_empty)
         pageTorrent = findViewById(R.id.page_torrent)
         trList = findViewById(R.id.tr_list)
         trMagnet = findViewById(R.id.tr_magnet)
@@ -128,15 +104,13 @@ class DownloaderActivity : AppCompatActivity() {
             }
         }
         setupTorrentFun()
-        grid.layoutManager = GridLayoutManager(this, 3)
         findViewById<View>(R.id.dl_thumb_box).clipToOutline = true
 
         val tabs = findViewById<TabLayout>(R.id.dl_tabs)
-        tabs.addTab(tabs.newTab().setText(R.string.dl_tab_link))
-        tabs.addTab(tabs.newTab().setText(R.string.dl_tab_status))
-        tabs.addTab(tabs.newTab().setText(R.string.dl_tab_torrent))
+        tabs.addTab(tabs.newTab().setText(R.string.dl_tab_link).setTag(TAB_LINK))
+        tabs.addTab(tabs.newTab().setText(R.string.dl_tab_torrent).setTag(TAB_TORRENT))
         tabs.addOnTabSelectedListener(object : TabLayout.OnTabSelectedListener {
-            override fun onTabSelected(t: TabLayout.Tab) = showTab(t.position)
+            override fun onTabSelected(t: TabLayout.Tab) = showTab(t.tag as? Int ?: TAB_LINK)
             override fun onTabUnselected(t: TabLayout.Tab) {}
             override fun onTabReselected(t: TabLayout.Tab) {}
         })
@@ -156,12 +130,8 @@ class DownloaderActivity : AppCompatActivity() {
             } else false
         }
         findViewById<View>(R.id.dl_go).setOnClickListener { startDownload() }
-        findViewById<View>(R.id.st_allow_wa).setOnClickListener { askStatusAccess(business = false) }
-        findViewById<View>(R.id.st_allow_wb).setOnClickListener { askStatusAccess(business = true) }
 
-        val tab = intent.getIntExtra(EXTRA_TAB, TAB_LINK)
-        tabs.getTabAt(tab)?.select()
-        showTab(tab)
+        selectTab(intent.getIntExtra(EXTRA_TAB, TAB_LINK))
         if (savedInstanceState == null) handleShare(intent)
     }
 
@@ -173,7 +143,6 @@ class DownloaderActivity : AppCompatActivity() {
     override fun onResume() {
         super.onResume()
         handler.post(refresher)
-        if (pageStatus.visibility == View.VISIBLE) loadStatuses()
     }
 
     override fun onPause() {
@@ -225,15 +194,17 @@ class DownloaderActivity : AppCompatActivity() {
     }
 
     private fun selectTab(t: Int) {
-        findViewById<TabLayout>(R.id.dl_tabs).getTabAt(t)?.select()
-        showTab(t)
+        val tabs = findViewById<TabLayout>(R.id.dl_tabs)
+        val tab = (0 until tabs.tabCount).asSequence()
+            .mapNotNull { tabs.getTabAt(it) }
+            .firstOrNull { it.tag == t } ?: tabs.getTabAt(0) ?: return
+        if (tabs.selectedTabPosition == tab.position) showTab(tab.tag as? Int ?: TAB_LINK)
+        else tab.select()
     }
 
     private fun showTab(t: Int) {
         pageLink.visibility = if (t == TAB_LINK) View.VISIBLE else View.GONE
-        pageStatus.visibility = if (t == TAB_STATUS) View.VISIBLE else View.GONE
         pageTorrent.visibility = if (t == TAB_TORRENT) View.VISIBLE else View.GONE
-        if (t == TAB_STATUS) loadStatuses()
         if (t == TAB_TORRENT) {
             if (TorrentEngine.hasSaved(this)) {
                 io.execute {
@@ -1245,112 +1216,6 @@ class DownloaderActivity : AppCompatActivity() {
                 .setDataAndType(uri, "video/*")
                 .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION))
         } catch (_: Exception) {
-        }
-    }
-
-    // ================================================================ WhatsApp Status
-
-    private fun statusDocUri(business: Boolean): Uri {
-        val pkg = if (business) "com.whatsapp.w4b" else "com.whatsapp"
-        val app = if (business) "WhatsApp Business" else "WhatsApp"
-        val path = if (Build.VERSION.SDK_INT >= 30) "Android/media/$pkg/$app/Media/.Statuses"
-        else "$app/Media/.Statuses"
-        return DocumentsContract.buildDocumentUri("com.android.externalstorage.documents", "primary:$path")
-    }
-
-    private fun askStatusAccess(business: Boolean) {
-        pickingBusiness = business
-        try {
-            pickTree.launch(statusDocUri(business))
-        } catch (_: Exception) {
-            pickTree.launch(null)
-        }
-    }
-
-    private data class StatusFile(val uri: Uri, val name: String, val video: Boolean, val time: Long)
-
-    private fun loadStatuses() {
-        val trees = listOfNotNull(prefs.getString("tree_wa", null), prefs.getString("tree_wb", null))
-            .map { Uri.parse(it) }
-            .filter { t -> contentResolver.persistedUriPermissions.any { it.uri == t && it.isReadPermission } }
-        if (trees.isEmpty()) {
-            stEmpty.visibility = View.VISIBLE
-            grid.adapter = null
-            return
-        }
-        io.execute {
-            val files = trees.flatMap { t ->
-                try {
-                    DocumentFile.fromTreeUri(this, t)?.listFiles()?.toList().orEmpty()
-                } catch (_: Exception) {
-                    emptyList()
-                }
-            }.mapNotNull { f ->
-                val n = f.name ?: return@mapNotNull null
-                val lower = n.lowercase()
-                val video = lower.endsWith(".mp4") || lower.endsWith(".3gp") || lower.endsWith(".mkv")
-                val image = lower.endsWith(".jpg") || lower.endsWith(".jpeg") || lower.endsWith(".png") || lower.endsWith(".webp")
-                if (!video && !image) null else StatusFile(f.uri, n, video, f.lastModified())
-            }.sortedByDescending { it.time }
-            handler.post {
-                if (isDestroyed) return@post
-                stEmpty.visibility = if (files.isEmpty()) View.VISIBLE else View.GONE
-                findViewById<TextView>(R.id.st_msg).setText(
-                    if (files.isEmpty()) R.string.st_empty else R.string.st_allow_msg
-                )
-                grid.adapter = StatusAdapter(files)
-            }
-        }
-    }
-
-    private fun saveStatus(f: StatusFile) {
-        io.execute {
-            val mime = if (f.video) "video/mp4" else (if (f.name.lowercase().endsWith(".png")) "image/png" else "image/jpeg")
-            val uri = Saver.save(this, "Status_" + f.name, mime, "LotusPlay Status") {
-                contentResolver.openInputStream(f.uri)!!
-            }
-            handler.post { toast(getString(if (uri != null) R.string.st_saved else R.string.dl_failed)) }
-        }
-    }
-
-    private fun openStatus(f: StatusFile) {
-        if (f.video) {
-            play(f.uri)
-            return
-        }
-        val d = Dialog(this, android.R.style.Theme_Black_NoTitleBar_Fullscreen)
-        val img = ImageView(this).apply {
-            scaleType = ImageView.ScaleType.FIT_CENTER
-            setBackgroundColor(0xFF000000.toInt())
-            setOnClickListener { d.dismiss() }
-        }
-        Glide.with(this).load(f.uri).into(img)
-        d.setContentView(img)
-        d.show()
-    }
-
-    private inner class StatusAdapter(val files: List<StatusFile>) : RecyclerView.Adapter<StatusAdapter.VH>() {
-        inner class VH(v: View) : RecyclerView.ViewHolder(v) {
-            val box: View = v.findViewById(R.id.st_box)
-            val thumb: ImageView = v.findViewById(R.id.st_thumb)
-            val play: View = v.findViewById(R.id.st_play)
-            val save: View = v.findViewById(R.id.st_save)
-        }
-
-        override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): VH {
-            val vh = VH(LayoutInflater.from(parent.context).inflate(R.layout.item_status, parent, false))
-            vh.box.clipToOutline = true
-            return vh
-        }
-
-        override fun getItemCount() = files.size
-
-        override fun onBindViewHolder(h: VH, position: Int) {
-            val f = files[position]
-            Glide.with(h.thumb).load(f.uri).centerCrop().into(h.thumb)
-            h.play.visibility = if (f.video) View.VISIBLE else View.GONE
-            h.itemView.setOnClickListener { openStatus(f) }
-            h.save.setOnClickListener { saveStatus(f) }
         }
     }
 }

@@ -259,7 +259,6 @@
     <string name="downloader">డౌన్‌లోడర్</string>
     <string name="dl_share_label">NexPlay తో డౌన్‌లోడ్</string>
     <string name="dl_tab_link">లింక్</string>
-    <string name="dl_tab_status">WhatsApp స్టేటస్</string>
     <string name="dl_hint_url">వీడియో లింక్ పేస్ట్ చేయండి (mp4, m3u8)</string>
     <string name="dl_paste">పేస్ట్</string>
     <string name="dl_get">వీడియో తీసుకురా</string>
@@ -279,14 +278,6 @@
     <string name="dl_remove">లిస్ట్ నుండి తీసేయి</string>
     <string name="dl_link_row">లింక్ నుండి డౌన్‌లోడ్</string>
     <string name="dl_link_row_sub">mp4 లేదా m3u8 లింక్ పేస్ట్ చేయండి</string>
-    <string name="dl_status_row">WhatsApp స్టేటస్ సేవర్</string>
-    <string name="dl_status_row_sub">స్టేటస్ ఫోటోలు, వీడియోలు సేవ్ చేయండి</string>
-    <string name="st_allow_msg">ముందు WhatsApp లో స్టేటస్‌లు చూడండి, తర్వాత Status ఫోల్డర్ కి అనుమతి ఇవ్వండి. తర్వాతి స్క్రీన్‌లో \"Use this folder\" నొక్కండి.</string>
-    <string name="st_allow_wa">WhatsApp కి అనుమతి</string>
-    <string name="st_allow_wb">WhatsApp Business కి అనుమతి</string>
-    <string name="st_empty">ఇంకా స్టేటస్‌లు లేవు. WhatsApp లో కొన్ని స్టేటస్‌లు చూసి మళ్ళీ రండి.</string>
-    <string name="st_save">సేవ్</string>
-    <string name="st_saved">గ్యాలరీ లో సేవ్ అయ్యింది</string>
     <string name="dl_tab_torrent">టొరెంట్స్</string>
     <string name="tr_hint">మ్యాగ్నెట్ లింక్ పేస్ట్ చేయండి</string>
     <string name="tr_add">మ్యాగ్నెట్ జోడించు</string>

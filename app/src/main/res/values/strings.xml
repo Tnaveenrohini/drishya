@@ -267,7 +267,6 @@
     <string name="downloader">Downloader</string>
     <string name="dl_share_label">Download with NexPlay</string>
     <string name="dl_tab_link">Link</string>
-    <string name="dl_tab_status">WhatsApp Status</string>
     <string name="dl_hint_url">Paste video link (mp4, m3u8)</string>
     <string name="dl_paste">Paste</string>
     <string name="dl_get">Get video</string>
@@ -287,14 +286,6 @@
     <string name="dl_remove">Remove from list</string>
     <string name="dl_link_row">Download from link</string>
     <string name="dl_link_row_sub">Paste an .mp4 or .m3u8 link</string>
-    <string name="dl_status_row">WhatsApp Status saver</string>
-    <string name="dl_status_row_sub">Save status photos &amp; videos</string>
-    <string name="st_allow_msg">Open the statuses in WhatsApp first, then allow NexPlay to read the Status folder. Tap \"Use this folder\" on the next screen.</string>
-    <string name="st_allow_wa">Allow WhatsApp</string>
-    <string name="st_allow_wb">Allow WhatsApp Business</string>
-    <string name="st_empty">No statuses yet. View some statuses in WhatsApp, then come back.</string>
-    <string name="st_save">Save</string>
-    <string name="st_saved">Saved to gallery</string>
     <string name="dl_tab_torrent">Torrents</string>
     <string name="tr_hint">Paste magnet link</string>
     <string name="tr_add">Add magnet</string>
