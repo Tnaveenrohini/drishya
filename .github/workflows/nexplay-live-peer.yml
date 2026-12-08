@@ -26,7 +26,22 @@ jobs:
           sed -i 's/applicationId = "com.nexwavestudio.nexplay"/applicationId = "com.nexwavestudio.nexplay.preview"/' app/build.gradle.kts
           ./gradlew :app:assembleDebug -PsmokeTest=true --no-daemon --stacktrace
           cat > "$RUNNER_TEMP/nex-peer.py" <<'PY'
-          import hashlib, os, pathlib, time
+          import hashlib, http.server, os, pathlib, socket, struct, threading, time
+          class Tracker(http.server.BaseHTTPRequestHandler):
+              def do_GET(self):
+                  # Return only the runner's own fixture peer to its Android emulator.
+                  peers=socket.inet_aton("10.0.2.2")+struct.pack("!H",16881)
+                  body=b"d8:intervali15e5:peers6:"+peers+b"e"
+                  self.send_response(200)
+                  self.send_header("Content-Type","application/octet-stream")
+                  self.send_header("Content-Length",str(len(body)))
+                  self.end_headers()
+                  self.wfile.write(body)
+                  print("LOCAL_TRACKER_ANNOUNCE_RECEIVED",flush=True)
+              def log_message(self, *args):
+                  pass
+          tracker=http.server.ThreadingHTTPServer(("0.0.0.0",16882),Tracker)
+          threading.Thread(target=tracker.serve_forever,daemon=True).start()
           import libtorrent as lt
           root=pathlib.Path(os.environ["RUNNER_TEMP"])/"nex-fixture"
           root.mkdir()
@@ -59,7 +74,7 @@ jobs:
               time.sleep(2)
           PY
           cat > "$RUNNER_TEMP/nex-device.py" <<'PY'
-          import os, pathlib, re, shlex, subprocess, time
+          import os, pathlib, re, shlex, subprocess, time, urllib.parse
           apk="com.nexwavestudio.nexplay.preview"
           drawer=apk+"/com.drishya.player.DownloaderActivity"
           root=pathlib.Path(os.environ["RUNNER_TEMP"])/"nex-fixture"
@@ -87,13 +102,18 @@ jobs:
               assert any(drawer in line for line in presumed()), presumed()
               pid=shell("pidof",apk)
               assert pid
-              magnet=f"magnet:?xt=urn:btih:{info_hash}&dn=NexPlayPeerQA.mp4&x.pe=10.0.2.2%3A16881"
+              tracker=urllib.parse.quote("http://10.0.2.2:16882/announce",safe="")
+              magnet=f"magnet:?xt=urn:btih:{info_hash}&dn=NexPlayPeerQA.mp4&tr={tracker}&x.pe=10.0.2.2%3A16881"
               print(shell("am start -W -n "+drawer+" -a android.intent.action.VIEW -d "+shlex.quote(magnet)),flush=True)
               for second in range(85):
                   rs=presumed()
                   assert any(drawer in line for line in rs), ("left Torrents",second,rs)
                   assert shell("pidof",apk)==pid, ("process restarted",second)
                   if second%3==0:
+                      if second==3:
+                          pref=shell("run-as",apk,"cat","shared_prefs/torrents.xml",check=False)
+                          assert info_hash in pref, ("fixture not queued",pref)
+                          print("LOCAL_FIXTURE_QUEUED",flush=True)
                       out=shell("run-as",apk,"sha256sum",
                           f"/sdcard/Android/data/{apk}/files/Download/Torrents/{info_hash}/NexPlayPeerQA.mp4",check=False)
                       if expected in out:
@@ -102,7 +122,9 @@ jobs:
                           assert any(drawer in line for line in presumed()), ("left Torrents after transfer",presumed())
                           break
                   time.sleep(1)
-              else: raise RuntimeError("Local peer payload never completed")
+              else:
+                  print(shell("run-as",apk,"ls","-lR",f"/sdcard/Android/data/{apk}/files/Download/Torrents",check=False),flush=True)
+                  raise RuntimeError("Local peer payload never completed")
               assert "FATAL EXCEPTION" not in run("logcat","-d","-b","crash")
               print("NEX_LIVE_PEER_STAYED_ON_TORRENTS",flush=True)
           except Exception:
