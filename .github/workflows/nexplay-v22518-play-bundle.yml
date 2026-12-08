@@ -1,0 +1,85 @@
+name: Build signed NexPlay Play bundle
+on:
+  push:
+    branches: [qa/nexplay-v22518-play-bundle]
+permissions:
+  contents: read
+jobs:
+  bundle:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: a7db0559c8febf80246d8853012221c15c42226a
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Build and verify app bundle
+        env:
+          KS: ${{ secrets.FLIKK_KEYSTORE }}
+          FLIKK_KEY_PASSWORD: ${{ secrets.FLIKK_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          umask 077
+          test -n "$KS" && test -n "$FLIKK_KEY_PASSWORD"
+          export FLIKK_KEYSTORE_FILE="$RUNNER_TEMP/nexplay-upload.p12"
+          trap 'rm -f "$FLIKK_KEYSTORE_FILE"' EXIT
+          printf '%s' "$KS" | base64 -d > "$FLIKK_KEYSTORE_FILE"
+          unset KS
+          grep -F 'applicationId = "com.nexwavestudio.nexplay"' app/build.gradle.kts
+          sed -i -e 's/versionCode = 66/versionCode = 70/' -e 's/versionName = "2.25.14"/versionName = "2.25.18"/' app/build.gradle.kts
+          grep -F 'versionCode = 70' app/build.gradle.kts
+          ./gradlew :app:bundleRelease --no-daemon --stacktrace
+          aab=app/build/outputs/bundle/release/app-release.aab
+          LC_ALL=C jarsigner -verify -certs "$aab" > "$RUNNER_TEMP/signature.txt"
+          grep -F 'jar verified.' "$RUNNER_TEMP/signature.txt"
+          LC_ALL=C keytool -printcert -jarfile "$aab" | tr -d ':' | tr A-Z a-z | grep -F '0b206acd44810b36c650bbbecf4aa662cfd2784fa5b36102a862b5a3454d3534'
+          unzip -tq "$aab"
+          bt=$(find "$HOME/.gradle/caches/modules-2/files-2.1/com.android.tools.build/bundletool" -type f -name 'bundletool-*.jar' | sort -V | tail -1)
+          libs=$(find "$HOME/.gradle/caches/modules-2/files-2.1" -type f -name '*.jar' | paste -sd:)
+          java -cp "$bt:$libs" com.android.tools.build.bundletool.BundleToolMain validate --bundle="$aab"
+          java -cp "$bt:$libs" com.android.tools.build.bundletool.BundleToolMain dump manifest --bundle="$aab" > "$RUNNER_TEMP/manifest.txt"
+          grep -F 'package="com.nexwavestudio.nexplay"' "$RUNNER_TEMP/manifest.txt"
+          grep -F 'android:versionCode="70"' "$RUNNER_TEMP/manifest.txt"
+          grep -F 'android:versionName="2.25.18"' "$RUNNER_TEMP/manifest.txt"
+          sha256sum "$aab"
+          cat > "$RUNNER_TEMP/transfer.crt" <<'PEM'
+          -----BEGIN CERTIFICATE-----
+          MIIEKTCCApGgAwIBAgIUfVxo3XBgiQZsUEcGo/ZyG7qYaWswDQYJKoZIhvcNAQEL
+          BQAwJDEiMCAGA1UEAwwZTmV4UGxheSBQbGF5IEFBQiB0cmFuc2ZlcjAeFw0yNjEy
+          MDgyMzI4MDlaFw0yNjEyMTEyMzI4MDlaMCQxIjAgBgNVBAMMGU5leFBsYXkgUGxh
+          eSBBQUIgdHJhbnNmZXIwggGiMA0GCSqGSIb3DQEBAQUAA4IBjwAwggGKAoIBgQCs
+          btZEU9gQ9QKd2uB5SbnEr/2FUv49+r78HUHfsM+lHDpC8iNoM1cEa2UvWucpelTd
+          3BtijuSFv/l1yZ0VkZAYFJ8zjWjXRU9MlaWaoloVdUojU/FZaKmcE6K0oz3f/g2Z
+          m/M0VYsvowVY6KLCi+r+8emmrYs4scXSsZbQmbmtUrxWv40Ewygr3Ah1JFnrYpyY
+          D3jUoJBTLIBfDwrXmrpbGdeMaV5SdMfo9uoOzcpwrl92StJCO740OXWZmJWBY6zx
+          JiO2qKZBaVfoHcFTRPyTthworv/0mXNHbXKZhO4GhFsnl4qQxI+xL6yDg110/ZkY
+          x8gD0nReuC+AOAPKIFUuiA+pZdKusyCU2/RBozoyMykm3rSE8u808Iqt+bZsUHjg
+          RRX42lLwED/8UCYXNJ2RRkRn5gHPH1PfSALUiVa8AFmuMDiGEPl4jGuBO9BEQP4G
+          7jv/rVegh4SMO3TO7i5ZuA9GlzRYK/Uph7VU7ZRvPcCglPDPtdtpGYj2PYJGMwsC
+          AwEAAaNTMFEwHQYDVR0OBBYEFGkpvc9Pb5L8JuMHeZhkMuV2Hs8+MB8GA1UdIwQY
+          MBaAFGkpvc9Pb5L8JuMHeZhkMuV2Hs8+MA8GA1UdEwEB/wQFMAMBAf8wDQYJKoZI
+          hvcNAQELBQADggGBAA1fu5z+gqSmcCD4LRxVD2CUOxpurd5mQD1+c6wuADCwHAJT
+          kele0EIdgbPC4Yt15EPMxhtqVjr1xm6lgujo+uBWUhjf9lP3VtcsXe3RtyblHWuJ
+          r24vSe4SMwD4Xzro0wUmW0zGGFOsOodVc37DnDtT9LM4DkoT9T9XVZZohZorUPNx
+          ruPohXGYp3n7tpc6oS1zzNLzGL5tFiEKOUQLLbnUGyza6VVmpoEqxKy6YQ0loZnz
+          6MaIny3AEhqbcibtgxHg+tim6aBjIVe1X085GgLvqdlTkDuvaMFMn8JMkW+pPfC+
+          nkAjFsts6Qvt/fnmLClTBvTPmmUsf38reHhHxkqPNHYivocfaq6ExeKa6vcnWKGt
+          zK9aOtlHU9ZGMTslz+5kVeRc1jmg1p+9eWk3exYJkWX30jPIBBLsbakEIUBFeNK2
+          a02nKtSWMDHUXCDf1oUY+yzYyJOvAm/boK/tZrZK4TbUY3U2SJsqXB3dR4INsCku
+          icB1MfPbyihroLUYfw==
+          -----END CERTIFICATE-----
+          PEM
+          openssl cms -encrypt -binary -aes-256-gcm -in "$aab" -outform DER -out "$RUNNER_TEMP/NexPlay-v2.25.18.aab.cms" "$RUNNER_TEMP/transfer.crt"
+          echo NEX_V22518_PLAY_BUNDLE_VERIFIED
+      - uses: actions/upload-artifact@v4
+        with:
+          name: NexPlay-v22518-play-encrypted
+          path: ${{ runner.temp }}/NexPlay-v2.25.18.aab.cms
+          retention-days: 1
+          if-no-files-found: error
+          compression-level: 0
