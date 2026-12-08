@@ -1,0 +1,82 @@
+name: Build encrypted NexPlay Android App Bundle
+on:
+  push:
+    branches: [build/nexplay-play-v22514]
+permissions:
+  contents: read
+jobs:
+  bundle:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ff7dac4aeecb12f0b7382985b18ed0e09cf12c3e
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Build with the existing NexPlay signing key
+        env:
+          KS: ${{ secrets.FLIKK_KEYSTORE }}
+          FLIKK_KEY_PASSWORD: ${{ secrets.FLIKK_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          umask 077
+          test -n "$KS"
+          test -n "$FLIKK_KEY_PASSWORD"
+          export FLIKK_KEYSTORE_FILE="$RUNNER_TEMP/nexplay-release.p12"
+          trap 'rm -f "$FLIKK_KEYSTORE_FILE"' EXIT
+          printf '%s' "$KS" | base64 -d > "$FLIKK_KEYSTORE_FILE"
+          unset KS
+          ./gradlew :app:bundleRelease --no-daemon --stacktrace
+      - name: Verify signature and encrypt the bundle for private delivery
+        run: |
+          set -euo pipefail
+          export LC_ALL=C
+          bundle=app/build/outputs/bundle/release/app-release.aab
+          jarsigner -verify "$bundle" | tee "$RUNNER_TEMP/bundle-signature.txt"
+          grep -F 'jar verified.' "$RUNNER_TEMP/bundle-signature.txt"
+          cert=$(keytool -printcert -jarfile "$bundle" | awk '/SHA256:/{print $2; exit}' | tr -d : | tr 'A-F' 'a-f')
+          test "$cert" = '0b206acd44810b36c650bbbecf4aa662cfd2784fa5b36102a862b5a3454d3534'
+          unzip -p "$bundle" base/assets/nexplay_privacy_policy.txt | cmp - app/src/main/assets/nexplay_privacy_policy.txt
+          sha256sum "$bundle"
+          echo NEX_PRIVACY_AAB_SIGNED_PASS
+          cat > "$RUNNER_TEMP/transfer.crt" <<'PEM'
+          -----BEGIN CERTIFICATE-----
+          MIIEKTCCApGgAwIBAgIUQeAr2bnu7Ayn0FUgyRwy2CWfOX0wDQYJKoZIhvcNAQEL
+          BQAwJDEiMCAGA1UEAwwZTmV4UGxheSB2Mi4yNS4xNCB0cmFuc2ZlcjAeFw0yNjEy
+          MDgxMDEzNThaFw0yNjEyMTExMDEzNThaMCQxIjAgBgNVBAMMGU5leFBsYXkgdjIu
+          MjUuMTQgdHJhbnNmZXIwggGiMA0GCSqGSIb3DQEBAQUAA4IBjwAwggGKAoIBgQDp
+          etsAa5ZNdCgS8n+Vxf5B8QraD2TNj1Jx9ebqxa5OQSZKha5EBGlIpeNmZOJrJHW2
+          nU0LyNE0ZAZ+vg9HiEdUL9BvyfcyhE3nNk29JLRz3PmOEHK53eNfdYtqM+GH+GvM
+          GwcuyxkwX2tancuHrq9bn8u3gh2UuhZ6/EQE13C+AC2rHbWDZ+dLh6yaTBCfyqKq
+          qgUvwY4zTsJ6oUQMG5JHv5TvHoI1Zu/aGC/Zp+7Mnrmj9xme06va8Wqx0DfNnJJi
+          yh6hi3SMqZ5OnDQyHiCxiSdQuSaqZalr3XGso/tyd9vNC++dR6fraEQtO+/fk0+6
+          DgNUp+TsNcCpaPgZHtBIQkPdD+k9fQ+qDPaUv007d5qtcp46Pd7hw7YGXoQ6bDcu
+          GMGOnRQ93+tXMeplp+FTaPHa5/xJCOC6RbOO9PpY09W+6xNZ7xJgaYiHadS1qtYB
+          KQXDjWvJYJuZshIaxM8NtnJsRwotgf4Q+keMrhDySMIj4TrNINeER+hKsyJltRUC
+          AwEAAaNTMFEwHQYDVR0OBBYEFAYbalQOMcP90svv6P/dQ9quyi8FMB8GA1UdIwQY
+          MBaAFAYbalQOMcP90svv6P/dQ9quyi8FMA8GA1UdEwEB/wQFMAMBAf8wDQYJKoZI
+          hvcNAQELBQADggGBAHEpp03yWunIhUWdZMtK5cdI3qKZqWBe21RsTsTE51GIKWwl
+          l5wQsKnz53c9LJJ16VJo2JffZmxeAyA9DvUhBbvnBw7npwixhJtsvX3x7QBTf9cM
+          w5yaJhKKpjYHbHgMVVt8TkjRd/PCdH9+QAP++QE1z4+V/iUVxU28xF7XCnQJSIqG
+          zDbKMYq4RvETXgcMYHfNSAAuzXvxerBvw7R7PTkEqFj2xEMOpJWcaVIwroY078JW
+          mnsP4NqPzAcApAf1DTD8jjrA88esGRT1yEBgfr18LnwregwdH6WaAPb/IHDzo4Cz
+          1JnscLqOZFvHS0RSrhJNZ+3HNjGxzB/UJmI2f5gss3o8CJucItn4QoBE4HsXqhmd
+          E7zZY2qzrzNog09ZA2NV2gK08UnkOUo0W+CoMZaV6jDpq27y9a71OccbgKnqWJXe
+          8yHm5M4Snr+YcDSQJcEkHHJshNVPaLvPvo6dy2mjUlZS6jQ68+4jjouYnkRQ+aXr
+          EGK9m/vV7H+88TJPsg==
+          -----END CERTIFICATE-----
+          PEM
+          openssl cms -encrypt -binary -aes-256-gcm -in "$bundle" -outform DER \
+            -out "$RUNNER_TEMP/NexPlay-v2.25.14.aab.cms" "$RUNNER_TEMP/transfer.crt"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: NexPlay-version-2.25.14-encrypted-bundle
+          path: ${{ runner.temp }}/NexPlay-v2.25.14.aab.cms
+          retention-days: 1
+          if-no-files-found: error
+          compression-level: 0
