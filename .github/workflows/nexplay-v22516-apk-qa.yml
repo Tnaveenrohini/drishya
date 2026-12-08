@@ -37,6 +37,10 @@ jobs:
           sed -i 's/>NexPlay<\/string>/>NexPlay Preview<\/string>/' app/src/main/res/values/strings.xml
           ./gradlew :app:assembleRelease --no-daemon --stacktrace
           cp app/build/outputs/apk/release/app-release.apk "$RUNNER_TEMP/NexPlay-v2.25.16-Preview.apk"
+          # Release still ships the normal arm torrent binaries. The x86 emulator
+          # exercises the same source via a separate debug-only torrent binary.
+          ./gradlew :app:assembleDebug -PsmokeTest=true --no-daemon --stacktrace
+          cp app/build/outputs/apk/debug/app-debug.apk "$RUNNER_TEMP/nexplay-emulator-only.apk"
       - name: Verify and encrypt the Preview APK
         run: |
           set -euo pipefail
@@ -126,6 +130,8 @@ jobs:
               assert "FATAL EXCEPTION" not in adb("logcat","-d","-b","crash")
           assert sh("getprop","ro.build.version.sdk") == "36"
           assert "Success" in adb("install", os.environ["RUNNER_TEMP"]+"/NexPlay-v2.25.16-Preview.apk")
+          assert "Success" in adb("uninstall", apk)
+          assert "Success" in adb("install", os.environ["RUNNER_TEMP"]+"/nexplay-emulator-only.apk")
           sh("svc","wifi","disable")
           sh("svc","data","disable")
           adb("logcat","-c")
