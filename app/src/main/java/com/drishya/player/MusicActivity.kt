@@ -91,6 +91,7 @@ class MusicActivity : AppCompatActivity() {
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        AppAppearance.applyPalette(this)
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_music)
         UiKit.fitSystemBars(findViewById<android.view.ViewGroup>(android.R.id.content).getChildAt(0))

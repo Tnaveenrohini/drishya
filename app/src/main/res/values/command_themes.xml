@@ -34,4 +34,43 @@
         <item name="colorControlActivated">@color/command_accent</item>
         <item name="colorSurfaceContainerHigh">@color/command_surface</item>
     </style>
+
+    <style name="Theme.Flikk.Command.Ocean" parent="Theme.Flikk.Command">
+        <item name="colorPrimary">@color/ocean_accent</item>
+        <item name="colorOnPrimary">@color/ocean_on_accent</item>
+        <item name="colorSecondary">@color/ocean_accent</item>
+        <item name="colorSurface">@color/ocean_surface</item>
+        <item name="colorOnSurface">@color/ocean_text</item>
+        <item name="colorOnSurfaceVariant">@color/ocean_muted</item>
+        <item name="colorControlActivated">@color/ocean_accent</item>
+        <item name="android:colorBackground">@color/ocean_bg</item>
+        <item name="android:windowBackground">@color/ocean_bg</item>
+        <item name="android:statusBarColor">@color/ocean_bg</item>
+        <item name="android:navigationBarColor">@color/ocean_bg</item>
+        <item name="colorControlNormal">@color/ocean_text</item>
+        <item name="android:textColorPrimary">@color/ocean_text</item>
+        <item name="android:textColorSecondary">@color/ocean_muted</item>
+        <item name="flikkAccent">@color/ocean_accent</item>
+        <item name="flikkOnAccent">@color/ocean_on_accent</item>
+        <item name="flikkBg">@color/ocean_bg</item>
+        <item name="flikkSurface">@color/ocean_surface</item>
+        <item name="flikkSurface2">@color/ocean_soft</item>
+        <item name="flikkLine">@color/ocean_line</item>
+        <item name="flikkText">@color/ocean_text</item>
+        <item name="flikkMuted">@color/ocean_muted</item>
+        <item name="flikkIcon">@color/ocean_accent</item>
+        <item name="materialAlertDialogTheme">@style/ThemeOverlay.Flikk.CommandOceanDialog</item>
+        <item name="flikkMusicScrimTop">#B3071526</item>
+        <item name="flikkMusicScrimMid">#E6071526</item>
+    </style>
+    <style name="ThemeOverlay.Flikk.CommandOceanDialog" parent="ThemeOverlay.Flikk.CommandDialog">
+        <item name="colorPrimary">@color/ocean_accent</item>
+        <item name="colorOnPrimary">@color/ocean_on_accent</item>
+        <item name="colorSecondary">@color/ocean_accent</item>
+        <item name="colorSurface">@color/ocean_surface</item>
+        <item name="colorOnSurface">@color/ocean_text</item>
+        <item name="colorOnSurfaceVariant">@color/ocean_muted</item>
+        <item name="colorControlActivated">@color/ocean_accent</item>
+        <item name="colorSurfaceContainerHigh">@color/ocean_surface</item>
+    </style>
 </resources>

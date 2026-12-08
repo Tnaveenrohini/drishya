@@ -475,6 +475,9 @@
     <string name="theme_system">Same as phone</string>
     <string name="theme_light">Light</string>
     <string name="theme_dark">Dark</string>
+    <string name="theme_pearl_glass" translatable="false">Pearl Glass</string>
+    <string name="theme_midnight_violet" translatable="false">Midnight Violet</string>
+    <string name="theme_ocean_blue" translatable="false">Ocean Blue</string>
     <string name="dl_already_saved">Already downloaded</string>
     <string name="dl_already_queued">Already in your download queue</string>
     <string name="tr_exists">Torrent is already in your list</string>

@@ -92,6 +92,7 @@ class DownloaderActivity : AppCompatActivity() {
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        AppAppearance.applyPalette(this)
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_downloader)
         UiKit.fitSystemBars(findViewById<ViewGroup>(android.R.id.content).getChildAt(0))

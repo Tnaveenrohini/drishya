@@ -316,7 +316,7 @@ class MainActivity : AppCompatActivity() {
         }
 
     override fun onCreate(savedInstanceState: Bundle?) {
-        ThemeColors.apply(this)
+        AppAppearance.applyPalette(this)
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
         rootView = findViewById<android.view.ViewGroup>(android.R.id.content).getChildAt(0)
@@ -1880,13 +1880,7 @@ class MainActivity : AppCompatActivity() {
         render()
     }
 
-    private fun themeLabel() = getString(
-        when (settings.getInt(Prefs.THEME, 0)) {
-            1 -> R.string.theme_light
-            2 -> R.string.theme_dark
-            else -> R.string.theme_system
-        }
-    )
+    private fun themeLabel() = getString(AppAppearance.current(this).label)
 
     private fun chooseDockAccent() {
         val choices = DockAccent.entries
@@ -1905,24 +1899,27 @@ class MainActivity : AppCompatActivity() {
             .show()
     }
 
-    /** Appearance: follow the phone, always light, or always dark. */
+    /** Save a manual palette independently of the floating dock colour. */
     private fun chooseTheme() {
-        val names = arrayOf<CharSequence>(
-            getString(R.string.theme_system), getString(R.string.theme_light), getString(R.string.theme_dark),
-        )
+        val choices = AppAppearance.entries
+        val previous = AppAppearance.current(this)
         MaterialAlertDialogBuilder(this)
             .setTitle(R.string.appearance)
-            .setSingleChoiceItems(names, settings.getInt(Prefs.THEME, 0)) { d, which ->
-                d.dismiss()
-                settings.edit().putInt(Prefs.THEME, which).apply()
-                AppCompatDelegate.setDefaultNightMode(
-                    when (which) {
-                        1 -> AppCompatDelegate.MODE_NIGHT_NO
-                        2 -> AppCompatDelegate.MODE_NIGHT_YES
-                        else -> AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM
+            .setSingleChoiceItems(choices.map { getString(it.label) }.toTypedArray(), choices.indexOf(previous)) { dialog, index ->
+                dialog.dismiss()
+                val choice = choices[index]
+                if (choice != previous) {
+                    val sameNight = previous.isNight(this) == choice.isNight(this)
+                    settings.edit().putInt(Prefs.THEME, choice.id).apply()
+                    AppCompatDelegate.setDefaultNightMode(choice.nightMode)
+                    if (sameNight) {
+                        // AppCompat doesn't recreate when both choices use the same night mode.
+                        if (previous == AppAppearance.OCEAN_BLUE || choice == AppAppearance.OCEAN_BLUE) recreate()
+                        else render()
                     }
-                )
+                }
             }
+            .setNegativeButton(R.string.cancel, null)
             .show()
     }
 
@@ -2081,7 +2078,7 @@ class MainActivity : AppCompatActivity() {
         }
         val help = TextView(this).apply {
             text = getString(R.string.server_help)
-            setTextColor(ContextCompat.getColor(this@MainActivity, R.color.muted))
+            setTextColor(UiColors.muted(this@MainActivity))
             textSize = 13f
             setPadding(0, 0, 0, pad / 2)
         }

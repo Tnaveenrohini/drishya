@@ -75,6 +75,7 @@ class CompareVideoActivity : AppCompatActivity() {
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        AppAppearance.applyPalette(this)
         super.onCreate(savedInstanceState)
         WindowCompat.setDecorFitsSystemWindows(window, false)
         files[0] = savedInstanceState?.getString(KEY_LEFT)?.let(Uri::parse)
