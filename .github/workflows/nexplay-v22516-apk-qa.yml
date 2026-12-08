@@ -1,0 +1,174 @@
+name: Verify NexPlay v2.25.16 torrent Preview APK
+on:
+  push:
+    branches: [qa/nexplay-v22516-apk]
+permissions:
+  contents: read
+jobs:
+  bundle:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 06f56079e1b681df73d4061e72df10a8543c8249
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Build with the existing NexPlay signing key
+        env:
+          KS: ${{ secrets.FLIKK_KEYSTORE }}
+          FLIKK_KEY_PASSWORD: ${{ secrets.FLIKK_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          umask 077
+          test -n "$KS"
+          test -n "$FLIKK_KEY_PASSWORD"
+          export FLIKK_KEYSTORE_FILE="$RUNNER_TEMP/nexplay-release.p12"
+          trap 'rm -f "$FLIKK_KEYSTORE_FILE"' EXIT
+          printf '%s' "$KS" | base64 -d > "$FLIKK_KEYSTORE_FILE"
+          unset KS
+          sed -i -e 's/versionCode = 66/versionCode = 68/' -e 's/versionName = "2.25.14"/versionName = "2.25.16"/' app/build.gradle.kts
+          grep -F 'versionCode = 68' app/build.gradle.kts
+          sed -i 's/applicationId = "com.nexwavestudio.nexplay"/applicationId = "com.nexwavestudio.nexplay.preview"/' app/build.gradle.kts
+          sed -i 's/>NexPlay<\/string>/>NexPlay Preview<\/string>/' app/src/main/res/values/strings.xml
+          ./gradlew :app:assembleRelease --no-daemon --stacktrace
+          cp app/build/outputs/apk/release/app-release.apk "$RUNNER_TEMP/NexPlay-v2.25.16-Preview.apk"
+      - name: Verify and encrypt the Preview APK
+        run: |
+          set -euo pipefail
+          export LC_ALL=C
+          tools=$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -1)
+          cat > "$RUNNER_TEMP/transfer.crt" <<'PEM'
+          -----BEGIN CERTIFICATE-----
+          MIIEOTCCAqGgAwIBAgIUPWzCneA0ggQ2/RI54GTgu1w7CzwwDQYJKoZIhvcNAQEL
+          BQAwLDEqMCgGA1UEAwwhTmV4UGxheSB2Mi4yNS4xNiBQcmV2aWV3IHRyYW5zZmVy
+          MB4XDTI2MTIwODE0MDM1OFoXDTI2MTIxMTE0MDM1OFowLDEqMCgGA1UEAwwhTmV4
+          UGxheSB2Mi4yNS4xNiBQcmV2aWV3IHRyYW5zZmVyMIIBojANBgkqhkiG9w0BAQEF
+          AAOCAY8AMIIBigKCAYEAnQHW+0pX2PWUQ3FTxkj1YBmPi6dTyKEKxFZBhAR+ZG33
+          m1+Z1V985vv0k0lGZ3xv15oNR3xAG5h8wbJ3r29QH8YAjlGgFl4d4z6QtOzbOEHm
+          yrapg2NN+mNQxLsqSiNP2WqXTFsUDqBxuPEnPe+1choXA5C1yqGijxFFDIqehPYM
+          QSTerPa+6PSqKcbKni0z66CXubhCRL83gMMNyoiX9Jq/1Ex/yaIK1BOvkfT1WCau
+          yufFIn7caV99Aj7N+mRM1iSzm36ms+y0l82bt7QiEK4Lv/omNne5UWWOpS/of4AQ
+          aBKdEg2Th80OL/wBinqKiD6enUoqxyWX1bjeRERoZWf+c9CCPPynavYjQguN5ki6
+          cVyBZGXiFTqt1EuAU7BqSnCegihGNwYRDM8F638ylp3vRe/nMZTU9Ff9QqLue3st
+          U7Ar6/NN+k2FgrrD0XqIfRkH6T7PRQuIpAIRBWjayeG7p2Pd3woVOu01rNShnrxF
+          xh3jJyXzNtdzTOrDDMZDAgMBAAGjUzBRMB0GA1UdDgQWBBQAESTwxGvRJ96PN3cm
+          2dGWFMdjGDAfBgNVHSMEGDAWgBQAESTwxGvRJ96PN3cm2dGWFMdjGDAPBgNVHRMB
+          Af8EBTADAQH/MA0GCSqGSIb3DQEBCwUAA4IBgQAWp0DxKU5DoYYdOaoS0nhY6PHj
+          4MYUtS0EFdKn1N12eUl6Uf1S9/61NRPjPn68ugXNJaWd+0ZdhM5DybmvjCg3OGl0
+          0+t5imOrx82LuF9j07HJjn+Ijz64XG1zCguZooLSb0l+cAC4Ol44cpxsV6LYbNp3
+          BoqYvrikIn2QQYQVHrGBzKACN76Lr/sa7bwtaDX7jud2BSL5sexnm/vbqJkiZueE
+          uFSk65Z58Eq0BlhD5lDAdwYGTEy6cJ13Gf5kX/Pf0/N9caZ3ck5Wm6Fen1bRA61n
+          FqvE3Ff3cKDZN9/mF2Soc8ITzrFSnOYEDPSLw8AMs8OWwf0CSvj5SlP29DxgS84y
+          3UOlbpmY/eynVtggbsOnpqehZXpVcjs7JCYS1/FJ6/WE8fd77Zk04nmtC5t9bL7u
+          nO76kRv+1iyrm6G/kNRGwFmlXhht0w0W5gAiw6xiSE4fh8bbQI+e756lQP19Du7s
+          6j+xRVQ3I0VuG/Ukb7TwB3wmfUNnw9TRjdDL23Y=
+          -----END CERTIFICATE-----
+          PEM
+          for suffix in '-Preview'; do
+            bundle="$RUNNER_TEMP/NexPlay-v2.25.16${suffix}.apk"
+            app_id=com.nexwavestudio.nexplay
+            if [ -n "$suffix" ]; then app_id="$app_id.preview"; fi
+            "$tools/apksigner" verify --verbose --print-certs "$bundle" | tee "$RUNNER_TEMP/apk-signature.txt"
+            grep -F '0b206acd44810b36c650bbbecf4aa662cfd2784fa5b36102a862b5a3454d3534' "$RUNNER_TEMP/apk-signature.txt"
+            "$tools/aapt" dump badging "$bundle" > "$RUNNER_TEMP/badging.txt"
+            grep -F "package: name='$app_id' versionCode='68' versionName='2.25.16'" "$RUNNER_TEMP/badging.txt"
+            grep -F "sdkVersion:'26'" "$RUNNER_TEMP/badging.txt"
+            grep -F "targetSdkVersion:'36'" "$RUNNER_TEMP/badging.txt"
+            "$tools/zipalign" -c -P 16 4 "$bundle"
+            unzip -p "$bundle" assets/nexplay_privacy_policy.txt | cmp - app/src/main/assets/nexplay_privacy_policy.txt
+            sha256sum "$bundle"
+            openssl cms -encrypt -binary -aes-256-gcm -in "$bundle" -outform DER \
+              -out "$bundle.cms" "$RUNNER_TEMP/transfer.crt"
+          done
+          echo NEX_V22516_SIGNATURE_ALIGNMENT_PASS
+      - name: Prepare private APK smoke test
+        run: |
+          cat > "$RUNNER_TEMP/nex-privacy.py" <<'PYTHON'
+          import os, re, shlex, subprocess, time, xml.etree.ElementTree as ET
+          apk = "com.nexwavestudio.nexplay.preview"
+          component = apk + "/com.drishya.player.DownloaderActivity"
+          name = "NexPlayStartupQA"
+          magnet = "magnet:?xt=urn:btih:31b3fccba91bda6127c69d4ddddf67bcddb56152&dn=" + name
+          def adb(*args):
+              return subprocess.check_output(["adb", *args], text=True, timeout=35).strip()
+          def sh(*args):
+              return adb("shell", *args)
+          def nodes():
+              adb("shell", "uiautomator", "dump", "/sdcard/nexplay.xml")
+              return list(ET.fromstring(sh("cat", "/sdcard/nexplay.xml")).iter("node"))
+          def find(ns, res=None, text=None):
+              return next((n for n in ns if (res and n.get("resource-id", "").endswith("/"+res)) or
+                  (text and n.get("text") == text)), None)
+          def tap(n):
+              assert n is not None
+              a,b,c,d=map(int,re.findall(r"\d+",n.get("bounds")))
+              sh("input","tap",str((a+c)//2),str((b+d)//2))
+          def wait_row():
+              for _ in range(10):
+                  ns=nodes()
+                  deny=find(ns,res="permission_deny_button")
+                  if deny is not None:
+                      tap(deny)
+                      continue
+                  if find(ns,text=name) is not None:
+                      return
+                  time.sleep(1)
+              raise AssertionError("Test magnet was not queued in the downloader")
+          def test_stayed():
+              assert sh("pidof",apk) == pid, "NexPlay process restarted"
+              activities = sh("dumpsys","activity","activities")
+              assert any("resumedactivity" in x.lower() and component in x for x in activities.splitlines()), activities
+              assert "FATAL EXCEPTION" not in adb("logcat","-d","-b","crash")
+          assert sh("getprop","ro.build.version.sdk") == "36"
+          assert "Success" in adb("install", os.environ["RUNNER_TEMP"]+"/NexPlay-v2.25.16-Preview.apk")
+          sh("svc","wifi","disable")
+          sh("svc","data","disable")
+          adb("logcat","-c")
+          sh("am","start","-W","-n",component,"--ei","tab","2")
+          for _ in range(10):
+              ns=nodes()
+              field=find(ns,res="tr_magnet")
+              if field is not None: break
+              time.sleep(1)
+          else: raise AssertionError("Torrents screen not found")
+          pid=sh("pidof",apk)
+          assert pid
+          tap(field)
+          sh("input text " + shlex.quote(magnet))
+          ns=nodes()
+          if find(ns,res="tr_add") is None:
+              sh("input","keyevent","KEYCODE_BACK")
+              ns=nodes()
+          tap(find(ns,res="tr_add"))
+          wait_row()
+          time.sleep(5)
+          test_stayed()
+          assert find(nodes(),text=name) is not None
+          print("NEX_V22516_ANDROID16_TORRENT_START_PASS", flush=True)
+          PYTHON
+      - name: Enable the emulator’s KVM device
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Verify torrent startup on Android 16
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 36
+          arch: x86_64
+          target: google_apis
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
+          script: python3 "$RUNNER_TEMP/nex-privacy.py"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: NexPlay-v22516-private-encrypted
+          path: ${{ runner.temp }}/NexPlay-v2.25.16-Preview.apk.cms
+          retention-days: 1
+          if-no-files-found: error
+          compression-level: 0
