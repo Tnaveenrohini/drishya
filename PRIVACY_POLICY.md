@@ -36,3 +36,5 @@ Contact NexWave Studio through the NexPlay repository: https://github.com/Tnavee
 ## Crash reports
 
 Crash diagnostics stay on your device unless you choose to share a report. A report can contain an app error type, app code locations, the Android version, and the last general torrent step. It does not include media, download links, torrent hashes or filenames.
+
+New torrent files are stored in NexPlay's private storage. Open them from the Torrents screen; they are not automatically added to the phone's shared media library. Previously completed torrents keep their existing files.
