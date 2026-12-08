@@ -1,0 +1,161 @@
+name: Verify NexPlay v2.25.17 Diagnostics Preview APK
+on:
+  push:
+    branches: [qa/nexplay-v22517-apk]
+permissions:
+  contents: read
+jobs:
+  bundle:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 6509bbc0321e5cf89f23160ffd7073c822b1b328
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Build with the existing NexPlay signing key
+        env:
+          KS: ${{ secrets.FLIKK_KEYSTORE }}
+          FLIKK_KEY_PASSWORD: ${{ secrets.FLIKK_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          umask 077
+          test -n "$KS"
+          test -n "$FLIKK_KEY_PASSWORD"
+          export FLIKK_KEYSTORE_FILE="$RUNNER_TEMP/nexplay-release.p12"
+          trap 'rm -f "$FLIKK_KEYSTORE_FILE"' EXIT
+          printf '%s' "$KS" | base64 -d > "$FLIKK_KEYSTORE_FILE"
+          unset KS
+          sed -i -e 's/versionCode = 66/versionCode = 69/' -e 's/versionName = "2.25.14"/versionName = "2.25.17"/' app/build.gradle.kts
+          grep -F 'versionCode = 69' app/build.gradle.kts
+          sed -i 's/applicationId = "com.nexwavestudio.nexplay"/applicationId = "com.nexwavestudio.nexplay.preview"/' app/build.gradle.kts
+          sed -i 's/>NexPlay<\/string>/>NexPlay Preview<\/string>/' app/src/main/res/values/strings.xml
+          ./gradlew :app:assembleRelease --no-daemon --stacktrace
+          cp app/build/outputs/apk/release/app-release.apk "$RUNNER_TEMP/NexPlay-v2.25.17-Preview.apk"
+          # Release still ships the normal arm torrent binaries. The x86 emulator
+          # exercises the same source via a separate debug-only torrent binary.
+          ./gradlew :app:assembleDebug -PsmokeTest=true --no-daemon --stacktrace
+          cp app/build/outputs/apk/debug/app-debug.apk "$RUNNER_TEMP/nexplay-emulator-only.apk"
+      - name: Verify and encrypt the Preview APK
+        id: signed
+        run: |
+          set -euo pipefail
+          export LC_ALL=C
+          tools=$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -1)
+          cat > "$RUNNER_TEMP/transfer.crt" <<'PEM'
+          -----BEGIN CERTIFICATE-----
+          MIIEOTCCAqGgAwIBAgIUICm1EqHiQVSlDs1qsgrYKmQxWlMwDQYJKoZIhvcNAQEL
+          BQAwLDEqMCgGA1UEAwwhTmV4UGxheSB2Mi4yNS4xNyBQcmV2aWV3IHRyYW5zZmVy
+          MB4XDTI2MTIwODE0NDgwNFoXDTI2MTIxMTE0NDgwNFowLDEqMCgGA1UEAwwhTmV4
+          UGxheSB2Mi4yNS4xNyBQcmV2aWV3IHRyYW5zZmVyMIIBojANBgkqhkiG9w0BAQEF
+          AAOCAY8AMIIBigKCAYEA0POj9UL2E/PUmqKv/BavSfTO7cX+qsO8n8IYJF3WkKbS
+          Ea7XYUQE0vRPhRqVChexGqrnQqaN9U/JCwkczDRnuoRHyppe+B8xm3dJIEzr9uAI
+          87229KbvWJwX02QNKzmxN1ABwi2i8qH0/s6FfBpkMQphmpiaJOYLBjhDdexSicJl
+          MSFVKWEr4eqTqZTrJPu2mWtW6KRLxD9iHelADBKGhiWBVsc23lnWPARroS7tQz6n
+          9umiMEmKgDgMbwA5vh585iT0Jn6RB00BK/xy3O3GPuzVfvl8keQIJVzONYSYbBf3
+          cq/8I/H8WcS0QownBlhfBMpkU+Kj9ls3kkI44MaiSB7gLwyIs7bybCU8MABTWxB5
+          rc1JWQb6pyXZsr/m+xfDum76RwUm68SFit6fk0sGtm30cO8AyI6iPtyCTWS+ZgyW
+          7h06HsubRuJFlhLTyiU6x0YSUiqSrw7sFjlnykoBTNX57dlE4j1J5DPtLyevTU65
+          xQKPg4UI1hRUD0GxQsCXAgMBAAGjUzBRMB0GA1UdDgQWBBTS8YNFDxR/5HU4wz8/
+          XR9TT5ny6TAfBgNVHSMEGDAWgBTS8YNFDxR/5HU4wz8/XR9TT5ny6TAPBgNVHRMB
+          Af8EBTADAQH/MA0GCSqGSIb3DQEBCwUAA4IBgQC9w2XF+QVH74BFd+OmhqDO2bZG
+          u+kgXRqYGuzmhA6hNdGkiNYJ3mmMoV1K9Je5J3kxUaM2RMVelPj46t//rZwMU9qP
+          fN87R6k9f3dbzqGc4c4IrHX+VfW81gfH+gepmwBa2Pqlx+GBkOlq/4G1YV1MCfQa
+          znnPNuiwCbJ+X+hkSzVKAWwtb/OEU9lp9Vr5/O8zkGiujcvQZMZgezqfXD1BJetC
+          zi8F4vFK9GwzjKJEwMOndowRFkuGq6BvWcG7SaX56v9Pm6geb5pHI3NhUtG+1MPl
+          Tq4SXekSqsVJ0Nh+ZK5jUAMck1GGyBlJ7K/u1dJWxXy36cxmONYpgpWlhnSYcYVx
+          TWOQkfBLUL/2qq+TmJZaj4IVcCJ3r91SB/7Lg40PsDobERevCmARLDCgJ6vatjeA
+          HvDDQvxC4ECso5viSCY+EI7V7NEwsEGm9qQGsb99zVnZb0lPwq74OsN+8njLSz5n
+          f5FN72nNhAMnloGX/ws9wSz1GcmrB6vWcvvriPI=
+          -----END CERTIFICATE-----
+          PEM
+          for suffix in '-Preview'; do
+            bundle="$RUNNER_TEMP/NexPlay-v2.25.17${suffix}.apk"
+            app_id=com.nexwavestudio.nexplay
+            if [ -n "$suffix" ]; then app_id="$app_id.preview"; fi
+            "$tools/apksigner" verify --verbose --print-certs "$bundle" | tee "$RUNNER_TEMP/apk-signature.txt"
+            grep -F '0b206acd44810b36c650bbbecf4aa662cfd2784fa5b36102a862b5a3454d3534' "$RUNNER_TEMP/apk-signature.txt"
+            "$tools/aapt" dump badging "$bundle" > "$RUNNER_TEMP/badging.txt"
+            grep -F "package: name='$app_id' versionCode='69' versionName='2.25.17'" "$RUNNER_TEMP/badging.txt"
+            grep -F "sdkVersion:'26'" "$RUNNER_TEMP/badging.txt"
+            grep -F "targetSdkVersion:'36'" "$RUNNER_TEMP/badging.txt"
+            "$tools/zipalign" -c -P 16 4 "$bundle"
+            unzip -p "$bundle" assets/nexplay_privacy_policy.txt | cmp - app/src/main/assets/nexplay_privacy_policy.txt
+            sha256sum "$bundle"
+            openssl cms -encrypt -binary -aes-256-gcm -in "$bundle" -outform DER \
+              -out "$bundle.cms" "$RUNNER_TEMP/transfer.crt"
+          done
+          echo NEX_V22517_SIGNATURE_ALIGNMENT_PASS
+      - name: Prepare private APK smoke test
+        run: |
+          cat > "$RUNNER_TEMP/nex-privacy.py" <<'PYTHON'
+          import os, subprocess, time
+          apk = "com.nexwavestudio.nexplay.preview"
+          component = apk + "/com.drishya.player.SplashActivity"
+          def adb(*args, ok=True):
+              p = subprocess.run(["adb", *args], text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=40)
+              if ok and p.returncode:
+                  raise RuntimeError(p.stdout)
+              return p.stdout.strip()
+          def sh(*args, **kwargs):
+              return adb("shell", *args, **kwargs)
+          def report_pref():
+              return sh("run-as",apk,"cat","shared_prefs/nexplay_crash_diagnostics.xml",ok=False)
+          def stage():
+              return sh("run-as",apk,"cat","files/last_crash.txt",ok=False)
+          try:
+              assert sh("getprop","ro.build.version.sdk") == "36"
+              assert "Success" in adb("install","-g",os.environ["RUNNER_TEMP"]+"/NexPlay-v2.25.17-Preview.apk")
+              sh("am","start","-W","-n",component)
+              assert sh("pidof",apk)
+              assert "Success" in adb("uninstall",apk)
+              assert "Success" in adb("install","-g",os.environ["RUNNER_TEMP"]+"/nexplay-emulator-only.apk")
+              sh("am","start","-W","-n",component)
+              time.sleep(2)
+              assert sh("pidof",apk)
+              assert "java_summary" not in report_pref()
+              sh("am","crash",apk)
+              for _ in range(15):
+                  java=report_pref()
+                  if "java_summary" in java: break
+                  time.sleep(1)
+              else: raise AssertionError("Private crash report not found")
+              assert "NexPlay 2.25.17 crash report" in java and "Thread: main" in java, java
+              assert "NexPlay 2.25.17 crash report" in stage()
+              sh("am","force-stop",apk)
+              sh("am","start","-W","-n",component)
+              time.sleep(3)
+              assert "java_summary" in report_pref()
+              assert sh("pidof",apk)
+              print("NEX_V22517_CRASH_REPORT_PERSISTENCE_PASS",flush=True)
+          except Exception:
+              print(adb("logcat","-d","-b","crash",ok=False)[-14000:],flush=True)
+              raise
+          PYTHON
+      - name: Enable the emulator’s KVM device
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Verify private crash report on Android 16
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 36
+          arch: x86_64
+          target: google_apis
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
+          script: python3 "$RUNNER_TEMP/nex-privacy.py"
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() && steps.signed.outcome == 'success' }}
+        with:
+          name: NexPlay-v22517-private-encrypted
+          path: ${{ runner.temp }}/NexPlay-v2.25.17-Preview.apk.cms
+          retention-days: 1
+          if-no-files-found: error
+          compression-level: 0
