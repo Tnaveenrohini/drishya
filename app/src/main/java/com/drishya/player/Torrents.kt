@@ -461,9 +461,15 @@ class TorrentService : Service() {
             act.forEach {
                 try {
                     val st = it.status()
+                    val payloadRate = st.downloadPayloadRate()
+                    if (payloadRate > 0) {
+                        CrashDiagnostics.torrentStage(this@TorrentService, CrashDiagnostics.TRANSFER_STARTED)
+                    } else if (st.numPeers() > 0) {
+                        CrashDiagnostics.torrentStage(this@TorrentService, CrashDiagnostics.PEER_CONNECTED)
+                    }
                     done += st.totalWantedDone()
                     total += st.totalWanted()
-                    rate += st.downloadPayloadRate()
+                    rate += payloadRate
                 } catch (_: Throwable) {
                 }
             }
