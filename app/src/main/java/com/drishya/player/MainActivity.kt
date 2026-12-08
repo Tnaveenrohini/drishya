@@ -45,6 +45,7 @@ class MainActivity : AppCompatActivity() {
     private enum class Section { LOCAL, MUSIC, NETWORK, ME }
 
     private lateinit var header: View
+    private lateinit var headerAppIcon: View
     private lateinit var selHeader: View
     private lateinit var selCount: TextView
     private lateinit var btnBack: ImageButton
@@ -339,6 +340,7 @@ class MainActivity : AppCompatActivity() {
         }
         androidx.core.view.ViewCompat.requestApplyInsets(rootView)
         header = findViewById(R.id.header)
+        headerAppIcon = findViewById(R.id.header_app_icon)
         selHeader = findViewById(R.id.sel_header)
         selCount = findViewById(R.id.sel_count)
         btnBack = findViewById(R.id.btn_back)
@@ -1042,7 +1044,8 @@ class MainActivity : AppCompatActivity() {
         btnSelect.visibility = if ((local && (tab == 1 || tab == 3 || inside)) || privateOpen) View.VISIBLE else View.GONE
         btnMenu.visibility = if (local || section == Section.MUSIC) View.VISIBLE else View.GONE
         val music = section == Section.MUSIC
-        val commandHome = local && !inside && !selecting && tab == 0
+        val localVideoHeader = local && !inside && !selecting
+        val commandHome = localVideoHeader && tab == 0
         val canSearch = (local || music) && !selecting
         val allVideoSearch = local && !inside && !selecting && tab == 1
         val showSearch = canSearch && (commandHome || allVideoSearch || searchActive)
@@ -1065,10 +1068,7 @@ class MainActivity : AppCompatActivity() {
             section == Section.ME -> getString(R.string.nav_me)
             else -> getString(R.string.app_name)
         }
-        findViewById<View>(R.id.header_home_icon).visibility =
-            if (commandHome) View.VISIBLE else View.GONE
-        findViewById<View>(R.id.header_logo).visibility =
-            if (local && !inside && !selecting && !commandHome) View.VISIBLE else View.GONE
+        headerAppIcon.visibility = if (localVideoHeader) View.VISIBLE else View.GONE
         // Kids mode: no bottom bar, no select / delete; the menu button becomes "exit" (PIN)
         val kids = KidsMode.on(this)
         findViewById<View>(R.id.nav_dock).visibility = if (kids) View.GONE else View.VISIBLE

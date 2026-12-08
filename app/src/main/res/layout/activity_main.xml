@@ -25,9 +25,9 @@
             android:src="@drawable/ic_back"
             android:visibility="gone" />
 
-        <!-- Original launcher icon on Home; the title already names the app. -->
+        <!-- Single launcher mark shared by the top-level Videos tabs. -->
         <ImageView
-            android:id="@+id/header_home_icon"
+            android:id="@+id/header_app_icon"
             android:layout_width="34dp"
             android:layout_height="34dp"
             android:layout_marginStart="12dp"
@@ -36,24 +36,6 @@
             android:scaleType="fitCenter"
             android:src="@mipmap/ic_launcher"
             android:visibility="gone" />
-
-        <!-- Existing brand mark on the other Local tabs -->
-        <FrameLayout
-            android:id="@+id/header_logo"
-            android:layout_width="34dp"
-            android:layout_height="34dp"
-            android:layout_marginStart="12dp"
-            android:background="@drawable/bg_logo_box"
-            android:visibility="gone">
-
-            <ImageView
-                android:layout_width="16dp"
-                android:layout_height="16dp"
-                android:layout_gravity="center"
-                android:contentDescription="@null"
-                android:src="@drawable/ic_play"
-                android:tint="?attr/flikkOnAccent" />
-        </FrameLayout>
 
         <TextView
             android:id="@+id/big_title"
