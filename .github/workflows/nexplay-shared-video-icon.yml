@@ -1,0 +1,101 @@
+name: Verify NexPlay launcher icon across Videos tabs
+on:
+  push:
+    branches: [qa/nexplay-shared-video-icon]
+permissions:
+  contents: read
+jobs:
+  ui:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: f86a3ab8b034911bc88d7d1db7ff30315f5145db
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Check the shared resource and compile
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import pathlib, xml.etree.ElementTree as E
+          root = pathlib.Path("app/src/main")
+          ids = "{http://schemas.android.com/apk/res/android}"
+          xml = E.parse(root/"res/layout/activity_main.xml").getroot()
+          icons = [n for n in xml.iter("ImageView") if n.get(ids+"id")=="@+id/header_app_icon"]
+          assert len(icons)==1 and icons[0].get(ids+"src")=="@mipmap/ic_launcher"
+          code=(root/"java/com/drishya/player/MainActivity.kt").read_text()
+          assert "val localVideoHeader = local && !inside && !selecting" in code
+          assert "headerAppIcon.visibility = if (localVideoHeader) View.VISIBLE else View.GONE" in code
+          assert not any("header_home_icon" in n.read_text() for n in (root/"java").rglob("*.kt"))
+          print("NEX_SHARED_ICON_SOURCE_PASS")
+          PY
+          sed -i 's/applicationId = "com.nexwavestudio.nexplay"/applicationId = "com.nexwavestudio.nexplay.preview"/' app/build.gradle.kts
+          ./gradlew :app:assembleDebug --no-daemon --stacktrace
+          python3 -m pip install pillow
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+          cat > "$RUNNER_TEMP/nex-icon.py" <<'PY'
+          import hashlib, io, re, subprocess, time, xml.etree.ElementTree as ET
+          from PIL import Image
+          def run(*args):
+              return subprocess.check_output(["adb",*args],timeout=40)
+          def sh(*args):
+              return run("shell",*args).decode(errors="replace")
+          def tree():
+              for _ in range(4):
+                  if "dumped to" in sh("uiautomator","dump","/sdcard/nex-icon.xml"):
+                      return ET.fromstring(sh("cat","/sdcard/nex-icon.xml"))
+              raise RuntimeError("Could not read the Android UI")
+          def bounds(n):
+              return list(map(int,re.findall(r"\d+",n.get("bounds"))))
+          def label(tree, name):
+              return next((n for n in tree.iter("node") if n.get("text","").lower()==name.lower()),None)
+          def selected(root,n):
+              parents={c:p for p in root.iter() for c in p}
+              depth=0
+              while n is not None and depth<3:
+                  if n.get("selected")=="true": return True
+                  n=parents.get(n)
+                  depth+=1
+              return False
+          assert "Success" in run("install","-g","app/build/outputs/apk/debug/app-debug.apk").decode()
+          sh("wm","size","440x920")
+          sh("wm","density","160")
+          sh("cmd","uimode","night","no")
+          sh("am","start","-W","-n","com.nexwavestudio.nexplay.preview/com.drishya.player.SplashActivity")
+          time.sleep(4)
+          hashes=[]
+          for tab in ("Home","All videos","Playlists","Recent"):
+              root=tree()
+              tab_node=label(root,tab)
+              assert tab_node is not None, f"{tab} tab missing"
+              a,b,c,d=bounds(tab_node)
+              sh("input","tap",str((a+c)//2),str((b+d)//2))
+              time.sleep(1)
+              root=tree()
+              assert selected(root,label(root,tab)), f"{tab} was not selected"
+              title=next(n for n in root.iter("node") if n.get("resource-id","").endswith("/big_title"))
+              a,b,c,d=bounds(title)
+              with Image.open(io.BytesIO(run("exec-out","screencap","-p"))) as screen:
+                  crop=screen.convert("RGB").crop((a-42,(b+d)//2-15,a-12,(b+d)//2+15))
+                  assert sum(1 for r,g,b in crop.getdata() if b>r+25 and b>g+35) > 40, "Purple launcher icon missing"
+                  hashes.append(hashlib.sha256(crop.tobytes()).hexdigest())
+              print("NEX_SHARED_ICON_TAB_PASS",tab,hashes[-1],flush=True)
+          assert len(set(hashes))==1, "The icon artwork or its placement differed between tabs"
+          print("NEX_SHARED_ICON_FOUR_TABS_PASS",flush=True)
+          PY
+      - name: Compare the same icon on all four Android tabs
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 36
+          arch: x86_64
+          target: google_apis
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
+          script: python3 "$RUNNER_TEMP/nex-icon.py"
