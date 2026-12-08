@@ -170,7 +170,7 @@ class RowAdapter(private val rows: List<Row>) : RecyclerView.Adapter<RowAdapter.
             else -> {
                 h.letter.visibility = View.GONE
                 h.icon.setBackgroundResource(R.drawable.bg_icon_box)
-                h.icon.imageTintList = android.content.res.ColorStateList.valueOf(UiColors.accent(h.itemView.context))
+                h.icon.imageTintList = android.content.res.ColorStateList.valueOf(UiColors.icon(h.itemView.context))
                 h.icon.setImageResource(r.icon)
             }
         }
@@ -710,7 +710,7 @@ class MeAdapter(
                 }
                 tile.addView(ImageView(c).apply {
                     setImageResource(t.icon)
-                    imageTintList = android.content.res.ColorStateList.valueOf(accent)
+                    imageTintList = android.content.res.ColorStateList.valueOf(UiColors.icon(c))
                     background = drawable(R.drawable.bg_command_tile)
                     setPadding(dp(7), dp(7), dp(7), dp(7))
                     importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
@@ -764,7 +764,7 @@ class MeAdapter(
                 }
                 row.addView(ImageView(c).apply {
                     setImageResource(r.icon)
-                    imageTintList = android.content.res.ColorStateList.valueOf(accent)
+                    imageTintList = android.content.res.ColorStateList.valueOf(UiColors.icon(c))
                     importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
                 }, android.widget.LinearLayout.LayoutParams(dp(22), dp(22)).apply {
                     marginEnd = dp(12)

@@ -98,6 +98,9 @@ class MainActivity : AppCompatActivity() {
     private var statusTop = 0
     private var heroTop = false
     private lateinit var rootView: View
+    private var wallpaperBitmap: android.graphics.Bitmap? = null
+    private var wallpaperBusy = false
+    private var retainAppearanceMenu = false
     private val selected = LinkedHashSet<String>()
     private var shownVideos: List<Video> = emptyList()
 
@@ -111,6 +114,11 @@ class MainActivity : AppCompatActivity() {
     private val netIo = Executors.newSingleThreadExecutor()
     private val resumePrefs by lazy { getSharedPreferences(Prefs.RESUME, MODE_PRIVATE) }
     private val settings by lazy { getSharedPreferences(Prefs.SETTINGS, MODE_PRIVATE) }
+
+    private val wallpaperLauncher =
+        registerForActivityResult(ActivityResultContracts.GetContent()) { uri ->
+            if (uri != null) importWallpaper(uri)
+        }
 
     private val permLauncher =
         registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { refresh() }
@@ -321,6 +329,8 @@ class MainActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
         rootView = findViewById<android.view.ViewGroup>(android.R.id.content).getChildAt(0)
+        refreshWallpaper()
+        if (currentBackdrop() == AppBackdrop.PHOTO) restoreWallpaper()
         androidx.core.view.WindowCompat.setDecorFitsSystemWindows(window, false)
         @Suppress("DEPRECATION")
         window.statusBarColor = android.graphics.Color.TRANSPARENT
@@ -459,6 +469,9 @@ class MainActivity : AppCompatActivity() {
         }
 
         buildDock()
+        if (savedInstanceState?.getBoolean("nexplay_restore_appearance_menu") == true) {
+            bottomNav.selectedItemId = R.id.nav_me
+        }
 
         if (!hasPermission()) requestPermission()
     }
@@ -1831,6 +1844,12 @@ class MainActivity : AppCompatActivity() {
             groups = listOf(
                 MeGroup(getString(R.string.appearance), listOf(
                     MeRow(getString(R.string.appearance), R.drawable.ic_sun, themeLabel()) { chooseTheme() },
+                    MeRow(getString(R.string.app_backdrop), R.drawable.ic_library, getString(currentBackdrop().label)) {
+                        chooseWallpaper()
+                    },
+                    MeRow(getString(R.string.app_icon_colour), R.drawable.ic_tune, getString(currentIconColour().label)) {
+                        chooseIconColour()
+                    },
                     MeRow(getString(R.string.dock_colour_title), R.drawable.ic_tune, getString(dockAccent().label)) {
                         chooseDockAccent()
                     },
@@ -1898,6 +1917,119 @@ class MainActivity : AppCompatActivity() {
         bottomNav.selectedItemId = R.id.nav_local
         tabs.getTabAt(i)?.select()
         render()
+    }
+
+    private fun currentBackdrop() = AppBackdrop.read(settings.getString(AppBackdrop.PREF, null))
+
+    private fun currentIconColour() = AppIconColour.read(settings.getString(AppIconColour.PREF, null))
+
+    private fun refreshWallpaper() {
+        val backdrop = currentBackdrop()
+        val fill = UiColors.background(this)
+        rootView.background = if (backdrop == AppBackdrop.PLAIN ||
+            backdrop == AppBackdrop.PHOTO && wallpaperBitmap == null) {
+            android.graphics.drawable.ColorDrawable(fill)
+        } else {
+            WallpaperDrawable(fill, backdrop, resources.displayMetrics.density, wallpaperBitmap)
+        }
+    }
+
+    private fun restoreWallpaper() {
+        wallpaperBusy = true
+        io.execute {
+            val image = WallpaperPhoto.read(applicationContext)
+            runOnUiThread {
+                if (isDestroyed || isFinishing) return@runOnUiThread
+                wallpaperBusy = false
+                wallpaperBitmap = image
+                if (image == null) settings.edit().putString(AppBackdrop.PREF, AppBackdrop.PLAIN.key).apply()
+                refreshWallpaper()
+                if (section == Section.ME) render()
+            }
+        }
+    }
+
+    private fun refreshAppearanceRows() {
+        val scroll = recycler.layoutManager?.onSaveInstanceState()
+        render()
+        if (scroll != null) recycler.layoutManager?.onRestoreInstanceState(scroll)
+    }
+
+    private fun importWallpaper(uri: Uri) {
+        if (wallpaperBusy) return
+        wallpaperBusy = true
+        io.execute {
+            val image = WallpaperPhoto.importPhoto(applicationContext, uri)
+            if (image != null) settings.edit().putString(AppBackdrop.PREF, AppBackdrop.PHOTO.key).apply()
+            runOnUiThread {
+                if (isDestroyed || isFinishing) return@runOnUiThread
+                wallpaperBusy = false
+                if (image == null) {
+                    toast(getString(R.string.backdrop_photo_error))
+                } else {
+                    wallpaperBitmap = image
+                    refreshWallpaper()
+                    refreshAppearanceRows()
+                }
+            }
+        }
+    }
+
+    private fun chooseWallpaper() {
+        if (wallpaperBusy) return
+        val current = currentBackdrop()
+        val savedPhoto = WallpaperPhoto.exists(this)
+        val presets = AppBackdrop.entries.filter { it != AppBackdrop.PHOTO || savedPhoto }
+        val labels = presets.map { getString(it.label) } + getString(R.string.backdrop_choose_photo) +
+            if (savedPhoto) listOf(getString(R.string.backdrop_remove_photo)) else emptyList()
+        MaterialAlertDialogBuilder(this)
+            .setTitle(R.string.app_backdrop)
+            .setSingleChoiceItems(labels.toTypedArray(), presets.indexOf(current)) { dialog, index ->
+                dialog.dismiss()
+                when (index) {
+                    presets.size -> try {
+                        wallpaperLauncher.launch("image/*")
+                    } catch (_: android.content.ActivityNotFoundException) {
+                        toast(getString(R.string.backdrop_photo_error))
+                    }
+                    presets.size + 1 -> {
+                        WallpaperPhoto.remove(this)
+                        wallpaperBitmap = null
+                        if (current == AppBackdrop.PHOTO) {
+                            settings.edit().putString(AppBackdrop.PREF, AppBackdrop.PLAIN.key).apply()
+                        }
+                        refreshWallpaper()
+                        refreshAppearanceRows()
+                    }
+                    else -> {
+                        val choice = presets[index]
+                        settings.edit().putString(AppBackdrop.PREF, choice.key).apply()
+                        if (choice == AppBackdrop.PHOTO && wallpaperBitmap == null) restoreWallpaper()
+                        refreshWallpaper()
+                        refreshAppearanceRows()
+                    }
+                }
+            }
+            .setNegativeButton(R.string.cancel, null)
+            .show()
+    }
+
+    private fun chooseIconColour() {
+        val choices = AppIconColour.entries
+        val current = currentIconColour()
+        MaterialAlertDialogBuilder(this)
+            .setTitle(R.string.app_icon_colour)
+            .setSingleChoiceItems(choices.map { getString(it.label) }.toTypedArray(), current.ordinal) { dialog, index ->
+                dialog.dismiss()
+                val choice = choices[index]
+                if (choice != current) {
+                    settings.edit().putString(AppIconColour.PREF, choice.key).apply()
+                    retainAppearanceMenu = true
+                    recreate()
+                }
+            }
+            .setNegativeButton(R.string.cancel, null)
+            .show()
     }
 
     private fun themeLabel() = getString(AppAppearance.current(this).label)
@@ -2180,6 +2312,11 @@ class MainActivity : AppCompatActivity() {
             intent.putExtra(PlayerActivity.EXTRA_SIZES, sizes.subList(from, to).toLongArray())
         }
         startActivity(intent)
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        if (retainAppearanceMenu) outState.putBoolean("nexplay_restore_appearance_menu", true)
+        super.onSaveInstanceState(outState)
     }
 
     override fun onDestroy() {

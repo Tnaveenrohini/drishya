@@ -52,7 +52,7 @@ internal class CommandFolderAdapter(private val folders: List<CommandFolder>) :
             }
             val icon = ImageView(c).apply {
                 setImageResource(R.drawable.ic_folder)
-                imageTintList = ColorStateList.valueOf(UiColors.accent(c))
+                imageTintList = ColorStateList.valueOf(UiColors.icon(c))
                 importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
             }
             tile.addView(icon, LinearLayout.LayoutParams(c.dp(23), c.dp(23)))
@@ -116,7 +116,7 @@ internal class CommandActionAdapter(private val actions: List<Row>) :
                 }
                 tile.addView(ImageView(c).apply {
                     setImageResource(action.icon)
-                    imageTintList = ColorStateList.valueOf(UiColors.accent(c))
+                    imageTintList = ColorStateList.valueOf(UiColors.icon(c))
                     importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
                 }, LinearLayout.LayoutParams(c.dp(23), c.dp(23)))
                 tile.addView(TextView(c).apply {

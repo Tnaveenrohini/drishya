@@ -1,0 +1,17 @@
+<resources>
+    <style name="ThemeOverlay.Flikk.Icon.Violet" parent="">
+        <item name="flikkIcon">@color/flikk_custom_icon_violet</item>
+    </style>
+    <style name="ThemeOverlay.Flikk.Icon.Blue" parent="">
+        <item name="flikkIcon">@color/flikk_custom_icon_blue</item>
+    </style>
+    <style name="ThemeOverlay.Flikk.Icon.Emerald" parent="">
+        <item name="flikkIcon">@color/flikk_custom_icon_emerald</item>
+    </style>
+    <style name="ThemeOverlay.Flikk.Icon.Rose" parent="">
+        <item name="flikkIcon">@color/flikk_custom_icon_rose</item>
+    </style>
+    <style name="ThemeOverlay.Flikk.Icon.Amber" parent="">
+        <item name="flikkIcon">@color/flikk_custom_icon_amber</item>
+    </style>
+</resources>

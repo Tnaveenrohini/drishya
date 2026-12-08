@@ -40,3 +40,5 @@ Crash diagnostics stay on your device unless you choose to share a report. A rep
 New torrent files are stored in NexPlay's private storage. Open them from the Torrents screen; they are not automatically added to the phone's shared media library. Previously completed torrents keep their existing files.
 
 If you choose Extra trackers on a public torrent, the selected backup tracker services may receive your IP address and torrent identifier. This option is off until you use it on a particular download. It does not apply to private torrents. NexPlay keeps tracker response time and peer-count observations locally to improve the optional selection. It does not probe the list automatically.
+
+If you choose a personal app background, NexPlay makes a resized copy of that photo in its private on-device storage. It does not retain the original photo location or upload the image. You can remove the copy from Appearance settings.

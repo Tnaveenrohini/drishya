@@ -29,6 +29,9 @@ internal enum class AppAppearance(val id: Int, val label: Int, val nightMode: In
         /** Called only on library/command screens, before views are inflated. */
         fun applyPalette(activity: Activity) {
             if (current(activity) == OCEAN_BLUE) activity.setTheme(R.style.Theme_Flikk_Command_Ocean)
+            val prefs = activity.getSharedPreferences(Prefs.SETTINGS, Context.MODE_PRIVATE)
+            val iconColour = AppIconColour.read(prefs.getString(AppIconColour.PREF, null))
+            if (iconColour.overlay != 0) activity.theme.applyStyle(iconColour.overlay, true)
         }
     }
 }
