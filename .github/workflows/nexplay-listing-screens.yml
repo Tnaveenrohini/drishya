@@ -26,6 +26,7 @@ jobs:
           sed -i 's/versionCode = 66/versionCode = 70/; s/versionName = "2.25.14"/versionName = "2.25.18"/' app/build.gradle.kts
           ./gradlew assembleDebug -PsmokeTest=true --no-daemon
           mkdir -p sample shots
+          sudo apt-get update -qq && sudo apt-get install -y ffmpeg
           ffmpeg -v error -f lavfi -i 'gradients=s=640x360:r=24:c0=0x3b1484:c1=0xef81b6' -t 12 -c:v libx264 -pix_fmt yuv420p 'sample/Violet Motion.mp4'
           ffmpeg -v error -f lavfi -i 'gradients=s=640x360:r=24:c0=0x071b4d:c1=0x46add4' -t 16 -c:v libx264 -pix_fmt yuv420p 'sample/Ocean Light.mp4'
       - uses: reactivecircus/android-emulator-runner@v2
