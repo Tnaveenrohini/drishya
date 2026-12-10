@@ -18,10 +18,13 @@ android {
             cmake {
                 abiFilters += listOf("arm64-v8a")
                 arguments += listOf("-DCMAKE_BUILD_TYPE=Release", "-DANDROID_STL=c++_static")
+                System.getenv("NEXPLAY_WHISPER_SOURCE")?.takeIf { it.isNotBlank() }?.let {
+                    arguments += "-DFETCHCONTENT_SOURCE_DIR_WHISPER=$it"
+                }
             }
         }
-        versionCode = 66
-        versionName = "2.25.14"
+        versionCode = 70
+        versionName = "2.25.18"
     }
 
     // Signing: GitHub Secrets lo unna private release key matrame (repo lo key ledu).
@@ -41,6 +44,8 @@ android {
 
     buildTypes {
         debug {
+            applicationIdSuffix = ".classictest"
+            versionNameSuffix = "-classic-test"
             if (hasKey) signingConfig = signingConfigs.getByName("flikk")
         }
         release {

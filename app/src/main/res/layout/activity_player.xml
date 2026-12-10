@@ -93,7 +93,8 @@
                 style="@style/GlassRound"
                 android:layout_marginStart="8dp"
                 android:contentDescription="@string/mini_player"
-                android:src="@drawable/ic_chevron_down" />
+                android:src="@drawable/ic_chevron_down"
+                    android:visibility="gone" />
 
             <Space
                 android:layout_width="0dp"
@@ -110,13 +111,15 @@
                 android:id="@+id/chip_cc"
                 style="@style/GlassChip"
                 android:background="@drawable/glass_bar"
-                android:text="@string/chip_cc" />
+                android:text="@string/chip_cc"
+                    android:visibility="gone" />
 
             <TextView
                 android:id="@+id/chip_audio"
                 style="@style/GlassChip"
                 android:background="@drawable/glass_bar"
-                android:text="@string/chip_audio" />
+                android:text="@string/chip_audio"
+                    android:visibility="gone" />
 
             <ImageButton
                 android:id="@+id/btn_cast"
@@ -142,7 +145,7 @@
                 android:src="@drawable/ic_more" />
         </LinearLayout>
 
-        <!-- Floating Card: title · −10 · play · +10, seek bar, quick buttons -->
+        <!-- Compact play/seek with three directly reachable controls. -->
         <LinearLayout
             android:id="@+id/bottom_box"
             android:layout_width="match_parent"
@@ -210,7 +213,8 @@
                     android:text="−10"
                     android:textColor="@android:color/white"
                     android:textSize="12sp"
-                    android:textStyle="bold" />
+                    android:textStyle="bold"
+                    android:visibility="gone" />
 
                 <ImageButton
                     android:id="@+id/btn_play"
@@ -235,7 +239,8 @@
                     android:text="+10"
                     android:textColor="@android:color/white"
                     android:textSize="12sp"
-                    android:textStyle="bold" />
+                    android:textStyle="bold"
+                    android:visibility="gone" />
 
                 <ImageButton
                     android:id="@+id/btn_next"
@@ -309,7 +314,33 @@
                     android:visibility="gone" />
             </LinearLayout>
 
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="48dp"
+                android:layout_marginTop="4dp"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:id="@+id/video_shortcut_tracks"
+                    style="@style/ClassicPlayerShortcut"
+                    android:text="@string/video_shortcut_tracks" />
+
+                <TextView
+                    android:id="@+id/q_speed"
+                    style="@style/ClassicPlayerShortcut"
+                    android:layout_marginStart="8dp"
+                    android:text="@string/speed" />
+
+                <TextView
+                    android:id="@+id/btn_fit"
+                    style="@style/ClassicPlayerShortcut"
+                    android:layout_marginStart="8dp"
+                    android:text="@string/chip_fit" />
+            </LinearLayout>
+
+            <!-- Advanced actions remain accessible through More. -->
             <HorizontalScrollView
+                android:visibility="gone"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="2dp"
@@ -325,12 +356,6 @@
                         style="@style/GlassQuick"
                         android:drawableStart="@drawable/ic_lock"
                         android:text="@string/chip_lock" />
-
-                    <TextView
-                        android:id="@+id/q_speed"
-                        style="@style/GlassQuick"
-                        android:drawableStart="@drawable/ic_run"
-                        android:text="1.0×" />
 
                     <TextView
                         android:id="@+id/q_sleep"
@@ -349,12 +374,6 @@
                         style="@style/GlassQuick"
                         android:drawableStart="@drawable/ic_pip"
                         android:text="@string/chip_pip" />
-
-                    <TextView
-                        android:id="@+id/btn_fit"
-                        style="@style/GlassQuick"
-                        android:drawableStart="@drawable/ic_fit"
-                        android:text="@string/chip_fit" />
 
                     <TextView
                         android:id="@+id/q_surround"

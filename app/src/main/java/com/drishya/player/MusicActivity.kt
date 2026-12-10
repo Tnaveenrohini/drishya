@@ -42,6 +42,7 @@ class MusicActivity : AppCompatActivity() {
 
     companion object {
         const val KEY_DUR = "dur"
+        internal const val EXTRA_CLASSIC_SHOW_QUEUE = "classic_show_queue"
     }
 
     private lateinit var bgArt: ImageView
@@ -238,6 +239,15 @@ class MusicActivity : AppCompatActivity() {
         handler.removeCallbacks(tick)
         handler.post(tick)
         updateSpin()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        if (intent.getBooleanExtra(EXTRA_CLASSIC_SHOW_QUEUE, false)) {
+            intent.removeExtra(EXTRA_CLASSIC_SHOW_QUEUE)
+            showQueue = true
+            refreshPanels()
+        }
     }
 
     override fun onStop() {

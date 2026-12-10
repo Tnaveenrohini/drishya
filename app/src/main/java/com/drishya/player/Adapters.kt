@@ -271,6 +271,7 @@ class ContinueAdapter(
         val title: TextView = v.findViewById(R.id.cw_title)
         val sub: TextView = v.findViewById(R.id.cw_sub)
         val progress: View = v.findViewById(R.id.cw_progress)
+        val resumeAction: TextView = v.findViewById(R.id.cw_resume_action)
     }
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): VH {
@@ -288,6 +289,7 @@ class ContinueAdapter(
         h.progress.scaleX = if (video.durationMs > 0) (savedMs.toFloat() / video.durationMs).coerceIn(0f, 1f) else 0f
         Glide.with(h.thumb).load(video.uri).centerCrop().into(h.thumb)
         h.card.setOnClickListener { onClick() }
+        h.resumeAction.setOnClickListener { onClick() }
     }
 }
 

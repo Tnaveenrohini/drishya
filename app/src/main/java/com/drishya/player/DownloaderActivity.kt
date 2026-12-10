@@ -78,6 +78,7 @@ class DownloaderActivity : AppCompatActivity() {
         AppAppearance.applyPalette(this)
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_downloader)
+        ClassicMusicMini.attachToDownloads(this)
         UiKit.fitSystemBars(findViewById<ViewGroup>(android.R.id.content).getChildAt(0))
         findViewById<View>(R.id.dl_back).setOnClickListener { finish() }
         urlBox = findViewById(R.id.dl_url)
@@ -562,6 +563,7 @@ class DownloaderActivity : AppCompatActivity() {
         val title = label("", 14.5f, UiColors.text(this@DownloaderActivity), true)
         val meta = label("", 11.5f, UiColors.muted(this@DownloaderActivity))
         val chip = label("", 11f, UiColors.text(this@DownloaderActivity))
+        val seedingBadge = label(getString(R.string.nex_dl_seeding), 10f, UiColors.text(this@DownloaderActivity), true)
         val action = TextView(this@DownloaderActivity)
         val barBox = FrameLayout(this@DownloaderActivity)
         val fill = View(this@DownloaderActivity)
@@ -569,7 +571,7 @@ class DownloaderActivity : AppCompatActivity() {
         val bottom = LinearLayout(this@DownloaderActivity)
         val line = label("", 11.5f, UiColors.muted(this@DownloaderActivity))
         val playNow = android.widget.ImageButton(this@DownloaderActivity)
-        val pause = android.widget.ImageButton(this@DownloaderActivity)
+        val pause = TextView(this@DownloaderActivity)
         val extraTrackers = android.widget.ImageButton(this@DownloaderActivity)
         val peers = label("", 11f, UiColors.muted(this@DownloaderActivity))
         var handle: org.libtorrent4j.TorrentHandle? = null
@@ -604,6 +606,14 @@ class DownloaderActivity : AppCompatActivity() {
             title.ellipsize = android.text.TextUtils.TruncateAt.END
             tcol.addView(title)
             tcol.addView(meta)
+            seedingBadge.apply {
+                background = ContextCompat.getDrawable(ctx, R.drawable.bg_chip_outline)
+                setPadding(dp(8), dp(2), dp(8), dp(2))
+                visibility = View.GONE
+            }
+            tcol.addView(seedingBadge, LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT
+            ).apply { topMargin = dp(4) })
             top.addView(tcol, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply {
                 marginStart = dp(12); marginEnd = dp(8)
             })
@@ -616,7 +626,7 @@ class DownloaderActivity : AppCompatActivity() {
                 setPadding(dp(16), 0, dp(16), 0)
                 compoundDrawablePadding = dp(4)
             }
-            top.addView(action, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(36)))
+            top.addView(action, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(48)))
             card.addView(top)
 
             val track = View(ctx).apply { background = ContextCompat.getDrawable(ctx, R.drawable.bg_track) }
@@ -643,7 +653,17 @@ class DownloaderActivity : AppCompatActivity() {
                 bottom.addView(b, LinearLayout.LayoutParams(dp(38), dp(38)))
             }
             iconBtn(playNow, R.drawable.ic_play)
-            iconBtn(pause, R.drawable.ic_pause)
+            playNow.contentDescription = getString(R.string.play)
+            pause.apply {
+                textSize = 12f
+                typeface = Typeface.DEFAULT_BOLD
+                gravity = Gravity.CENTER
+                setTextColor(UiColors.text(ctx))
+                background = ContextCompat.getDrawable(ctx, R.drawable.bg_chip_outline)
+                minWidth = dp(68)
+                setPadding(dp(12), 0, dp(12), 0)
+            }
+            bottom.addView(pause, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(48)))
             iconBtn(extraTrackers, R.drawable.ic_tune)
             extraTrackers.contentDescription = getString(R.string.tr_extra_trackers)
             extraTrackers.setOnClickListener { handle?.let { askExtraTrackers(it) } }
@@ -657,7 +677,7 @@ class DownloaderActivity : AppCompatActivity() {
             pause.setOnClickListener { handle?.let { napToggle(it) } }
             action.setOnClickListener {
                 val h = handle ?: return@setOnClickListener
-                if (isDone(h)) playTorrent(h) else napToggle(h)
+                if (isDone(h)) playTorrent(h)
             }
             attachSwipe(this)
         }
@@ -686,20 +706,23 @@ class DownloaderActivity : AppCompatActivity() {
                 if (total > 0) formatSize(total) else null).joinToString(" · ")
             val ctx = this@DownloaderActivity
             val audio = ext in listOf("MP3", "FLAC", "M4A")
+            val state = st?.state()
+            seedingBadge.visibility = if (done && !paused &&
+                state == org.libtorrent4j.TorrentStatus.State.SEEDING) View.VISIBLE else View.GONE
             when {
                 done -> {
                     card.background = ContextCompat.getDrawable(ctx, R.drawable.bg_white_card)
                     title.setTextColor(UiColors.text(this@DownloaderActivity))
                     meta.setTextColor(UiColors.muted(this@DownloaderActivity))
-                    meta.text = getString(R.string.tf_ready_line) + if (tags.isNotEmpty()) " · $tags" else ""
+                    meta.text = getString(R.string.nex_dl_completed) + if (tags.isNotEmpty()) " · $tags" else ""
                     iconBox.background = android.graphics.drawable.GradientDrawable().apply {
                         setColor(UiColors.accent(this@DownloaderActivity)); cornerRadius = dp(12).toFloat()
                     }
                     icon.setImageResource(R.drawable.ic_check)
                     icon.imageTintList = android.content.res.ColorStateList.valueOf(UiColors.onAccent(this@DownloaderActivity))
                     chip.visibility = View.GONE
-                    action.visibility = View.VISIBLE
-                    action.text = getString(R.string.tf_watch)
+                    action.visibility = if (TorrentEngine.mainMedia(h)?.isFile == true) View.VISIBLE else View.GONE
+                    action.text = getString(R.string.play)
                     action.setTextColor(UiColors.onAccent(this@DownloaderActivity))
                     action.background = ContextCompat.getDrawable(ctx, R.drawable.bg_black_pill)
                     action.setCompoundDrawablesRelative(
@@ -717,16 +740,13 @@ class DownloaderActivity : AppCompatActivity() {
                     icon.setImageResource(R.drawable.ic_moon)
                     icon.imageTintList = android.content.res.ColorStateList.valueOf(UiColors.muted(this@DownloaderActivity))
                     chip.visibility = View.GONE
-                    action.visibility = View.VISIBLE
-                    action.text = getString(R.string.tf_wake)
-                    action.setTextColor(UiColors.text(this@DownloaderActivity))
-                    action.background = android.graphics.drawable.GradientDrawable().apply {
-                        setStroke(dp(1), UiColors.line(this@DownloaderActivity)); cornerRadius = dp(999).toFloat()
-                    }
-                    action.setCompoundDrawablesRelative(null, null, null, null)
+                    action.visibility = View.GONE
                     barBox.visibility = View.GONE
-                    bottom.visibility = View.GONE
+                    bottom.visibility = View.VISIBLE
                     peers.visibility = View.GONE
+                    playNow.visibility = View.GONE
+                    pause.setText(R.string.resume)
+                    line.text = getString(R.string.nex_dl_transfer_metrics, pct, "—", "—")
                     bob.cancel()
                 }
                 else -> {
@@ -736,7 +756,6 @@ class DownloaderActivity : AppCompatActivity() {
                     icon.imageTintList = android.content.res.ColorStateList.valueOf(UiColors.accent(this@DownloaderActivity))
                     action.visibility = View.GONE
                     chip.visibility = View.VISIBLE
-                    val state = st?.state()
                     chip.text = getString(
                         when (state) {
                             org.libtorrent4j.TorrentStatus.State.DOWNLOADING_METADATA -> R.string.tf_st_meta
@@ -749,13 +768,16 @@ class DownloaderActivity : AppCompatActivity() {
                     bottom.visibility = View.VISIBLE
                     peers.visibility = View.VISIBLE
                     val rate = st?.downloadPayloadRate()?.toLong() ?: 0L
-                    line.text = if (state == org.libtorrent4j.TorrentStatus.State.DOWNLOADING_METADATA) {
-                        getString(R.string.tf_meta_line)
-                    } else {
-                        "$pct% · " + TorrentText.eta(ctx, total - (st?.totalWantedDone() ?: 0L), rate)
-                    }
-                    peers.text = getString(R.string.tf_peers, st?.numPeers() ?: 0) +
-                        if (rate > 0) " · ${formatSize(rate)}/s" else ""
+                    val remaining = total - (st?.totalWantedDone() ?: 0L)
+                    val hasRate = state == org.libtorrent4j.TorrentStatus.State.DOWNLOADING && rate > 0
+                    val speed = if (hasRate) "${formatSize(rate)}/s" else "—"
+                    val eta = if (hasRate && remaining > 0) {
+                        formatTime((remaining.toDouble() / rate * 1000).coerceAtLeast(1000.0).toLong())
+                    } else "—"
+                    line.text = getString(R.string.nex_dl_transfer_metrics, pct, speed, eta)
+                    peers.text = getString(R.string.tf_peers, st?.numPeers() ?: 0)
+                    playNow.visibility = View.VISIBLE
+                    pause.setText(R.string.nex_dl_pause)
                     fill.scaleX = pct / 100f
                     placeRunner()
                     if (!bob.isStarted) bob.start()
@@ -1280,6 +1302,26 @@ class DownloaderActivity : AppCompatActivity() {
             }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(6)).apply { topMargin = dp(6) })
         }
         row.addView(col, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        val uri = it.uri
+        val mime = uri?.let { runCatching { contentResolver.getType(it) }.getOrNull() }
+        val media = mime?.startsWith("video/") == true || mime?.startsWith("audio/") == true ||
+            it.name.substringAfterLast('.', "").lowercase(Locale.ROOT) in
+            setOf("mp4", "mkv", "webm", "mov", "m4v", "mp3", "m4a", "flac", "wav")
+        if (!it.running && uri != null && media) {
+            row.addView(TextView(this).apply {
+                setText(R.string.play)
+                setTextColor(UiColors.onAccent(this@DownloaderActivity))
+                textSize = 12f
+                typeface = Typeface.DEFAULT_BOLD
+                gravity = Gravity.CENTER
+                minWidth = dp(60)
+                setPadding(dp(10), 0, dp(10), 0)
+                background = ContextCompat.getDrawable(this@DownloaderActivity, R.drawable.bg_black_pill)
+                setOnClickListener { play(uri) }
+            }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(48)).apply {
+                marginStart = dp(6)
+            })
+        }
         row.setOnClickListener { _ -> it.uri?.let { u -> play(u) } }
         row.setOnLongClickListener { _ ->
             MaterialAlertDialogBuilder(this)
