@@ -239,6 +239,16 @@ class MusicActivity : AppCompatActivity() {
         updateSpin()
     }
 
+    override fun onResume() {
+        super.onResume()
+        when (intent.getStringExtra("signal_music_tool")) {
+            "equalizer" -> eqDialog()
+            "sleep" -> sleepDialog()
+            "queue" -> { showQueue = true; refreshPanels() }
+        }
+        intent.removeExtra("signal_music_tool")
+    }
+
     override fun onStop() {
         super.onStop()
         handler.removeCallbacks(tick)
