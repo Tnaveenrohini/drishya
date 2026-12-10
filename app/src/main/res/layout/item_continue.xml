@@ -78,13 +78,20 @@
                 android:textSize="12sp" />
         </LinearLayout>
 
-        <ImageView
-            android:layout_width="48dp"
-            android:layout_height="48dp"
+        <TextView
+            android:id="@+id/cw_resume_action"
+            android:layout_width="wrap_content"
+            android:minWidth="64dp"
+            android:layout_height="wrap_content"
+            android:minHeight="48dp"
             android:background="@drawable/bg_accent_circle"
-            android:contentDescription="@null"
-            android:padding="13dp"
-            android:src="@drawable/ic_play"
-            android:tint="?attr/flikkOnAccent" />
+            android:focusable="true"
+            android:foreground="?attr/selectableItemBackground"
+            android:gravity="center"
+            android:paddingHorizontal="8dp"
+            android:text="@string/resume"
+            android:textColor="?attr/flikkOnAccent"
+            android:textSize="12sp"
+            android:textStyle="bold" />
     </LinearLayout>
 </FrameLayout>

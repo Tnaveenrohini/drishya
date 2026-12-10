@@ -62,6 +62,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var emptyBox: View
     private lateinit var emptyText: TextView
     private lateinit var allowBtn: Button
+    private lateinit var musicMini: ClassicMusicMini
     private lateinit var miniBar: LinearLayout
     private lateinit var miniThumb: ImageView
     private lateinit var miniTitle: TextView
@@ -360,6 +361,10 @@ class MainActivity : AppCompatActivity() {
         selectBar = findViewById(R.id.select_bar)
         bottomNav = findViewById(R.id.bottom_nav)
         miniThumb.clipToOutline = true
+        musicMini = ClassicMusicMini(this,miniBar,miniThumb,miniTitle,miniSub,findViewById(R.id.mini_play),
+            { !selecting && !privateOpen && section != Section.ME },
+            { if (section == Section.MUSIC) miniBar.visibility = View.GONE else render() })
+
         searchBox.setOnFocusChangeListener { _, hasFocus ->
             if (hasFocus) {
                 searchActive = true
@@ -1083,7 +1088,7 @@ class MainActivity : AppCompatActivity() {
 
         when (section) {
             Section.NETWORK -> {
-                miniBar.visibility = View.GONE
+                if (!musicMini.showIfAvailable()) miniBar.visibility = View.GONE
                 renderNetwork()
                 return
             }
@@ -1103,7 +1108,7 @@ class MainActivity : AppCompatActivity() {
 
         if (!hasPermission()) {
             subTitle.text = ""
-            miniBar.visibility = View.GONE
+            if (!musicMini.showIfAvailable()) miniBar.visibility = View.GONE
             showEmpty(getString(R.string.need_permission), showButton = true)
             return
         }
@@ -1342,6 +1347,9 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun updateMiniBar(hide: Boolean) {
+        if (musicMini.showIfAvailable()) return
+        musicMini.resetBinding()
+
         if (PlayerHolder.miniVideo && (PlayerHolder.peek()?.mediaItemCount ?: 0) > 0) {
             miniBar.visibility = View.GONE
             return
@@ -1769,31 +1777,7 @@ class MainActivity : AppCompatActivity() {
 
     /** Music tab lo "ippudu play avuthunna paata" bar — tap chesthe music screen. */
     private fun updateMusicBar() {
-        val p = PlayerHolder.peek()
-        val item = p?.currentMediaItem
-        if (p == null || item == null || item.mediaMetadata.mediaType != androidx.media3.common.MediaMetadata.MEDIA_TYPE_MUSIC) {
-            miniBar.visibility = View.GONE
-            return
-        }
-        miniBar.visibility = View.VISIBLE
-        miniTitle.text = item.mediaMetadata.title
-        miniSub.text = item.mediaMetadata.artist ?: getString(R.string.now_playing)
-        val art = p.mediaMetadata.artworkData
-        if (art != null) {
-            thumbMode(true)
-            miniThumb.setImageBitmap(android.graphics.BitmapFactory.decodeByteArray(art, 0, art.size))
-        } else {
-            // Art lekapothe: box lo pattetattu chinna music icon
-            thumbMode(false)
-            miniThumb.setImageResource(R.drawable.ic_music)
-        }
-        miniBar.setOnClickListener { startActivity(Intent(this, MusicActivity::class.java)) }
-        val playBtn = findViewById<ImageButton>(R.id.mini_play)
-        playBtn.setImageResource(if (p.playWhenReady) R.drawable.ic_pause else R.drawable.ic_play)
-        playBtn.setOnClickListener {
-            if (p.playWhenReady) p.pause() else p.play()
-            playBtn.setImageResource(if (p.playWhenReady) R.drawable.ic_pause else R.drawable.ic_play)
-        }
+        if (!musicMini.showIfAvailable()) miniBar.visibility = View.GONE
     }
 
     // ------------------------------------------------------------ Me (settings)

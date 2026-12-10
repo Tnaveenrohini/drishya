@@ -379,14 +379,15 @@ class PlayerActivity : AppCompatActivity() {
         findViewById<View>(R.id.btn_pip).setOnClickListener { enterPip() }
         btnCast = findViewById(R.id.btn_cast)
         castCtx = Cast.context(this)
-        btnCast.visibility = if (castCtx != null) View.VISIBLE else View.GONE
+        btnCast.visibility = View.GONE
         btnCast.setOnClickListener { castClicked() }
         findViewById<View>(R.id.btn_queue).setOnClickListener { openQueue() }
         findViewById<View>(R.id.btn_more).setOnClickListener { openSettings() }
         // middle + bottom
         btnLock.setOnClickListener { lock() }
         findViewById<View>(R.id.btn_rotate).setOnClickListener { rotate(); bumpHide() }
-        findViewById<View>(R.id.btn_fit).setOnClickListener { cycleResize(); bumpHide() }
+        findViewById<View>(R.id.btn_fit).setOnClickListener { videoFitDialog() }
+        findViewById<View>(R.id.video_shortcut_tracks).setOnClickListener { videoTracksDialog() }
         findViewById<View>(R.id.btn_prev).setOnClickListener { previous(); bumpHide() }
         findViewById<View>(R.id.btn_next).setOnClickListener { player?.seekToNextMediaItem(); bumpHide() }
         btnPlay.setOnClickListener { togglePlay(); bumpHide() }
@@ -984,7 +985,7 @@ class PlayerActivity : AppCompatActivity() {
             bumpHide()
         }
         findViewById<View>(R.id.chip_speed).setOnClickListener(cycleSpeed)
-        findViewById<View>(R.id.q_speed).setOnClickListener(cycleSpeed)
+        findViewById<View>(R.id.q_speed).setOnClickListener { videoSpeedDialog() }
         findViewById<View>(R.id.chip_cc).setOnClickListener { trackDialog(C.TRACK_TYPE_TEXT, R.string.subtitle_track) }
         findViewById<View>(R.id.chip_audio).setOnClickListener { trackDialog(C.TRACK_TYPE_AUDIO, R.string.audio_track) }
         findViewById<View>(R.id.q_sleep).setOnClickListener { sleepDialog() }
@@ -1005,6 +1006,55 @@ class PlayerActivity : AppCompatActivity() {
         }
     }
 
+    private fun videoTracksDialog() {
+        handler.removeCallbacks(autoHide)
+        val items = arrayOf(getString(R.string.audio_track), getString(R.string.subtitle_track),
+            getString(R.string.load_subtitles))
+        MaterialAlertDialogBuilder(this)
+            .setTitle(R.string.video_shortcut_tracks)
+            .setItems(items) { _, which ->
+                when (which) {
+                    0 -> trackDialog(C.TRACK_TYPE_AUDIO, R.string.audio_track)
+                    1 -> trackDialog(C.TRACK_TYPE_TEXT, R.string.subtitle_track)
+                    2 -> pickSubtitle.launch(arrayOf("*/*"))
+                }
+            }
+            .setNegativeButton(android.R.string.cancel, null)
+            .setOnDismissListener { bumpHide() }
+            .show()
+    }
+
+    private fun videoSpeedDialog() {
+        val p = player ?: return
+        val selected = SPEEDS.indexOfFirst { abs(it - p.playbackParameters.speed) < .01f }
+        handler.removeCallbacks(autoHide)
+        MaterialAlertDialogBuilder(this)
+            .setTitle(R.string.playback_speed)
+            .setSingleChoiceItems(SPEEDS.map { speedText(it) }.toTypedArray(), selected) { dialog, which ->
+                p.playbackParameters = PlaybackParameters(SPEEDS[which])
+                refreshGlass()
+                dialog.dismiss()
+            }
+            .setNegativeButton(android.R.string.cancel, null)
+            .setOnDismissListener { bumpHide() }
+            .show()
+    }
+
+    private fun videoFitDialog() {
+        handler.removeCallbacks(autoHide)
+        MaterialAlertDialogBuilder(this)
+            .setTitle(R.string.fit)
+            .setSingleChoiceItems(resizeNames.map { getString(it) }.toTypedArray(), resizeIdx) { dialog, which ->
+                resetZoom()
+                resizeIdx = which
+                playerView.resizeMode = resizeModes[which]
+                dialog.dismiss()
+            }
+            .setNegativeButton(android.R.string.cancel, null)
+            .setOnDismissListener { bumpHide() }
+            .show()
+    }
+
     private fun speedText(sp: Float): String =
         if (abs(sp * 10 - (sp * 10).toInt()) < 0.01f) String.format(java.util.Locale.US, "%.1f×", sp)
         else String.format(java.util.Locale.US, "%.2f×", sp)
@@ -1013,7 +1063,7 @@ class PlayerActivity : AppCompatActivity() {
     private fun refreshGlass() {
         val sp = speedText(player?.playbackParameters?.speed ?: 1f)
         findViewById<TextView>(R.id.chip_speed).text = sp
-        findViewById<TextView>(R.id.q_speed).text = sp
+        findViewById<TextView>(R.id.q_speed).text = getString(R.string.video_shortcut_speed_value, sp)
         fun state(id: Int, on: Boolean) {
             val tv = findViewById<TextView>(id)
             tv.background = ContextCompat.getDrawable(this, if (on) R.drawable.glass_chip_on else R.drawable.glass_chip_off)
@@ -1025,10 +1075,6 @@ class PlayerActivity : AppCompatActivity() {
         state(R.id.q_sleep, PlayerHolder.sleepActive())
         state(R.id.q_surround, PlayerHolder.surround != PlayerHolder.SURROUND_OFF)
         val p = player
-        val many = (p?.mediaItemCount ?: 0) > 1
-        findViewById<View>(R.id.btn_prev).visibility = if (many) View.VISIBLE else View.GONE
-        findViewById<View>(R.id.btn_next).visibility = if (many) View.VISIBLE else View.GONE
-        findViewById<View>(R.id.btn_queue).visibility = if (many) View.VISIBLE else View.GONE
         // 1080p · AC3 5.1 · te
         val vf = p?.videoFormat
         val af = p?.audioFormat
@@ -1367,6 +1413,25 @@ class PlayerActivity : AppCompatActivity() {
             ellipsize = android.text.TextUtils.TruncateAt.END
             setPadding(dp(4), dp(2), 0, 0)
         })
+
+        c.addView(sectionLabel(getString(R.string.video_shortcut_quick_actions)))
+        val quick = card()
+        val actions = mutableListOf(
+            iconTile(R.drawable.ic_rotate, getString(R.string.rotate)) { closePanels(); rotate() },
+            iconTile(R.drawable.ic_chevron_down, getString(R.string.mini_player)) { closePanels(); goMini() },
+            iconTile(R.drawable.ic_volume, getString(R.string.mute)) { closePanels(); toggleMute() },
+            iconTile(R.drawable.ic_timer, getString(R.string.rewind_10)) { closePanels(); findViewById<View>(R.id.btn_rew).performClick() },
+            iconTile(R.drawable.ic_timer, getString(R.string.forward_10)) { closePanels(); findViewById<View>(R.id.btn_fwd).performClick() },
+        )
+        if (pipSupported) actions += iconTile(R.drawable.ic_pip, getString(R.string.chip_pip)) { closePanels(); enterPip() }
+        if (castCtx != null) actions += iconTile(R.drawable.ic_cast, getString(R.string.fp_cast_to_tv)) { closePanels(); castClicked() }
+        if ((player?.mediaItemCount ?: 0) > 1) {
+            actions += iconTile(R.drawable.ic_queue, getString(R.string.playlist_title)) { openQueue() }
+            actions += iconTile(R.drawable.ic_skip_prev, getString(R.string.previous)) { closePanels(); previous() }
+            actions += iconTile(R.drawable.ic_skip_next, getString(R.string.next)) { closePanels(); player?.seekToNextMediaItem() }
+        }
+        tileRows(actions).forEach { quick.addView(it) }
+        c.addView(quick)
 
         // 1 · SPEED
         c.addView(sectionLabel(getString(R.string.speed)))
