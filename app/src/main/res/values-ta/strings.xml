@@ -320,4 +320,7 @@
     <string name="tr_exists">டொரன்ட் ஏற்கனவே பட்டியலில் உள்ளது</string>
     <string name="tr_storage_unavailable">டொரன்ட் சேமிப்பிடம் கிடைக்கவில்லை</string>
     <string name="privacy_policy_title">தனியுரிமைக் கொள்கை</string>
+    <string name="play_audio_unsupported">இந்த ஆடியோ வடிவம் ஆதரிக்கப்படவில்லை. ஒலி இல்லாமல் வீடியோ இயங்குகிறது.</string>
+    <string name="play_retrying">இணைப்பு துண்டிக்கப்பட்டது. மீண்டும் முயல்கிறது…</string>
+    <string name="play_error_skipped">இயக்க முடியவில்லை (%s). அடுத்த வீடியோவுக்குச் சென்றது.</string>
 </resources>

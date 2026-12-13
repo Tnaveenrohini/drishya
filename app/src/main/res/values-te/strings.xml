@@ -345,4 +345,7 @@
     <string name="wifi_send_local_only">Wi-Fi ద్వారా షేర్ చేయడానికి ఫోన్‌లోని వీడియోను ఎంచుకోండి.</string>
     <string name="wifi_send_preparing">వీడియో సిద్ధమవుతోంది…</string>
     <string name="privacy_policy_title">గోప్యతా విధానం</string>
+    <string name="play_audio_unsupported">ఈ ఆడియో ఫార్మాట్ సపోర్ట్ కాదు. సౌండ్ లేకుండా వీడియో ప్లే అవుతోంది.</string>
+    <string name="play_retrying">కనెక్షన్ పోయింది. మళ్లీ ప్రయత్నిస్తోంది…</string>
+    <string name="play_error_skipped">ప్లే కాలేదు (%s). తర్వాతి వీడియోకి వెళ్లింది.</string>
 </resources>

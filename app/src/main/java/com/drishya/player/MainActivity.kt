@@ -113,6 +113,7 @@ class MainActivity : AppCompatActivity() {
     private val io = Executors.newSingleThreadExecutor()
     private val netIo = Executors.newSingleThreadExecutor()
     private val resumePrefs by lazy { getSharedPreferences(Prefs.RESUME, MODE_PRIVATE) }
+    private val searchRender = Runnable { if (!isDestroyed) render() }
     private val settings by lazy { getSharedPreferences(Prefs.SETTINGS, MODE_PRIVATE) }
 
     private val wallpaperLauncher =
@@ -394,6 +395,9 @@ class MainActivity : AppCompatActivity() {
         }
 
         recycler.layoutManager = LinearLayoutManager(this)
+        // Smoother scrolling: keep a few more rows ready and skip change animations on full rebuilds.
+        recycler.setItemViewCacheSize(12)
+        recycler.itemAnimator = null
         allowBtn.setOnClickListener { requestPermission(audio = section == Section.MUSIC) }
         onBackPressedDispatcher.addCallback(this, backCallback)
         btnBack.setOnClickListener { goBack() }
@@ -415,8 +419,12 @@ class MainActivity : AppCompatActivity() {
             override fun beforeTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
             override fun onTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
             override fun afterTextChanged(s: Editable?) {
-                query = s?.toString().orEmpty()
-                render()
+                val next = s?.toString().orEmpty()
+                if (next == query) return
+                query = next
+                // Wait for a short pause in typing so big libraries don't rebuild on every key.
+                searchBox.removeCallbacks(searchRender)
+                if (next.isEmpty()) render() else searchBox.postDelayed(searchRender, 180)
             }
         })
 

@@ -485,6 +485,13 @@ object TorrentEngine {
 
 /** Torrents download avuthunnappudu app close chesina kuda continue. */
 class TorrentService : Service() {
+
+    /** Android 15+: data-sync services get ~6 hours; stop cleanly instead of crashing. */
+    override fun onTimeout(startId: Int, fgsType: Int) {
+        android.util.Log.w("NexService", "Foreground time limit reached, stopping")
+        stopForeground(STOP_FOREGROUND_REMOVE)
+        stopSelf()
+    }
     companion object {
         private const val CHANNEL = "downloads"
         private const val NOTIF_ID = 4502

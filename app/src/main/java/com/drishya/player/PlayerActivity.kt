@@ -63,6 +63,7 @@ import androidx.media3.common.TrackSelectionOverride
 import androidx.media3.common.Tracks
 import androidx.media3.common.VideoSize
 import androidx.media3.common.util.UnstableApi
+import androidx.media3.exoplayer.ExoPlaybackException
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.transformer.Composition
 import androidx.media3.transformer.EditedMediaItem
@@ -892,6 +893,7 @@ class PlayerActivity : AppCompatActivity() {
 
         override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
             titleView.text = mediaItem?.mediaMetadata?.title
+            restoreAudioAfterError()
             cancelUpNext()
             refreshGlass()
             if (reason != Player.MEDIA_ITEM_TRANSITION_REASON_PLAYLIST_CHANGED) {
@@ -951,6 +953,7 @@ class PlayerActivity : AppCompatActivity() {
         }
 
         override fun onPlayerError(error: PlaybackException) {
+            if (recoverFromError(error)) return
             showHud(getString(R.string.play_error, error.errorCodeName), 3500)
         }
     }
@@ -1003,6 +1006,81 @@ class PlayerActivity : AppCompatActivity() {
             dr.setBounds(0, 0, dp(16), dp(16))
             tv.setCompoundDrawablesRelative(dr, null, null, null)
         }
+    }
+
+    // ================================================================ playback recovery
+
+    private var errorItemIndex = -1
+    private var errorRetries = 0
+    private var audioOffForError = false
+
+    /** Audio was switched off for one broken file; the next video gets its sound back. */
+    private fun restoreAudioAfterError() {
+        if (!audioOffForError) return
+        audioOffForError = false
+        player?.let {
+            it.trackSelectionParameters = it.trackSelectionParameters.buildUpon()
+                .setTrackTypeDisabled(C.TRACK_TYPE_AUDIO, false)
+                .build()
+        }
+    }
+
+    /**
+     * Try to keep playing instead of freezing on an error screen:
+     * live window → jump to live edge, broken audio codec → play video without it,
+     * network drop → retry once, anything else in a playlist → skip to the next video.
+     */
+    private fun recoverFromError(error: PlaybackException): Boolean {
+        val p = player ?: return false
+        val index = p.currentMediaItemIndex
+        if (index != errorItemIndex) {
+            errorItemIndex = index
+            errorRetries = 0
+        }
+        if (errorRetries >= 2) return skipBrokenItem(p, error)
+        errorRetries++
+        val position = p.currentPosition.coerceAtLeast(0L)
+        when {
+            error.errorCode == PlaybackException.ERROR_CODE_BEHIND_LIVE_WINDOW -> {
+                p.seekToDefaultPosition()
+                p.prepare()
+                return true
+            }
+            error is ExoPlaybackException && error.type == ExoPlaybackException.TYPE_RENDERER &&
+                error.rendererType == C.TRACK_TYPE_AUDIO -> {
+                p.trackSelectionParameters = p.trackSelectionParameters.buildUpon()
+                    .setTrackTypeDisabled(C.TRACK_TYPE_AUDIO, true)
+                    .build()
+                audioOffForError = true
+                p.seekTo(index, position)
+                p.prepare()
+                p.play()
+                showHud(getString(R.string.play_audio_unsupported), 3500)
+                return true
+            }
+            error.errorCode == PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_FAILED ||
+                error.errorCode == PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_TIMEOUT ||
+                error.errorCode == PlaybackException.ERROR_CODE_TIMEOUT -> {
+                handler.postDelayed({
+                    val q = player ?: return@postDelayed
+                    if (q.playerError == null) return@postDelayed
+                    q.seekTo(index, position)
+                    q.prepare()
+                }, 1500)
+                showHud(getString(R.string.play_retrying), 2000)
+                return true
+            }
+        }
+        return skipBrokenItem(p, error)
+    }
+
+    private fun skipBrokenItem(p: ExoPlayer, error: PlaybackException): Boolean {
+        if (!p.hasNextMediaItem()) return false
+        showHud(getString(R.string.play_error_skipped, error.errorCodeName), 3000)
+        p.seekToNextMediaItem()
+        p.prepare()
+        p.play()
+        return true
     }
 
     private fun speedText(sp: Float): String =

@@ -233,6 +233,13 @@ object DownloadStore {
 /** HLS (.m3u8) ni MP4 ga maarchi save chese foreground service. */
 class FetchService : Service() {
 
+    /** Android 15+: data-sync services get ~6 hours; stop cleanly instead of crashing. */
+    override fun onTimeout(startId: Int, fgsType: Int) {
+        android.util.Log.w("NexService", "Foreground time limit reached, stopping")
+        stopForeground(STOP_FOREGROUND_REMOVE)
+        stopSelf()
+    }
+
     data class Job(
         val id: String,
         val name: String,

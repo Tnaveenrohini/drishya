@@ -487,4 +487,7 @@
     <string name="wifi_send_preparing">Preparing the video…</string>
     <string name="privacy_policy_title">Privacy Policy</string>
     <string name="privacy_policy_unavailable">Could not open the privacy policy.</string>
+    <string name="play_audio_unsupported">This audio format isn\'t supported. Playing video without sound.</string>
+    <string name="play_retrying">Connection lost. Retrying…</string>
+    <string name="play_error_skipped">Couldn\'t play (%s). Skipped to the next video.</string>
 </resources>
