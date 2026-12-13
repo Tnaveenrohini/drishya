@@ -1047,7 +1047,7 @@ class PlayerActivity : AppCompatActivity() {
                 return true
             }
             error is ExoPlaybackException && error.type == ExoPlaybackException.TYPE_RENDERER &&
-                error.rendererType == C.TRACK_TYPE_AUDIO -> {
+                MimeTypes.isAudio(error.rendererFormat?.sampleMimeType) -> {
                 p.trackSelectionParameters = p.trackSelectionParameters.buildUpon()
                     .setTrackTypeDisabled(C.TRACK_TYPE_AUDIO, true)
                     .build()
