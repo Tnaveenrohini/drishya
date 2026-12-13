@@ -35,13 +35,18 @@ mk "Screen recording 2026-12-10" "/sdcard/Movies/Screen recordings" 3 0
 ffmpeg -loglevel error -y -f lavfi -i "sine=frequency=330" -t 30 -metadata title="Vennela Raatri" -metadata artist="Sample Artist" media/song.mp3
 adb shell mkdir -p /sdcard/Music && adb push -q media/song.mp3 /sdcard/Music/song.mp3 >/dev/null
 
+adb shell settings put secure immersive_mode_confirmations confirmed
+
 # First launch: permission screen --------------------------------------------
 adb shell am start -n "$SPLASH" >/dev/null
-shot splash 0.6
+shot splash 0.7
 shot permission 4
+adb shell input keyevent KEYCODE_BACK; sleep 1
+adb shell am force-stop $PKG
 adb shell pm grant $PKG android.permission.READ_MEDIA_VIDEO
 adb shell pm grant $PKG android.permission.READ_MEDIA_AUDIO
 adb shell pm grant $PKG android.permission.POST_NOTIFICATIONS || true
+adb shell pm grant $PKG android.permission.READ_MEDIA_VISUAL_USER_SELECTED || true
 adb shell content call --method scan_volume --uri content://media --arg external_primary >/dev/null 2>&1 || true
 sleep 8
 
@@ -52,7 +57,7 @@ ID=$(adb shell content query --uri content://media/external/video/media --projec
 echo "Long video id: $ID"
 adb shell am start -n "$PLAYER" -a android.intent.action.VIEW -d "content://media/external/video/media/$ID" -t video/mp4 >/dev/null
 sleep 18
-adb shell input tap 540 1170
+adb shell input keyevent KEYCODE_MEDIA_PAUSE
 shot player 1.5
 adb shell input keyevent KEYCODE_BACK; sleep 2
 adb shell input keyevent KEYCODE_HOME; sleep 2
