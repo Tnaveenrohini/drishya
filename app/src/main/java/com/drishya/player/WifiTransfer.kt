@@ -233,7 +233,7 @@ class WifiServer(private val ctx: Context, private val onSaved: (String) -> Unit
 
         private val PAGE = """<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>NexPlay Wi-Fi transfer</title>
+<title>Filmi Play Wi-Fi transfer</title>
 <style>
 *{box-sizing:border-box}body{margin:0;min-height:100vh;background:#F6F2FF;color:#1B1033;font-family:system-ui,Segoe UI,Roboto,Arial,sans-serif;display:flex;justify-content:center}
 .wrap{width:100%;max-width:720px;padding:40px 20px}
@@ -250,7 +250,7 @@ p{color:#5D4F7A;line-height:1.5}
 .bar{height:6px;border-radius:3px;background:#F1EBDD;margin-top:8px;overflow:hidden}.bar i{display:block;height:100%;width:0;background:#A3500C}
 .done .bar i{background:#16A34A}.fail .bar i{background:#DC2626}
 </style></head><body><div class="wrap">
-<div class="brand"><div class="logo"><svg width="20" height="20" viewBox="0 0 24 24"><path d="M7 4v16l13-8z" fill="#fff"/></svg></div>NexPlay</div>
+<div class="brand"><div class="logo"><svg width="20" height="20" viewBox="0 0 24 24"><path d="M7 4v16l13-8z" fill="#fff"/></svg></div>Filmi Play</div>
 <p>Drop movies, songs or any file here. They go straight to the phone over Wi-Fi. Keep the Wi-Fi transfer screen open on the phone until every file shows Done.</p>
 <label id="drop"><b>Drop files here</b>or<br><span class="btn">Choose files</span><input id="pick" type="file" multiple hidden></label>
 <div id="list"></div>

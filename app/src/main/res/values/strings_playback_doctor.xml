@@ -2,7 +2,7 @@
 <resources>
     <string name="playback_doctor">Playback Doctor</string>
     <string name="doctor_no_video_sample">There is no local video measurement yet. Play a video on this device, then tap Refresh.</string>
-    <string name="doctor_cast_note">The receiver is decoding this video. NexPlay can only measure playback on this device.</string>
+    <string name="doctor_cast_note">The receiver is decoding this video. Filmi Play can only measure playback on this device.</string>
     <string name="doctor_decoder_line">Decoder: %1$s\nMode: %2$s</string>
     <string name="doctor_frames_line">Rendered frames: %1$d\nDropped frames: %2$d</string>
     <string name="doctor_hardware">Hardware-accelerated (reported by Android)</string>

@@ -35,7 +35,7 @@ internal object CrashDiagnostics {
         val now = System.currentTimeMillis()
         val stage = stageNearExit(c, Process.myPid(), now)
         val summary = buildString {
-            appendLine("NexPlay ${appVersion(c)} crash report")
+            appendLine("Filmi Play ${appVersion(c)} crash report")
             appendLine("Android API ${Build.VERSION.SDK_INT}")
             appendLine("Exception: ${e.javaClass.name}")
             appendLine(if (t == android.os.Looper.getMainLooper().thread) "Thread: main" else "Thread: worker")
@@ -79,7 +79,7 @@ internal object CrashDiagnostics {
         val reason = reasonLabel(exit.reason, exit.status) ?: return null
         val stage = stageNearExit(c, exit.pid, exit.timestamp)
         val text = buildString {
-            appendLine("NexPlay · Android process report")
+            appendLine("Filmi Play · Android process report")
             appendLine("Installed version: ${appVersion(c)}")
             appendLine("Android API ${Build.VERSION.SDK_INT}")
             appendLine("Exit: $reason (status ${exit.status})")
