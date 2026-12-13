@@ -1,4 +1,4 @@
-name: Build Filmi Play 2.25.26 for Play Internal Testing
+name: Build Filmi Play 2.25.27 for Play Internal Testing
 on:
   push:
     branches: [redesign/filmi-play-refresh]
@@ -43,20 +43,20 @@ jobs:
           java -cp "$bt:$libs" com.android.tools.build.bundletool.BundleToolMain validate --bundle="$aab"
           java -cp "$bt:$libs" com.android.tools.build.bundletool.BundleToolMain dump manifest --bundle="$aab" > "$RUNNER_TEMP/manifest.txt"
           grep -F 'package="com.nexwavestudio.nexplay"' "$RUNNER_TEMP/manifest.txt"
-          grep -F 'android:versionCode="78"' "$RUNNER_TEMP/manifest.txt"
-          grep -F 'android:versionName="2.25.26"' "$RUNNER_TEMP/manifest.txt"
+          grep -F 'android:versionCode="79"' "$RUNNER_TEMP/manifest.txt"
+          grep -F 'android:versionName="2.25.27"' "$RUNNER_TEMP/manifest.txt"
           sha256sum "$aab"
-          cp "$aab" "$RUNNER_TEMP/Filmi-Play-2.25.26.aab"
+          cp "$aab" "$RUNNER_TEMP/Filmi-Play-2.25.27.aab"
       - name: Attach the bundle to a private draft release (visible only to repo owners)
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          tag=filmi-play-v2.25.26-internal
+          tag=filmi-play-v2.25.27-internal
           # Drafts have no real tag yet, so remove earlier Filmi Play draft builds by id.
           gh api "repos/$GITHUB_REPOSITORY/releases?per_page=50" \
             --jq '.[] | select(.draft and (.name | startswith("Filmi Play 2.25."))) | .id' |
             while read -r id; do gh api -X DELETE "repos/$GITHUB_REPOSITORY/releases/$id"; done
-          gh release create "$tag" "$RUNNER_TEMP/Filmi-Play-2.25.26.aab" --draft --target "$GITHUB_SHA" \
-            --title "Filmi Play 2.25.26 (78) internal" \
+          gh release create "$tag" "$RUNNER_TEMP/Filmi-Play-2.25.27.aab" --draft --target "$GITHUB_SHA" \
+            --title "Filmi Play 2.25.27 (79) internal" \
             --notes "Signed Play bundle for Internal testing. Draft: only repository owners can see it." -R "$GITHUB_REPOSITORY"

@@ -265,21 +265,24 @@ class CompareVideoActivity : AppCompatActivity() {
             v.setPadding(dp(16) + bars.left, dp(12) + bars.top, dp(16) + bars.right, dp(16) + bars.bottom)
             insets
         }
-        val title = TextView(this).apply {
-            setText(R.string.compare_title)
-            textSize = 24f
-            setTextColor(UiColors.text(this@CompareVideoActivity))
-        }
-        content.addView(title)
-        content.addView(MaterialButton(this).apply {
-            setText(R.string.compare_back)
+        // Design: back arrow and title on one row; the two videos stacked A over B
+        val header = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL }
+        header.addView(android.widget.ImageButton(this).apply {
+            setImageResource(R.drawable.ic_back)
+            imageTintList = android.content.res.ColorStateList.valueOf(UiColors.text(this@CompareVideoActivity))
+            background = null
+            contentDescription = getString(R.string.compare_back)
             setOnClickListener { finish() }
-        })
-        val pair = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            setBaselineAligned(false)
-        }
-        val height = (resources.configuration.screenWidthDp / 3).coerceIn(108, 220)
+        }, LinearLayout.LayoutParams(dp(44), dp(44)))
+        header.addView(TextView(this).apply {
+            setText(R.string.compare_title)
+            textSize = 22f
+            setTypeface(typeface, android.graphics.Typeface.BOLD)
+            setTextColor(UiColors.text(this@CompareVideoActivity))
+        }, LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = dp(4) })
+        content.addView(header, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(8) })
+        val pair = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        val height = ((resources.configuration.screenWidthDp - 32) * 9 / 16).coerceIn(108, 360)
         for (i in 0..1) {
             val column = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
             val view = PlayerView(this).apply {
@@ -288,15 +291,27 @@ class CompareVideoActivity : AppCompatActivity() {
                 contentDescription = getString(if (i == 0) R.string.compare_left else R.string.compare_right)
             }
             pictures[i] = view
-            column.addView(view, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(height)))
-            column.addView(MaterialButton(this).apply {
+            val frame = android.widget.FrameLayout(this).apply {
+                clipToOutline = true
+                background = Afterlight.shape(this@CompareVideoActivity, 0xFF000000.toInt(), 14)
+            }
+            frame.addView(view, android.widget.FrameLayout.LayoutParams(-1, -1))
+            frame.addView(TextView(this).apply {
+                text = if (i == 0) "A" else "B"
+                textSize = 15f; gravity = Gravity.CENTER
+                setTypeface(typeface, android.graphics.Typeface.BOLD)
+                setTextColor(UiColors.onAccent(this@CompareVideoActivity))
+                background = Afterlight.shape(this@CompareVideoActivity, UiColors.accent(this@CompareVideoActivity), 10)
+            }, android.widget.FrameLayout.LayoutParams(dp(32), dp(32)).apply { leftMargin = dp(12); topMargin = dp(12) })
+            column.addView(frame, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(height)))
+            column.addView(MaterialButton(this, null, com.google.android.material.R.attr.materialButtonOutlinedStyle).apply {
                 setText(if (i == 0) R.string.compare_pick_left else R.string.compare_pick_right)
                 setOnClickListener {
                     if (i == 0) pickLeft.launch(VIDEO_TYPES) else pickRight.launch(VIDEO_TYPES)
                 }
             }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
-            pair.addView(column, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply {
-                if (i == 0) marginEnd = dp(8)
+            pair.addView(column, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+                if (i == 0) bottomMargin = dp(8)
             })
         }
         content.addView(pair)
@@ -333,7 +348,7 @@ class CompareVideoActivity : AppCompatActivity() {
         }
         content.addView(seek)
         transport = MaterialButton(this).apply { setOnClickListener { togglePlayback() } }
-        audio = MaterialButton(this).apply {
+        audio = MaterialButton(this, null, com.google.android.material.R.attr.materialButtonOutlinedStyle).apply {
             setOnClickListener {
                 audioSource = (audioSource + 1) % 3
                 applyVolumes()
@@ -349,7 +364,7 @@ class CompareVideoActivity : AppCompatActivity() {
         content.addView(status)
         return ScrollView(this).apply {
             isFillViewport = true
-            setBackgroundColor(UiColors.surface(this@CompareVideoActivity))
+            setBackgroundColor(UiColors.background(this@CompareVideoActivity))
             addView(content)
         }
     }

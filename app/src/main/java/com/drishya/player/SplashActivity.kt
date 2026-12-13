@@ -20,6 +20,13 @@ class SplashActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_splash)
         findViewById<View>(R.id.splash_root).setOnClickListener { openHome() }
+        // "Filmi" in the app colour, like the header (design)
+        findViewById<android.widget.TextView>(R.id.splash_name)?.let { name ->
+            val app = getString(R.string.app_name)
+            if (app.contains(' ')) name.text = android.text.SpannableString(app).apply {
+                setSpan(android.text.style.ForegroundColorSpan(UiColors.accent(this@SplashActivity)), 0, app.indexOf(' '), 0)
+            }
+        }
 
         // Skip the custom sequence if Android's animations are off.
         if (!ValueAnimator.areAnimatorsEnabled()) return
