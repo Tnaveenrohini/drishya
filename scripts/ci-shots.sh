@@ -63,8 +63,7 @@ adb shell input keyevent KEYCODE_BACK; sleep 2
 adb shell input keyevent KEYCODE_HOME; sleep 2
 
 open_screen song; shot song 7
-adb shell input keyevent KEYCODE_BACK; sleep 1
-open_screen home; shot home_song 6
+adb shell input keyevent KEYCODE_BACK; shot home_song 4
 
 for s in folders "folder:Camera" playlists "search:araku" music downloads me colour theme; do
   open_screen "$s"
