@@ -1,4 +1,4 @@
-name: Build Filmi Play 2.25.23 for Play Internal Testing
+name: Build Filmi Play 2.25.24 for Play Internal Testing
 on:
   push:
     branches: [redesign/filmi-play-refresh]
@@ -43,20 +43,20 @@ jobs:
           java -cp "$bt:$libs" com.android.tools.build.bundletool.BundleToolMain validate --bundle="$aab"
           java -cp "$bt:$libs" com.android.tools.build.bundletool.BundleToolMain dump manifest --bundle="$aab" > "$RUNNER_TEMP/manifest.txt"
           grep -F 'package="com.nexwavestudio.nexplay"' "$RUNNER_TEMP/manifest.txt"
-          grep -F 'android:versionCode="75"' "$RUNNER_TEMP/manifest.txt"
-          grep -F 'android:versionName="2.25.23"' "$RUNNER_TEMP/manifest.txt"
+          grep -F 'android:versionCode="76"' "$RUNNER_TEMP/manifest.txt"
+          grep -F 'android:versionName="2.25.24"' "$RUNNER_TEMP/manifest.txt"
           sha256sum "$aab"
-          cp "$aab" "$RUNNER_TEMP/Filmi-Play-2.25.23.aab"
+          cp "$aab" "$RUNNER_TEMP/Filmi-Play-2.25.24.aab"
       - name: Attach the bundle to a private draft release (visible only to repo owners)
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          tag=filmi-play-v2.25.23-internal
-          # Drafts have no real tag yet, so remove earlier draft builds of this version by id.
+          tag=filmi-play-v2.25.24-internal
+          # Drafts have no real tag yet, so remove earlier Filmi Play draft builds by id.
           gh api "repos/$GITHUB_REPOSITORY/releases?per_page=50" \
-            --jq '.[] | select(.draft and .name == "Filmi Play 2.25.23 (75) internal") | .id' |
+            --jq '.[] | select(.draft and (.name | startswith("Filmi Play 2.25."))) | .id' |
             while read -r id; do gh api -X DELETE "repos/$GITHUB_REPOSITORY/releases/$id"; done
-          gh release create "$tag" "$RUNNER_TEMP/Filmi-Play-2.25.23.aab" --draft --target "$GITHUB_SHA" \
-            --title "Filmi Play 2.25.23 (75) internal" \
+          gh release create "$tag" "$RUNNER_TEMP/Filmi-Play-2.25.24.aab" --draft --target "$GITHUB_SHA" \
+            --title "Filmi Play 2.25.24 (76) internal" \
             --notes "Signed Play bundle for Internal testing. Draft: only repository owners can see it." -R "$GITHUB_REPOSITORY"
