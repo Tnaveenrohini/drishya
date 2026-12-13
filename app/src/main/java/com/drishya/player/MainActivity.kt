@@ -1097,7 +1097,7 @@ class MainActivity : AppCompatActivity() {
             else -> getString(R.string.app_name)
         }
         val wordmark = !inside && !selecting && !music
-        bigTitle.textSize = if (wordmark) 40f else 26f
+        bigTitle.textSize = if (wordmark) 34f else 26f  // room for the icon on narrow phones
         bigTitle.letterSpacing = if (wordmark) -.05f else 0f
         // The Filmi Play icon sits beside the wordmark on every top-level page.
         headerAppIcon.visibility = if (wordmark) View.VISIBLE else View.GONE
