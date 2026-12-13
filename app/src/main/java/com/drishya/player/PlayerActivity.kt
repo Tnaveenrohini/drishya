@@ -609,7 +609,7 @@ class PlayerActivity : AppCompatActivity() {
         // Mundu select chesina Flikk Surround mode malli on
         val sm = settings.getInt("surround", 0)
         if (sm > 0 && PlayerHolder.surround != sm) PlayerHolder.setSurround(sm)
-        p.currentMediaItem?.let { titleView.text = it.mediaMetadata.title }
+        p.currentMediaItem?.let { titleView.text = displayTitle(it.mediaMetadata.title) }
         updatePlayIcon()
         updateMarkers()
         if (abB != C.TIME_UNSET) {
@@ -634,7 +634,7 @@ class PlayerActivity : AppCompatActivity() {
         val pos = if (saved > RESUME_MIN_MS) saved else 0L
         if (saved > RESUME_MIN_MS) showHud(getString(R.string.resumed_from, formatTime(saved)), 1500)
         lastMediaId = first.mediaId
-        titleView.text = first.mediaMetadata.title
+        titleView.text = displayTitle(first.mediaMetadata.title)
         subOriginal = null
         subDelayMs = 0L
         p.setMediaItems(items, pendingIndex, pos)
@@ -892,7 +892,7 @@ class PlayerActivity : AppCompatActivity() {
         }
 
         override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
-            titleView.text = mediaItem?.mediaMetadata?.title
+            titleView.text = displayTitle(mediaItem?.mediaMetadata?.title)
             restoreAudioAfterError()
             cancelUpNext()
             refreshGlass()
@@ -1990,6 +1990,13 @@ class PlayerActivity : AppCompatActivity() {
         quickScroll.visibility = quickRowVisibility
     }
 
+    /** "Trip day 2.mp4" → "Trip day 2": the design shows names without video file extensions. */
+    private fun displayTitle(t: CharSequence?): CharSequence? {
+        val str = t?.toString() ?: return t
+        val ext = str.substringAfterLast('.', "").lowercase()
+        return if (ext in setOf("mp4", "mkv", "avi", "webm", "mov", "m4v", "3gp", "ts", "flv", "wmv")) str.substringBeforeLast('.') else t
+    }
+
     /** Landscape: 84dp play with 52dp skip buttons; portrait keeps the compact card sizes. */
     private fun sizeTransport(big: Boolean) {
         fun size(v: View, d: Int, gap: Int) {
@@ -2000,7 +2007,7 @@ class PlayerActivity : AppCompatActivity() {
         }
         size(btnPlay, if (big) 84 else 56, if (big) 28 else 12)
         btnPlay.setPadding(dp(if (big) 25 else 16), dp(if (big) 25 else 16), dp(if (big) 25 else 16), dp(if (big) 25 else 16))
-        btnPlay.setBackgroundResource(if (big) R.drawable.afterlight_lime else R.drawable.glass_play_white)
+        btnPlay.setBackgroundResource(if (big) R.drawable.bg_gold_circle else R.drawable.glass_play_white)
         listOf(R.id.btn_rew, R.id.btn_fwd).forEach { id -> findViewById<TextView>(id)?.let { size(it, if (big) 52 else 44, 0) } }
     }
 

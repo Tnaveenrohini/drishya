@@ -516,6 +516,10 @@ class MainActivity : AppCompatActivity() {
                 screen == "me" -> bottomNav.selectedItemId = R.id.nav_me
                 screen == "colour" -> { bottomNav.selectedItemId = R.id.nav_me; recycler.postDelayed({ chooseAppColour() }, 600) }
                 screen == "theme" -> { bottomNav.selectedItemId = R.id.nav_me; recycler.postDelayed({ chooseTheme() }, 600) }
+                screen == "song" && allTracks.isNotEmpty() -> launchPlayer(
+                    allTracks.map { it.uri.toString() }, allTracks.map { it.title }, 0, audio = true,
+                    artists = allTracks.map { it.artist },
+                )
                 screen.startsWith("folder:") -> { foldersOpen = true; openFolder = screen.substringAfter(':'); render() }
                 screen.startsWith("search:") -> { toggleSearch(); searchBox.setText(screen.substringAfter(':')) }
             }
@@ -808,7 +812,7 @@ class MainActivity : AppCompatActivity() {
             chip.maxLines = 1
             chip.setTextColor(ContextCompat.getColorStateList(this, R.color.tab_chip_text))
             chip.background = ContextCompat.getDrawable(this, R.drawable.bg_tab_chip)
-            chip.setPadding(dockDp(20), 0, dockDp(20), 0)
+            chip.setPadding(dockDp(16), 0, dockDp(16), 0)
             chip.layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, dockDp(44))
             tabs.addTab(tabs.newTab().setCustomView(chip))
         }
@@ -1473,7 +1477,7 @@ class MainActivity : AppCompatActivity() {
             return
         }
         miniBar.visibility = View.VISIBLE
-        miniTitle.text = last.name
+        miniTitle.text = last.title
         miniSub.text = getString(
             R.string.paused_at,
             formatTime(resumePrefs.getLong(last.uri.toString(), 0L))
