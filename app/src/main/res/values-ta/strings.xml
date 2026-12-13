@@ -448,4 +448,25 @@
     <string name="nas_saved">சேமிக்கப்பட்டது</string>
     <string name="nas_add">பகிர்ந்த கோப்புறையைச் சேர்</string>
     <string name="nas_none">இன்னும் PC அல்லது NAS இல்லை. ஸ்ட்ரீம் செய்ய பகிர்ந்த கோப்புறையைச் சேர்.</string>
+    <string name="pp_up_next">அடுத்து</string>
+    <string name="pp_from">%1$s இலிருந்து</string>
+    <string name="pp_subtitles">வசனங்கள்</string>
+    <string name="pp_audio">ஆடியோ</string>
+    <string name="pp_speed">வேகம்</string>
+    <string name="pp_sleep">தூக்கம்</string>
+    <string name="pp_pip">PiP</string>
+    <string name="pl_len_hm">%1$d ம %2$d நி</string>
+    <string name="pl_len_m">%1$d நி</string>
+    <string name="pl_made_by_you">நீங்கள் உருவாக்கியது</string>
+    <string name="pl_play_all">அனைத்தையும் இயக்கு</string>
+    <string name="pl_shuffle">கலக்கு</string>
+    <plurals name="pl_videos">
+        <item quantity="one">%d வீடியோ</item>
+        <item quantity="other">%d வீடியோக்கள்</item>
+    </plurals>
+    <string name="compare_title_short">வீடியோக்களை ஒப்பிடு</string>
+    <string name="compare_sub">அதே தருணம், பக்கம் பக்கமாக</string>
+    <string name="compare_audio_a">ஆடியோ: A</string>
+    <string name="compare_audio_b">ஆடியோ: B</string>
+    <string name="compare_swap">A / B மாற்று</string>
 </resources>

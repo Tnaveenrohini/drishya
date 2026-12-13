@@ -35,8 +35,11 @@ class CompareVideoActivity : AppCompatActivity() {
     private val players = arrayOfNulls<ExoPlayer>(2)
     private val errors = booleanArrayOf(false, false)
     private val pictures = arrayOfNulls<PlayerView>(2)
-    private lateinit var transport: MaterialButton
-    private lateinit var audio: MaterialButton
+    private lateinit var transport: TextView
+    private lateinit var playIcon: android.widget.ImageView
+    private lateinit var audio: TextView
+    private val names = arrayOfNulls<TextView>(2)
+    private val hints = arrayOfNulls<TextView>(2)
     private lateinit var seek: SeekBar
     private lateinit var time: TextView
     private lateinit var status: TextView
@@ -225,10 +228,20 @@ class CompareVideoActivity : AppCompatActivity() {
     private fun updateUi() {
         val end = sharedEnd()
         transport.isEnabled = hasTimeline() && errors.none { it }
-        transport.showText(getText(if (wantsPlay) R.string.compare_pause else R.string.compare_play))
+        transport.contentDescription = getText(if (wantsPlay) R.string.compare_pause else R.string.compare_play)
+        playIcon.setImageResource(if (wantsPlay) R.drawable.ic_pause else R.drawable.ic_play)
+        playIcon.alpha = if (transport.isEnabled) 1f else .45f
+        for (i in 0..1) {
+            val f = files[i]
+            names[i]?.apply {
+                visibility = if (f == null) View.GONE else View.VISIBLE
+                f?.let { u -> showText(fileName(u)) }
+            }
+            hints[i]?.visibility = if (f == null) View.VISIBLE else View.GONE
+        }
         audio.showText(getText(when (audioSource) {
-            0 -> R.string.compare_audio_left
-            1 -> R.string.compare_audio_right
+            0 -> R.string.compare_audio_a
+            1 -> R.string.compare_audio_b
             else -> R.string.compare_audio_mute
         }))
         seek.isEnabled = transport.isEnabled
@@ -253,38 +266,47 @@ class CompareVideoActivity : AppCompatActivity() {
         if (!android.text.TextUtils.equals(text, next)) text = next
     }
 
-    private fun makeContent(): View {
-        val content = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(dp(16), dp(12), dp(16), dp(16))
+    private fun fileName(u: Uri): String = runCatching {
+        contentResolver.query(u, arrayOf(android.provider.OpenableColumns.DISPLAY_NAME), null, null, null)?.use {
+            if (it.moveToFirst()) it.getString(0) else null
         }
+    }.getOrNull()?.substringBeforeLast('.') ?: u.lastPathSegment.orEmpty()
+
+    private fun swap() {
+        val a = files[0]; val b = files[1]
+        if (a == null || b == null) return
+        select(0, b); select(1, a)
+        audioSource = when (audioSource) { 0 -> 1; 1 -> 0; else -> 2 }
+        applyVolumes(); updateUi()
+    }
+
+    /** Design: "Compare videos" — two edge-to-edge panes, A over B, then one transport row. */
+    private fun makeContent(): View {
+        val ink = UiColors.text(this); val muted = UiColors.muted(this); val accent = UiColors.accent(this)
+        val content = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         ViewCompat.setOnApplyWindowInsetsListener(content) { v, insets ->
-            val bars = insets.getInsets(
-                WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout()
-            )
-            v.setPadding(dp(16) + bars.left, dp(12) + bars.top, dp(16) + bars.right, dp(16) + bars.bottom)
+            val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
+            v.setPadding(bars.left, bars.top, bars.right, bars.bottom)
             insets
         }
-        // Design: back arrow and title on one row; the two videos stacked A over B
-        val header = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL }
+        val header = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL; setPadding(dp(6), dp(14), dp(8), dp(6)) }
         header.addView(android.widget.ImageButton(this).apply {
             setImageResource(R.drawable.ic_back)
-            imageTintList = android.content.res.ColorStateList.valueOf(UiColors.text(this@CompareVideoActivity))
+            imageTintList = android.content.res.ColorStateList.valueOf(ink)
             background = null
             contentDescription = getString(R.string.compare_back)
             setOnClickListener { finish() }
         }, LinearLayout.LayoutParams(dp(44), dp(44)))
-        header.addView(TextView(this).apply {
-            setText(R.string.compare_title)
-            textSize = 22f
-            setTypeface(typeface, android.graphics.Typeface.BOLD)
-            setTextColor(UiColors.text(this@CompareVideoActivity))
-        }, LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = dp(4) })
-        content.addView(header, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(8) })
-        val pair = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        val height = ((resources.configuration.screenWidthDp - 32) * 9 / 16).coerceIn(108, 360)
+        val titles = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        titles.addView(TextView(this).apply {
+            setText(R.string.compare_title_short); textSize = 22f; typeface = Fonts.heading(context); letterSpacing = -.02f; setTextColor(ink)
+        })
+        titles.addView(TextView(this).apply { setText(R.string.compare_sub); textSize = 13f; typeface = Fonts.body(context); setTextColor(muted) })
+        header.addView(titles, LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = dp(4) })
+        content.addView(header)
+
+        val height = resources.configuration.screenWidthDp * 9 / 16
         for (i in 0..1) {
-            val column = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
             val view = PlayerView(this).apply {
                 useController = false
                 setShowBuffering(PlayerView.SHOW_BUFFERING_WHEN_PLAYING)
@@ -292,34 +314,45 @@ class CompareVideoActivity : AppCompatActivity() {
             }
             pictures[i] = view
             val frame = android.widget.FrameLayout(this).apply {
-                clipToOutline = true
-                background = Afterlight.shape(this@CompareVideoActivity, 0xFF000000.toInt(), 14)
+                setBackgroundColor(if (i == 0) 0xFF3A2A17.toInt() else 0xFF33291C.toInt())
+                isFocusable = true
+                setOnClickListener { if (i == 0) pickLeft.launch(VIDEO_TYPES) else pickRight.launch(VIDEO_TYPES) }
             }
             frame.addView(view, android.widget.FrameLayout.LayoutParams(-1, -1))
             frame.addView(TextView(this).apply {
                 text = if (i == 0) "A" else "B"
-                textSize = 15f; gravity = Gravity.CENTER
-                setTypeface(typeface, android.graphics.Typeface.BOLD)
+                textSize = 15f; gravity = Gravity.CENTER; typeface = Fonts.body(context, 700)
                 setTextColor(UiColors.onAccent(this@CompareVideoActivity))
-                background = Afterlight.shape(this@CompareVideoActivity, UiColors.accent(this@CompareVideoActivity), 10)
+                background = Afterlight.shape(this@CompareVideoActivity, accent, 10)
             }, android.widget.FrameLayout.LayoutParams(dp(32), dp(32)).apply { leftMargin = dp(12); topMargin = dp(12) })
-            column.addView(frame, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(height)))
-            column.addView(MaterialButton(this, null, com.google.android.material.R.attr.materialButtonOutlinedStyle).apply {
+            val name = TextView(this).apply {
+                textSize = 12f; typeface = Fonts.body(context, 600); setTextColor(0xFFF6F1E7.toInt())
+                maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END
+                setPadding(dp(10), dp(6), dp(10), dp(6))
+                background = Afterlight.shape(this@CompareVideoActivity, 0xBF0E0D12.toInt(), 10)
+                visibility = View.GONE
+            }
+            names[i] = name
+            frame.addView(name, android.widget.FrameLayout.LayoutParams(-2, -2).apply { leftMargin = dp(52); topMargin = dp(12); rightMargin = dp(12) })
+            val hint = TextView(this).apply {
                 setText(if (i == 0) R.string.compare_pick_left else R.string.compare_pick_right)
-                setOnClickListener {
-                    if (i == 0) pickLeft.launch(VIDEO_TYPES) else pickRight.launch(VIDEO_TYPES)
-                }
-            }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
-            pair.addView(column, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
-                if (i == 0) bottomMargin = dp(8)
-            })
+                textSize = 14f; typeface = Fonts.body(context, 600); setTextColor(0xFFF6F1E7.toInt())
+                setPadding(dp(14), dp(8), dp(14), dp(8))
+                background = Afterlight.shape(this@CompareVideoActivity, 0x990E0D12.toInt(), 18, 0x40FFFFFF)
+            }
+            hints[i] = hint
+            frame.addView(hint, android.widget.FrameLayout.LayoutParams(-2, -2, Gravity.CENTER))
+            content.addView(frame, LinearLayout.LayoutParams(-1, dp(height)).apply { if (i == 1) topMargin = dp(4) })
         }
-        content.addView(pair)
-        time = TextView(this).apply { gravity = Gravity.CENTER }
-        content.addView(time)
+
+        val seekRow = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL; setPadding(dp(20), dp(14), dp(20), 0) }
+        time = TextView(this).apply { textSize = 12f; typeface = Fonts.body(context, 600); setTextColor(ink) }
         seek = SeekBar(this).apply {
             max = SEEK_STEPS
             contentDescription = getString(R.string.compare_seek)
+            progressTintList = android.content.res.ColorStateList.valueOf(accent)
+            thumbTintList = android.content.res.ColorStateList.valueOf(accent)
+            progressBackgroundTintList = android.content.res.ColorStateList.valueOf(UiColors.line(context))
             setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
                 override fun onStartTrackingTouch(bar: SeekBar) {
                     scrubbing = true
@@ -346,25 +379,50 @@ class CompareVideoActivity : AppCompatActivity() {
                 }
             })
         }
-        content.addView(seek)
-        transport = MaterialButton(this).apply { setOnClickListener { togglePlayback() } }
-        audio = MaterialButton(this, null, com.google.android.material.R.attr.materialButtonOutlinedStyle).apply {
+        seekRow.addView(time)
+        seekRow.addView(seek, LinearLayout.LayoutParams(0, -2, 1f))
+        content.addView(seekRow)
+
+        val row = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL; setPadding(dp(20), dp(12), dp(20), 0) }
+        fun pill(label: CharSequence?) = TextView(this).apply {
+            text = label; textSize = 13f; typeface = Fonts.body(context, 600); setTextColor(ink); gravity = Gravity.CENTER
+            setPadding(dp(14), 0, dp(14), 0)
+            background = Afterlight.shape(this@CompareVideoActivity, android.graphics.Color.TRANSPARENT, 20, UiColors.line(context))
+            isFocusable = true
+        }
+        audio = pill(null).apply {
             setOnClickListener {
                 audioSource = (audioSource + 1) % 3
                 applyVolumes()
                 updateUi()
             }
         }
-        content.addView(transport)
-        content.addView(audio)
+        row.addView(audio, LinearLayout.LayoutParams(-2, dp(40)))
+        row.addView(View(this), LinearLayout.LayoutParams(0, 1, 1f))
+        transport = TextView(this)
+        val playBox = android.widget.FrameLayout(this).apply {
+            background = android.graphics.drawable.GradientDrawable().apply { shape = android.graphics.drawable.GradientDrawable.OVAL; setColor(accent) }
+            isFocusable = true
+            setOnClickListener { if (transport.isEnabled) togglePlayback() }
+        }
+        playIcon = android.widget.ImageView(this).apply {
+            imageTintList = android.content.res.ColorStateList.valueOf(UiColors.onAccent(this@CompareVideoActivity))
+        }
+        playBox.addView(playIcon, android.widget.FrameLayout.LayoutParams(dp(28), dp(28), Gravity.CENTER))
+        row.addView(playBox, LinearLayout.LayoutParams(dp(60), dp(60)))
+        row.addView(View(this), LinearLayout.LayoutParams(0, 1, 1f))
+        row.addView(pill(getString(R.string.compare_swap)).apply { setOnClickListener { swap() } }, LinearLayout.LayoutParams(-2, dp(40)))
+        content.addView(row)
+
         status = TextView(this).apply {
-            setTextColor(UiColors.muted(this@CompareVideoActivity))
+            textSize = 12f; typeface = Fonts.body(context); setTextColor(muted)
+            setPadding(dp(20), dp(14), dp(20), dp(20))
             accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
         }
         content.addView(status)
         return ScrollView(this).apply {
             isFillViewport = true
-            setBackgroundColor(UiColors.background(this@CompareVideoActivity))
+            setBackgroundColor(0xFF0E0D12.toInt())
             addView(content)
         }
     }

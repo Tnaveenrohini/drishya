@@ -445,4 +445,25 @@
     <string name="nas_saved">सेव है</string>
     <string name="nas_add">शेयर फ़ोल्डर जोड़ें</string>
     <string name="nas_none">अभी कोई PC या NAS नहीं। स्ट्रीम करने के लिए शेयर फ़ोल्डर जोड़ें।</string>
+    <string name="pp_up_next">आगे</string>
+    <string name="pp_from">%1$s से</string>
+    <string name="pp_subtitles">सबटाइटल</string>
+    <string name="pp_audio">ऑडियो</string>
+    <string name="pp_speed">स्पीड</string>
+    <string name="pp_sleep">स्लीप</string>
+    <string name="pp_pip">PiP</string>
+    <string name="pl_len_hm">%1$d घं %2$d मि</string>
+    <string name="pl_len_m">%1$d मि</string>
+    <string name="pl_made_by_you">आपने बनाई</string>
+    <string name="pl_play_all">सब चलाएँ</string>
+    <string name="pl_shuffle">शफ़ल</string>
+    <plurals name="pl_videos">
+        <item quantity="one">%d वीडियो</item>
+        <item quantity="other">%d वीडियो</item>
+    </plurals>
+    <string name="compare_title_short">वीडियो तुलना</string>
+    <string name="compare_sub">एक ही पल, साथ-साथ</string>
+    <string name="compare_audio_a">ऑडियो: A</string>
+    <string name="compare_audio_b">ऑडियो: B</string>
+    <string name="compare_swap">A / B बदलें</string>
 </resources>

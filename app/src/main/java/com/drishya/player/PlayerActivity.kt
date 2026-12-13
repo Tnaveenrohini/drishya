@@ -945,6 +945,7 @@ class PlayerActivity : AppCompatActivity() {
 
         override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
             titleView.text = displayTitle(mediaItem?.mediaMetadata?.title)
+            titleView.post { bindPortrait() }
             restoreAudioAfterError()
             cancelUpNext()
             refreshGlass()
@@ -997,6 +998,7 @@ class PlayerActivity : AppCompatActivity() {
         override fun onVideoSizeChanged(videoSize: VideoSize) {
             if (videoSize.width == 0 || videoSize.height == 0) return
             refreshGlass()
+            arrangePortraitPanel()
             if (manualOrientation || isInPictureInPictureMode) return
             val w = videoSize.width * videoSize.pixelWidthHeightRatio
             requestedOrientation =
@@ -1183,6 +1185,7 @@ class PlayerActivity : AppCompatActivity() {
             text = parts.joinToString(" · ")
             visibility = if (parts.isEmpty()) View.GONE else View.VISIBLE
         }
+        bindPortrait()
     }
 
     private fun showControls() {
@@ -1982,15 +1985,72 @@ class PlayerActivity : AppCompatActivity() {
 
     override fun onConfigurationChanged(newConfig: android.content.res.Configuration) {
         super.onConfigurationChanged(newConfig)
-        arrangeAfterlightLandscape()
+        arrangePortraitPanel()
         ViewCompat.requestApplyInsets(controls)
+    }
+
+    // ---------------------------------------------------------------- portrait player (design)
+
+    private var portrait: PortraitPanel? = null
+
+    private fun portraitWanted(): Boolean {
+        if (resources.configuration.orientation != Configuration.ORIENTATION_PORTRAIT || isInPictureInPictureMode) return false
+        val vs = player?.videoSize ?: return false
+        if (vs.width == 0 || vs.height == 0) return false
+        return vs.width * vs.pixelWidthHeightRatio >= vs.height
+    }
+
+    /** Landscape video held upright: video on top in 16:9, details and Up next underneath. */
+    private fun arrangePortraitPanel() {
+        val want = portraitWanted()
+        val base = root as? FrameLayout
+        val top = ViewCompat.getRootWindowInsets(root)?.getInsets(WindowInsetsCompat.Type.systemBars())?.top ?: 0
+        val boxH = resources.displayMetrics.widthPixels * 9 / 16 + top
+        listOf(R.id.player_view, R.id.player_view_360, R.id.controls, R.id.cast_overlay).forEach { id ->
+            val v = findViewById<View>(id) ?: return@forEach
+            (v.layoutParams as? FrameLayout.LayoutParams)?.let { lp ->
+                lp.height = if (want) boxH else ViewGroup.LayoutParams.MATCH_PARENT
+                lp.gravity = Gravity.TOP
+                v.layoutParams = lp
+            }
+        }
+        if (want && base != null) {
+            val panel = portrait ?: PortraitPanel(this).also { pp ->
+                pp.setActions(listOf(
+                    PortraitPanel.Action(R.drawable.ic_run, R.string.pp_speed) { findViewById<View>(R.id.q_speed).performClick() },
+                    PortraitPanel.Action(R.drawable.ic_audio_speaker, R.string.pp_audio) { findViewById<View>(R.id.chip_audio).performClick() },
+                    PortraitPanel.Action(R.drawable.ic_cc_box, R.string.pp_subtitles) { findViewById<View>(R.id.chip_cc).performClick() },
+                    PortraitPanel.Action(R.drawable.ic_moon, R.string.pp_sleep) { findViewById<View>(R.id.q_sleep).performClick() },
+                    PortraitPanel.Action(R.drawable.ic_pip, R.string.pp_pip) { findViewById<View>(R.id.btn_pip).performClick() },
+                ))
+                portrait = pp
+            }
+            if (panel.view.parent == null) {
+                base.addView(panel.view, base.indexOfChild(controls) + 1, FrameLayout.LayoutParams(-1, -1).apply { topMargin = boxH })
+            } else (panel.view.layoutParams as FrameLayout.LayoutParams).let { it.topMargin = boxH; panel.view.layoutParams = it }
+            bindPortrait()
+        } else portrait?.view?.let { base?.removeView(it) }
+        arrangeAfterlightLandscape()
+        val inPanel = portrait?.view?.parent != null
+        findViewById<View>(R.id.afterlight_quick_actions)?.visibility = if (inPanel) View.GONE else quickRowVisibility
+        (titleView.parent as? View)?.visibility = if (inPanel) View.GONE else View.VISIBLE
+        listOf(R.id.chip_cc, R.id.chip_audio, R.id.btn_minimize).forEach { id ->
+            findViewById<View>(id)?.visibility = if (inPanel) View.GONE else View.VISIBLE
+        }
+        if (inPanel) sizeTransport(big = false)
+    }
+
+    private fun bindPortrait() {
+        val pp = portrait ?: return
+        if (pp.view.parent == null) return
+        pp.bind(titleView.text, findViewById<TextView>(R.id.player_meta).text, player, null)
     }
 
     /** Move the same controls rather than creating duplicate seek listeners or playback state. */
     private fun arrangeAfterlightLandscape() {
         val conf = resources.configuration
-        val wide = conf.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE &&
-            conf.screenWidthDp >= 470
+        val wide = (conf.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE &&
+            conf.screenWidthDp >= 470) || portrait?.view?.parent != null
         if (wide == playerSlots.isNotEmpty()) return
         val floor = bottomBox as? LinearLayout ?: return
         val bar = topBar as? LinearLayout ?: return

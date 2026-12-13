@@ -616,4 +616,25 @@
     <string name="nas_saved">Saved</string>
     <string name="nas_add">Add a shared folder</string>
     <string name="nas_none">No PC or NAS added yet. Add a shared folder to stream from it.</string>
+    <string name="pp_up_next">Up next</string>
+    <string name="pp_from">From %1$s</string>
+    <string name="pp_subtitles">Subtitles</string>
+    <string name="pp_audio">Audio</string>
+    <string name="pp_speed">Speed</string>
+    <string name="pp_sleep">Sleep</string>
+    <string name="pp_pip">PiP</string>
+    <string name="pl_len_hm">%1$d h %2$d m</string>
+    <string name="pl_len_m">%1$d m</string>
+    <string name="pl_made_by_you">Made by you</string>
+    <string name="pl_play_all">Play all</string>
+    <string name="pl_shuffle">Shuffle</string>
+    <plurals name="pl_videos">
+        <item quantity="one">%d video</item>
+        <item quantity="other">%d videos</item>
+    </plurals>
+    <string name="compare_title_short">Compare videos</string>
+    <string name="compare_sub">Same moment, side by side</string>
+    <string name="compare_audio_a">Audio: A</string>
+    <string name="compare_audio_b">Audio: B</string>
+    <string name="compare_swap">Swap A / B</string>
 </resources>

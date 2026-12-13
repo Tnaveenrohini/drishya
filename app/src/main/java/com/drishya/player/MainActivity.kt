@@ -539,7 +539,13 @@ class MainActivity : AppCompatActivity() {
                 screen == "kids" -> { KidsMode.enable(this, allVideos.map { it.folder }.toSet(), 0); enterKidsUi() }
                 screen == "kidsoff" -> { KidsMode.disable(this); render() }
                 screen == "nas" -> openNas()
-                screen == "playlist" -> { Library.playlists(this).firstOrNull()?.let { openPlaylist = it.key; tab = 2; render() } }
+                screen == "playlist" -> {
+                    if (Library.userPlaylistNames(this).isEmpty()) {
+                        Library.create(this, "Family")
+                        allVideos.take(5).forEach { Library.add(this, "Family", it.uri.toString()) }
+                    }
+                    openPlaylist = Library.userPlaylistNames(this).first(); tab = 2; render()
+                }
                 screen == "wifi" -> startActivity(Intent(this, WifiTransferActivity::class.java))
                 screen == "compare" -> startActivity(Intent(this, CompareVideoActivity::class.java))
                 screen.startsWith("folder:") -> { foldersOpen = true; openFolder = screen.substringAfter(':'); render() }
@@ -1280,6 +1286,20 @@ class MainActivity : AppCompatActivity() {
                     showEmpty(getString(R.string.empty_playlist), false)
                 } else {
                     showVideos(vids, q)
+                    if (q.isEmpty() && !selecting) {
+                        // Design: cover, big name and Play all / Shuffle above the list
+                        val label = playlistLabel(playlist)
+                        bigTitle.text = ""
+                        subTitle.visibility = View.GONE
+                        recycler.adapter?.let { list ->
+                            @Suppress("UNCHECKED_CAST")
+                            recycler.adapter = androidx.recyclerview.widget.ConcatAdapter(
+                                PlaylistHeaderAdapter(label, vids,
+                                    playAll = { openPlayer(vids, 0) },
+                                    shuffle = { val mixed = vids.shuffled(); openPlayer(mixed, 0) }),
+                                list as RecyclerView.Adapter<RecyclerView.ViewHolder>)
+                        }
+                    }
                 }
             }
             foldersOpen && q.isEmpty() -> showFolders()

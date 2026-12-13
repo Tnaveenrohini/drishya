@@ -473,4 +473,25 @@
     <string name="nas_saved">సేవ్ అయింది</string>
     <string name="nas_add">షేర్డ్ ఫోల్డర్ జోడించండి</string>
     <string name="nas_none">ఇంకా PC లేదా NAS జోడించలేదు. స్ట్రీమ్ చేయడానికి షేర్డ్ ఫోల్డర్ జోడించండి.</string>
+    <string name="pp_up_next">తర్వాత</string>
+    <string name="pp_from">%1$s నుంచి</string>
+    <string name="pp_subtitles">సబ్‌టైటిల్స్</string>
+    <string name="pp_audio">ఆడియో</string>
+    <string name="pp_speed">వేగం</string>
+    <string name="pp_sleep">స్లీప్</string>
+    <string name="pp_pip">PiP</string>
+    <string name="pl_len_hm">%1$d గం %2$d ని</string>
+    <string name="pl_len_m">%1$d ని</string>
+    <string name="pl_made_by_you">మీరు చేసింది</string>
+    <string name="pl_play_all">అన్నీ ప్లే</string>
+    <string name="pl_shuffle">షఫుల్</string>
+    <plurals name="pl_videos">
+        <item quantity="one">%d వీడియో</item>
+        <item quantity="other">%d వీడియోలు</item>
+    </plurals>
+    <string name="compare_title_short">వీడియోలు పోల్చండి</string>
+    <string name="compare_sub">ఒకే క్షణం, పక్కపక్కనే</string>
+    <string name="compare_audio_a">ఆడియో: A</string>
+    <string name="compare_audio_b">ఆడియో: B</string>
+    <string name="compare_swap">A / B మార్చు</string>
 </resources>
