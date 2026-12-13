@@ -1099,7 +1099,8 @@ class MainActivity : AppCompatActivity() {
         val wordmark = !inside && !selecting && !music
         bigTitle.textSize = if (wordmark) 40f else 26f
         bigTitle.letterSpacing = if (wordmark) -.05f else 0f
-        headerAppIcon.visibility = View.GONE
+        // The Filmi Play icon sits beside the wordmark on every top-level page.
+        headerAppIcon.visibility = if (wordmark) View.VISIBLE else View.GONE
         // Kids mode: no bottom bar, no select / delete; the menu button becomes "exit" (PIN)
         val kids = KidsMode.on(this)
         findViewById<View>(R.id.nav_dock).visibility = if (kids) View.GONE else View.VISIBLE
