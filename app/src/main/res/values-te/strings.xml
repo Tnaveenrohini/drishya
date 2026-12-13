@@ -394,4 +394,14 @@
     <string name="theme_light_short">లైట్</string>
     <string name="mini_hint_paused">పాజ్ అయింది · తెరవడానికి పైకి స్వైప్ చేయండి</string>
     <string name="mini_hint_loading">లోడ్ అవుతోంది · తెరవడానికి పైకి స్వైప్ చేయండి</string>
+    <string name="shrink_whatsapp">WhatsApp కోసం చిన్నగా చేయండి</string>
+    <string name="shrink_title">చిన్నగా చేస్తోంది…</string>
+    <string name="shrink_note">480p కాపీ Movies / Filmi Play లో సేవ్ అవుతుంది. అసలు వీడియో అలాగే ఉంటుంది.</string>
+    <string name="shrink_done">అయింది: %1$s → %2$s</string>
+    <string name="shrink_failed">చిన్నగా చేయలేకపోయింది %1$s</string>
+    <string name="audio_language">ఆడియో భాష</string>
+    <string name="audio_language_detail">వీడియోలో చాలా భాషలు ఉంటే ఇదే ముందు</string>
+    <string name="audio_lang_original">వీడియో డిఫాల్ట్</string>
+    <string name="resume_from">%1$s నుంచి కొనసాగుతోంది</string>
+    <string name="start_over">మొదటి నుంచి</string>
 </resources>

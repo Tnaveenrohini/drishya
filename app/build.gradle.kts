@@ -20,8 +20,8 @@ android {
                 arguments += listOf("-DCMAKE_BUILD_TYPE=Release", "-DANDROID_STL=c++_static")
             }
         }
-        versionCode = 80
-        versionName = "2.25.28"
+        versionCode = 81
+        versionName = "2.25.29"
     }
 
     // Signing: GitHub Secrets lo unna private release key matrame (repo lo key ledu).
@@ -113,6 +113,7 @@ dependencies {
     implementation("androidx.media3:media3-exoplayer-dash:$media3")
     // Trim (video clip cut chesi save)
     implementation("androidx.media3:media3-transformer:$media3")
+    implementation("androidx.media3:media3-effect:$media3") // 480p resize for "Make smaller for WhatsApp"
     // AC3 / E-AC3 / DTS / TrueHD audio (MKV movies lo common) — FFmpeg decoder, GPL-3.0
     implementation("org.jellyfin.media3:media3-ffmpeg-decoder:$media3+1")
 

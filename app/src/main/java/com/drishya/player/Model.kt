@@ -31,6 +31,7 @@ object Prefs {
     const val SETTINGS = "settings"
     const val BG_PLAY = "bg_play"
     const val THEME = "theme_mode"
+    const val AUDIO_LANG = "audio_lang"
 }
 
 object VideoRepository {

@@ -632,17 +632,69 @@ class PlayerActivity : AppCompatActivity() {
         val first = items[pendingIndex]
         val saved = resumePrefs.getLong(first.mediaId, 0L)
         val pos = if (saved > RESUME_MIN_MS) saved else 0L
-        if (saved > RESUME_MIN_MS) showHud(getString(R.string.resumed_from, formatTime(saved)), 1500)
+        if (saved > RESUME_MIN_MS) showResumePill(saved)
         lastMediaId = first.mediaId
         titleView.text = displayTitle(first.mediaMetadata.title)
         subOriginal = null
         subDelayMs = 0L
         p.setMediaItems(items, pendingIndex, pos)
+        applyAudioLanguage(p)
         PlayerHolder.applyPlayMode(PlayerHolder.playMode)
         p.prepare()
         p.play()
         Library.markPlayed(this, first.mediaId)
         showControls()
+    }
+
+    /** Me > Playback > Audio language: pick that track first when a video has several. */
+    private fun applyAudioLanguage(p: ExoPlayer) {
+        val lang = settings.getString(Prefs.AUDIO_LANG, "").orEmpty()
+        p.trackSelectionParameters = p.trackSelectionParameters.buildUpon()
+            .setPreferredAudioLanguage(lang.ifEmpty { null })
+            .build()
+    }
+
+    // ---- "Resumed from 50:21 · Start over" pill (stays for a few seconds, never blocks playback)
+    private var resumePill: View? = null
+    private val hideResumePill = Runnable {
+        resumePill?.let { pill -> pill.animate().alpha(0f).setDuration(200).withEndAction { (pill.parent as? ViewGroup)?.removeView(pill) }.start() }
+        resumePill = null
+    }
+
+    private fun showResumePill(saved: Long) {
+        handler.removeCallbacks(hideResumePill)
+        resumePill?.let { (it.parent as? ViewGroup)?.removeView(it) }
+        val host = findViewById<ViewGroup>(R.id.root) ?: return
+        val pill = LinearLayout(this).apply {
+            gravity = android.view.Gravity.CENTER_VERTICAL
+            background = Afterlight.shape(this@PlayerActivity, 0xE6141219.toInt(), 24, 0x33FFFFFF)
+            setPadding(dp(16), dp(5), dp(5), dp(5))
+            elevation = dp(6).toFloat()
+        }
+        pill.addView(TextView(this).apply {
+            text = getString(R.string.resume_from, formatTime(saved))
+            setTextColor(0xFFF6F1E7.toInt()); textSize = 13f
+            setTypeface(typeface, android.graphics.Typeface.BOLD)
+        })
+        pill.addView(TextView(this).apply {
+            setText(R.string.start_over)
+            setTextColor(AccentColour.onBright); textSize = 13f
+            setTypeface(typeface, android.graphics.Typeface.BOLD)
+            gravity = android.view.Gravity.CENTER
+            minHeight = dp(40)
+            setPadding(dp(14), 0, dp(14), 0)
+            background = Afterlight.shape(this@PlayerActivity, AccentColour.bright, 20)
+            isFocusable = true
+            setOnClickListener {
+                player?.seekTo(0L)
+                handler.post(hideResumePill)
+            }
+        }, LinearLayout.LayoutParams(-2, dp(40)).apply { marginStart = dp(12) })
+        host.addView(pill, FrameLayout.LayoutParams(-2, -2, android.view.Gravity.TOP or android.view.Gravity.CENTER_HORIZONTAL).apply {
+            topMargin = dp(76)
+        })
+        resumePill = pill
+        handler.postDelayed(hideResumePill, 7000)
     }
 
     private fun savePosition() {
@@ -911,7 +963,7 @@ class PlayerActivity : AppCompatActivity() {
                 val saved = resumePrefs.getLong(mediaItem.mediaId, 0L)
                 if (saved > RESUME_MIN_MS) {
                     player?.seekTo(saved)
-                    showHud(getString(R.string.resumed_from, formatTime(saved)), 1500)
+                    showResumePill(saved)
                 }
             }
             if (mediaItem?.mediaId != lastMediaId) {

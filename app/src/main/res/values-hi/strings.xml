@@ -366,4 +366,14 @@
     <string name="theme_light_short">लाइट</string>
     <string name="mini_hint_paused">रुका हुआ · खोलने के लिए ऊपर स्वाइप करें</string>
     <string name="mini_hint_loading">लोड हो रहा है · खोलने के लिए ऊपर स्वाइप करें</string>
+    <string name="shrink_whatsapp">WhatsApp के लिए छोटा करें</string>
+    <string name="shrink_title">छोटा किया जा रहा है…</string>
+    <string name="shrink_note">480p कॉपी Movies / Filmi Play में सेव होगी। असली वीडियो वैसा ही रहेगा।</string>
+    <string name="shrink_done">हो गया: %1$s → %2$s</string>
+    <string name="shrink_failed">छोटा नहीं हो सका %1$s</string>
+    <string name="audio_language">ऑडियो भाषा</string>
+    <string name="audio_language_detail">कई भाषाएँ हों तो यह पहले</string>
+    <string name="audio_lang_original">वीडियो डिफ़ॉल्ट</string>
+    <string name="resume_from">%1$s से जारी</string>
+    <string name="start_over">शुरू से</string>
 </resources>

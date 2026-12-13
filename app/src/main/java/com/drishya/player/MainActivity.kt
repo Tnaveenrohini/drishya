@@ -1594,6 +1594,8 @@ class MainActivity : AppCompatActivity() {
             getString(R.string.share),
         )
         if (inPlaylist != null) options += getString(R.string.remove_from_playlist)
+        options += getString(R.string.shrink_whatsapp)
+        val shrinkIndex = options.lastIndex
         val isPriv = Privacy.isPrivate(this, uri)
         val wifiIndex = if (!isPriv) {
             options += getString(R.string.nex_wifi_video_share)
@@ -1608,6 +1610,7 @@ class MainActivity : AppCompatActivity() {
             .setItems(options.toTypedArray()) { _, which ->
                 when {
                     which == deleteIndex -> askDelete(listOf(v))
+                    which == shrinkIndex -> WhatsAppShrink.start(this, v)
                     which == privIndex -> {
                         if (isPriv) Privacy.remove(this, uri) else movePrivate(listOf(uri))
                         afterPrivacyChange()
@@ -2004,6 +2007,7 @@ class MainActivity : AppCompatActivity() {
                     MeRow(getString(R.string.language), R.drawable.ic_language, langLabel) { chooseLanguage() },
                 )),
                 MeGroup(getString(R.string.playback_settings), listOf(
+                    MeRow(getString(R.string.audio_language), R.drawable.ic_language, audioLanguageLabel()) { chooseAudioLanguage() },
                     MeRow(getString(R.string.background_play), R.drawable.ic_headphones, toggle = bg) {
                         settings.edit().putBoolean(Prefs.BG_PLAY, !bg).apply()
                         render()
@@ -2234,6 +2238,28 @@ class MainActivity : AppCompatActivity() {
             settings.edit().putString(DockAccent.PREF, choices[index].key).apply()
             updateDock(bottomNav.selectedItemId, animate = false)
             // Rebind the selected value without sending the reader back to the top.
+            val scroll = recycler.layoutManager?.onSaveInstanceState()
+            render()
+            if (scroll != null) recycler.layoutManager?.onRestoreInstanceState(scroll)
+        }
+    }
+
+    private val audioLangs = listOf("" to 0, "te" to R.string.language_telugu, "hi" to R.string.language_hindi,
+        "ta" to R.string.language_tamil, "en" to R.string.language_english)
+
+    private fun audioLanguageLabel(): String {
+        val code = settings.getString(Prefs.AUDIO_LANG, "").orEmpty()
+        val res = audioLangs.firstOrNull { it.first == code }?.second ?: 0
+        return if (res == 0) getString(R.string.audio_lang_original) else getString(res)
+    }
+
+    private fun chooseAudioLanguage() {
+        val code = settings.getString(Prefs.AUDIO_LANG, "").orEmpty()
+        val options = audioLangs.map { (_, res) -> Afterlight.Option(if (res == 0) getString(R.string.audio_lang_original) else getString(res)) }
+        Afterlight.choose(this, getString(R.string.audio_language), options,
+            audioLangs.indexOfFirst { it.first == code }.coerceAtLeast(0),
+            subtitle = getString(R.string.audio_language_detail)) { i ->
+            settings.edit().putString(Prefs.AUDIO_LANG, audioLangs[i].first).apply()
             val scroll = recycler.layoutManager?.onSaveInstanceState()
             render()
             if (scroll != null) recycler.layoutManager?.onRestoreInstanceState(scroll)

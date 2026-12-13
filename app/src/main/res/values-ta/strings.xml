@@ -369,4 +369,14 @@
     <string name="theme_light_short">ஒளி</string>
     <string name="mini_hint_paused">இடைநிறுத்தம் · திறக்க மேலே ஸ்வைப் செய்யவும்</string>
     <string name="mini_hint_loading">ஏற்றுகிறது · திறக்க மேலே ஸ்வைப் செய்யவும்</string>
+    <string name="shrink_whatsapp">WhatsApp-க்கு சிறியதாக்கு</string>
+    <string name="shrink_title">சிறியதாக்குகிறது…</string>
+    <string name="shrink_note">480p நகல் Movies / Filmi Play இல் சேமிக்கப்படும். மூலம் அப்படியே இருக்கும்.</string>
+    <string name="shrink_done">முடிந்தது: %1$s → %2$s</string>
+    <string name="shrink_failed">சிறியதாக்க முடியவில்லை %1$s</string>
+    <string name="audio_language">ஆடியோ மொழி</string>
+    <string name="audio_language_detail">பல மொழிகள் இருந்தால் இதை முதலில் தேர்வு செய்</string>
+    <string name="audio_lang_original">வீடியோ இயல்பு</string>
+    <string name="resume_from">%1$s இலிருந்து தொடர்கிறது</string>
+    <string name="start_over">தொடக்கத்திலிருந்து</string>
 </resources>
