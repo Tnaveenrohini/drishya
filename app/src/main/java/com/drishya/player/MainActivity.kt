@@ -706,6 +706,8 @@ class MainActivity : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
+        // A header button can come back from a menu or another screen still lit; settle it.
+        listOf<View>(btnSearch, btnSelect, btnMenu).forEach { it.isPressed = false; it.jumpDrawablesToCurrentState() }
         CrashLog.take(this)?.let { report ->
             MaterialAlertDialogBuilder(this)
                 .setTitle(R.string.crash_title)
@@ -1084,6 +1086,7 @@ class MainActivity : AppCompatActivity() {
 
     private fun showHomeMenu(anchor: View) {
         PopupMenu(this, anchor).apply {
+            setOnDismissListener { anchor.isPressed = false; anchor.jumpDrawablesToCurrentState() }
             menuInflater.inflate(R.menu.home_more, menu)
             setForceShowIcon(true)
             menu.findItem(R.id.m_compare_videos).isVisible = !KidsMode.on(this@MainActivity)
@@ -1907,6 +1910,7 @@ class MainActivity : AppCompatActivity() {
 
     private fun showMusicMenu(anchor: View) {
         PopupMenu(this, anchor).apply {
+            setOnDismissListener { anchor.isPressed = false; anchor.jumpDrawablesToCurrentState() }
             setForceShowIcon(true)
             menu.add(0, 1, 0, R.string.show_all_audio).setIcon(R.drawable.ic_music).isCheckable = true
             menu.findItem(1).isChecked = showAllAudio()
