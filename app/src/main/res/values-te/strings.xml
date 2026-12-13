@@ -447,4 +447,30 @@
     <string name="fp_dl_free_of">%2$s లో %1$s ఖాళీ</string>
     <string name="fp_dl_ours">Filmi Play %1$s</string>
     <string name="fp_dl_other">ఇతర యాప్స్ %1$s</string>
+    <string name="wifi_sub">ఒకే Wi-Fi లో మాత్రమే · ఇంటర్నెట్ వాడదు</string>
+    <string name="wifi_tab_send">పంపండి</string>
+    <string name="wifi_tab_receive">తీసుకోండి</string>
+    <string name="wifi_qr_send_title">ఈ వీడియో డౌన్‌లోడ్ చేయడానికి స్కాన్ చేయండి</string>
+    <string name="wifi_qr_send_hint">ఇంకో ఫోన్‌లో కెమెరా ఓపెన్ చేయండి</string>
+    <string name="wifi_qr_recv_title">ఈ ఫోన్‌కి ఫైల్స్ పంపడానికి స్కాన్ చేయండి</string>
+    <string name="wifi_qr_recv_hint">లేదా అదే Wi-Fi లో ఏ బ్రౌజర్‌లోనైనా ఈ అడ్రస్ ఓపెన్ చేయండి</string>
+    <string name="wifi_link_ends">%1$s · లింక్ %2$s లో ముగుస్తుంది</string>
+    <string name="wifi_trust">ఈ Wi-Fi లో లింక్ ఉన్న ఎవరైనా వాడొచ్చు. నమ్మకమైన నెట్‌వర్క్‌లో మాత్రమే షేర్ చేయండి.</string>
+    <string name="wifi_stop_send">షేరింగ్ ఆపండి</string>
+    <string name="wifi_stop_recv">తీసుకోవడం ఆపండి</string>
+    <string name="wifi_pick_video">పంపడానికి వీడియో ఎంచుకోండి</string>
+    <string name="wifi_pick_first">కోడ్ కోసం వీడియో ఎంచుకోండి</string>
+    <plurals name="wifi_received_n">
+        <item quantity="one">%d ఫైల్ వచ్చింది</item>
+        <item quantity="other">%d ఫైల్స్ వచ్చాయి</item>
+    </plurals>
+    <string name="kids_short">కిడ్స్</string>
+    <string name="kids_exit">బయటకు</string>
+    <string name="kids_note">పెద్దవాళ్లు ఎంచుకున్న వీడియోలు మాత్రమే. సెట్టింగ్స్, డిలీట్ దాగి ఉంటాయి.</string>
+    <string name="nas_title">PC లేదా NAS నుంచి ప్లే</string>
+    <string name="nas_sub">షేర్ చేసిన ఫోల్డర్స్ Wi-Fi లో స్ట్రీమ్</string>
+    <string name="nas_online">ఆన్‌లైన్</string>
+    <string name="nas_saved">సేవ్ అయింది</string>
+    <string name="nas_add">షేర్డ్ ఫోల్డర్ జోడించండి</string>
+    <string name="nas_none">ఇంకా PC లేదా NAS జోడించలేదు. స్ట్రీమ్ చేయడానికి షేర్డ్ ఫోల్డర్ జోడించండి.</string>
 </resources>

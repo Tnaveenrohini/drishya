@@ -590,4 +590,30 @@
     <string name="fp_dl_free_of">%1$s free of %2$s</string>
     <string name="fp_dl_ours">Filmi Play %1$s</string>
     <string name="fp_dl_other">Other apps %1$s</string>
+    <string name="wifi_sub">Same Wi-Fi only · no internet used</string>
+    <string name="wifi_tab_send">Send</string>
+    <string name="wifi_tab_receive">Receive</string>
+    <string name="wifi_qr_send_title">Scan to download this video</string>
+    <string name="wifi_qr_send_hint">Open the phone camera on the other device</string>
+    <string name="wifi_qr_recv_title">Scan to send files to this phone</string>
+    <string name="wifi_qr_recv_hint">Or open the address in any browser on the same Wi-Fi</string>
+    <string name="wifi_link_ends">%1$s · link ends in %2$s</string>
+    <string name="wifi_trust">Anyone on this Wi-Fi with the link can use it. Share only on networks you trust.</string>
+    <string name="wifi_stop_send">Stop sharing</string>
+    <string name="wifi_stop_recv">Stop receiving</string>
+    <string name="wifi_pick_video">Choose a video to send</string>
+    <string name="wifi_pick_first">Pick a video to get a code</string>
+    <plurals name="wifi_received_n">
+        <item quantity="one">%d file received</item>
+        <item quantity="other">%d files received</item>
+    </plurals>
+    <string name="kids_short">Kids</string>
+    <string name="kids_exit">Exit</string>
+    <string name="kids_note">Only the videos a parent picked. Settings and delete are hidden.</string>
+    <string name="nas_title">Play from PC or NAS</string>
+    <string name="nas_sub">Stream shared folders over Wi-Fi</string>
+    <string name="nas_online">Online</string>
+    <string name="nas_saved">Saved</string>
+    <string name="nas_add">Add a shared folder</string>
+    <string name="nas_none">No PC or NAS added yet. Add a shared folder to stream from it.</string>
 </resources>

@@ -419,4 +419,30 @@
     <string name="fp_dl_free_of">%2$s में %1$s खाली</string>
     <string name="fp_dl_ours">Filmi Play %1$s</string>
     <string name="fp_dl_other">दूसरे ऐप %1$s</string>
+    <string name="wifi_sub">सिर्फ़ एक ही Wi-Fi · इंटरनेट नहीं लगता</string>
+    <string name="wifi_tab_send">भेजें</string>
+    <string name="wifi_tab_receive">पाएँ</string>
+    <string name="wifi_qr_send_title">यह वीडियो डाउनलोड करने के लिए स्कैन करें</string>
+    <string name="wifi_qr_send_hint">दूसरे फ़ोन का कैमरा खोलें</string>
+    <string name="wifi_qr_recv_title">इस फ़ोन पर फ़ाइलें भेजने के लिए स्कैन करें</string>
+    <string name="wifi_qr_recv_hint">या उसी Wi-Fi पर किसी भी ब्राउज़र में यह पता खोलें</string>
+    <string name="wifi_link_ends">%1$s · लिंक %2$s में खत्म</string>
+    <string name="wifi_trust">इस Wi-Fi पर लिंक वाला कोई भी इसे इस्तेमाल कर सकता है। भरोसेमंद नेटवर्क पर ही शेयर करें।</string>
+    <string name="wifi_stop_send">शेयर करना बंद करें</string>
+    <string name="wifi_stop_recv">पाना बंद करें</string>
+    <string name="wifi_pick_video">भेजने के लिए वीडियो चुनें</string>
+    <string name="wifi_pick_first">कोड के लिए वीडियो चुनें</string>
+    <plurals name="wifi_received_n">
+        <item quantity="one">%d फ़ाइल मिली</item>
+        <item quantity="other">%d फ़ाइलें मिलीं</item>
+    </plurals>
+    <string name="kids_short">किड्स</string>
+    <string name="kids_exit">बाहर</string>
+    <string name="kids_note">सिर्फ़ माता-पिता के चुने वीडियो। सेटिंग्स और डिलीट छिपे हैं।</string>
+    <string name="nas_title">PC या NAS से चलाएँ</string>
+    <string name="nas_sub">शेयर फ़ोल्डर Wi-Fi पर स्ट्रीम करें</string>
+    <string name="nas_online">ऑनलाइन</string>
+    <string name="nas_saved">सेव है</string>
+    <string name="nas_add">शेयर फ़ोल्डर जोड़ें</string>
+    <string name="nas_none">अभी कोई PC या NAS नहीं। स्ट्रीम करने के लिए शेयर फ़ोल्डर जोड़ें।</string>
 </resources>

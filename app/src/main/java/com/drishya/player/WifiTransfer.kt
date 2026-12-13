@@ -277,11 +277,35 @@ d.ondrop=function(e){e.preventDefault();d.className='';add(e.dataTransfer.files)
 }
 
 /** The phone side: shows the address to open, keeps the screen on, lists what arrived. */
+/** Design: "Wi-Fi transfer" artboard. Send one video by QR, or receive files from any browser. */
 class WifiTransferActivity : AppCompatActivity() {
     private var server: WifiServer? = null
-    private var outgoing: LocalVideoShareUi? = null
-    private lateinit var received: LinearLayout
-    private lateinit var waiting: TextView
+    private var share: LocalVideoShareServer? = null
+    private var shareGen = 0
+    private var tab = 1
+    private var sendUri: Uri? = null
+    private var sendName = ""
+    private var sendLength = -1L
+    private var shareEnds = 0L
+    private val receivedNames = ArrayList<String>()
+    private val ticker = android.os.Handler(android.os.Looper.getMainLooper())
+
+    private lateinit var tabs: LinearLayout
+    private lateinit var qr: android.widget.ImageView
+    private lateinit var qrTitle: TextView
+    private lateinit var qrHint: TextView
+    private lateinit var address: TextView
+    private lateinit var below: LinearLayout
+    private lateinit var stopBtn: TextView
+
+    private val pickVideo = registerForActivityResult(androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia()) { uri ->
+        if (uri != null) {
+            sendUri = uri
+            sendName = queryName(uri) ?: getString(R.string.title_videos)
+            sendLength = runCatching { contentResolver.openAssetFileDescriptor(uri, "r")?.use { it.length } }.getOrNull() ?: -1L
+            showTab(0)
+        }
+    }
 
     private fun dp(v: Int) = (v * resources.displayMetrics.density).toInt()
 
@@ -289,140 +313,313 @@ class WifiTransferActivity : AppCompatActivity() {
         AppAppearance.applyPalette(this)
         super.onCreate(savedInstanceState)
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-        if (intent.hasExtra(EXTRA_SEND_URI)) {
-            val uri = intent.getStringExtra(EXTRA_SEND_URI)?.let(Uri::parse)
-            if (uri == null || uri.scheme != "content" || uri.authority != "media") {
-                finish()
-                return
+        intent.getStringExtra(EXTRA_SEND_URI)?.let(Uri::parse)?.let { uri ->
+            if (uri.scheme == "content" && uri.authority == "media") {
+                sendUri = uri
+                sendName = intent.getStringExtra(EXTRA_SEND_NAME) ?: getString(R.string.title_videos)
+                sendLength = intent.getLongExtra(EXTRA_SEND_LENGTH, -1L)
+                tab = 0
             }
-            val name = intent.getStringExtra(EXTRA_SEND_NAME) ?: getString(R.string.title_videos)
-            val length = intent.getLongExtra(EXTRA_SEND_LENGTH, -1L)
-            outgoing = LocalVideoShareUi(this, uri, name, length).also { it.show() }
-            return
         }
-        val textCol = UiColors.text(this)
-        val muted = UiColors.muted(this)
-        val accent = UiColors.accent(this)
+        build()
+        showTab(tab)
+    }
 
-        val col = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(dp(20), dp(12), dp(20), dp(24))
-        }
-        val header = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-        }
+    private fun build() {
+        val text = 0xFFF6F1E7.toInt(); val muted = 0xFFABA5B5.toInt()
+        val root = android.widget.FrameLayout(this).apply { setBackgroundColor(0xFF0E0D12.toInt()) }
+        val col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+
+        val header = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL; setPadding(dp(6), dp(14), dp(8), dp(6)) }
         header.addView(android.widget.ImageButton(this).apply {
-            setImageResource(R.drawable.ic_back)
-            background = null
-            contentDescription = getString(R.string.back)
-            setOnClickListener { finish() }
+            setImageResource(R.drawable.ic_back); imageTintList = android.content.res.ColorStateList.valueOf(text)
+            background = null; contentDescription = getString(R.string.back); setOnClickListener { finish() }
         }, LinearLayout.LayoutParams(dp(44), dp(44)))
-        header.addView(TextView(this).apply {
-            setText(R.string.wifi_title)
-            textSize = 26f; typeface = Fonts.heading(context)
-            setTypeface(null, android.graphics.Typeface.BOLD)
-            setTextColor(textCol)
-            setPadding(dp(6), 0, 0, 0)
+        val titles = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        titles.addView(TextView(this).apply {
+            setText(R.string.wifi_title); textSize = 22f; typeface = Fonts.heading(context); letterSpacing = -.02f; setTextColor(text)
         })
-        col.addView(header, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(64)))
+        titles.addView(TextView(this).apply {
+            setText(R.string.wifi_sub); textSize = 13f; typeface = Fonts.body(context); setTextColor(muted)
+        })
+        header.addView(titles, LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = dp(4) })
+        col.addView(header)
+
+        tabs = LinearLayout(this).apply {
+            setPadding(dp(4), dp(4), dp(4), dp(4))
+            background = Afterlight.shape(this@WifiTransferActivity, 0xFF1A1820.toInt(), 14)
+        }
+        listOf(R.string.wifi_tab_send, R.string.wifi_tab_receive).forEachIndexed { i, label ->
+            tabs.addView(TextView(this).apply {
+                setText(label); textSize = 14f; typeface = Fonts.body(context, 600); gravity = Gravity.CENTER
+                isFocusable = true; setOnClickListener { showTab(i) }
+            }, LinearLayout.LayoutParams(0, dp(40), 1f).apply { if (i == 1) marginStart = dp(4) })
+        }
+        col.addView(tabs, LinearLayout.LayoutParams(-1, -2).apply { setMargins(dp(16), dp(6), dp(16), 0) })
 
         val card = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            background = ContextCompat.getDrawable(this@WifiTransferActivity, R.drawable.bg_card)
-            setPadding(dp(18), dp(18), dp(18), dp(18))
+            orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_HORIZONTAL
+            setPadding(dp(20), dp(20), dp(20), dp(20))
+            background = Afterlight.shape(this@WifiTransferActivity, 0xFF1A1820.toInt(), 24, 0xFF34303D.toInt())
         }
-        card.addView(TextView(this).apply {
-            setText(R.string.wifi_how)
-            textSize = 14f
-            setTextColor(muted)
-            setLineSpacing(dp(2).toFloat(), 1f)
-        })
-        val address = TextView(this).apply {
-            textSize = 24f
-            setTypeface(null, android.graphics.Typeface.BOLD)
-            setTextColor(accent)
-            setTextIsSelectable(true)
-            setPadding(0, dp(14), 0, dp(6))
+        qr = android.widget.ImageView(this).apply {
+            contentDescription = getString(R.string.wifi_send_qr)
+            background = Afterlight.shape(this@WifiTransferActivity, android.graphics.Color.WHITE, 16)
+            setPadding(dp(12), dp(12), dp(12), dp(12))
+            scaleType = android.widget.ImageView.ScaleType.FIT_CENTER
         }
-        card.addView(address)
-        card.addView(TextView(this).apply {
-            setText(R.string.wifi_keep_open)
-            textSize = 12f
-            setTextColor(muted)
-        })
-        col.addView(card, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
-            topMargin = dp(8)
-        })
+        card.addView(qr, LinearLayout.LayoutParams(dp(196), dp(196)))
+        qrTitle = TextView(this).apply { textSize = 15f; typeface = Fonts.body(context, 600); setTextColor(text); gravity = Gravity.CENTER }
+        card.addView(qrTitle, LinearLayout.LayoutParams(-2, -2).apply { topMargin = dp(14) })
+        qrHint = TextView(this).apply { textSize = 13f; typeface = Fonts.body(context); setTextColor(muted); gravity = Gravity.CENTER }
+        card.addView(qrHint, LinearLayout.LayoutParams(-2, -2).apply { topMargin = dp(4) })
+        address = TextView(this).apply {
+            textSize = 14f; typeface = Fonts.body(context, 600); setTextColor(text); gravity = Gravity.CENTER_VERTICAL
+            setTextIsSelectable(true); textDirection = android.view.View.TEXT_DIRECTION_LTR
+            setPadding(dp(12), dp(8), dp(12), dp(8))
+            background = Afterlight.shape(this@WifiTransferActivity, 0xFF0E0D12.toInt(), 12)
+            setCompoundDrawablesRelative(ContextCompat.getDrawable(context, R.drawable.ic_wifi_arcs)?.mutate()?.apply {
+                setBounds(0, 0, dp(16), dp(16)); setTint(muted)
+            }, null, null, null)
+            compoundDrawablePadding = dp(8)
+        }
+        card.addView(address, LinearLayout.LayoutParams(-2, -2).apply { topMargin = dp(12) })
+        col.addView(card, LinearLayout.LayoutParams(-1, -2).apply { setMargins(dp(16), dp(16), dp(16), 0) })
 
-        col.addView(TextView(this).apply {
-            text = getString(R.string.wifi_received).uppercase()
-            textSize = 12f
-            letterSpacing = 0.08f
-            setTypeface(null, android.graphics.Typeface.BOLD)
-            setTextColor(muted)
-            setPadding(dp(4), dp(22), 0, dp(6))
-        })
-        waiting = TextView(this).apply {
-            setText(R.string.wifi_none_yet)
-            textSize = 14f
-            setTextColor(muted)
-            setPadding(dp(4), dp(4), 0, 0)
-        }
-        col.addView(waiting)
-        received = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        col.addView(received)
+        below = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        col.addView(below, LinearLayout.LayoutParams(-1, -2).apply { setMargins(dp(16), dp(12), dp(16), 0) })
 
-        val scroll = ScrollView(this).apply { addView(col) }
-        setContentView(scroll)
-        UiKit.fitSystemBars(scroll)
+        val foot = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(16), dp(20), dp(16), dp(28)) }
+        val note = LinearLayout(this)
+        note.addView(android.widget.ImageView(this).apply {
+            setImageResource(R.drawable.ic_lock); imageTintList = android.content.res.ColorStateList.valueOf(muted)
+        }, LinearLayout.LayoutParams(dp(14), dp(14)).apply { topMargin = dp(2) })
+        note.addView(TextView(this).apply {
+            setText(R.string.wifi_trust); textSize = 12f; typeface = Fonts.body(context); setTextColor(muted); setLineSpacing(0f, 1.25f)
+        }, LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = dp(8) })
+        foot.addView(note)
+        stopBtn = TextView(this).apply {
+            textSize = 15f; typeface = Fonts.body(context, 700); setTextColor(0xFFFF8A80.toInt()); gravity = Gravity.CENTER
+            background = Afterlight.shape(this@WifiTransferActivity, 0, 26, 0xFFFF8A80.toInt())
+            isFocusable = true; setOnClickListener { stop() }
+        }
+        foot.addView(stopBtn, LinearLayout.LayoutParams(-1, dp(52)).apply { topMargin = dp(12) })
+        col.addView(android.view.View(this), LinearLayout.LayoutParams(-1, 0, 1f))
+        col.addView(foot)
 
-        val ip = WifiServer.localIp()
-        if (ip == null) {
-            address.setText(R.string.wifi_no_wifi)
-            return
-        }
-        val s = WifiServer(applicationContext) { name -> runOnUiThread { addReceived(name) } }
-        val port = s.start()
-        if (port < 0) {
-            address.setText(R.string.wifi_failed)
-            return
-        }
-        server = s
-        address.text = "http://$ip:$port"
+        root.addView(ScrollView(this).apply { isFillViewport = true; addView(col) })
+        setContentView(root)
+        UiKit.fitSystemBars(root)
     }
 
-    private fun addReceived(name: String) {
-        waiting.visibility = android.view.View.GONE
-        received.addView(TextView(this).apply {
-            text = getString(R.string.wifi_got, name)
-            textSize = 14f
-            setTypeface(null, android.graphics.Typeface.BOLD)
-            setTextColor(UiColors.text(this@WifiTransferActivity))
-            background = ContextCompat.getDrawable(this@WifiTransferActivity, R.drawable.bg_tile)
-            setPadding(dp(14), dp(12), dp(14), dp(12))
-        }, 0, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
-            bottomMargin = dp(8)
-        })
+    private fun paintTabs() {
+        val accent = UiColors.accent(this)
+        val on = if (androidx.core.graphics.ColorUtils.calculateContrast(0xFF1A1306.toInt(), accent) >=
+            androidx.core.graphics.ColorUtils.calculateContrast(android.graphics.Color.WHITE, accent)) 0xFF1A1306.toInt() else android.graphics.Color.WHITE
+        for (i in 0 until tabs.childCount) (tabs.getChildAt(i) as TextView).apply {
+            val sel = i == tab
+            setTextColor(if (sel) on else 0xFFF6F1E7.toInt())
+            background = if (sel) Afterlight.shape(this@WifiTransferActivity, accent, 10) else null
+        }
     }
 
-    override fun onPause() {
-        outgoing?.close()
-        super.onPause()
+    private fun showTab(i: Int) {
+        tab = i
+        paintTabs()
+        below.removeAllViews()
+        qr.setImageDrawable(null)
+        address.text = ""
+        if (i == 0) { stopReceiving(); startSending() } else { stopSending(); startReceiving() }
+        stopBtn.setText(if (i == 0) R.string.wifi_stop_send else R.string.wifi_stop_recv)
+        qrTitle.setText(if (i == 0) R.string.wifi_qr_send_title else R.string.wifi_qr_recv_title)
+        qrHint.setText(if (i == 0) R.string.wifi_qr_send_hint else R.string.wifi_qr_recv_hint)
+    }
+
+    private fun stop() {
+        if (tab == 0 && share != null) { stopSending(); sendUri = null; showTab(0) } else finish()
+    }
+
+    // ------------------------------------------------------------ receive
+
+    private fun startReceiving() {
+        if (server == null) {
+            val ip = WifiServer.localIp() ?: run { address.setText(R.string.wifi_no_wifi); return }
+            val s = WifiServer(applicationContext) { name -> runOnUiThread { receivedNames.add(0, name); if (tab == 1) showReceived() } }
+            val port = s.start()
+            if (port < 0) { address.setText(R.string.wifi_failed); return }
+            server = s
+            address.tag = "http://$ip:$port"
+        }
+        val url = address.tag as? String ?: return
+        address.text = url
+        qr.setImageBitmap(qrBitmap(url))
+        showReceived()
+    }
+
+    private fun showReceived() {
+        below.removeAllViews()
+        val card = infoCard()
+        val head = LinearLayout(this)
+        head.addView(TextView(this).apply {
+            text = if (receivedNames.isEmpty()) getString(R.string.wifi_none_yet)
+            else resources.getQuantityString(R.plurals.wifi_received_n, receivedNames.size, receivedNames.size)
+            textSize = 14f; typeface = Fonts.body(context, 600); setTextColor(0xFFF6F1E7.toInt())
+        }, LinearLayout.LayoutParams(0, -2, 1f))
+        card.addView(head)
+        receivedNames.take(4).forEach { n ->
+            card.addView(TextView(this).apply {
+                text = n; textSize = 12f; typeface = Fonts.body(context); setTextColor(0xFFF6F1E7.toInt())
+                maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.MIDDLE
+            }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(6) })
+        }
+        card.addView(TextView(this).apply {
+            setText(R.string.fp_dl_saved_to); textSize = 12f; typeface = Fonts.body(context); setTextColor(0xFFABA5B5.toInt())
+        }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(6) })
+        below.addView(card)
+    }
+
+    private fun stopReceiving() { server?.stop(); server = null; address.tag = null }
+
+    // ------------------------------------------------------------ send
+
+    private fun startSending() {
+        val uri = sendUri
+        if (uri == null) {
+            qr.setImageBitmap(null)
+            address.text = getString(R.string.wifi_pick_first)
+            val card = infoCard()
+            card.addView(TextView(this).apply {
+                setText(R.string.wifi_pick_video); textSize = 15f; typeface = Fonts.body(context, 700)
+                setTextColor(0xFFF6F1E7.toInt()); gravity = Gravity.CENTER
+                background = Afterlight.shape(this@WifiTransferActivity, androidx.core.graphics.ColorUtils.setAlphaComponent(UiColors.accent(context), 0x29), 14, UiColors.accent(context))
+                isFocusable = true
+                setOnClickListener {
+                    pickVideo.launch(androidx.activity.result.PickVisualMediaRequest(
+                        androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia.VideoOnly))
+                }
+            }, LinearLayout.LayoutParams(-1, dp(48)))
+            below.addView(card)
+            return
+        }
+        // the video card: thumbnail, name, size and when the link stops working
+        val row = LinearLayout(this).apply {
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(12), dp(10), dp(12), dp(10))
+            background = Afterlight.shape(this@WifiTransferActivity, 0xFF1A1820.toInt(), 18, 0xFF34303D.toInt())
+        }
+        val thumb = android.widget.ImageView(this).apply {
+            scaleType = android.widget.ImageView.ScaleType.CENTER_CROP
+            background = Afterlight.shape(this@WifiTransferActivity, 0xFF3A2A17.toInt(), 8); clipToOutline = true
+        }
+        runCatching { com.bumptech.glide.Glide.with(thumb).load(uri).centerCrop().into(thumb) }
+        row.addView(thumb, LinearLayout.LayoutParams(dp(80), dp(45)))
+        val words = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        words.addView(TextView(this).apply {
+            text = sendName.substringBeforeLast('.').ifBlank { sendName }; textSize = 14f; typeface = Fonts.body(context, 600)
+            setTextColor(0xFFF6F1E7.toInt()); maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END
+        })
+        val meta = TextView(this).apply { textSize = 12f; typeface = Fonts.body(context); setTextColor(0xFFABA5B5.toInt()) }
+        words.addView(meta, LinearLayout.LayoutParams(-2, -2).apply { topMargin = dp(2) })
+        row.addView(words, LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = dp(12) })
+        below.addView(row)
+        val sizeText = sendLength.takeIf { it > 0 }?.let { android.text.format.Formatter.formatShortFileSize(this, it) }
+
+        if (share != null) { tick(meta, sizeText); return }
+        val (ip, prefix) = privateWifi() ?: run { address.setText(R.string.wifi_send_need_private_wifi); meta.text = sizeText ?: ""; return }
+        val gen = ++shareGen
+        address.setText(R.string.wifi_send_preparing)
+        meta.text = sizeText ?: ""
+        Thread({
+            try {
+                val len = contentResolver.openAssetFileDescriptor(uri, "r")?.use { it.declaredLength.takeIf { n -> n >= 0 } ?: sendLength }
+                    ?: throw java.io.FileNotFoundException()
+                val s = LocalVideoShareServer(ip, prefix, sendName, len, TEN_MINUTES_MS, { contentResolver.openInputStream(uri) }) {
+                    runOnUiThread { if (gen == shareGen) { stopSending(); address.setText(R.string.wifi_send_expired) } }
+                }
+                val url = s.url()
+                val bmp = qrBitmap(url)
+                runOnUiThread {
+                    if (gen != shareGen || isDestroyed) { s.close(); return@runOnUiThread }
+                    share = s
+                    shareEnds = System.currentTimeMillis() + TEN_MINUTES_MS
+                    if (tab == 0) { qr.setImageBitmap(bmp); address.text = url; tick(meta, sizeText) }
+                    address.tag = url
+                }
+            } catch (_: Exception) {
+                runOnUiThread { if (gen == shareGen) address.setText(R.string.wifi_failed) }
+            }
+        }, "FilmiPlay-share").start()
+    }
+
+    private fun tick(meta: TextView, sizeText: String?) {
+        ticker.removeCallbacksAndMessages(null)
+        val run = object : Runnable {
+            override fun run() {
+                val left = (shareEnds - System.currentTimeMillis()).coerceAtLeast(0L)
+                meta.text = getString(R.string.wifi_link_ends, sizeText ?: "", formatTime(left)).removePrefix(" · ")
+                if (share != null && left > 0) ticker.postDelayed(this, 1000)
+            }
+        }
+        run.run()
+        if (share != null && address.tag is String) { address.text = address.tag as String }
+    }
+
+    private fun stopSending() {
+        shareGen++
+        ticker.removeCallbacksAndMessages(null)
+        share?.close(); share = null
+    }
+
+    @Suppress("DEPRECATION")
+    private fun privateWifi(): Pair<Inet4Address, Int>? {
+        val cm = getSystemService(android.net.ConnectivityManager::class.java) ?: return null
+        return try {
+            cm.allNetworks.asSequence().mapNotNull { network ->
+                val caps = cm.getNetworkCapabilities(network) ?: return@mapNotNull null
+                if (!caps.hasTransport(android.net.NetworkCapabilities.TRANSPORT_WIFI) ||
+                    caps.hasTransport(android.net.NetworkCapabilities.TRANSPORT_VPN)) return@mapNotNull null
+                cm.getLinkProperties(network)?.linkAddresses?.firstNotNullOfOrNull { link ->
+                    val ip = link.address as? Inet4Address ?: return@firstNotNullOfOrNull null
+                    if (ip.isSiteLocalAddress && link.prefixLength in 8..30) ip to link.prefixLength else null
+                }
+            }.firstOrNull()
+        } catch (_: SecurityException) { null }
+    }
+
+    // ------------------------------------------------------------ helpers
+
+    private fun infoCard() = LinearLayout(this).apply {
+        orientation = LinearLayout.VERTICAL
+        setPadding(dp(14), dp(12), dp(14), dp(12))
+        background = Afterlight.shape(this@WifiTransferActivity, 0xFF1A1820.toInt(), 18, 0xFF34303D.toInt())
+    }
+
+    private fun queryName(uri: Uri): String? = runCatching {
+        contentResolver.query(uri, arrayOf(android.provider.OpenableColumns.DISPLAY_NAME), null, null, null)?.use {
+            if (it.moveToFirst()) it.getString(0) else null
+        }
+    }.getOrNull()
+
+    private fun qrBitmap(url: String): android.graphics.Bitmap {
+        val n = 400
+        val bits = com.google.zxing.qrcode.QRCodeWriter().encode(url, com.google.zxing.BarcodeFormat.QR_CODE, n, n,
+            mapOf(com.google.zxing.EncodeHintType.MARGIN to 0))
+        val ink = 0xFF0E0D12.toInt()
+        val px = IntArray(n * n) { i -> if (bits[i % n, i / n]) ink else android.graphics.Color.WHITE }
+        return android.graphics.Bitmap.createBitmap(px, n, n, android.graphics.Bitmap.Config.ARGB_8888)
     }
 
     override fun onDestroy() {
         super.onDestroy()
-        outgoing?.close()
-        outgoing = null
-        server?.stop()
-        server = null
+        stopSending()
+        stopReceiving()
     }
 
     companion object {
         private const val EXTRA_SEND_URI = "nexplay.wifi.send.uri"
         private const val EXTRA_SEND_NAME = "nexplay.wifi.send.name"
         private const val EXTRA_SEND_LENGTH = "nexplay.wifi.send.length"
+        private const val TEN_MINUTES_MS = 10 * 60 * 1000L
 
         fun shareVideo(context: AppCompatActivity, video: Video) {
             if (video.uri.scheme != "content" || video.uri.authority != "media") {

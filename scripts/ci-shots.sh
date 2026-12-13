@@ -39,7 +39,8 @@ adb shell settings put secure immersive_mode_confirmations confirmed
 
 # First launch: permission screen --------------------------------------------
 adb shell am start -n "$SPLASH" >/dev/null
-shot splash 1.0
+shot splash 0.6
+shot splash_full 1.2
 shot permission 4
 adb shell input keyevent KEYCODE_BACK; sleep 1
 adb shell am force-stop $PKG
@@ -65,7 +66,7 @@ adb shell input keyevent KEYCODE_HOME; sleep 2
 open_screen song; shot song 7
 adb shell input keyevent KEYCODE_BACK; shot home_song 4
 
-for s in folders "folder:Camera" playlists "search:araku" music downloads me colour pin wifi compare; do
+for s in folders "folder:Camera" playlists "search:araku" music downloads me colour theme pin wifi compare kids kidsoff nas; do
   open_screen "$s"
   shot "$(echo "$s" | tr ':' '_')" 6
 done

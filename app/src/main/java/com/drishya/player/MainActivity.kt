@@ -12,6 +12,7 @@ import android.text.Editable
 import android.text.InputType
 import android.text.TextWatcher
 import android.view.View
+import android.view.ViewGroup
 import android.view.inputmethod.InputMethodManager
 import android.widget.Button
 import android.widget.EditText
@@ -483,6 +484,7 @@ class MainActivity : AppCompatActivity() {
             openPlaylist = null
             openServer = null
             smbEntries = null
+            nasOpen = false
             openAlbum = null
             openArtist = null
             privateOpen = false
@@ -534,6 +536,10 @@ class MainActivity : AppCompatActivity() {
                     artists = allTracks.map { it.artist },
                 )
                 screen == "pin" -> unlockPrivate()
+                screen == "kids" -> { KidsMode.enable(this, allVideos.map { it.folder }.toSet(), 0); enterKidsUi() }
+                screen == "kidsoff" -> { KidsMode.disable(this); render() }
+                screen == "nas" -> openNas()
+                screen == "playlist" -> { Library.playlists(this).firstOrNull()?.let { openPlaylist = it.key; tab = 2; render() } }
                 screen == "wifi" -> startActivity(Intent(this, WifiTransferActivity::class.java))
                 screen == "compare" -> startActivity(Intent(this, CompareVideoActivity::class.java))
                 screen.startsWith("folder:") -> { foldersOpen = true; openFolder = screen.substringAfter(':'); render() }
@@ -1017,6 +1023,11 @@ class MainActivity : AppCompatActivity() {
             }
             return
         }
+        if (nasOpen && section == Section.NETWORK) {
+            nasOpen = false
+            render()
+            return
+        }
         if (searchActive || query.isNotBlank()) {
             closeSearch()
             render()
@@ -1139,7 +1150,7 @@ class MainActivity : AppCompatActivity() {
     private fun render() {
         val server = openServer
         val inside = openFolder != null || openPlaylist != null || server != null ||
-            openAlbum != null || openArtist != null || privateOpen
+            openAlbum != null || openArtist != null || privateOpen || (nasOpen && section == Section.NETWORK)
         backCallback.isEnabled = inside || foldersOpen || tab != 0 || selecting || searchActive || query.isNotBlank()
 
         setHeroTop(false)
@@ -1177,7 +1188,7 @@ class MainActivity : AppCompatActivity() {
         if (selecting) selCount.text = getString(R.string.selected_count, selected.size)
 
         bigTitle.text = when {
-            server != null -> if (smbPath.isEmpty()) server.share else smbPath.substringAfterLast('/')
+            server != null || (nasOpen && section == Section.NETWORK) -> getString(R.string.nas_title)
             openFolder != null -> openFolder
             openPlaylist != null -> playlistLabel(openPlaylist!!)
             openAlbum != null -> openAlbum
@@ -1208,12 +1219,19 @@ class MainActivity : AppCompatActivity() {
         findViewById<View>(R.id.nav_dock).visibility = if (kids) View.GONE else View.VISIBLE
         if (kids) {
             btnSelect.visibility = View.GONE
-            btnMenu.visibility = View.VISIBLE
-            btnMenu.setImageResource(R.drawable.ic_lock)
-            if (local && !inside) bigTitle.text = getString(R.string.kids_title)
+            btnMenu.visibility = View.GONE
+            btnSearch.visibility = View.GONE
+            tabs.visibility = View.GONE
+            searchBox.visibility = View.GONE
+            findViewById<View>(R.id.search_row).visibility = View.GONE
+            if (local && !inside) {
+                bigTitle.text = getString(R.string.kids_short)
+                headerAppIcon.visibility = View.VISIBLE
+            }
         } else {
             btnMenu.setImageResource(R.drawable.ic_more)
         }
+        kidsExitPill().visibility = if (kids) View.VISIBLE else View.GONE
 
         when (section) {
             Section.NETWORK -> {
@@ -1278,8 +1296,49 @@ class MainActivity : AppCompatActivity() {
                     showVideos(r, q)
                 }
             }
+            KidsMode.on(this) -> showKids()
             else -> showHome()
         }
+    }
+
+    // ------------------------------------------------------------ Kids mode (design: Kids artboard)
+
+    private var kidsExit: TextView? = null
+
+    /** PC / NAS page open (with or without a server connected). */
+    private var nasOpen = false
+
+    private fun openNas() {
+        if (bottomNav.selectedItemId != R.id.nav_network) bottomNav.selectedItemId = R.id.nav_network
+        nasOpen = true
+        render()
+    }
+
+    /** The "Exit" pill that replaces the header buttons while Kids mode is on. */
+    private fun kidsExitPill(): TextView = kidsExit ?: TextView(this).apply {
+        setText(R.string.kids_exit); textSize = 13f; typeface = Fonts.body(context, 600)
+        setTextColor(UiColors.text(context)); gravity = android.view.Gravity.CENTER
+        val d = resources.displayMetrics.density
+        setPadding((14 * d).toInt(), 0, (14 * d).toInt(), 0)
+        background = Afterlight.shape(context, android.graphics.Color.TRANSPARENT, 20, UiColors.line(context))
+        setCompoundDrawablesRelative(getDrawable(R.drawable.ic_lock)?.mutate()?.apply {
+            setBounds(0, 0, (16 * d).toInt(), (16 * d).toInt()); setTint(UiColors.text(context))
+        }, null, null, null)
+        compoundDrawablePadding = (6 * d).toInt()
+        isFocusable = true
+        setOnClickListener { exitKids() }
+        val parent = btnMenu.parent as ViewGroup
+        parent.addView(this, parent.indexOfChild(btnMenu), ViewGroup.MarginLayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, (40 * d).toInt()).let {
+            if (parent is LinearLayout) LinearLayout.LayoutParams(it).apply { gravity = android.view.Gravity.CENTER_VERTICAL; marginEnd = (6 * d).toInt() } else it
+        })
+        kidsExit = this
+    }
+
+    private fun showKids() {
+        hideEmpty()
+        subTitle.visibility = View.GONE
+        val vids = sorted(allVideos)
+        recycler.adapter = KidsGridAdapter(getString(R.string.kids_note), vids) { i -> openPlayer(vids, i) }
     }
 
     // ------------------------------------------------------------ Home: hero + chips + shelves
@@ -2041,13 +2100,8 @@ class MainActivity : AppCompatActivity() {
                     MeRow(getString(R.string.wifi_title), R.drawable.ic_share, getString(R.string.wifi_row_sub)) {
                         startActivity(Intent(this, WifiTransferActivity::class.java))
                     },
-                    MeRow(getString(R.string.add_server), R.drawable.ic_computer, getString(R.string.add_server_sub)) { addServerDialog() },
-                ) + SmbStore.list(this).map { srv ->
-                    MeRow(srv.label, R.drawable.ic_computer, srv.user.ifBlank { "guest" }) {
-                        bottomNav.selectedItemId = R.id.nav_network
-                        openSmb(srv, "")
-                    }
-                }),
+                    MeRow(getString(R.string.nas_title), R.drawable.ic_computer, getString(R.string.nas_sub)) { openNas() },
+                )),
                 MeGroup(getString(R.string.about), listOf(
                     MeRow(getString(R.string.about), R.drawable.ic_info, getString(R.string.version, version)),
                     MeRow(getString(R.string.privacy_policy_title), R.drawable.ic_lock) { showPrivacyPolicy() },
@@ -2363,6 +2417,7 @@ class MainActivity : AppCompatActivity() {
 
     private fun renderNetwork() {
         val server = openServer
+        if (server == null && nasOpen) { renderNas(null); return }
         if (server == null) {
             hideEmpty()
             subTitle.visibility = View.GONE
@@ -2399,40 +2454,44 @@ class MainActivity : AppCompatActivity() {
             ).adapters(this)
             return
         }
-        subTitle.text = server.label
-        val entries = smbEntries
-        if (entries == null) {
-            showEmpty(getString(R.string.connecting), showButton = false)
-            return
-        }
-        if (entries.isEmpty()) {
-            showEmpty(getString(R.string.folder_empty), showButton = false)
-            return
-        }
+        renderNas(server)
+    }
+
+    private fun renderNas(server: SmbServer?) {
         hideEmpty()
-        subTitle.text = "${server.label} · ${getString(R.string.items_count, entries.size)}"
-        val media = entries.filter { !it.isDir }
-        recycler.adapter = RowAdapter(entries.map { e ->
-            if (e.isDir) {
-                Row(e.name, getString(R.string.folder), R.drawable.ic_folder, onClick = {
-                    openSmb(server, if (smbPath.isEmpty()) e.name else "$smbPath/${e.name}")
-                })
-            } else {
-                Row(
-                    e.name, formatSize(e.size),
-                    if (isAudioName(e.name)) R.drawable.ic_music else R.drawable.ic_play,
-                    onClick = {
-                        launchPlayer(
-                            media.map { Smb.uriFor(server, smbPath, it.name).toString() },
-                            media.map { it.name },
-                            media.indexOf(e),
-                            audio = isAudioName(e.name),
-                            sizes = media.map { it.size },
-                        )
-                    },
+        subTitle.visibility = View.VISIBLE
+        subTitle.text = getString(R.string.nas_sub)
+        val raw = smbEntries
+        val media = raw?.filter { !it.isDir }.orEmpty()
+        val entries = if (server == null) null else raw?.map { e ->
+            if (e.isDir) NasAdapter.NasEntry(e.name, getString(R.string.folder), true, false) {
+                openSmb(server, if (smbPath.isEmpty()) e.name else "$smbPath/${e.name}")
+            } else NasAdapter.NasEntry(e.name,
+                listOfNotNull(qualityLabel(e.name), formatSize(e.size)).joinToString(" · "), false, isAudioName(e.name)) {
+                launchPlayer(
+                    media.map { Smb.uriFor(server, smbPath, it.name).toString() },
+                    media.map { it.name },
+                    media.indexOf(e),
+                    audio = isAudioName(e.name),
+                    sizes = media.map { it.size },
                 )
             }
-        })
+        }
+        recycler.adapter = NasAdapter(SmbStore.list(this), server, smbPath, entries,
+            openServer = { openSmb(it, "") },
+            removeServer = { confirmRemoveServer(it) },
+            openCrumb = { p -> server?.let { openSmb(it, p) } },
+            add = { addServerDialog() })
+    }
+
+    private fun qualityLabel(name: String): String? {
+        val n = name.lowercase()
+        return when {
+            "2160p" in n || "4k" in n -> "4K"
+            "1080p" in n -> "1080p"
+            "720p" in n -> "720p"
+            else -> null
+        }
     }
 
     private fun openSmb(server: SmbServer, path: String, saveOnSuccess: Boolean = false) {
