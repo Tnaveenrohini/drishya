@@ -55,13 +55,14 @@ internal object Afterlight {
             isFocusable = true
             setOnClickListener { action() }
         }
-    data class Option(val title: String, val detail: String = "", val swatch: Int? = null)
+    data class Option(val title: String, val detail: String = "", val swatch: Int? = null, val icon: Int? = null, val danger: Boolean = false,
+                      val drawable: android.graphics.drawable.Drawable? = null, val current: Boolean = false)
     data class Delay(val current: () -> Long, val change: (Long) -> Unit)
 
     fun choose(
         activity: Activity, title: String, choices: List<Option>, selected: Int,
         subtitle: String? = null, side: Boolean = false, commit: Boolean = false,
-        delay: Delay? = null, onPick: (Int) -> Unit,
+        delay: Delay? = null, menu: Boolean = false, multi: BooleanArray? = null, onPick: (Int) -> Unit,
     ) {
         if (choices.isEmpty() || activity.isFinishing || activity.isDestroyed) return
         val c = activity
@@ -90,14 +91,15 @@ internal object Afterlight {
             topMargin = dp(c, verticalPadding); bottomMargin = dp(c, verticalPadding)
         })
         pane.addView(text(c, title, 22f, warm, true))
-        pane.addView(text(c, subtitle ?: c.getString(R.string.afterlight_choose_one), 13f, muted).apply {
-            setPadding(0, dp(c, 3), 0, dp(c, 16))
-        })
+        val sub = subtitle ?: if (menu) null else c.getString(if (multi != null) R.string.afterlight_choose_any else R.string.afterlight_choose_one)
+        if (sub != null) pane.addView(text(c, sub, 13f, muted).apply { setPadding(0, dp(c, 3), 0, dp(c, 16)) })
+        else pane.addView(View(c), LinearLayout.LayoutParams(1, dp(c, 14)))
         var pending = selected
-        val rows = ArrayList<Pair<LinearLayout, RadioButton>>()
+        val rows = ArrayList<Pair<LinearLayout, android.widget.CompoundButton>>()
         fun refresh() {
             rows.forEachIndexed { i, (row, radio) ->
-                val active = i == pending
+                if (menu) return@forEachIndexed
+                val active = if (multi != null) multi[i] else i == pending
                 radio.isChecked = active
                 row.isSelected = active
                 row.background = shape(c, if (active) accentTint(if (side) 0x24 else 0x1A) else Color.TRANSPARENT, 18,
@@ -107,7 +109,8 @@ internal object Afterlight {
         fun confirm() {
             val index = pending
             dialog.dismiss()
-            if (index in choices.indices && !c.isFinishing && !c.isDestroyed) onPick(index)
+            if (c.isFinishing || c.isDestroyed) return
+            if (multi != null) onPick(-1) else if (index in choices.indices) onPick(index)
         }
         choices.forEachIndexed { i, option ->
             val row = LinearLayout(c).apply {
@@ -116,7 +119,21 @@ internal object Afterlight {
                 setPadding(dp(c, 14), dp(c, 6), dp(c, 6), dp(c, 6))
                 isFocusable = true
                 contentDescription = listOf(option.title, option.detail).filter { it.isNotEmpty() }.joinToString(", ")
-                setOnClickListener { pending = i; refresh(); if (!commit) confirm() }
+                setOnClickListener {
+                    if (multi != null) { multi[i] = !multi[i]; refresh() }
+                    else { pending = i; refresh(); if (!commit) confirm() }
+                }
+                if (menu) background = android.graphics.drawable.RippleDrawable(
+                    android.content.res.ColorStateList.valueOf(0x22FFFFFF), null, shape(c, Color.WHITE, 16))
+            }
+            if (option.icon != null || option.drawable != null) {
+                val tint = if (option.danger) 0xFFFF8A80.toInt() else warm
+                row.addView(android.widget.ImageView(c).apply {
+                    if (option.drawable != null) setImageDrawable(option.drawable.mutate()) else setImageResource(option.icon!!)
+                    imageTintList = android.content.res.ColorStateList.valueOf(tint)
+                    setPadding(dp(c, 10), dp(c, 10), dp(c, 10), dp(c, 10))
+                    background = shape(c, if (option.danger) 0x24FF8A80 else 0xFF26232E.toInt(), 12)
+                }, LinearLayout.LayoutParams(dp(c, 40), dp(c, 40)).apply { marginEnd = dp(c, 14) })
             }
             option.swatch?.let { col ->
                 row.addView(View(c).apply { background = shape(c, col, 7, iris) },
@@ -125,27 +142,31 @@ internal object Afterlight {
             val words = LinearLayout(c).apply {
                 orientation = LinearLayout.VERTICAL
                 importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
-                addView(text(c, option.title, 15f, warm, true))
+                addView(text(c, option.title, 15f, if (option.danger) 0xFFFF8A80.toInt() else warm, true))
                 if (option.detail.isNotBlank()) addView(text(c, option.detail, 12f, muted).apply { setPadding(0, dp(c, 2), 0, 0) })
             }
             row.addView(words, LinearLayout.LayoutParams(0, -2, 1f))
-            if (i == selected && choices.size > 2) {
+            if ((!menu && multi == null && i == selected && choices.size > 2) || (menu && option.current)) {
                 row.addView(text(c, c.getString(R.string.afterlight_current), 10f, iris, true).apply {
                     letterSpacing = 0.06f
                     setPadding(dp(c, 8), dp(c, 3), dp(c, 8), dp(c, 3))
                     background = shape(c, 0xFF26232E.toInt(), 8)
                 })
             }
-            val radio = RadioButton(c).apply {
+            if (menu) row.addView(android.widget.ImageView(c).apply {
+                setImageResource(R.drawable.ic_chev_right)
+                imageTintList = android.content.res.ColorStateList.valueOf(0xFF6E6879.toInt())
+            }, LinearLayout.LayoutParams(dp(c, 18), dp(c, 18)).apply { marginEnd = dp(c, 8) })
+            val radio = (if (multi != null) android.widget.CheckBox(c) else RadioButton(c)).apply {
                 isClickable = false; isFocusable = false
                 importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
                 buttonTintList = android.content.res.ColorStateList(
                     arrayOf(intArrayOf(android.R.attr.state_checked), intArrayOf()),
                     intArrayOf(lime, 0xFF8C8696.toInt()))
             }
-            row.addView(radio, LinearLayout.LayoutParams(dp(c, 46), dp(c, 46)))
+            if (!menu) row.addView(radio, LinearLayout.LayoutParams(dp(c, 46), dp(c, 46)))
             rows += row to radio
-            pane.addView(row, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(c, 8) })
+            pane.addView(row, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(c, if (menu) 2 else 8) })
         }
         if (delay != null) {
             val row = LinearLayout(c).apply { gravity = Gravity.CENTER_VERTICAL }
@@ -163,9 +184,10 @@ internal object Afterlight {
             pane.addView(row, LinearLayout.LayoutParams(-1, -2))
         }
         val buttons = LinearLayout(c).apply { gravity = Gravity.END }
-        buttons.addView(tap(c, c.getString(if (commit) R.string.cancel else R.string.close)) { dialog.dismiss() },
-            if (commit) LinearLayout.LayoutParams(0, -2, 1f) else LinearLayout.LayoutParams(-2, -2))
-        if (commit) buttons.addView(tap(c, c.getString(R.string.afterlight_apply), true) { confirm() },
+        val twoButtons = commit || multi != null
+        buttons.addView(tap(c, c.getString(if (twoButtons) R.string.cancel else R.string.close)) { dialog.dismiss() },
+            if (twoButtons) LinearLayout.LayoutParams(0, -2, 1f) else LinearLayout.LayoutParams(-2, -2))
+        if (twoButtons) buttons.addView(tap(c, c.getString(R.string.afterlight_apply), true) { confirm() },
             LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = dp(c, 10) })
         pane.addView(buttons, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(c, 10) })
         refresh()
@@ -179,6 +201,22 @@ internal object Afterlight {
                 androidx.core.view.WindowInsetsCompat.Type.systemBars())
         }
     }
+
+    /** An action list in the same card (design: "Video options"): icon, words, a chevron; taps act at once. */
+    fun menu(a: Activity, title: String, items: List<Option>, subtitle: String? = null, onPick: (Int) -> Unit) =
+        choose(a, title, items, -1, subtitle = subtitle, menu = true,
+            side = a is PlayerActivity && a.resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE,
+            onPick = onPick)
+
+    /** Shows a PopupMenu's items (visible ones, in order) as the designed card instead of a popup. */
+    fun popup(a: Activity, title: String, m: android.view.Menu, onItem: (android.view.MenuItem) -> Boolean) {
+        val items = (0 until m.size()).map { m.getItem(it) }.filter { it.isVisible && it.isEnabled }
+        menu(a, title, items.map { Option(it.title.toString(), drawable = it.icon, current = it.isCheckable && it.isChecked) }) { onItem(items[it]) }
+    }
+
+    /** Tick any number; [checked] is updated in place and [done] runs on Apply. */
+    fun many(a: Activity, title: String, items: List<Option>, checked: BooleanArray, done: () -> Unit) =
+        choose(a, title, items, -1, multi = checked, onPick = { done() })
 
     fun labels(a: Activity, title: Int, items: Array<out CharSequence>, selected: Int, onPick: (Int) -> Unit) =
         choose(a, a.getString(title), items.map { Option(it.toString()) }, selected,

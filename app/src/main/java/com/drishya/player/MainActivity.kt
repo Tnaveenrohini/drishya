@@ -195,17 +195,16 @@ class MainActivity : AppCompatActivity() {
                 toast(getString(R.string.delete_failed))
             }
         }
-        MaterialAlertDialogBuilder(this)
-            .setTitle(getString(R.string.bin_title) + " · " + items.size)
-            .setMultiChoiceItems(labels, checked) { _, i, on -> checked[i] = on }
-            .setPositiveButton(R.string.bin_restore) { _, _ ->
-                launch(MediaStore.createTrashRequest(contentResolver, chosen(), false))
+        Afterlight.many(this, getString(R.string.bin_title) + " · " + items.size,
+            labels.map { Afterlight.Option(it.toString()) }, checked) {
+            Afterlight.menu(this, getString(R.string.bin_title), listOf(
+                Afterlight.Option(getString(R.string.bin_restore), icon = R.drawable.ic_check),
+                Afterlight.Option(getString(R.string.bin_delete_forever), icon = R.drawable.ic_delete, danger = true),
+            )) { which ->
+                launch(if (which == 0) MediaStore.createTrashRequest(contentResolver, chosen(), false)
+                else MediaStore.createDeleteRequest(contentResolver, chosen()))
             }
-            .setNeutralButton(R.string.bin_delete_forever) { _, _ ->
-                launch(MediaStore.createDeleteRequest(contentResolver, chosen()))
-            }
-            .setNegativeButton(R.string.close, null)
-            .show()
+        }
         toast(getString(R.string.bin_hint))
     }
 
@@ -539,6 +538,8 @@ class MainActivity : AppCompatActivity() {
                 screen == "kids" -> { KidsMode.enable(this, allVideos.map { it.folder }.toSet(), 0); enterKidsUi() }
                 screen == "kidsoff" -> { KidsMode.disable(this); render() }
                 screen == "nas" -> openNas()
+                screen == "vmenu" -> allVideos.firstOrNull()?.let { videoMenu(it) }
+                screen == "hmenu" -> showHomeMenu(btnMenu)
                 screen == "playlist" -> {
                     if (Library.userPlaylistNames(this).isEmpty()) {
                         Library.create(this, "Family")
@@ -898,33 +899,20 @@ class MainActivity : AppCompatActivity() {
         val before = KidsMode.folders(this)
         val checked = BooleanArray(folders.size) { folders[it].first in before }
         val labels = folders.map { "${it.first}  ·  ${it.second.size}" }.toTypedArray<CharSequence>()
-        MaterialAlertDialogBuilder(this)
-            .setTitle(R.string.kids_pick_folders)
-            .setMultiChoiceItems(labels, checked) { _, i, on -> checked[i] = on }
-            .setPositiveButton(R.string.next) { _, _ ->
-                val chosen = folders.filterIndexed { i, _ -> checked[i] }.map { it.first }.toSet()
-                if (chosen.isEmpty()) {
-                    toast(getString(R.string.kids_pick_one))
-                    return@setPositiveButton
-                }
-                val mins = intArrayOf(30, 60, 120, 0)
-                val names = arrayOf<CharSequence>(
-                    getString(R.string.kids_30), getString(R.string.kids_60),
-                    getString(R.string.kids_120), getString(R.string.kids_nolimit),
-                )
-                MaterialAlertDialogBuilder(this)
-                    .setTitle(R.string.kids_daily)
-                    .setSingleChoiceItems(names, 1, null)
-                    .setPositiveButton(R.string.kids_start) { d, _ ->
-                        val pick = (d as androidx.appcompat.app.AlertDialog).listView.checkedItemPosition.coerceIn(0, 3)
-                        KidsMode.enable(this, chosen, mins[pick])
-                        enterKidsUi()
-                    }
-                    .setNegativeButton(R.string.cancel, null)
-                    .show()
+        Afterlight.many(this, getString(R.string.kids_pick_folders), labels.map { Afterlight.Option(it.toString()) }, checked) {
+            val chosen = folders.filterIndexed { i, _ -> checked[i] }.map { it.first }.toSet()
+            if (chosen.isEmpty()) {
+                toast(getString(R.string.kids_pick_one))
+                return@many
             }
-            .setNegativeButton(R.string.cancel, null)
-            .show()
+            val mins = intArrayOf(30, 60, 120, 0)
+            val names = listOf(R.string.kids_30, R.string.kids_60, R.string.kids_120, R.string.kids_nolimit)
+                .map { Afterlight.Option(getString(it)) }
+            Afterlight.choose(this, getString(R.string.kids_daily), names, 1, commit = true) { pick ->
+                KidsMode.enable(this, chosen, mins[pick.coerceIn(0, 3)])
+                enterKidsUi()
+            }
+        }
     }
 
     private fun enterKidsUi() {
@@ -1097,7 +1085,7 @@ class MainActivity : AppCompatActivity() {
                 else -> R.id.m_sort_date
             }
             menu.findItem(sortId)?.isChecked = true
-            setOnMenuItemClickListener {
+            val onItem: (android.view.MenuItem) -> Boolean = {
                 when (it.itemId) {
                     R.id.m_scan -> scanForVideos()
                     R.id.m_sort_date -> setSort("date")
@@ -1108,7 +1096,7 @@ class MainActivity : AppCompatActivity() {
                 }
                 true
             }
-            show()
+            Afterlight.popup(this@MainActivity, getString(R.string.more), menu, onItem)
         }
     }
 
@@ -1705,9 +1693,18 @@ class MainActivity : AppCompatActivity() {
         val privIndex = options.size - 1
         options += getString(R.string.delete_video)
         val deleteIndex = options.size - 1
-        MaterialAlertDialogBuilder(this)
-            .setTitle(v.name)
-            .setItems(options.toTypedArray()) { _, which ->
+        val icons = HashMap<Int, Int>().apply {
+            put(0, R.drawable.ic_favorite); put(1, R.drawable.ic_playlist_add); put(2, R.drawable.ic_share)
+            if (inPlaylist != null) put(3, R.drawable.ic_remove_circle)
+            put(shrinkIndex, R.drawable.ic_compress); if (wifiIndex >= 0) put(wifiIndex, R.drawable.ic_wifi_arcs)
+            put(privIndex, R.drawable.ic_lock); put(deleteIndex, R.drawable.ic_delete)
+        }
+        val meta = listOfNotNull(v.name.substringAfterLast('.', "").takeIf { it.length in 2..4 }?.uppercase(),
+            formatSize(v.sizeBytes).takeIf { v.sizeBytes > 0 }).joinToString(" · ")
+        Afterlight.menu(this, v.title, options.mapIndexed { i, label ->
+            Afterlight.Option(label, if (i == shrinkIndex) getString(R.string.menu_shrink_sub) else if (i == privIndex && !isPriv) getString(R.string.menu_private_sub) else "",
+                icon = icons[i], danger = i == deleteIndex)
+        }, subtitle = meta.ifBlank { null }) { which ->
                 when {
                     which == deleteIndex -> askDelete(listOf(v))
                     which == shrinkIndex -> WhatsAppShrink.start(this, v)
@@ -1729,16 +1726,20 @@ class MainActivity : AppCompatActivity() {
                     }
                 }
             }
-            .show()
     }
 
     private fun choosePlaylist(uris: List<String>, allowPrivate: Boolean = false) {
         val names = listOf(Library.FAVOURITES) + Library.userPlaylistNames(this)
         val labels = names.map { playlistLabel(it) } + getString(R.string.new_playlist) +
             (if (allowPrivate) listOf(getString(R.string.move_private)) else emptyList())
-        MaterialAlertDialogBuilder(this)
-            .setTitle(R.string.add_to_playlist)
-            .setItems(labels.toTypedArray()) { _, which ->
+        Afterlight.menu(this, getString(R.string.add_to_playlist), labels.mapIndexed { i, l ->
+            Afterlight.Option(l, icon = when {
+                i == 0 -> R.drawable.ic_favorite
+                i < names.size -> R.drawable.ic_playlist_play
+                i == names.size -> R.drawable.ic_add
+                else -> R.drawable.ic_lock
+            })
+        }) { which ->
                 if (allowPrivate && which == labels.size - 1) {
                     movePrivate(uris)
                     afterPrivacyChange()
@@ -1757,7 +1758,6 @@ class MainActivity : AppCompatActivity() {
                     }
                 }
             }
-            .show()
     }
 
     private fun askPlaylistName(onDone: (String) -> Unit) {
@@ -1914,12 +1914,12 @@ class MainActivity : AppCompatActivity() {
             setForceShowIcon(true)
             menu.add(0, 1, 0, R.string.show_all_audio).setIcon(R.drawable.ic_music).isCheckable = true
             menu.findItem(1).isChecked = showAllAudio()
-            setOnMenuItemClickListener {
+            val onItem: (android.view.MenuItem) -> Boolean = {
                 settings.edit().putBoolean("all_audio", !showAllAudio()).apply()
                 render()
                 true
             }
-            show()
+            Afterlight.popup(this@MainActivity, getString(R.string.more), menu, onItem)
         }
     }
 

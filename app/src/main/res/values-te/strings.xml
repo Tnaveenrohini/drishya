@@ -494,4 +494,7 @@
     <string name="compare_audio_a">ఆడియో: A</string>
     <string name="compare_audio_b">ఆడియో: B</string>
     <string name="compare_swap">A / B మార్చు</string>
+    <string name="wifi_addr_code">%1$s · కోడ్ %2$s</string>
+    <string name="menu_shrink_sub">16 MB లోపు · 480p · అసలు వీడియో అలాగే ఉంటుంది</string>
+    <string name="menu_private_sub">మీ PIN వెనుక దాగి ఉంటుంది</string>
 </resources>

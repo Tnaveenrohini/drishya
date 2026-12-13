@@ -637,4 +637,7 @@
     <string name="compare_audio_a">Audio: A</string>
     <string name="compare_audio_b">Audio: B</string>
     <string name="compare_swap">Swap A / B</string>
+    <string name="wifi_addr_code">%1$s · code %2$s</string>
+    <string name="menu_shrink_sub">Under 16 MB · 480p · the original stays</string>
+    <string name="menu_private_sub">Hidden behind your PIN</string>
 </resources>

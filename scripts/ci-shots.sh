@@ -67,7 +67,7 @@ adb shell input keyevent KEYCODE_HOME; sleep 2
 open_screen song; shot song 7
 adb shell input keyevent KEYCODE_BACK; shot home_song 4
 
-for s in folders "folder:Camera" playlists "search:araku" music downloads me colour theme pin wifi compare kids kidsoff nas playlist; do
+for s in folders "folder:Camera" playlists "search:araku" music downloads me colour theme pin wifi compare kids kidsoff nas playlist vmenu hmenu; do
   open_screen "$s"
   shot "$(echo "$s" | tr ':' '_')" 6
 done

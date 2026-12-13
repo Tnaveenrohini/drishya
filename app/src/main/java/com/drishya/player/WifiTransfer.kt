@@ -41,6 +41,20 @@ class WifiServer(private val ctx: Context, private val onSaved: (String) -> Unit
     @Volatile
     private var running = false
 
+    /** 4-digit code a sender must give; in the QR already, typed by hand otherwise. */
+    val code: String = String.format(java.util.Locale.US, "%04d", java.security.SecureRandom().nextInt(10000))
+
+    /** Wrong codes so far; after 10 the server takes no more uploads until it is restarted. */
+    private val misses = java.util.concurrent.atomic.AtomicInteger()
+
+    private fun codeOk(path: String): Boolean {
+        if (misses.get() >= 10) return false
+        val given = path.substringAfter("?", "").split('&').firstOrNull { it.startsWith("k=") }?.substringAfter("k=").orEmpty()
+        val ok = java.security.MessageDigest.isEqual(given.toByteArray(), code.toByteArray())
+        if (!ok) misses.incrementAndGet()
+        return ok
+    }
+
     /** Starts listening; returns the port, or -1. */
     fun start(): Int {
         for (port in 8080..8090) {
@@ -88,6 +102,7 @@ class WifiServer(private val ctx: Context, private val onSaved: (String) -> Unit
     private fun respond(out: OutputStream, code: Int, type: String, body: ByteArray) {
         val status = when (code) {
             200 -> "OK"
+            403 -> "Forbidden"
             404 -> "Not Found"
             411 -> "Length Required"
             else -> "Error"
@@ -120,6 +135,8 @@ class WifiServer(private val ctx: Context, private val onSaved: (String) -> Unit
                 when {
                     method == "GET" && (path == "/" || path.startsWith("/?") || path.startsWith("/index")) ->
                         respond(out, 200, "text/html; charset=utf-8", PAGE.toByteArray())
+                    method == "POST" && path.startsWith("/upload") && !codeOk(path) ->
+                        respond(out, 403, "application/json", "{\"ok\":false,\"code\":true}".toByteArray())
                     method == "POST" && path.startsWith("/upload") -> {
                         val len = headers["content-length"]?.toLongOrNull()
                         if (len == null || len < 0) {
@@ -252,20 +269,24 @@ p{color:#5D4F7A;line-height:1.5}
 </style></head><body><div class="wrap">
 <div class="brand"><div class="logo"><svg width="20" height="20" viewBox="0 0 24 24"><path d="M7 4v16l13-8z" fill="#fff"/></svg></div>Filmi Play</div>
 <p>Drop movies, songs or any file here. They go straight to the phone over Wi-Fi. Keep the Wi-Fi transfer screen open on the phone until every file shows Done.</p>
+<div id="codebox" class="item"><b>Code</b> <span style="color:#5D4F7A">· the 4 digits shown on the phone</span><br><input id="code" inputmode="numeric" maxlength="4" autocomplete="off" style="margin-top:8px;font-size:22px;letter-spacing:8px;width:140px;padding:8px 12px;border:1px solid #E0D5FA;border-radius:12px"></div>
 <label id="drop"><b>Drop files here</b>or<br><span class="btn">Choose files</span><input id="pick" type="file" multiple hidden></label>
 <div id="list"></div>
 </div>
 <script>
 var queue=[],busy=false;
+var given=new URLSearchParams(location.search).get('k')||'';
+var cb=document.getElementById('codebox'),ci=document.getElementById('code');
+if(/^[0-9]{4}$/.test(given)){ci.value=given;cb.style.display='none'}
 function size(n){var u=['B','KB','MB','GB'],i=0;while(n>=1024&&i<3){n/=1024;i++}return n.toFixed(i?1:0)+' '+u[i]}
 function add(files){for(var k=0;k<files.length;k++){var f=files[k];var el=document.createElement('div');el.className='item';
 el.innerHTML='<div class="row"><div></div><span>Waiting</span></div><div class="bar"><i></i></div>';
 el.querySelector('.row div').textContent=f.name+'  ('+size(f.size)+')';document.getElementById('list').appendChild(el);queue.push({f:f,el:el})}next()}
 function next(){if(busy||!queue.length)return;busy=true;var j=queue.shift(),x=new XMLHttpRequest();
 var st=j.el.querySelector('.row span'),bar=j.el.querySelector('.bar i');
-x.open('POST','/upload?name='+encodeURIComponent(j.f.name));
+x.open('POST','/upload?k='+encodeURIComponent(ci.value)+'&name='+encodeURIComponent(j.f.name));
 x.upload.onprogress=function(e){if(e.lengthComputable){var p=Math.round(e.loaded*100/e.total);bar.style.width=p+'%';st.textContent=p+'%'}};
-x.onload=function(){var ok=x.status==200;j.el.className='item '+(ok?'done':'fail');bar.style.width='100%';st.textContent=ok?'Done':'Failed';busy=false;next()};
+x.onload=function(){var ok=x.status==200;j.el.className='item '+(ok?'done':'fail');bar.style.width='100%';st.textContent=ok?'Done':(x.status==403?'Wrong code':'Failed');if(x.status==403){cb.style.display='';ci.focus()}busy=false;next()};
 x.onerror=function(){j.el.className='item fail';st.textContent='Failed';busy=false;next()};
 x.send(j.f)}
 var d=document.getElementById('drop');
@@ -451,8 +472,9 @@ class WifiTransferActivity : AppCompatActivity() {
             address.tag = "http://$ip:$port"
         }
         val url = address.tag as? String ?: return
-        address.text = url
-        qr.setImageBitmap(qrBitmap(url))
+        val code = server?.code.orEmpty()
+        address.text = getString(R.string.wifi_addr_code, url, code)
+        qr.setImageBitmap(qrBitmap("$url/?k=$code"))
         showReceived()
     }
 

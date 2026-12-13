@@ -1295,16 +1295,13 @@ class DownloaderActivity : AppCompatActivity() {
         row.addView(col, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
         row.setOnClickListener { _ -> it.uri?.let { u -> play(u) } }
         row.setOnLongClickListener { _ ->
-            MaterialAlertDialogBuilder(this)
-                .setTitle(it.name)
-                .setItems(arrayOf(getString(R.string.dl_remove))) { _, _ ->
+            Afterlight.menu(this, it.name, listOf(Afterlight.Option(getString(R.string.dl_remove), icon = R.drawable.ic_delete, danger = true))) { _ ->
                     if (it.dmId != null) {
                         if (it.running) (getSystemService(DOWNLOAD_SERVICE) as DownloadManager).remove(it.dmId)
                         DownloadStore.remove(this, it.dmId)
                     } else FetchService.removeJob(this, it.key.removePrefix("j"))
                     renderDownloads()
                 }
-                .show()
             true
         }
         return LinearLayout(this).apply {

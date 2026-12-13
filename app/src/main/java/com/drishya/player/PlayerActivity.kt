@@ -1804,18 +1804,18 @@ class PlayerActivity : AppCompatActivity() {
             showHud(getString(R.string.no_bookmarks))
             return
         }
-        val b = MaterialAlertDialogBuilder(this)
-            .setTitle(R.string.bookmarks)
-            .setItems(list.map { formatTime(it) }.toTypedArray()) { _, which ->
+        val clearIndex = list.size
+        Afterlight.menu(this, getString(R.string.bookmarks),
+            list.map { Afterlight.Option(formatTime(it), icon = R.drawable.ic_bookmark) } +
+                Afterlight.Option(getString(R.string.bookmark_clear), icon = R.drawable.ic_delete, danger = true)) { which ->
+            if (which == clearIndex) {
+                Bookmarks.clear(this, id)
+                updateMarkers()
+            } else {
                 player?.seekTo(list[which])
                 closePanels()
             }
-            .setNegativeButton(R.string.bookmark_clear) { _, _ ->
-                Bookmarks.clear(this, id)
-                updateMarkers()
-            }
-            .setPositiveButton(android.R.string.cancel, null)
-        b.show()
+        }
     }
 
     /** Time bar meeda bookmark + A/B gurthulu. */
@@ -2330,9 +2330,8 @@ class PlayerActivity : AppCompatActivity() {
         val labels = arrayOf(getString(R.string.sleep_off)) +
             minutes.map { getString(R.string.sleep_minutes, it) } +
             getString(R.string.sleep_end)
-        MaterialAlertDialogBuilder(this)
-            .setTitle(R.string.sleep_timer)
-            .setItems(labels) { _, which ->
+        Afterlight.choose(this, getString(R.string.sleep_timer), labels.map { Afterlight.Option(it) }, -1,
+            side = resources.configuration.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE) { which ->
                 when (which) {
                     0 -> {
                         PlayerHolder.cancelSleep()
@@ -2350,7 +2349,6 @@ class PlayerActivity : AppCompatActivity() {
                 }
                 if (panelSettings.visibility == View.VISIBLE) buildSettings()
             }
-            .show()
     }
 
     private fun toggleBackground() {
@@ -2374,14 +2372,11 @@ class PlayerActivity : AppCompatActivity() {
             return
         }
         val labels = (listOf(getString(R.string.eq_off)) + names).toTypedArray()
-        MaterialAlertDialogBuilder(this)
-            .setTitle(R.string.equalizer)
-            .setSingleChoiceItems(labels, PlayerHolder.eqPreset + 1) { d, which ->
-                d.dismiss()
+        Afterlight.choose(this, getString(R.string.equalizer), labels.map { Afterlight.Option(it) }, PlayerHolder.eqPreset + 1,
+            side = resources.configuration.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE) { which ->
                 if (PlayerHolder.setPreset(which - 1)) showHud(labels[which])
                 else showHud(getString(R.string.eq_unavailable), 1500)
-            }
-            .show()
+        }
     }
 
     private fun boostDialog() {
@@ -2390,14 +2385,11 @@ class PlayerActivity : AppCompatActivity() {
             getString(R.string.boost_mid),
             getString(R.string.boost_high),
         )
-        MaterialAlertDialogBuilder(this)
-            .setTitle(R.string.volume_boost)
-            .setSingleChoiceItems(labels, PlayerHolder.boostLevel) { d, which ->
-                d.dismiss()
+        Afterlight.choose(this, getString(R.string.volume_boost), labels.map { Afterlight.Option(it) }, PlayerHolder.boostLevel,
+            side = resources.configuration.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE) { which ->
                 if (PlayerHolder.setBoost(which)) showHud("${getString(R.string.volume_boost)}: ${labels[which]}")
                 else showHud(getString(R.string.eq_unavailable), 1500)
-            }
-            .show()
+        }
     }
 
     private fun delayDialog(
