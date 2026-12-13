@@ -404,7 +404,7 @@ class MusicActivity : AppCompatActivity() {
     private fun updateUpNext(p: Player) {
         val card = findViewById<View>(R.id.m_upnext) ?: return
         val i = p.nextMediaItemIndex
-        if (i == C.INDEX_UNSET) { card.visibility = View.GONE; return }
+        if (i == C.INDEX_UNSET || i == p.currentMediaItemIndex) { card.visibility = View.GONE; return }
         val m = p.getMediaItemAt(i).mediaMetadata
         val words = listOfNotNull(m.title?.toString(), m.artist?.toString()?.takeIf { it.isNotBlank() })
         card.visibility = View.VISIBLE

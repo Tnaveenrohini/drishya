@@ -70,4 +70,8 @@ for s in folders "folder:Camera" playlists "search:araku" music downloads me col
   shot "$(echo "$s" | tr ':' '_')" 6
 done
 
+# Splash again from a warm process, so the shot catches it before Home
+adb shell am start -W -n "$SPLASH" -f 0x10008000 >/dev/null
+shot splash_warm 0.2
+
 echo "===== CRASH BUFFER ====="; adb logcat -d -b crash | tail -80 || true
