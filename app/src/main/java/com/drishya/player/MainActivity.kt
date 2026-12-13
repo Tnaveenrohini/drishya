@@ -521,6 +521,9 @@ class MainActivity : AppCompatActivity() {
                     allTracks.map { it.uri.toString() }, allTracks.map { it.title }, 0, audio = true,
                     artists = allTracks.map { it.artist },
                 )
+                screen == "pin" -> unlockPrivate()
+                screen == "wifi" -> startActivity(Intent(this, WifiTransferActivity::class.java))
+                screen == "compare" -> startActivity(Intent(this, CompareVideoActivity::class.java))
                 screen.startsWith("folder:") -> { foldersOpen = true; openFolder = screen.substringAfter(':'); render() }
                 screen.startsWith("search:") -> { toggleSearch(); searchBox.setText(screen.substringAfter(':')) }
             }
