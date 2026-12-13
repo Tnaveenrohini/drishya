@@ -392,4 +392,6 @@
     <string name="theme_system_short">ఫోన్ లాగా</string>
     <string name="theme_dark_short">డార్క్</string>
     <string name="theme_light_short">లైట్</string>
+    <string name="mini_hint_paused">పాజ్ అయింది · తెరవడానికి పైకి స్వైప్ చేయండి</string>
+    <string name="mini_hint_loading">లోడ్ అవుతోంది · తెరవడానికి పైకి స్వైప్ చేయండి</string>
 </resources>

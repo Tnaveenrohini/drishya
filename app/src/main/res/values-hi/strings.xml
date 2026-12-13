@@ -364,4 +364,6 @@
     <string name="theme_system_short">सिस्टम</string>
     <string name="theme_dark_short">डार्क</string>
     <string name="theme_light_short">लाइट</string>
+    <string name="mini_hint_paused">रुका हुआ · खोलने के लिए ऊपर स्वाइप करें</string>
+    <string name="mini_hint_loading">लोड हो रहा है · खोलने के लिए ऊपर स्वाइप करें</string>
 </resources>

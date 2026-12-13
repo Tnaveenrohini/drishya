@@ -535,4 +535,6 @@
     <string name="theme_system_short">System</string>
     <string name="theme_dark_short">Dark</string>
     <string name="theme_light_short">Light</string>
+    <string name="mini_hint_paused">Paused · swipe up to open</string>
+    <string name="mini_hint_loading">Loading · swipe up to open</string>
 </resources>

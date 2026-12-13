@@ -718,14 +718,33 @@ class MainActivity : AppCompatActivity() {
 
     private val miniListener = object : androidx.media3.common.Player.Listener {
         override fun onIsPlayingChanged(isPlaying: Boolean) = updateMiniPlayIcon()
+        override fun onPlaybackStateChanged(playbackState: Int) = updateMiniPlayIcon()
+        override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) = updateMiniPlayIcon()
         override fun onMediaItemTransition(mediaItem: androidx.media3.common.MediaItem?, reason: Int) {
-            findViewById<TextView>(R.id.mv_title).text = mediaItem?.mediaMetadata?.title
+            findViewById<TextView>(R.id.mv_title).text = shortTitle(mediaItem?.mediaMetadata?.title)
         }
     }
 
+    /** The button and the line under the title always agree: Playing, Loading or Paused. */
     private fun updateMiniPlayIcon() {
-        val playing = PlayerHolder.peek()?.isPlaying == true
-        findViewById<ImageButton>(R.id.mv_play).setImageResource(if (playing) R.drawable.ic_pause else R.drawable.ic_play)
+        val p = PlayerHolder.peek()
+        val playing = p?.isPlaying == true
+        val loading = !playing && p?.playWhenReady == true && p.playbackState == androidx.media3.common.Player.STATE_BUFFERING
+        findViewById<ImageButton>(R.id.mv_play).apply {
+            setImageResource(if (playing || loading) R.drawable.ic_pause else R.drawable.ic_play)
+            contentDescription = getString(if (playing || loading) R.string.pause else R.string.play)
+        }
+        findViewById<TextView>(R.id.mv_status)?.setText(when {
+            playing -> R.string.mini_hint
+            loading -> R.string.mini_hint_loading
+            else -> R.string.mini_hint_paused
+        })
+    }
+
+    private fun shortTitle(t: CharSequence?): CharSequence? {
+        val str = t?.toString() ?: return t
+        val ext = str.substringAfterLast('.', "").lowercase()
+        return if (ext in setOf("mp4", "mkv", "avi", "webm", "mov", "m4v", "3gp", "ts", "flv", "wmv")) str.substringBeforeLast('.') else t
     }
 
     private fun refreshMiniVideo() {
@@ -747,7 +766,7 @@ class MainActivity : AppCompatActivity() {
         view.player = p
         p.removeListener(miniListener)
         p.addListener(miniListener)
-        findViewById<TextView>(R.id.mv_title).text = p.currentMediaItem?.mediaMetadata?.title
+        findViewById<TextView>(R.id.mv_title).text = shortTitle(p.currentMediaItem?.mediaMetadata?.title)
         updateMiniPlayIcon()
         findViewById<View>(R.id.mv_play).setOnClickListener {
             val pl = PlayerHolder.peek() ?: return@setOnClickListener

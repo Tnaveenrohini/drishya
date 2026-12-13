@@ -367,4 +367,6 @@
     <string name="theme_system_short">சிஸ்டம்</string>
     <string name="theme_dark_short">இருள்</string>
     <string name="theme_light_short">ஒளி</string>
+    <string name="mini_hint_paused">இடைநிறுத்தம் · திறக்க மேலே ஸ்வைப் செய்யவும்</string>
+    <string name="mini_hint_loading">ஏற்றுகிறது · திறக்க மேலே ஸ்வைப் செய்யவும்</string>
 </resources>

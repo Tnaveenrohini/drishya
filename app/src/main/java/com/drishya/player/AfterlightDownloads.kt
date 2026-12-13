@@ -181,7 +181,10 @@ internal class AfterlightDownloads(
                     Job(f.name, 100, ready = Uri.fromFile(f), torrent = true)
                 } else {
                     val paused = st.flags().and_(TorrentFlags.PAUSED).to_int() != 0
-                    Job(st.name(), (st.progress() * 100).toInt().coerceIn(0, 99),
+                    // Same name the Downloader shows: the torrent's own name, cleaned of site tags
+                    val label = TorrentText.clean((runCatching { h.name }.getOrNull()?.takeIf { it.isNotBlank() })
+                        ?: st.name().ifBlank { "Torrent" })
+                    Job(label, (st.progress() * 100).toInt().coerceIn(0, 99),
                         st.downloadPayloadRate().toLong(), st.uploadPayloadRate().toLong(),
                         (st.totalWanted() - st.totalWantedDone()).coerceAtLeast(0L), paused, torrent = true,
                         toggle = {
