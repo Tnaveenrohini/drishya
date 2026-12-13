@@ -341,4 +341,9 @@
     <string name="accent_custom_detail">24 நிறங்களில் ஒன்றைத் தேர்வு செய்யுங்கள்</string>
     <string name="accent_shade">நிறம் %1$d</string>
     <string name="afterlight_current">தற்போது</string>
+    <string name="folder_new">%1$d புதியவை</string>
+    <string name="folders_summary">%2$d கோப்புறைகளில் %1$d வீடியோக்கள்</string>
+    <string name="other_folders">மற்றவை</string>
+    <string name="search_folders">கோப்புறைகள் · %1$d</string>
+    <string name="search_videos">வீடியோக்கள் · %1$d</string>
 </resources>

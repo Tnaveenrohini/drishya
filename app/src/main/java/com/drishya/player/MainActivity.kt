@@ -1328,23 +1328,62 @@ class MainActivity : AppCompatActivity() {
             onLongClick = { i -> if (selecting) toggleSelected(list[i]) else startSelecting(list[i]) },
             onMore = { i -> videoMenu(list[i]) },
         )
-        recycler.adapter = if (exposeFilters) {
-            val results: RecyclerView.Adapter<out RecyclerView.ViewHolder> =
-                if (list.isEmpty()) SectionTitleAdapter(getString(R.string.command_no_matches)) else rows
-            androidx.recyclerview.widget.ConcatAdapter(videoFilterBar(), results)
+        val folderHits = if (q.isNotEmpty() && !selecting && openFolder == null && openPlaylist == null) {
+            folderRows(allVideos.filter { it.folder.contains(q, ignoreCase = true) })
+        } else emptyList()
+        recycler.adapter = if (exposeFilters || folderHits.isNotEmpty()) {
+            val parts = ArrayList<RecyclerView.Adapter<out RecyclerView.ViewHolder>>()
+            if (exposeFilters) parts += videoFilterBar()
+            if (folderHits.isNotEmpty()) {
+                parts += SectionTitleAdapter(getString(R.string.search_folders, folderHits.size))
+                parts += RowAdapter(folderHits)
+                parts += SectionTitleAdapter(getString(R.string.search_videos, list.size))
+            }
+            parts += if (list.isEmpty()) SectionTitleAdapter(getString(R.string.command_no_matches)) else rows
+            androidx.recyclerview.widget.ConcatAdapter(parts)
         } else rows
     }
 
     private fun showFolders() {
         hideEmpty()
-        val groups = allVideos.groupBy { it.folder }.toList().sortedBy { it.first.lowercase() }
+        val groups = allVideos.groupBy { it.folder }
         subTitle.text = getString(R.string.count_summary, allVideos.size, groups.size)
-        recycler.adapter = RowAdapter(groups.map { (name, vids) ->
-            Row(name, getString(R.string.count_videos, vids.size), R.drawable.ic_folder, onClick = {
-                openFolder = name
-                render()
-            })
-        })
+        val bySize = groups.map { (name, vids) -> name to vids.sumOf { it.sizeBytes } }.sortedByDescending { it.second }
+        recycler.adapter = androidx.recyclerview.widget.ConcatAdapter(
+            FolderSummaryAdapter(allVideos.size, groups.size, bySize.sumOf { it.second }, bySize.take(3)),
+            RowAdapter(folderRows(allVideos)),
+        )
+    }
+
+    /** One row per folder: an icon for its kind, "24 videos · 3.2 GB" and how many are new. */
+    private fun folderRows(videos: List<Video>): List<Row> =
+        videos.groupBy { it.folder }.toList().sortedBy { it.first.lowercase() }.map { (name, vids) ->
+            val fresh = vids.count { isNew(it) }
+            Row(
+                name,
+                getString(R.string.count_videos, vids.size) + " · " + formatSize(vids.sumOf { it.sizeBytes }),
+                folderIcon(name),
+                onClick = {
+                    closeSearch()
+                    foldersOpen = true
+                    openFolder = name
+                    render()
+                },
+                badge = if (fresh > 0) getString(R.string.folder_new, fresh) else null,
+            )
+        }
+
+    private fun folderIcon(name: String): Int {
+        val n = name.lowercase()
+        return when {
+            "camera" in n || n == "dcim" -> R.drawable.ic_camera
+            "whatsapp" in n -> R.drawable.ic_chat
+            "telegram" in n -> R.drawable.ic_send
+            "download" in n -> R.drawable.ic_download
+            "screen" in n -> R.drawable.ic_screen_rec
+            "movie" in n || "film" in n || "cinema" in n -> R.drawable.ic_film
+            else -> R.drawable.ic_folder
+        }
     }
 
     private fun showPlaylists() {
@@ -1367,7 +1406,9 @@ class MainActivity : AppCompatActivity() {
         } + Row(getString(R.string.new_playlist), "", R.drawable.ic_add, onClick = {
             askPlaylistName { name -> if (Library.create(this, name)) render() }
         })
-        recycler.adapter = RowAdapter(listOf(rows.last()) + rows.dropLast(1))
+        // Favourites first, "New playlist" at the end of the list.
+        val (fav, others) = rows.dropLast(1).partition { it.icon == R.drawable.ic_star }
+        recycler.adapter = RowAdapter(fav + others + rows.last())
     }
 
     private fun updateMiniBar(hide: Boolean) {

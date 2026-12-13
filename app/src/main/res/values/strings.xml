@@ -508,4 +508,9 @@
     <string name="accent_custom_detail">Pick any of 24 shades</string>
     <string name="accent_shade">Shade %1$d</string>
     <string name="afterlight_current">Current</string>
+    <string name="folder_new">%1$d new</string>
+    <string name="folders_summary">%1$d videos in %2$d folders</string>
+    <string name="other_folders">Other</string>
+    <string name="search_folders">Folders · %1$d</string>
+    <string name="search_videos">Videos · %1$d</string>
 </resources>

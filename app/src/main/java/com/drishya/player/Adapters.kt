@@ -130,6 +130,7 @@ data class Row(
     val onLongClick: (() -> Unit)? = null,
     val letter: String? = null,      // album art badulu pedda letter
     val playing: Boolean = false,    // ippudu play avuthunna paata
+    val badge: String? = null,       // e.g. "3 new" on a folder
 )
 
 class RowAdapter(private val rows: List<Row>) : RecyclerView.Adapter<RowAdapter.VH>() {
@@ -140,6 +141,7 @@ class RowAdapter(private val rows: List<Row>) : RecyclerView.Adapter<RowAdapter.
         val sub: TextView = v.findViewById(R.id.row_sub)
         val letter: TextView = v.findViewById(R.id.row_letter)
         val chevron: View = v.findViewById(R.id.row_chevron)
+        val badge: TextView = v.findViewById(R.id.row_badge)
     }
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int) =
@@ -152,6 +154,8 @@ class RowAdapter(private val rows: List<Row>) : RecyclerView.Adapter<RowAdapter.
         h.name.text = r.name
         h.sub.text = r.sub
         h.sub.visibility = if (r.sub.isEmpty()) View.GONE else View.VISIBLE
+        h.badge.text = r.badge.orEmpty()
+        h.badge.visibility = if (r.badge.isNullOrEmpty()) View.GONE else View.VISIBLE
         // Songs (letter / now playing) open straight away: no chevron
         h.chevron.visibility = if (r.letter != null || r.playing) View.GONE else View.VISIBLE
         when {
@@ -1031,5 +1035,75 @@ class SongContinueAdapter(
     override fun onViewRecycled(h: VH) {
         h.ticker?.let { h.itemView.removeCallbacks(it) }
         h.ticker = null
+    }
+}
+
+
+/** Folders tab: "248 videos in 9 folders · 38.4 GB" with a bar showing which folders use the space. */
+class FolderSummaryAdapter(
+    private val videos: Int,
+    private val folders: Int,
+    private val totalBytes: Long,
+    private val top: List<Pair<String, Long>>,
+) : RecyclerView.Adapter<RecyclerView.ViewHolder>() {
+    override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): RecyclerView.ViewHolder {
+        val c = parent.context
+        val d = c.resources.displayMetrics.density
+        fun dp(v: Int) = (v * d + .5f).toInt()
+        val outer = android.widget.FrameLayout(c).apply {
+            layoutParams = RecyclerView.LayoutParams(-1, -2)
+            setPadding(dp(16), dp(4), dp(16), dp(6))
+        }
+        val card = android.widget.LinearLayout(c).apply {
+            orientation = android.widget.LinearLayout.VERTICAL
+            setPadding(dp(16), dp(14), dp(16), dp(14))
+            setBackgroundResource(R.drawable.bg_home_video_card)
+        }
+        outer.addView(card, android.widget.FrameLayout.LayoutParams(-1, -2))
+        return object : RecyclerView.ViewHolder(outer) {}
+    }
+
+    override fun getItemCount() = 1
+
+    override fun onBindViewHolder(h: RecyclerView.ViewHolder, position: Int) {
+        val c = h.itemView.context
+        val d = c.resources.displayMetrics.density
+        fun dp(v: Int) = (v * d + .5f).toInt()
+        val card = (h.itemView as ViewGroup).getChildAt(0) as android.widget.LinearLayout
+        card.removeAllViews()
+        val head = android.widget.LinearLayout(c).apply { gravity = android.view.Gravity.CENTER_VERTICAL }
+        head.addView(TextView(c).apply {
+            text = c.getString(R.string.folders_summary, videos, folders)
+            textSize = 15f; setTypeface(null, Typeface.BOLD); setTextColor(UiColors.text(c))
+        }, android.widget.LinearLayout.LayoutParams(0, -2, 1f))
+        head.addView(TextView(c).apply {
+            text = formatSize(totalBytes); textSize = 13f; setTextColor(UiColors.muted(c))
+        })
+        card.addView(head)
+        val colours = intArrayOf(UiColors.accent(c), 0xFF5D86F2.toInt(), 0xFF3FB950.toInt())
+        val bar = android.widget.LinearLayout(c).apply { clipToOutline = true; background = android.graphics.drawable.GradientDrawable().apply { cornerRadius = dp(4).toFloat() } }
+        val legend = android.widget.LinearLayout(c).apply { gravity = android.view.Gravity.CENTER_VERTICAL }
+        var used = 0L
+        top.take(3).forEachIndexed { i, (name, bytes) ->
+            used += bytes
+            bar.addView(View(c).apply { setBackgroundColor(colours[i]) },
+                android.widget.LinearLayout.LayoutParams(0, -1, bytes.toFloat().coerceAtLeast(1f)).apply { marginEnd = dp(3) })
+            legend.addView(View(c).apply {
+                background = android.graphics.drawable.GradientDrawable().apply { shape = android.graphics.drawable.GradientDrawable.OVAL; setColor(colours[i]) }
+            }, android.widget.LinearLayout.LayoutParams(dp(8), dp(8)).apply { marginEnd = dp(5) })
+            legend.addView(TextView(c).apply {
+                text = name; textSize = 12f; setTextColor(UiColors.muted(c)); maxLines = 1
+                ellipsize = android.text.TextUtils.TruncateAt.END; maxWidth = dp(92)
+            }, android.widget.LinearLayout.LayoutParams(-2, -2).apply { marginEnd = dp(12) })
+        }
+        val rest = (totalBytes - used).coerceAtLeast(0L)
+        if (rest > 0) {
+            bar.addView(View(c).apply { setBackgroundColor(UiColors.line(c)) },
+                android.widget.LinearLayout.LayoutParams(0, -1, rest.toFloat()))
+            legend.addView(TextView(c).apply { text = c.getString(R.string.other_folders); textSize = 12f; setTextColor(UiColors.muted(c)) })
+        }
+        card.addView(bar, android.widget.LinearLayout.LayoutParams(-1, dp(8)).apply { topMargin = dp(10) })
+        card.addView(legend, android.widget.LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(8) })
+        h.itemView.contentDescription = c.getString(R.string.folders_summary, videos, folders) + ", " + formatSize(totalBytes)
     }
 }

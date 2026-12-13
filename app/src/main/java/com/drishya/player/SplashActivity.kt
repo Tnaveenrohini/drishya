@@ -16,6 +16,7 @@ class SplashActivity : AppCompatActivity() {
     private var done = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        AccentColour.apply(this, player = true)
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_splash)
         findViewById<View>(R.id.splash_root).setOnClickListener { openHome() }

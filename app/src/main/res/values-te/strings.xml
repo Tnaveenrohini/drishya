@@ -366,4 +366,9 @@
     <string name="accent_custom_detail">24 షేడ్లలో ఏదైనా ఎంచుకోండి</string>
     <string name="accent_shade">షేడ్ %1$d</string>
     <string name="afterlight_current">ప్రస్తుతం</string>
+    <string name="folder_new">%1$d కొత్తవి</string>
+    <string name="folders_summary">%2$d ఫోల్డర్లలో %1$d వీడియోలు</string>
+    <string name="other_folders">ఇతరాలు</string>
+    <string name="search_folders">ఫోల్డర్లు · %1$d</string>
+    <string name="search_videos">వీడియోలు · %1$d</string>
 </resources>

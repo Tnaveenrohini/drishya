@@ -338,4 +338,9 @@
     <string name="accent_custom_detail">24 शेड में से कोई भी चुनें</string>
     <string name="accent_shade">शेड %1$d</string>
     <string name="afterlight_current">मौजूदा</string>
+    <string name="folder_new">%1$d नए</string>
+    <string name="folders_summary">%2$d फ़ोल्डर में %1$d वीडियो</string>
+    <string name="other_folders">अन्य</string>
+    <string name="search_folders">फ़ोल्डर · %1$d</string>
+    <string name="search_videos">वीडियो · %1$d</string>
 </resources>
