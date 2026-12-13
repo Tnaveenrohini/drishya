@@ -349,4 +349,16 @@
     <string name="my_playlists">என் பிளேலிஸ்ட்கள்</string>
     <string name="fav_sub">%1$d வீடியோக்கள் · எந்த வீடியோவையும் நீண்ட நேரம் அழுத்திச் சேர்க்கவும்</string>
     <string name="me_sub">அமைப்புகள் இந்த போனிலேயே இருக்கும். கணக்கு தேவையில்லை.</string>
+    <string name="fp_dl_saved_to">Movies / Filmi Play இல் சேமிக்கப்படும்</string>
+    <string name="fp_dl_add">பதிவிறக்கம் சேர்</string>
+    <string name="fp_dl_paste_hint">வீடியோ இணைப்பு அல்லது magnet ஒட்டவும்</string>
+    <string name="fp_dl_paste">ஒட்டு</string>
+    <string name="fp_dl_go">பதிவிறக்கு</string>
+    <string name="fp_dl_in_progress">நடப்பவை · %1$d</string>
+    <string name="fp_dl_done_count">முடிந்தவை · %1$d</string>
+    <string name="fp_dl_none_running">இப்போது எதுவும் பதிவிறங்கவில்லை.</string>
+    <string name="fp_dl_none_done">முடிந்த பதிவிறக்கங்கள் இங்கே தெரியும்.</string>
+    <string name="fp_dl_kind_link">வீடியோ இணைப்பு</string>
+    <string name="fp_dl_paused">இடைநிறுத்தப்பட்டது</string>
+    <string name="me_tools">கருவிகள்</string>
 </resources>

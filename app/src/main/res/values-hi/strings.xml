@@ -346,4 +346,16 @@
     <string name="my_playlists">मेरी प्लेलिस्ट</string>
     <string name="fav_sub">%1$d वीडियो · किसी भी वीडियो को देर तक दबाकर जोड़ें</string>
     <string name="me_sub">सेटिंग इसी फ़ोन पर रहती हैं। खाते की ज़रूरत नहीं।</string>
+    <string name="fp_dl_saved_to">Movies / Filmi Play में सेव होंगे</string>
+    <string name="fp_dl_add">डाउनलोड जोड़ें</string>
+    <string name="fp_dl_paste_hint">वीडियो लिंक या magnet पेस्ट करें</string>
+    <string name="fp_dl_paste">पेस्ट</string>
+    <string name="fp_dl_go">डाउनलोड</string>
+    <string name="fp_dl_in_progress">चल रहे · %1$d</string>
+    <string name="fp_dl_done_count">पूरे · %1$d</string>
+    <string name="fp_dl_none_running">अभी कुछ डाउनलोड नहीं हो रहा।</string>
+    <string name="fp_dl_none_done">पूरे डाउनलोड यहाँ दिखेंगे।</string>
+    <string name="fp_dl_kind_link">वीडियो लिंक</string>
+    <string name="fp_dl_paused">रुका हुआ</string>
+    <string name="me_tools">टूल</string>
 </resources>

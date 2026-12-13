@@ -1975,8 +1975,18 @@ class MainActivity : AppCompatActivity() {
                     MeRow(getString(R.string.tab_recent), R.drawable.ic_timer) { openLocalTab(3) },
                     MeRow(getString(R.string.scan_videos), R.drawable.ic_refresh) { scanForVideos() },
                     MeRow(getString(R.string.bin_title), R.drawable.ic_delete, getString(R.string.bin_sub)) { openRecycleBin() },
-                    MeRow(getString(R.string.wifi_title), R.drawable.ic_share) { startActivity(Intent(this, WifiTransferActivity::class.java)) },
                 )),
+                MeGroup(getString(R.string.me_tools), listOf(
+                    MeRow(getString(R.string.wifi_title), R.drawable.ic_share, getString(R.string.wifi_row_sub)) {
+                        startActivity(Intent(this, WifiTransferActivity::class.java))
+                    },
+                    MeRow(getString(R.string.add_server), R.drawable.ic_computer, getString(R.string.add_server_sub)) { addServerDialog() },
+                ) + SmbStore.list(this).map { srv ->
+                    MeRow(srv.label, R.drawable.ic_computer, srv.user.ifBlank { "guest" }) {
+                        bottomNav.selectedItemId = R.id.nav_network
+                        openSmb(srv, "")
+                    }
+                }),
                 MeGroup(getString(R.string.about), listOf(
                     MeRow(getString(R.string.about), R.drawable.ic_info, getString(R.string.version, version)),
                     MeRow(getString(R.string.privacy_policy_title), R.drawable.ic_lock) { showPrivacyPolicy() },
@@ -2264,7 +2274,7 @@ class MainActivity : AppCompatActivity() {
         val server = openServer
         if (server == null) {
             hideEmpty()
-            subTitle.text = getString(R.string.afterlight_downloads)
+            subTitle.visibility = View.GONE
             val servers = SmbStore.list(this).map { s ->
                 Row(
                     s.label, s.user.ifBlank { "guest" }, R.drawable.ic_computer,
@@ -2286,6 +2296,10 @@ class MainActivity : AppCompatActivity() {
                         audio = isAudioName(uri.lastPathSegment.orEmpty()))
                 },
                 network = tools, servers = servers,
+                submit = { text ->
+                    startActivity(Intent(this, DownloaderActivity::class.java)
+                        .setAction(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text))
+                },
             ).adapters(this)
             return
         }

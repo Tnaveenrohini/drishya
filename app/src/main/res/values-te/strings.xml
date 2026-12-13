@@ -374,4 +374,16 @@
     <string name="my_playlists">నా ప్లేలిస్ట్‌లు</string>
     <string name="fav_sub">%1$d వీడియోలు · ఏ వీడియోనైనా లాంగ్-ప్రెస్ చేసి జోడించండి</string>
     <string name="me_sub">సెట్టింగ్స్ ఈ ఫోన్‌లోనే ఉంటాయి. అకౌంట్ అవసరం లేదు.</string>
+    <string name="fp_dl_saved_to">Movies / Filmi Play లో సేవ్ అవుతాయి</string>
+    <string name="fp_dl_add">డౌన్‌లోడ్ జోడించండి</string>
+    <string name="fp_dl_paste_hint">వీడియో లింక్ లేదా magnet పేస్ట్ చేయండి</string>
+    <string name="fp_dl_paste">పేస్ట్</string>
+    <string name="fp_dl_go">డౌన్‌లోడ్</string>
+    <string name="fp_dl_in_progress">జరుగుతున్నవి · %1$d</string>
+    <string name="fp_dl_done_count">పూర్తయినవి · %1$d</string>
+    <string name="fp_dl_none_running">ప్రస్తుతం ఏదీ డౌన్‌లోడ్ అవ్వడం లేదు.</string>
+    <string name="fp_dl_none_done">పూర్తయిన డౌన్‌లోడ్‌లు ఇక్కడ కనిపిస్తాయి.</string>
+    <string name="fp_dl_kind_link">వీడియో లింక్</string>
+    <string name="fp_dl_paused">పాజ్ అయింది</string>
+    <string name="me_tools">టూల్స్</string>
 </resources>
