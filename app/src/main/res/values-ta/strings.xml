@@ -346,4 +346,6 @@
     <string name="other_folders">மற்றவை</string>
     <string name="search_folders">கோப்புறைகள் · %1$d</string>
     <string name="search_videos">வீடியோக்கள் · %1$d</string>
+    <string name="my_playlists">என் பிளேலிஸ்ட்கள்</string>
+    <string name="fav_sub">%1$d வீடியோக்கள் · எந்த வீடியோவையும் நீண்ட நேரம் அழுத்திச் சேர்க்கவும்</string>
 </resources>

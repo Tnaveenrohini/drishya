@@ -343,4 +343,6 @@
     <string name="other_folders">अन्य</string>
     <string name="search_folders">फ़ोल्डर · %1$d</string>
     <string name="search_videos">वीडियो · %1$d</string>
+    <string name="my_playlists">मेरी प्लेलिस्ट</string>
+    <string name="fav_sub">%1$d वीडियो · किसी भी वीडियो को देर तक दबाकर जोड़ें</string>
 </resources>

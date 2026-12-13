@@ -1958,7 +1958,7 @@ class PlayerActivity : AppCompatActivity() {
             landscapeFit = null
             floor.setBackgroundResource(R.drawable.glass_float_card)
             floor.elevation = dp(8).toFloat()
-            btnPlay.setBackgroundResource(R.drawable.glass_play_white)
+            sizeTransport(big = false)
             titleView.textSize = 15f
             ((titleView.parent as? View)?.parent as? LinearLayout)?.gravity = android.view.Gravity.CENTER_VERTICAL
             quickScroll.visibility = quickRowVisibility
@@ -1968,42 +1968,40 @@ class PlayerActivity : AppCompatActivity() {
         val titleBlock = titleView.parent as? LinearLayout ?: return
         val transport = titleBlock.parent as? LinearLayout ?: return
         val seekGroup = posText.parent as? LinearLayout ?: return
-        val speed = findViewById<View>(R.id.q_speed)
-        val fit = findViewById<View>(R.id.btn_fit)
-        // Keep the quick actions attached. refreshGlass updates Background/Sleep/Surround
-        // even when their row is hidden in landscape; detaching it makes those lookups null.
+        // Design: title in the top bar, transport centred on the video, seek bar and quick pills at the bottom.
         quickRowVisibility = quickScroll.visibility
-        quickScroll.visibility = View.GONE
-        val moving = listOf(titleBlock, seekGroup, btnLock, speed, fit)
+        val moving = listOf(titleBlock, seekGroup, transport)
         playerSlots = moving.map { node ->
             val parent = node.parent as ViewGroup
             PlayerSlot(node, parent, parent.indexOfChild(node), node.layoutParams)
         }
         moving.forEach { (it.parent as ViewGroup).removeView(it) }
-        titleView.textSize = 20f
+        titleView.textSize = 16f
         bar.addView(titleBlock, 2, LinearLayout.LayoutParams(0, -2, 2f).apply {
             marginStart = dp(8); marginEnd = dp(4)
         })
         floor.addView(seekGroup, 0, LinearLayout.LayoutParams(-1, -2))
-        floor.background = Afterlight.gradient(this, android.graphics.Color.TRANSPARENT, 0xED101118.toInt(), 0,
+        floor.background = Afterlight.gradient(this, android.graphics.Color.TRANSPARENT, 0xD1000000.toInt(), 0,
             android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM)
         floor.elevation = 0f
-        btnPlay.setBackgroundResource(R.drawable.afterlight_lime)
         transport.gravity = android.view.Gravity.CENTER
-        val fitRow = LinearLayout(this).apply { gravity = android.view.Gravity.END }
-        fitRow.addView(fit, LinearLayout.LayoutParams(-2, -2))
-        floor.addView(fitRow, LinearLayout.LayoutParams(-1, -2))
-        landscapeFit = fitRow
-        val rail = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            addView(speed, LinearLayout.LayoutParams(-2, -2).apply { bottomMargin = dp(7) })
-            addView(btnLock, LinearLayout.LayoutParams(-2, -2))
-            elevation = dp(4).toFloat()
+        base.addView(transport, FrameLayout.LayoutParams(-2, -2, android.view.Gravity.CENTER))
+        sizeTransport(big = true)
+        quickScroll.visibility = quickRowVisibility
+    }
+
+    /** Landscape: 84dp play with 52dp skip buttons; portrait keeps the compact card sizes. */
+    private fun sizeTransport(big: Boolean) {
+        fun size(v: View, d: Int, gap: Int) {
+            (v.layoutParams as? LinearLayout.LayoutParams)?.let {
+                it.width = dp(d); it.height = dp(d); it.marginStart = dp(gap); it.marginEnd = dp(gap)
+                v.layoutParams = it
+            }
         }
-        base.addView(rail, FrameLayout.LayoutParams(-2, -2, android.view.Gravity.START or android.view.Gravity.CENTER_VERTICAL).apply {
-            marginStart = dp(18)
-        })
-        landscapeRail = rail
+        size(btnPlay, if (big) 84 else 56, if (big) 28 else 12)
+        btnPlay.setPadding(dp(if (big) 25 else 16), dp(if (big) 25 else 16), dp(if (big) 25 else 16), dp(if (big) 25 else 16))
+        btnPlay.setBackgroundResource(if (big) R.drawable.afterlight_lime else R.drawable.glass_play_white)
+        listOf(R.id.btn_rew, R.id.btn_fwd).forEach { id -> findViewById<TextView>(id)?.let { size(it, if (big) 52 else 44, 0) } }
     }
 
     private class TrackChoice(val label: String, val detail: String, val group: Tracks.Group, val index: Int)

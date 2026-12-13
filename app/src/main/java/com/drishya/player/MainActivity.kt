@@ -1124,7 +1124,8 @@ class MainActivity : AppCompatActivity() {
                 tabsRebuilding = false
             }
         }
-        tabs.visibility = if ((local || music) && !inside && !selecting) View.VISIBLE else View.GONE
+        val searching = searchActive || query.isNotBlank()
+        tabs.visibility = if ((local || music) && !inside && !selecting && !searching) View.VISIBLE else View.GONE
         if (selecting) selCount.text = getString(R.string.selected_count, selected.size)
 
         bigTitle.text = when {
@@ -1377,18 +1378,19 @@ class MainActivity : AppCompatActivity() {
             onLongClick = { i -> if (selecting) toggleSelected(list[i]) else startSelecting(list[i]) },
             onMore = { i -> videoMenu(list[i]) },
         )
+        if (q.isNotEmpty()) subTitle.visibility = View.GONE
         val folderHits = if (q.isNotEmpty() && !selecting && openFolder == null && openPlaylist == null) {
             folderRows(allVideos.filter { it.folder.contains(q, ignoreCase = true) })
         } else emptyList()
-        recycler.adapter = if (exposeFilters || folderHits.isNotEmpty()) {
+        recycler.adapter = if (exposeFilters || folderHits.isNotEmpty() || q.isNotEmpty()) {
             val parts = ArrayList<RecyclerView.Adapter<out RecyclerView.ViewHolder>>()
             if (exposeFilters) parts += videoFilterBar()
-            if (folderHits.isNotEmpty()) {
-                parts += SectionTitleAdapter(getString(R.string.search_folders, folderHits.size))
-                parts += FolderRowAdapter(folderHits)
-                parts += SectionTitleAdapter(getString(R.string.search_videos, list.size))
-            }
+            if (q.isNotEmpty()) parts += SectionTitleAdapter(getString(R.string.search_videos, list.size).uppercase(), small = true)
             parts += if (list.isEmpty()) SectionTitleAdapter(getString(R.string.command_no_matches)) else rows
+            if (folderHits.isNotEmpty()) {
+                parts += SectionTitleAdapter(getString(R.string.search_folders, folderHits.size).uppercase(), small = true)
+                parts += FolderRowAdapter(folderHits)
+            }
             androidx.recyclerview.widget.ConcatAdapter(parts)
         } else rows
     }
@@ -1437,27 +1439,27 @@ class MainActivity : AppCompatActivity() {
 
     private fun showPlaylists() {
         hideEmpty()
+        subTitle.visibility = View.GONE
         val lists = Library.playlists(this)
-        val available = allVideos.map { it.uri.toString() }.toHashSet()
-        subTitle.text = ""
-        val rows = lists.map { pl ->
-            val count = pl.uris.count { it in available }
-            Row(
-                name = playlistLabel(pl.key),
-                sub = getString(R.string.count_videos, count),
-                icon = if (pl.isFavourites) R.drawable.ic_star else R.drawable.ic_playlist,
-                onClick = {
-                    openPlaylist = pl.key
-                    render()
-                },
-                onLongClick = if (pl.isFavourites) null else ({ confirmDelete(pl.key) }),
+        val byUri = allVideos.associateBy { it.uri.toString() }
+        val fav = lists.firstOrNull { it.isFavourites }
+        val favCount = fav?.uris?.count { it in byUri } ?: 0
+        val cards = lists.filter { !it.isFavourites }.map { pl ->
+            val vids = pl.uris.mapNotNull { byUri[it] }
+            PlaylistsPageAdapter.PlaylistCard(
+                name = pl.key,
+                sub = getString(R.string.count_videos, vids.size) +
+                    if (vids.isNotEmpty()) " · " + formatTime(vids.sumOf { it.durationMs }) else "",
+                thumbs = vids.take(4).map { it.uri },
+                onClick = { openPlaylist = pl.key; render() },
+                onLongClick = { confirmDelete(pl.key) },
             )
-        } + Row(getString(R.string.new_playlist), "", R.drawable.ic_add, onClick = {
-            askPlaylistName { name -> if (Library.create(this, name)) render() }
-        })
-        // Favourites first, "New playlist" at the end of the list.
-        val (fav, others) = rows.dropLast(1).partition { it.icon == R.drawable.ic_star }
-        recycler.adapter = RowAdapter(fav + others + rows.last())
+        }
+        recycler.adapter = PlaylistsPageAdapter(
+            favCount, getString(R.string.fav_sub, favCount), cards,
+            onFavourites = { openPlaylist = Library.FAVOURITES; render() },
+            onNew = { askPlaylistName { name -> if (Library.create(this, name)) render() } },
+        )
     }
 
     private fun updateMiniBar(hide: Boolean) {
