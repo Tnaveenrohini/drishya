@@ -42,8 +42,12 @@ jobs:
           set -euo pipefail
           apk=NexPlay-2.25.19.apk
           cp app/build/outputs/apk/release/app-release.apk "$apk"
-          sdkmanager "build-tools;35.0.0" >/dev/null
           bt="$ANDROID_HOME/build-tools/35.0.0"
+          if [ ! -x "$bt/apksigner" ]; then
+            bt=$(find "$ANDROID_HOME/build-tools" -maxdepth 2 -type f -name apksigner | sort -V | tail -1 | xargs dirname)
+          fi
+          "$bt/apksigner" version
+          echo "Android APK verifier: $(basename "$bt")"
           "$bt/aapt" dump badging "$apk" > "$RUNNER_TEMP/afterlight-badging"
           grep -F "package: name='com.nexwavestudio.nexplay' versionCode='71' versionName='2.25.19'" "$RUNNER_TEMP/afterlight-badging"
           "$bt/apksigner" verify --verbose --print-certs "$apk" | tee "$RUNNER_TEMP/afterlight-signer"
