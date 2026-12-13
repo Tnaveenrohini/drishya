@@ -553,6 +553,8 @@ class MainActivity : AppCompatActivity() {
                 screen == "kids" -> { KidsMode.enable(this, allVideos.map { it.folder }.toSet(), 0); enterKidsUi() }
                 screen == "kidsoff" -> { KidsMode.disable(this); render() }
                 screen == "nas" -> openNas()
+                screen == "playback" -> PlaybackSettingsActivity.open(this)
+                screen == "newpl" -> askPlaylistName(allVideos.take(2).map { it.uri.toString() }) {}
                 screen == "vmenu" -> allVideos.firstOrNull()?.let { videoMenu(it) }
                 screen == "hmenu" -> showHomeMenu(btnMenu)
                 screen == "playlist" -> {
@@ -1836,7 +1838,7 @@ class MainActivity : AppCompatActivity() {
                     toast(getString(R.string.added_to, labels[which]))
                     stopSelecting()
                 } else {
-                    askPlaylistName { name ->
+                    askPlaylistName(uris) { name ->
                         if (Library.create(this, name)) {
                             uris.forEach { Library.add(this, name.trim(), it) }
                             toast(getString(R.string.added_to, name.trim()))
@@ -1848,23 +1850,8 @@ class MainActivity : AppCompatActivity() {
             }
     }
 
-    private fun askPlaylistName(onDone: (String) -> Unit) {
-        val input = EditText(this).apply {
-            hint = getString(R.string.playlist_name)
-            isSingleLine = true
-        }
-        val pad = (20 * resources.displayMetrics.density).toInt()
-        val box = FrameLayout(this).apply {
-            setPadding(pad, pad / 2, pad, 0)
-            addView(input)
-        }
-        MaterialAlertDialogBuilder(this)
-            .setTitle(R.string.new_playlist)
-            .setView(box)
-            .setPositiveButton(R.string.create) { _, _ -> onDone(input.text.toString()) }
-            .setNegativeButton(R.string.cancel, null)
-            .show()
-    }
+    private fun askPlaylistName(uris: List<String> = emptyList(), onDone: (String) -> Unit) =
+        NewPlaylistDialog.show(this, uris, onDone)
 
     private fun confirmDelete(key: String) {
         MaterialAlertDialogBuilder(this)
@@ -2196,6 +2183,7 @@ class MainActivity : AppCompatActivity() {
                     MeRow(getString(R.string.language), R.drawable.ic_language, langLabel) { chooseLanguage() },
                 )),
                 MeGroup(getString(R.string.playback_settings), listOf(
+                    MeRow(getString(R.string.pb_title), R.drawable.ic_play, getString(R.string.pb_me_sub)) { PlaybackSettingsActivity.open(this) },
                     MeRow(getString(R.string.audio_language), R.drawable.ic_language, audioLanguageLabel()) { chooseAudioLanguage() },
                     MeRow(getString(R.string.background_play), R.drawable.ic_headphones, toggle = bg) {
                         settings.edit().putBoolean(Prefs.BG_PLAY, !bg).apply()

@@ -2,13 +2,36 @@ package com.drishya.player
 
 import android.app.PendingIntent
 import android.content.Intent
+import android.graphics.Bitmap
+import android.media.MediaMetadataRetriever
+import android.os.Bundle
+import androidx.media3.common.MediaItem
+import androidx.media3.common.MediaMetadata
+import androidx.media3.common.Player
+import androidx.media3.session.CommandButton
 import androidx.media3.session.MediaSession
 import androidx.media3.session.MediaSessionService
+import androidx.media3.session.SessionCommand
+import androidx.media3.session.SessionResult
+import com.google.common.collect.ImmutableList
+import com.google.common.util.concurrent.Futures
+import com.google.common.util.concurrent.ListenableFuture
+import java.io.ByteArrayOutputStream
+import java.util.concurrent.Executors
 
-/** Notification controls + background play (screen off / vere app lo unna kuda). */
+/**
+ * Notification controls + background play (screen off / in another app).
+ * Design "Playing in background": the video's own picture, its clean name,
+ * −10 / +10, a sleep shortcut and stop; tapping the notification goes back to the video.
+ */
 class PlaybackService : MediaSessionService() {
 
     private var session: MediaSession? = null
+    private val frames = Executors.newSingleThreadExecutor()
+    private val dressed = HashSet<String>()
+
+    private val sleepCmd = SessionCommand(ACTION_SLEEP, Bundle.EMPTY)
+    private val stopCmd = SessionCommand(ACTION_STOP, Bundle.EMPTY)
 
     override fun onCreate() {
         super.onCreate()
@@ -18,10 +41,103 @@ class PlaybackService : MediaSessionService() {
             this, 0, open,
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
         )
-        session = MediaSession.Builder(this, PlayerHolder.get(this))
+        val player = PlayerHolder.get(this)
+        val buttons = ImmutableList.of(
+            CommandButton.Builder(CommandButton.ICON_SKIP_BACK_10)
+                .setDisplayName(getString(R.string.notif_back10))
+                .setPlayerCommand(Player.COMMAND_SEEK_BACK)
+                .setSlots(CommandButton.SLOT_BACK_SECONDARY)
+                .build(),
+            CommandButton.Builder(CommandButton.ICON_SKIP_FORWARD_10)
+                .setDisplayName(getString(R.string.notif_fwd10))
+                .setPlayerCommand(Player.COMMAND_SEEK_FORWARD)
+                .setSlots(CommandButton.SLOT_FORWARD_SECONDARY)
+                .build(),
+            CommandButton.Builder(CommandButton.ICON_UNDEFINED)
+                .setCustomIconResId(R.drawable.ic_timer)
+                .setDisplayName(getString(R.string.notif_sleep30))
+                .setSessionCommand(sleepCmd)
+                .setSlots(CommandButton.SLOT_OVERFLOW)
+                .build(),
+            CommandButton.Builder(CommandButton.ICON_UNDEFINED)
+                .setCustomIconResId(R.drawable.ic_close)
+                .setDisplayName(getString(R.string.notif_stop))
+                .setSessionCommand(stopCmd)
+                .setSlots(CommandButton.SLOT_OVERFLOW)
+                .build(),
+        )
+        session = MediaSession.Builder(this, player)
             .setSessionActivity(pi)
+            .setMediaButtonPreferences(buttons)
+            .setCallback(object : MediaSession.Callback {
+                override fun onConnect(s: MediaSession, controller: MediaSession.ControllerInfo): MediaSession.ConnectionResult {
+                    val cmds = MediaSession.ConnectionResult.DEFAULT_SESSION_COMMANDS.buildUpon()
+                        .add(sleepCmd).add(stopCmd).build()
+                    return MediaSession.ConnectionResult.AcceptedResultBuilder(s)
+                        .setAvailableSessionCommands(cmds)
+                        .setMediaButtonPreferences(buttons)
+                        .build()
+                }
+
+                override fun onCustomCommand(
+                    s: MediaSession, controller: MediaSession.ControllerInfo, command: SessionCommand, args: Bundle,
+                ): ListenableFuture<SessionResult> {
+                    when (command.customAction) {
+                        ACTION_SLEEP -> PlayerHolder.setSleep(30)
+                        ACTION_STOP -> { s.player.pause(); s.player.stop(); stopSelf() }
+                    }
+                    return Futures.immediateFuture(SessionResult(SessionResult.RESULT_SUCCESS))
+                }
+            })
             .build()
+        player.addListener(object : Player.Listener {
+            override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) { dress(player) }
+        })
+        dress(player)
     }
+
+    /**
+     * Gives the current video a clean title ("Appa", not "www.site.com - Appa (2016) 1080p.mkv") and,
+     * when it has no picture, a frame from the video itself, so the notification is not a grey music note.
+     */
+    private fun dress(player: Player) {
+        val item = player.currentMediaItem ?: return
+        val index = player.currentMediaItemIndex
+        val uri = item.localConfiguration?.uri ?: return
+        val key = item.mediaId + "|" + uri
+        if (!dressed.add(key)) return
+        val meta = item.mediaMetadata
+        if (meta.mediaType == MediaMetadata.MEDIA_TYPE_MUSIC) return
+        val raw = meta.title?.toString() ?: uri.lastPathSegment.orEmpty()
+        val clean = cleanTitle(raw)
+        val needsArt = meta.artworkData == null && meta.artworkUri == null
+        if (clean == raw && !needsArt) return
+        frames.execute {
+            val art = if (needsArt) frameOf(uri) else null
+            val main = android.os.Handler(mainLooper)
+            main.post {
+                runCatching {
+                    if (player.mediaItemCount <= index || player.getMediaItemAt(index).mediaId != item.mediaId) return@runCatching
+                    val b = meta.buildUpon().setTitle(clean).setDisplayTitle(clean)
+                    if (art != null) b.setArtworkData(art, MediaMetadata.PICTURE_TYPE_FRONT_COVER)
+                    player.replaceMediaItem(index, item.buildUpon().setMediaMetadata(b.build()).build())
+                }
+            }
+        }
+    }
+
+    private fun frameOf(uri: android.net.Uri): ByteArray? = runCatching {
+        if (uri.scheme != "content" && uri.scheme != "file") return null
+        val r = MediaMetadataRetriever()
+        try {
+            r.setDataSource(applicationContext, uri)
+            val bmp = r.getScaledFrameAtTime(5_000_000L, MediaMetadataRetriever.OPTION_CLOSEST_SYNC, 512, 288)
+                ?: r.getFrameAtTime(0) ?: return null
+            ByteArrayOutputStream().use { out -> bmp.compress(Bitmap.CompressFormat.JPEG, 82, out); out.toByteArray() }
+        } finally {
+            runCatching { r.release() }
+        }
+    }.getOrNull()
 
     override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaSession? = session
 
@@ -33,8 +149,23 @@ class PlaybackService : MediaSessionService() {
     }
 
     override fun onDestroy() {
+        frames.shutdownNow()
         session?.release()
         session = null
         super.onDestroy()
+    }
+
+    companion object {
+        private const val ACTION_SLEEP = "filmi.sleep30"
+        private const val ACTION_STOP = "filmi.stop"
+
+        private val EXT = Regex("\\.(mp4|mkv|avi|webm|mov|m4v|3gp|ts|flv|wmv|mpg|mpeg)$", RegexOption.IGNORE_CASE)
+
+        /** Site tags, file extensions and release junk off the name. */
+        fun cleanTitle(raw: String): String {
+            val noExt = raw.replace(EXT, "")
+            val cleaned = runCatching { TorrentText.clean(noExt) }.getOrDefault(noExt)
+            return cleaned.replace('_', ' ').replace(Regex("\\s{2,}"), " ").trim().ifBlank { noExt }
+        }
     }
 }

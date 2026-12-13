@@ -73,7 +73,9 @@ object PlayerHolder {
         val app = context.applicationContext
         // FFmpeg: phone decode cheyyaleni audio (AC3, DTS…) ki
         val renderers = FlikkRenderers(app)
-            .setExtensionRendererMode(DefaultRenderersFactory.EXTENSION_RENDERER_MODE_ON)
+            .setExtensionRendererMode(
+                if (PlaybackPrefs.softwareFirst(app)) DefaultRenderersFactory.EXTENSION_RENDERER_MODE_PREFER
+                else DefaultRenderersFactory.EXTENSION_RENDERER_MODE_ON)
             .setEnableDecoderFallback(true)
         // smb:// (PC / NAS) + content / file / http anni okate factory lo
         val dataSources = DataSource.Factory { FlikkDataSource(app) }

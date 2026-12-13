@@ -61,13 +61,16 @@ adb shell am start -n "$PLAYER" -a android.intent.action.VIEW -d "content://medi
 sleep 18
 adb shell input keyevent KEYCODE_MEDIA_PAUSE
 shot player 1.5
+adb shell cmd statusbar expand-notifications; sleep 3
+shot notif 1
+adb shell cmd statusbar collapse; sleep 1
 adb shell input keyevent KEYCODE_BACK; sleep 2
 adb shell input keyevent KEYCODE_HOME; sleep 2
 
 open_screen song; shot song 7
 adb shell input keyevent KEYCODE_BACK; shot home_song 4
 
-for s in folders "folder:Camera" playlists "search:araku" music downloads me colour theme pin wifi compare kids kidsoff nas playlist vmenu hmenu; do
+for s in folders "folder:Camera" playlists "search:araku" music downloads me colour theme pin wifi compare kids kidsoff nas playlist vmenu hmenu playback newpl; do
   open_screen "$s"
   shot "$(echo "$s" | tr ':' '_')" 6
 done
