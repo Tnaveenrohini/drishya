@@ -362,11 +362,8 @@ class PlayerActivity : AppCompatActivity() {
                 lp.setMargins(dp(12) + c.left, dp(10) + c.top, dp(12) + c.right, 0)
                 topBar.layoutParams = lp
             }
-            (bottomBox.layoutParams as ViewGroup.MarginLayoutParams).let { lp ->
-                lp.setMargins(dp(12) + c.left, 0, dp(12) + c.right, dp(12) + c.bottom)
-                lp.width = ViewGroup.LayoutParams.MATCH_PARENT
-                bottomBox.layoutParams = lp
-            }
+            cutout = c
+            placeBottomBox()
             insets
         }
 
@@ -2070,6 +2067,8 @@ class PlayerActivity : AppCompatActivity() {
             landscapeFit = null
             floor.setBackgroundResource(R.drawable.glass_float_card)
             floor.elevation = dp(8).toFloat()
+            floorMode = false
+            placeBottomBox()
             sizeTransport(big = false)
             titleView.textSize = 15f
             ((titleView.parent as? View)?.parent as? LinearLayout)?.gravity = android.view.Gravity.CENTER_VERTICAL
@@ -2093,13 +2092,40 @@ class PlayerActivity : AppCompatActivity() {
             marginStart = dp(8); marginEnd = dp(4)
         })
         floor.addView(seekGroup, 0, LinearLayout.LayoutParams(-1, -2))
-        floor.background = Afterlight.gradient(this, android.graphics.Color.TRANSPARENT, 0xD1000000.toInt(), 0,
-            android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM)
+        floor.background = android.graphics.drawable.GradientDrawable(
+            android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
+            intArrayOf(0x00000000, 0x59000000, 0xB3000000.toInt()))
         floor.elevation = 0f
+        floorMode = true
+        placeBottomBox()
         transport.gravity = android.view.Gravity.CENTER
         base.addView(transport, FrameLayout.LayoutParams(-2, -2, android.view.Gravity.CENTER))
         sizeTransport(big = true)
         quickScroll.visibility = quickRowVisibility
+    }
+
+    private var cutout = androidx.core.graphics.Insets.NONE
+    private var floorMode = false
+
+    /**
+     * Portrait/compact: a floating glass card with a margin all round.
+     * Landscape floor: edge to edge with the shade reaching the screen sides and bottom
+     * (a margin there left a hard-edged black box), the controls kept clear of the cutout by padding.
+     */
+    private var cardPadding: IntArray? = null
+
+    private fun placeBottomBox() {
+        val c = cutout
+        val pad = cardPadding ?: intArrayOf(bottomBox.paddingLeft, bottomBox.paddingTop, bottomBox.paddingRight, bottomBox.paddingBottom)
+            .also { cardPadding = it }
+        (bottomBox.layoutParams as ViewGroup.MarginLayoutParams).let { lp ->
+            if (floorMode) lp.setMargins(0, 0, 0, 0)
+            else lp.setMargins(dp(12) + c.left, 0, dp(12) + c.right, dp(12) + c.bottom)
+            lp.width = ViewGroup.LayoutParams.MATCH_PARENT
+            bottomBox.layoutParams = lp
+        }
+        if (floorMode) bottomBox.setPadding(dp(24) + c.left, dp(56), dp(24) + c.right, dp(14) + c.bottom)
+        else bottomBox.setPadding(pad[0], pad[1], pad[2], pad[3])
     }
 
     /** "Trip day 2.mp4" → "Trip day 2": the design shows names without video file extensions. */

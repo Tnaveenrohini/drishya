@@ -191,6 +191,8 @@ internal class AfterlightDownloads(
                 if (!h.isValid) return@runCatching null
                 val st = h.status()
                 if (TorrentEngine.isReady(h, st)) {
+                    // Finished before this version: move it into Movies/Filmi Play now.
+                    TorrentEngine.publish(h)
                     val f = TorrentEngine.mainMedia(h)?.takeIf { it.exists() } ?: return@runCatching null
                     Job(f.name, 100, ready = Uri.fromFile(f), torrent = true, size = f.length())
                 } else {
@@ -241,7 +243,13 @@ internal class AfterlightDownloads(
                 }
             }
         }
-        return (torrent + streams + direct).distinctBy { it.ready?.toString() ?: "${it.name}:${it.progress}" }
+        // Finished torrents that were moved into Movies/Filmi Play (newest first); gone ones drop out.
+        val moved = TorrentEngine.published(c).sortedByDescending { it.at }.mapNotNull { p ->
+            val alive = runCatching { c.contentResolver.openAssetFileDescriptor(p.uri, "r")?.use { true } }.getOrNull() == true
+            if (!alive) { TorrentEngine.forgetPublished(c, p.hex); null }
+            else Job(p.name, 100, ready = p.uri, torrent = true, size = p.size)
+        }
+        return (torrent + moved + streams + direct).distinctBy { it.ready?.toString() ?: "${it.name}:${it.progress}" }
     }
 
     private fun overview(c: Context, col: LinearLayout) {

@@ -40,10 +40,18 @@ object Saver {
     /** Returns saved content uri (or file uri on old phones), null on failure. */
     fun save(c: Context, name: String, mime: String, folder: String, open: () -> InputStream): Uri? = try {
         val isVideo = mime.startsWith("video")
-        val base = if (isVideo) Environment.DIRECTORY_MOVIES else Environment.DIRECTORY_PICTURES
+        val isAudio = mime.startsWith("audio")
+        val base = when {
+            isVideo -> Environment.DIRECTORY_MOVIES
+            isAudio -> Environment.DIRECTORY_MUSIC
+            else -> Environment.DIRECTORY_PICTURES
+        }
         if (Build.VERSION.SDK_INT >= 29) {
-            val collection = if (isVideo) MediaStore.Video.Media.EXTERNAL_CONTENT_URI
-            else MediaStore.Images.Media.EXTERNAL_CONTENT_URI
+            val collection = when {
+                isVideo -> MediaStore.Video.Media.EXTERNAL_CONTENT_URI
+                isAudio -> MediaStore.Audio.Media.EXTERNAL_CONTENT_URI
+                else -> MediaStore.Images.Media.EXTERNAL_CONTENT_URI
+            }
             val values = ContentValues().apply {
                 put(MediaStore.MediaColumns.DISPLAY_NAME, name)
                 put(MediaStore.MediaColumns.MIME_TYPE, mime)

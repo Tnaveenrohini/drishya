@@ -102,6 +102,7 @@ object TorrentEngine {
                             rememberCompletion(h)
                             scan(h)
                             notifyDone(h)
+                            publish(h)
                         }
                         else -> Unit
                     }
@@ -379,6 +380,78 @@ object TorrentEngine {
             val paths = (0 until fs.numFiles()).mapNotNull { safeFile(root, fs.filePath(it))?.absolutePath }
             if (paths.isNotEmpty()) MediaScannerConnection.scanFile(app, paths.toTypedArray(), null, null)
         } catch (_: Throwable) {
+        }
+    }
+
+    // ---------------------------------------------------------------- finished → Movies/Filmi Play
+
+    /** One finished torrent that now lives in the phone's Movies/Filmi Play folder. */
+    data class Published(val hex: String, val name: String, val uri: Uri, val size: Long, val at: Long)
+
+    private val publishing = java.util.Collections.newSetFromMap(ConcurrentHashMap<String, Boolean>())
+    private val publisher = java.util.concurrent.Executors.newSingleThreadExecutor()
+    private val mediaExt = setOf("mp4", "mkv", "webm", "mov", "m4v", "avi", "ts", "3gp", "flv", "wmv", "mpg", "mpeg",
+        "mp3", "m4a", "aac", "flac", "wav", "ogg", "opus")
+
+    fun published(c: Context): List<Published> {
+        val raw = c.getSharedPreferences("torrents", Context.MODE_PRIVATE).getString("published", null) ?: return emptyList()
+        return runCatching {
+            val arr = JSONArray(raw)
+            (0 until arr.length()).map { i ->
+                val o = arr.getJSONObject(i)
+                Published(o.getString("hex"), o.getString("name"), Uri.parse(o.getString("uri")), o.optLong("size"), o.optLong("at"))
+            }
+        }.getOrDefault(emptyList())
+    }
+
+    fun forgetPublished(c: Context, hex: String) {
+        val keep = JSONArray()
+        published(c).filter { it.hex != hex }.forEach {
+            keep.put(JSONObject().put("hex", it.hex).put("name", it.name).put("uri", it.uri.toString()).put("size", it.size).put("at", it.at))
+        }
+        c.getSharedPreferences("torrents", Context.MODE_PRIVATE).edit().putString("published", keep.toString()).apply()
+    }
+
+    /**
+     * A finished torrent is copied into Movies/Filmi Play (Music/Filmi Play for songs) through MediaStore,
+     * so it shows in Videos, Folders and every other app; then the private copy and the torrent are removed
+     * so the space is not used twice. If there is not enough room, it stays private and playable from Downloads.
+     */
+    fun publish(h: TorrentHandle) {
+        val hex = hexOf(h)
+        if (hex.isEmpty() || !publishing.add(hex)) return
+        publisher.execute {
+            try {
+                val root = File(h.savePath())
+                val files = readyFiles[hex] ?: runCatching {
+                    val fs = h.torrentFile()?.files()
+                    if (fs == null) emptyList() else (0 until fs.numFiles()).mapNotNull { safeFile(root, fs.filePath(it)) }
+                }.getOrDefault(emptyList())
+                val media = files.filter { it.isFile && it.extension.lowercase() in mediaExt }.sortedByDescending { it.length() }
+                if (media.isEmpty()) return@execute
+                val need = media.sumOf { it.length() }
+                val free = runCatching { android.os.StatFs(Environment.getExternalStorageDirectory().path).availableBytes }.getOrDefault(0L)
+                if (free < need + 200L * 1024 * 1024) return@execute
+                val done = ArrayList<Pair<File, Uri>>()
+                for (f in media) {
+                    val ext = f.extension.lowercase()
+                    val mime = android.webkit.MimeTypeMap.getSingleton().getMimeTypeFromExtension(ext)
+                        ?: if (ext in setOf("mkv", "ts", "avi", "flv", "wmv", "mpg", "mpeg")) "video/x-matroska" else "video/mp4"
+                    val uri = Saver.save(app, f.name, mime, "Filmi Play") { f.inputStream() } ?: return@execute
+                    done += f to uri
+                }
+                val main = done.first()
+                val arr = JSONArray(app.getSharedPreferences("torrents", Context.MODE_PRIVATE).getString("published", "[]"))
+                arr.put(JSONObject().put("hex", hex).put("name", main.first.name).put("uri", main.second.toString())
+                    .put("size", main.first.length()).put("at", System.currentTimeMillis()))
+                app.getSharedPreferences("torrents", Context.MODE_PRIVATE).edit().putString("published", arr.toString()).commit()
+                // Only private copies are removed; a legacy folder the user can see is left alone.
+                val private = root.canonicalPath.startsWith(app.filesDir.canonicalPath + File.separator)
+                remove(app, h, deleteFiles = private)
+            } catch (_: Throwable) {
+            } finally {
+                publishing.remove(hex)
+            }
         }
     }
 

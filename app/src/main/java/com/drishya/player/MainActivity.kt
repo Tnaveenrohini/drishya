@@ -738,6 +738,26 @@ class MainActivity : AppCompatActivity() {
         launching = false
         refresh()
         refreshMiniVideo()
+        // A download finishing while the app is open (a torrent moved into Movies/Filmi Play, a link saved)
+        // shows up in Videos and Folders without leaving the screen.
+        if (hasPermission()) runCatching {
+            contentResolver.registerContentObserver(MediaStore.Video.Media.EXTERNAL_CONTENT_URI, true, mediaWatcher)
+            contentResolver.registerContentObserver(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, true, mediaWatcher)
+        }
+    }
+
+    private val mediaRefresh = Runnable { if (!isDestroyed) refresh() }
+    private val mediaWatcher = object : android.database.ContentObserver(android.os.Handler(android.os.Looper.getMainLooper())) {
+        override fun onChange(selfChange: Boolean) {
+            recycler.removeCallbacks(mediaRefresh)
+            recycler.postDelayed(mediaRefresh, 1500L)
+        }
+    }
+
+    override fun onPause() {
+        super.onPause()
+        runCatching { contentResolver.unregisterContentObserver(mediaWatcher) }
+        recycler.removeCallbacks(mediaRefresh)
     }
 
     override fun onStop() {
