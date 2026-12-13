@@ -365,4 +365,5 @@
     <string name="accent_custom">మీకు నచ్చిన రంగు</string>
     <string name="accent_custom_detail">24 షేడ్లలో ఏదైనా ఎంచుకోండి</string>
     <string name="accent_shade">షేడ్ %1$d</string>
+    <string name="afterlight_current">ప్రస్తుతం</string>
 </resources>

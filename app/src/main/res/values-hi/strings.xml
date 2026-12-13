@@ -337,4 +337,5 @@
     <string name="accent_custom">अपना रंग</string>
     <string name="accent_custom_detail">24 शेड में से कोई भी चुनें</string>
     <string name="accent_shade">शेड %1$d</string>
+    <string name="afterlight_current">मौजूदा</string>
 </resources>

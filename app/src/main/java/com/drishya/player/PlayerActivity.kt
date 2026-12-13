@@ -1099,6 +1099,9 @@ class PlayerActivity : AppCompatActivity() {
             tv.setTextColor(fg)
             tv.compoundDrawablesRelative[0]?.setTint(fg)
         }
+        val fast = abs((player?.playbackParameters?.speed ?: 1f) - 1f) > 0.01f
+        state(R.id.chip_speed, fast)
+        state(R.id.q_speed, fast)
         state(R.id.q_bg, bgPlay)
         state(R.id.q_sleep, PlayerHolder.sleepActive())
         state(R.id.q_surround, PlayerHolder.surround != PlayerHolder.SURROUND_OFF)

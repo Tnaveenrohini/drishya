@@ -340,4 +340,5 @@
     <string name="accent_custom">தனிப்பயன் நிறம்</string>
     <string name="accent_custom_detail">24 நிறங்களில் ஒன்றைத் தேர்வு செய்யுங்கள்</string>
     <string name="accent_shade">நிறம் %1$d</string>
+    <string name="afterlight_current">தற்போது</string>
 </resources>

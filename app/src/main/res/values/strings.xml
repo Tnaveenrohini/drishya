@@ -507,4 +507,5 @@
     <string name="accent_custom">Custom shade</string>
     <string name="accent_custom_detail">Pick any of 24 shades</string>
     <string name="accent_shade">Shade %1$d</string>
+    <string name="afterlight_current">Current</string>
 </resources>

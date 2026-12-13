@@ -23,8 +23,12 @@ internal object Afterlight {
     val lime get() = AccentColour.bright      // primary action (app colour)
     val iris get() = AccentColour.light       // selection outline
     val ink get() = AccentColour.onBright     // text on the accent
-    private val warm = 0xFFF5F1EB.toInt()
-    private val muted = 0xFFB8B3C6.toInt()
+    private val warm = 0xFFF6F1E7.toInt()
+    private val muted = 0xFFB8B1A4.toInt()
+    private val card = 0xFF1A1820.toInt()
+    private val hairline = 0xFF34303D.toInt()
+    /** The accent at a low alpha, for the selected row's fill. */
+    private fun accentTint(alpha: Int) = (lime and 0x00FFFFFF) or (alpha shl 24)
 
     fun dp(c: Context, n: Int) = (n * c.resources.displayMetrics.density + .5f).toInt()
     fun shape(c: Context, color: Int, radius: Int, line: Int? = null) = GradientDrawable().apply {
@@ -45,8 +49,9 @@ internal object Afterlight {
         text(c, title, 13f, if (main) ink else warm, true).apply {
             gravity = Gravity.CENTER
             minimumHeight = dp(c, 48)
-            setPadding(dp(c, 14), dp(c, 9), dp(c, 14), dp(c, 9))
-            background = shape(c, if (main) iris else 0xFF1C1D28.toInt(), 16, if (main) null else 0xFF555062.toInt())
+            textSize = 15f
+            setPadding(dp(c, 16), dp(c, 9), dp(c, 16), dp(c, 9))
+            background = shape(c, if (main) lime else Color.TRANSPARENT, 24, if (main) null else hairline)
             isFocusable = true
             setOnClickListener { action() }
         }
@@ -69,8 +74,9 @@ internal object Afterlight {
         val width = if (side) (fullWidth * .48f).toInt().coerceIn(270, 454) else (fullWidth - 44).coerceIn(220, 448)
         val pane = LinearLayout(c).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(c, 14), dp(c, 12), dp(c, 14), dp(c, 12))
+            setPadding(dp(c, 18), dp(c, 20), dp(c, 18), dp(c, 16))
             isClickable = true
+            if (!side) background = shape(c, card, 28, hairline)
         }
         val scroll = ScrollView(c).apply {
             isFillViewport = false
@@ -83,9 +89,9 @@ internal object Afterlight {
             marginEnd = if (side) dp(c, 12) else 0
             topMargin = dp(c, verticalPadding); bottomMargin = dp(c, verticalPadding)
         })
-        pane.addView(text(c, title, 27f, warm, true))
+        pane.addView(text(c, title, 22f, warm, true))
         pane.addView(text(c, subtitle ?: c.getString(R.string.afterlight_choose_one), 13f, muted).apply {
-            setPadding(0, dp(c, 5), 0, dp(c, 15))
+            setPadding(0, dp(c, 3), 0, dp(c, 16))
         })
         var pending = selected
         val rows = ArrayList<Pair<LinearLayout, RadioButton>>()
@@ -94,7 +100,8 @@ internal object Afterlight {
                 val active = i == pending
                 radio.isChecked = active
                 row.isSelected = active
-                row.background = shape(c, Color.TRANSPARENT, 14, if (active) iris else 0x4DAD9AC4)
+                row.background = shape(c, if (active) accentTint(if (side) 0x24 else 0x1A) else Color.TRANSPARENT, 18,
+                    if (active) lime else if (side) 0x38F6F1E7 else hairline)
             }
         }
         fun confirm() {
@@ -105,8 +112,8 @@ internal object Afterlight {
         choices.forEachIndexed { i, option ->
             val row = LinearLayout(c).apply {
                 gravity = Gravity.CENTER_VERTICAL
-                minimumHeight = dp(c, 55)
-                setPadding(dp(c, 12), dp(c, 5), dp(c, 5), dp(c, 5))
+                minimumHeight = dp(c, 58)
+                setPadding(dp(c, 14), dp(c, 6), dp(c, 6), dp(c, 6))
                 isFocusable = true
                 contentDescription = listOf(option.title, option.detail).filter { it.isNotEmpty() }.joinToString(", ")
                 setOnClickListener { pending = i; refresh(); if (!commit) confirm() }
@@ -119,17 +126,26 @@ internal object Afterlight {
                 orientation = LinearLayout.VERTICAL
                 importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
                 addView(text(c, option.title, 15f, warm, true))
-                if (option.detail.isNotBlank()) addView(text(c, option.detail, 11f, muted))
+                if (option.detail.isNotBlank()) addView(text(c, option.detail, 12f, muted).apply { setPadding(0, dp(c, 2), 0, 0) })
             }
             row.addView(words, LinearLayout.LayoutParams(0, -2, 1f))
+            if (i == selected && choices.size > 2) {
+                row.addView(text(c, c.getString(R.string.afterlight_current), 10f, iris, true).apply {
+                    letterSpacing = 0.06f
+                    setPadding(dp(c, 8), dp(c, 3), dp(c, 8), dp(c, 3))
+                    background = shape(c, 0xFF26232E.toInt(), 8)
+                })
+            }
             val radio = RadioButton(c).apply {
                 isClickable = false; isFocusable = false
                 importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
-                buttonTintList = android.content.res.ColorStateList.valueOf(iris)
+                buttonTintList = android.content.res.ColorStateList(
+                    arrayOf(intArrayOf(android.R.attr.state_checked), intArrayOf()),
+                    intArrayOf(lime, 0xFF8C8696.toInt()))
             }
             row.addView(radio, LinearLayout.LayoutParams(dp(c, 46), dp(c, 46)))
             rows += row to radio
-            pane.addView(row, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(c, 7) })
+            pane.addView(row, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(c, 8) })
         }
         if (delay != null) {
             val row = LinearLayout(c).apply { gravity = Gravity.CENTER_VERTICAL }
@@ -147,10 +163,11 @@ internal object Afterlight {
             pane.addView(row, LinearLayout.LayoutParams(-1, -2))
         }
         val buttons = LinearLayout(c).apply { gravity = Gravity.END }
-        buttons.addView(tap(c, c.getString(if (commit) R.string.cancel else R.string.close)) { dialog.dismiss() })
+        buttons.addView(tap(c, c.getString(if (commit) R.string.cancel else R.string.close)) { dialog.dismiss() },
+            if (commit) LinearLayout.LayoutParams(0, -2, 1f) else LinearLayout.LayoutParams(-2, -2))
         if (commit) buttons.addView(tap(c, c.getString(R.string.afterlight_apply), true) { confirm() },
             LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = dp(c, 10) })
-        pane.addView(buttons, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(c, 9) })
+        pane.addView(buttons, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(c, 10) })
         refresh()
         dialog.setContentView(root)
         dialog.window?.setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
