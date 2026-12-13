@@ -50,7 +50,9 @@ class SplashActivity : AppCompatActivity() {
         if (done || isFinishing || isDestroyed) return
         done = true
         handler.removeCallbacks(handoff)
-        startActivity(Intent(this, MainActivity::class.java).putExtra("afterlight_intro", ValueAnimator.areAnimatorsEnabled()))
+        val home = Intent(this, MainActivity::class.java).putExtra("afterlight_intro", ValueAnimator.areAnimatorsEnabled())
+        intent.getStringExtra("debug_screen")?.let { home.putExtra("debug_screen", it) } // CI screenshots (debug builds)
+        startActivity(home)
         finish()
         @Suppress("DEPRECATION")
         overridePendingTransition(android.R.anim.fade_in, android.R.anim.fade_out)

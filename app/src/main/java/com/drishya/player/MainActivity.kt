@@ -489,6 +489,31 @@ class MainActivity : AppCompatActivity() {
         }
 
         if (!hasPermission()) requestPermission()
+        openDebugScreen()
+    }
+
+    /**
+     * Debug builds only: `--es debug_screen folders|playlists|music|downloads|me|search:<text>|colour|theme`
+     * opens a page directly so CI can screenshot it. Release builds ignore the extra.
+     */
+    private fun openDebugScreen() {
+        if (applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE == 0) return
+        val screen = intent.getStringExtra("debug_screen") ?: return
+        recycler.postDelayed({
+            if (isDestroyed) return@postDelayed
+            when {
+                screen == "folders" -> { foldersOpen = true; render() }
+                screen == "playlists" -> openLocalTab(2)
+                screen == "allvideos" -> openLocalTab(1)
+                screen == "music" -> bottomNav.selectedItemId = R.id.nav_music
+                screen == "downloads" -> bottomNav.selectedItemId = R.id.nav_network
+                screen == "me" -> bottomNav.selectedItemId = R.id.nav_me
+                screen == "colour" -> { bottomNav.selectedItemId = R.id.nav_me; recycler.postDelayed({ chooseAppColour() }, 600) }
+                screen == "theme" -> { bottomNav.selectedItemId = R.id.nav_me; recycler.postDelayed({ chooseTheme() }, 600) }
+                screen.startsWith("folder:") -> { foldersOpen = true; openFolder = screen.substringAfter(':'); render() }
+                screen.startsWith("search:") -> { toggleSearch(); searchBox.setText(screen.substringAfter(':')) }
+            }
+        }, 1200)
     }
 
     // ------------------------------------------------------------ Bottom bar: floating glass pill
