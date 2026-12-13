@@ -108,7 +108,7 @@ class ConfettiView(c: Context) : View(c) {
     fun burst(onEnd: () -> Unit) {
         post {
             val d = resources.displayMetrics.density
-            val colors = intArrayOf(0xFF7C3AED.toInt(), 0xFFA78BFA.toInt(), 0xFFD8C7FB.toInt())
+            val colors = intArrayOf(0xFFF5B83D.toInt(), 0xFFFFD27A.toInt(), 0xFFFFE9B8.toInt())
             repeat(90) {
                 bits += Bit(
                     x = width / 2f + Random.nextFloat() * 60 * d - 30 * d,

@@ -20,9 +20,9 @@ import android.widget.TextView
 
 /** Native Afterlight controls. Shares the app's palette and never puts a solid card over video. */
 internal object Afterlight {
-    val lime = 0xFFDCFF9D.toInt()
-    val iris = 0xFFCCBAFF.toInt()
-    val ink = 0xFF171322.toInt()
+    val lime = 0xFFF5B83D.toInt()  // Filmi gold (primary action)
+    val iris = 0xFFFFD27A.toInt()  // Filmi gold light (selection)
+    val ink = 0xFF1A1306.toInt()
     private val warm = 0xFFF5F1EB.toInt()
     private val muted = 0xFFB8B3C6.toInt()
 

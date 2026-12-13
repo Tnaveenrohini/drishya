@@ -5,16 +5,16 @@
     <aapt:attr name="android:drawable">
         <vector android:width="180dp" android:height="180dp" android:viewportWidth="108" android:viewportHeight="108">
             <group android:name="all" android:pivotX="54" android:pivotY="54">
-                <path android:name="outline" android:fillColor="#00000000" android:strokeColor="#7C3AED" android:strokeWidth="5"
+                <path android:name="outline" android:fillColor="#00000000" android:strokeColor="#F5B83D" android:strokeWidth="5"
                     android:strokeLineJoin="round" android:strokeLineCap="round" android:trimPathEnd="0" android:pathData="M39.11,30.96 L81.58,54.0 L39.11,77.04 Z" />
                 <group android:name="gA" android:translateX="-26">
-                    <path android:name="fA" android:fillColor="#A78BFA" android:fillAlpha="0" android:pathData="M39.11,30.96 L58.62,54.0 L39.11,77.04 Z" />
+                    <path android:name="fA" android:fillColor="#FFD27A" android:fillAlpha="0" android:pathData="M39.11,30.96 L58.62,54.0 L39.11,77.04 Z" />
                 </group>
                 <group android:name="gB" android:translateY="-26">
-                    <path android:name="fB" android:fillColor="#7C3AED" android:fillAlpha="0" android:pathData="M39.11,30.96 L81.58,54.0 L58.62,54.0 Z" />
+                    <path android:name="fB" android:fillColor="#F5B83D" android:fillAlpha="0" android:pathData="M39.11,30.96 L81.58,54.0 L58.62,54.0 Z" />
                 </group>
                 <group android:name="gC" android:translateY="26">
-                    <path android:name="fC" android:fillColor="#5B21B6" android:fillAlpha="0" android:pathData="M58.62,54.0 L81.58,54.0 L39.11,77.04 Z" />
+                    <path android:name="fC" android:fillColor="#C98A16" android:fillAlpha="0" android:pathData="M58.62,54.0 L81.58,54.0 L39.11,77.04 Z" />
                 </group>
                 <path android:name="shine" android:fillColor="#FFFFFF" android:fillAlpha="0" android:pathData="M39.11,30.96 L58.62,54.0 L39.11,77.04 Z" />
             </group>

@@ -663,7 +663,7 @@ class PlayerActivity : AppCompatActivity() {
     /** Size, colour and outline/box of subtitles, from Settings → Subtitle style. */
     private fun applySubtitleStyle(inPip: Boolean = isInPictureInPictureMode) {
         val color = settings.getInt(PREF_SUB_COLOR, 0).coerceIn(0, 2)
-        val fg = intArrayOf(0xFFFFFFFF.toInt(), 0xFFFFE066.toInt(), 0xFFC4B5FD.toInt())[color]
+        val fg = intArrayOf(0xFFFFFFFF.toInt(), 0xFFFFE066.toInt(), 0xFFFFD27A.toInt())[color]
         val wasInPip = pipCaptionPresentation
         pipCaptionPresentation = inPip
         if (inPip) {

@@ -1,10 +1,11 @@
 <resources>
-    <color name="command_bg">#101118</color>
-    <color name="command_surface">#1C1D28</color>
-    <color name="command_soft">#2A2939</color>
-    <color name="command_line">#353545</color>
-    <color name="command_text">#F5F1EB</color>
-    <color name="command_muted">#A9A8BB</color>
-    <color name="command_accent">#CCBAFF</color>
-    <color name="command_on_accent">#171322</color>
+    <!-- Filmi Gold (dark): cinema-hall ink with marigold light -->
+    <color name="command_bg">#0E0D12</color>
+    <color name="command_surface">#1A1820</color>
+    <color name="command_soft">#26232E</color>
+    <color name="command_line">#34303D</color>
+    <color name="command_text">#F6F1E7</color>
+    <color name="command_muted">#ABA5B5</color>
+    <color name="command_accent">#F5B83D</color>
+    <color name="command_on_accent">#1A1306</color>
 </resources>
