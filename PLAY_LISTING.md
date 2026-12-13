@@ -92,7 +92,7 @@ Filmi Play భారత్‌లో తయారైన వేగవంతమై�
 
 | Asset | Size | Notes |
 |---|---|---|
-| App icon | 512 × 512 PNG | Gold faceted play on cinema ink (matches the new launcher icon) |
+| App icon | 512 × 512 PNG | `play-store/icon-512.png`: tricolour sound bars + blue play on dark navy (matches the launcher icon) |
 | Feature graphic | 1024 × 500 | Ink background, gold "Filmi Play" wordmark, one phone showing Home |
 | Phone screenshots | 4–8, 1080 × 1920 or larger | Home (Continue Watching), Library, Player with controls, Player in landscape, Private folder, Dark mode |
 
