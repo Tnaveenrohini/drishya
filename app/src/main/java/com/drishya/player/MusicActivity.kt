@@ -185,6 +185,22 @@ class MusicActivity : AppCompatActivity() {
             lyricsOpen = false
             refreshPanels()
         }
+        // Design tools row: Equalizer, Sleep, Queue, Share; plus the Up next card
+        findViewById<View>(R.id.m_tool_eq).setOnClickListener { eqDialog() }
+        findViewById<View>(R.id.m_tool_sleep).setOnClickListener { sleepDialog() }
+        findViewById<View>(R.id.m_tool_queue).setOnClickListener {
+            showQueue = !showQueue
+            lyricsOpen = false
+            refreshPanels()
+        }
+        findViewById<View>(R.id.m_tool_share).setOnClickListener {
+            player?.currentMediaItem?.let { m -> share(Uri.parse(m.mediaId)) }
+        }
+        findViewById<View>(R.id.m_upnext).setOnClickListener {
+            showQueue = true
+            lyricsOpen = false
+            refreshPanels()
+        }
         favBtn = findViewById(R.id.m_fav)
         favBtn.setOnClickListener {
             val id = player?.currentMediaItem?.mediaId ?: return@setOnClickListener
@@ -370,6 +386,12 @@ class MusicActivity : AppCompatActivity() {
             if (showQueue) UiColors.accent(this@MusicActivity) else UiColors.muted(this@MusicActivity)
         )
         if (showQueue) fillQueue()
+        findViewById<TextView>(R.id.m_tool_queue)?.let { q ->
+            q.background = Afterlight.shape(this, if (showQueue) UiColors.accent(this) else UiColors.surface(this), 16,
+                if (showQueue) null else UiColors.line(this))
+            val fg = if (showQueue) UiColors.onAccent(this) else UiColors.text(this)
+            q.setTextColor(fg); q.compoundDrawableTintList = android.content.res.ColorStateList.valueOf(fg)
+        }
         listOf(segTrack to (!showQueue && !lyricsOpen), segLyrics to lyricsOpen, segQueue to showQueue)
             .forEach { (view, picked) ->
                 view.isSelected = picked
@@ -377,6 +399,16 @@ class MusicActivity : AppCompatActivity() {
                     22, if (picked) null else UiColors.line(this))
                 view.setTextColor(if (picked) UiColors.onAccent(this) else UiColors.text(this))
             }
+    }
+
+    private fun updateUpNext(p: Player) {
+        val card = findViewById<View>(R.id.m_upnext) ?: return
+        val i = p.nextMediaItemIndex
+        if (i == C.INDEX_UNSET) { card.visibility = View.GONE; return }
+        val m = p.getMediaItemAt(i).mediaMetadata
+        val words = listOfNotNull(m.title?.toString(), m.artist?.toString()?.takeIf { it.isNotBlank() })
+        card.visibility = View.VISIBLE
+        findViewById<TextView>(R.id.m_upnext_title).text = words.joinToString(" · ")
     }
 
     private fun refreshNowPlaying() {
@@ -391,6 +423,7 @@ class MusicActivity : AppCompatActivity() {
         if (bigTitle.text.toString() != t) bigTitle.text = t
         bigTitle.isSelected = true
         bigArtist.text = a
+        updateUpNext(p)
         updateFav()
         val bytes = m.artworkData
         val bmp = bytes?.let {
@@ -697,6 +730,7 @@ class MusicActivity : AppCompatActivity() {
                         updateFav()
                     }
                     R.id.mm_search -> findViewById<View>(R.id.m_search).performClick()
+                    R.id.mm_lyrics -> segLyrics.performClick()
                     R.id.mm_sleep -> sleepDialog()
                     R.id.mm_eq -> eqDialog()
                     R.id.mm_boost -> boostDialog()

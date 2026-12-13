@@ -650,7 +650,11 @@ class ShuffleHeaderAdapter(private val label: String, private val onClick: () ->
 // ---------------------------------------------------------------- Candy "Me" page
 
 data class MeTile(val label: String, val icon: Int, val onClick: () -> Unit)
-data class MeRow(val label: String, val icon: Int, val value: String = "", val toggle: Boolean? = null, val onClick: (() -> Unit)? = null)
+data class MeRow(
+    val label: String, val icon: Int, val value: String = "", val toggle: Boolean? = null,
+    val segments: List<String> = emptyList(), val segIndex: Int = -1, val onSegment: ((Int) -> Unit)? = null,
+    val onClick: (() -> Unit)? = null,
+)
 data class MeGroup(val title: String, val rows: List<MeRow>)
 
 /** Profile card, 4 quick tiles, then grouped settings cards (label · value › or a switch). */
@@ -705,6 +709,33 @@ class MeAdapter(
             g.rows.forEachIndexed { i, r ->
                 if (i > 0) box.addView(View(c).apply { setBackgroundColor(UiColors.line(c)) },
                     android.widget.LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(1)))
+                if (r.segments.isNotEmpty()) {
+                    // Design: "Theme" with Dark / Light / System side by side
+                    val seg = android.widget.LinearLayout(c).apply {
+                        orientation = android.widget.LinearLayout.VERTICAL
+                        setPadding(dp(16), dp(14), dp(16), dp(14))
+                    }
+                    seg.addView(TextView(c).apply { this.text = r.label; textSize = 15f; setTypeface(null, Typeface.BOLD); setTextColor(text) })
+                    val group = android.widget.LinearLayout(c).apply {
+                        setPadding(dp(4), dp(4), dp(4), dp(4))
+                        background = android.graphics.drawable.GradientDrawable().apply { setColor(UiColors.background(c)); cornerRadius = dp(14).toFloat() }
+                    }
+                    r.segments.forEachIndexed { k, name ->
+                        val on = k == r.segIndex
+                        group.addView(TextView(c).apply {
+                            this.text = name; textSize = 14f; setTypeface(null, Typeface.BOLD)
+                            gravity = android.view.Gravity.CENTER
+                            setTextColor(if (on) onAccent else text)
+                            background = if (on) android.graphics.drawable.GradientDrawable().apply { setColor(accent); cornerRadius = dp(10).toFloat() } else null
+                            isFocusable = true
+                            isSelected = on
+                            setOnClickListener { if (!on) r.onSegment?.invoke(k) }
+                        }, android.widget.LinearLayout.LayoutParams(0, dp(40), 1f).apply { if (k > 0) marginStart = dp(4) })
+                    }
+                    seg.addView(group, android.widget.LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, -2).apply { topMargin = dp(10) })
+                    box.addView(seg)
+                    return@forEachIndexed
+                }
                 val row = android.widget.LinearLayout(c).apply {
                     orientation = android.widget.LinearLayout.HORIZONTAL
                     gravity = android.view.Gravity.CENTER_VERTICAL

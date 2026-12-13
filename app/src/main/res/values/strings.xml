@@ -529,4 +529,10 @@
     <string name="fp_dl_kind_link">Video link</string>
     <string name="fp_dl_paused">Paused</string>
     <string name="me_tools">Tools</string>
+    <string name="sleep_short">Sleep</string>
+    <string name="up_next_caps">UP NEXT</string>
+    <string name="lyrics_menu">Lyrics</string>
+    <string name="theme_system_short">System</string>
+    <string name="theme_dark_short">Dark</string>
+    <string name="theme_light_short">Light</string>
 </resources>

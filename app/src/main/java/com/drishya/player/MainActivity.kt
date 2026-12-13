@@ -411,6 +411,7 @@ class MainActivity : AppCompatActivity() {
         }
         btnSelect.setOnClickListener { startSelecting(null) }
         btnSearch.setOnClickListener { toggleSearch() }
+        findViewById<View>(R.id.search_back).setOnClickListener { goBack() }
         findViewById<View>(R.id.sel_cancel).setOnClickListener { stopSelecting() }
         findViewById<View>(R.id.sel_all).setOnClickListener { selectAll() }
         findViewById<View>(R.id.sel_share).setOnClickListener { shareSelected() }
@@ -1118,6 +1119,10 @@ class MainActivity : AppCompatActivity() {
         val allVideoSearch = local && !inside && !selecting && tab == 1
         val showSearch = canSearch && (allVideoSearch || searchActive)
         searchBox.visibility = if (showSearch) View.VISIBLE else View.GONE
+        findViewById<View>(R.id.search_row).visibility = searchBox.visibility
+        // A search started from the header takes the header's place: back arrow + field (design)
+        if (searchActive && showSearch) header.visibility = View.GONE
+        findViewById<View>(R.id.search_back).visibility = if (searchActive) View.VISIBLE else View.GONE
         btnSearch.visibility = if (canSearch && !allVideoSearch) View.VISIBLE else View.GONE
         if (local || music) setupTabs(music)
         if (local && tabsMusic == false) {
@@ -1955,7 +1960,15 @@ class MainActivity : AppCompatActivity() {
             ),
             groups = listOf(
                 MeGroup(getString(R.string.appearance), listOf(
-                    MeRow(getString(R.string.afterlight_theme), R.drawable.ic_sun, themeLabel()) { chooseTheme() },
+                    MeRow(getString(R.string.afterlight_theme), R.drawable.ic_sun,
+                        segments = listOf(getString(R.string.theme_dark_short), getString(R.string.theme_light_short), getString(R.string.theme_system_short)),
+                        segIndex = when (AppAppearance.current(this)) {
+                            AppAppearance.PEARL_GLASS -> 1
+                            AppAppearance.FOLLOW_PHONE -> 2
+                            else -> 0
+                        },
+                        onSegment = { k -> setAppearance(listOf(AppAppearance.MIDNIGHT_VIOLET, AppAppearance.PEARL_GLASS, AppAppearance.FOLLOW_PHONE)[k]) },
+                    ),
                     MeRow(getString(R.string.app_colour), R.drawable.ic_tune, appColourLabel()) { chooseAppColour() },
                     MeRow(getString(R.string.app_backdrop), R.drawable.ic_library, getString(currentBackdrop().label)) {
                         chooseWallpaper()
@@ -2203,6 +2216,14 @@ class MainActivity : AppCompatActivity() {
             render()
             if (scroll != null) recycler.layoutManager?.onRestoreInstanceState(scroll)
         }
+    }
+
+    private fun setAppearance(choice: AppAppearance) {
+        val previous = AppAppearance.current(this)
+        if (choice == previous) return
+        retainAppearanceMenu = true
+        settings.edit().putInt(Prefs.THEME, choice.id).apply()
+        if (previous.nightMode != choice.nightMode) AppCompatDelegate.setDefaultNightMode(choice.nightMode) else recreate()
     }
 
     /** Save a manual palette independently of the floating dock colour. */

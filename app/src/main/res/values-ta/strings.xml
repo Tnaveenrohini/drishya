@@ -361,4 +361,10 @@
     <string name="fp_dl_kind_link">வீடியோ இணைப்பு</string>
     <string name="fp_dl_paused">இடைநிறுத்தப்பட்டது</string>
     <string name="me_tools">கருவிகள்</string>
+    <string name="sleep_short">தூக்கம்</string>
+    <string name="up_next_caps">அடுத்து</string>
+    <string name="lyrics_menu">பாடல் வரிகள்</string>
+    <string name="theme_system_short">சிஸ்டம்</string>
+    <string name="theme_dark_short">இருள்</string>
+    <string name="theme_light_short">ஒளி</string>
 </resources>

@@ -386,4 +386,10 @@
     <string name="fp_dl_kind_link">వీడియో లింక్</string>
     <string name="fp_dl_paused">పాజ్ అయింది</string>
     <string name="me_tools">టూల్స్</string>
+    <string name="sleep_short">స్లీప్</string>
+    <string name="up_next_caps">తర్వాత</string>
+    <string name="lyrics_menu">లిరిక్స్</string>
+    <string name="theme_system_short">ఫోన్ లాగా</string>
+    <string name="theme_dark_short">డార్క్</string>
+    <string name="theme_light_short">లైట్</string>
 </resources>

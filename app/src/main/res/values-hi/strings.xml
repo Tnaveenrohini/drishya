@@ -358,4 +358,10 @@
     <string name="fp_dl_kind_link">वीडियो लिंक</string>
     <string name="fp_dl_paused">रुका हुआ</string>
     <string name="me_tools">टूल</string>
+    <string name="sleep_short">स्लीप</string>
+    <string name="up_next_caps">अगला</string>
+    <string name="lyrics_menu">बोल</string>
+    <string name="theme_system_short">सिस्टम</string>
+    <string name="theme_dark_short">डार्क</string>
+    <string name="theme_light_short">लाइट</string>
 </resources>

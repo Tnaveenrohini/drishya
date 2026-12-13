@@ -9,12 +9,15 @@ internal enum class AppAppearance(val id: Int, val label: Int, val nightMode: In
     SYSTEM(0, R.string.afterlight_theme_dark, AppCompatDelegate.MODE_NIGHT_YES),
     PEARL_GLASS(1, R.string.afterlight_theme_white, AppCompatDelegate.MODE_NIGHT_NO),
     MIDNIGHT_VIOLET(2, R.string.afterlight_theme_dark, AppCompatDelegate.MODE_NIGHT_YES),
-    OCEAN_BLUE(3, R.string.afterlight_theme_clear, AppCompatDelegate.MODE_NIGHT_YES);
+    OCEAN_BLUE(3, R.string.afterlight_theme_clear, AppCompatDelegate.MODE_NIGHT_YES),
+    FOLLOW_PHONE(4, R.string.theme_system_short, AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM);
 
     fun isNight(context: Context): Boolean = when (this) {
         PEARL_GLASS -> false
         MIDNIGHT_VIOLET, OCEAN_BLUE -> true
         SYSTEM -> true
+        FOLLOW_PHONE -> (context.resources.configuration.uiMode and
+            android.content.res.Configuration.UI_MODE_NIGHT_MASK) == android.content.res.Configuration.UI_MODE_NIGHT_YES
     }
 
     companion object {
