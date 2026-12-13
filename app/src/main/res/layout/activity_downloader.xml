@@ -138,6 +138,8 @@
 
                     <com.drishya.player.WideFrameLayout
                         android:id="@+id/dl_thumb_box"
+                        android:contentDescription="@string/play"
+                        android:focusable="true"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:background="@drawable/bg_thumb">
@@ -185,17 +187,39 @@
                         android:layout_marginTop="14dp"
                         android:orientation="horizontal" />
 
-                    <TextView
-                        android:id="@+id/dl_go"
+                    <LinearLayout
                         android:layout_width="match_parent"
-                        android:layout_height="52dp"
+                        android:layout_height="wrap_content"
                         android:layout_marginTop="14dp"
-                        android:background="@drawable/bg_btn_white"
-                        android:gravity="center"
-                        android:text="@string/dl_download"
-                        android:textColor="?attr/flikkOnAccent"
-                        android:textSize="17sp"
-                        android:textStyle="bold" />
+                        android:orientation="horizontal">
+
+                        <TextView
+                            android:id="@+id/dl_play"
+                            android:layout_width="0dp"
+                            android:layout_height="52dp"
+                            android:layout_marginEnd="10dp"
+                            android:layout_weight="1"
+                            android:background="@drawable/bg_segment"
+                            android:focusable="true"
+                            android:gravity="center"
+                            android:text="@string/play"
+                            android:textColor="?attr/flikkText"
+                            android:textSize="16sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:id="@+id/dl_go"
+                            android:layout_width="0dp"
+                            android:layout_height="52dp"
+                            android:layout_weight="1"
+                            android:background="@drawable/bg_btn_white"
+                            android:focusable="true"
+                            android:gravity="center"
+                            android:text="@string/dl_download"
+                            android:textColor="?attr/flikkOnAccent"
+                            android:textSize="16sp"
+                            android:textStyle="bold" />
+                    </LinearLayout>
                 </LinearLayout>
 
                 <TextView
@@ -426,71 +450,5 @@
                     android:textSize="11.5sp" />
             </LinearLayout>
         </ScrollView>
-
-        <!-- ===== WhatsApp Status ===== -->
-        <FrameLayout
-            android:id="@+id/page_status"
-            android:layout_width="match_parent"
-            android:layout_height="match_parent"
-            android:visibility="gone">
-
-            <androidx.recyclerview.widget.RecyclerView
-                android:id="@+id/st_grid"
-                android:layout_width="match_parent"
-                android:layout_height="match_parent"
-                android:clipToPadding="false"
-                android:padding="6dp" />
-
-            <LinearLayout
-                android:id="@+id/st_empty"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_gravity="center"
-                android:layout_margin="20dp"
-                android:background="@drawable/bg_card"
-                android:gravity="center_horizontal"
-                android:orientation="vertical"
-                android:padding="22dp">
-
-                <ImageView
-                    android:layout_width="56dp"
-                    android:layout_height="56dp"
-                    android:contentDescription="@null"
-                    android:src="@drawable/ic_status" />
-
-                <TextView
-                    android:id="@+id/st_msg"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="12dp"
-                    android:gravity="center"
-                    android:text="@string/st_allow_msg"
-                    android:textColor="?attr/flikkMuted"
-                    android:textSize="14sp" />
-
-                <TextView
-                    android:id="@+id/st_allow_wa"
-                    android:layout_width="match_parent"
-                    android:layout_height="48dp"
-                    android:layout_marginTop="16dp"
-                    android:background="@drawable/bg_btn_white"
-                    android:gravity="center"
-                    android:text="@string/st_allow_wa"
-                    android:textColor="?attr/flikkOnAccent"
-                    android:textSize="15sp"
-                    android:textStyle="bold" />
-
-                <TextView
-                    android:id="@+id/st_allow_wb"
-                    android:layout_width="match_parent"
-                    android:layout_height="48dp"
-                    android:layout_marginTop="10dp"
-                    android:background="@drawable/bg_segment"
-                    android:gravity="center"
-                    android:text="@string/st_allow_wb"
-                    android:textColor="?attr/flikkText"
-                    android:textSize="15sp" />
-            </LinearLayout>
-        </FrameLayout>
     </FrameLayout>
 </LinearLayout>

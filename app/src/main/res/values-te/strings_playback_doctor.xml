@@ -2,7 +2,7 @@
 <resources>
     <string name="playback_doctor">ప్లేబ్యాక్ డాక్టర్</string>
     <string name="doctor_no_video_sample">ఇంకా వీడియో గణాంకాలు లేవు. ఈ ఫోన్‌లో వీడియో ప్లే చేసి రిఫ్రెష్ నొక్కండి.</string>
-    <string name="doctor_cast_note">కాస్ట్ చేస్తున్న పరికరం ఈ వీడియోను డీకోడ్ చేస్తోంది. ఈ ఫోన్‌లో ప్లే అయ్యే వీడియోను మాత్రమే NexPlay కొలవగలదు.</string>
+    <string name="doctor_cast_note">కాస్ట్ చేస్తున్న పరికరం ఈ వీడియోను డీకోడ్ చేస్తోంది. ఈ ఫోన్‌లో ప్లే అయ్యే వీడియోను మాత్రమే Filmi Play కొలవగలదు.</string>
     <string name="doctor_decoder_line">డీకోడర్: %1$s\nమోడ్: %2$s</string>
     <string name="doctor_frames_line">చూపించిన ఫ్రేమ్‌లు: %1$d\nడ్రాప్ అయిన ఫ్రేమ్‌లు: %2$d</string>
     <string name="doctor_hardware">హార్డ్‌వేర్ యాక్సిలరేషన్ (Android సమాచారం)</string>

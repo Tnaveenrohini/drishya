@@ -2,12 +2,10 @@ package com.drishya.player
 
 import android.animation.ValueAnimator
 import android.content.Intent
-import android.graphics.drawable.Animatable
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.view.View
-import android.widget.ImageView
 import androidx.appcompat.app.AppCompatActivity
 
 /** A brief branded intro; never make a visitor wait for the old five-second sequence. */
@@ -25,19 +23,18 @@ class SplashActivity : AppCompatActivity() {
         // Skip the custom sequence if Android's animations are off.
         if (!ValueAnimator.areAnimatorsEnabled()) return
 
-        (findViewById<ImageView>(R.id.splash_logo).drawable as? Animatable)?.start()
-        findViewById<View>(R.id.splash_name).animate().alpha(1f)
-            .setStartDelay(70L).setDuration(170L).start()
-        findViewById<View>(R.id.splash_flag).animate().scaleX(1f)
-            .setStartDelay(125L).setDuration(185L).start()
+        val content = findViewById<View>(R.id.splash_content)
+        content.alpha = .35f
+        content.translationY = Afterlight.dp(this, 14).toFloat()
+        content.animate().alpha(1f).translationY(0f).setDuration(360L).start()
         findViewById<View>(R.id.splash_tagline).animate().alpha(1f)
-            .setStartDelay(175L).setDuration(170L).start()
+            .setStartDelay(120L).setDuration(240L).start()
     }
 
     override fun onResume() {
         super.onResume()
         if (ValueAnimator.areAnimatorsEnabled()) {
-            handler.postDelayed(handoff, 600L)
+            handler.postDelayed(handoff, 970L)
         } else {
             handler.post(handoff)
         }
@@ -52,7 +49,9 @@ class SplashActivity : AppCompatActivity() {
         if (done || isFinishing || isDestroyed) return
         done = true
         handler.removeCallbacks(handoff)
-        startActivity(Intent(this, MainActivity::class.java))
+        startActivity(Intent(this, MainActivity::class.java).putExtra("afterlight_intro", ValueAnimator.areAnimatorsEnabled()))
         finish()
+        @Suppress("DEPRECATION")
+        overridePendingTransition(android.R.anim.fade_in, android.R.anim.fade_out)
     }
 }

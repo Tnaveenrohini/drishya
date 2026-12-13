@@ -1,0 +1,19 @@
+<resources>
+    <string name="app_backdrop">యాప్ నేపథ్యం</string>
+    <string name="backdrop_plain">సాధారణం</string>
+    <string name="backdrop_mint">మింట్ డూడుల్స్</string>
+    <string name="backdrop_lilac">లైలాక్ డూడుల్స్</string>
+    <string name="backdrop_peach">పీచ్ డూడుల్స్</string>
+    <string name="backdrop_ocean">ఓషన్ డూడుల్స్</string>
+    <string name="backdrop_photo">నా ఫోటో</string>
+    <string name="backdrop_choose_photo">ఫోటోను ఎంచుకోండి</string>
+    <string name="backdrop_remove_photo">ఫోటోను తీసివేయండి</string>
+    <string name="backdrop_photo_error">ఆ ఫోటో తెరవలేకపోయాం. మరో చిత్రాన్ని ప్రయత్నించండి.</string>
+    <string name="app_icon_colour">ఐకాన్ రంగు</string>
+    <string name="app_icon_colour_default">థీమ్ డిఫాల్ట్</string>
+    <string name="app_icon_colour_violet">ఊదా</string>
+    <string name="app_icon_colour_blue">సముద్ర నీలం</string>
+    <string name="app_icon_colour_emerald">పచ్చ</string>
+    <string name="app_icon_colour_rose">గులాబీ</string>
+    <string name="app_icon_colour_amber">కాషాయం</string>
+</resources>

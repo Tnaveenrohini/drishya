@@ -1,0 +1,83 @@
+name: Build NexPlay 2.25.19 for Play Internal Testing
+on:
+  push:
+    branches: [qa/nexplay-v22519-play-bundle]
+permissions:
+  contents: read
+jobs:
+  bundle:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Build and sign Play bundle
+        env:
+          KEYSTORE_B64: ${{ secrets.FLIKK_KEYSTORE }}
+          FLIKK_KEY_PASSWORD: ${{ secrets.FLIKK_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          umask 077
+          test -n "$KEYSTORE_B64" && test -n "$FLIKK_KEY_PASSWORD"
+          export FLIKK_KEYSTORE_FILE="$RUNNER_TEMP/nexplay-upload.p12"
+          trap 'rm -f "$FLIKK_KEYSTORE_FILE"' EXIT
+          printf '%s' "$KEYSTORE_B64" | base64 -d > "$FLIKK_KEYSTORE_FILE"
+          unset KEYSTORE_B64
+          ./gradlew :app:bundleRelease --no-daemon --stacktrace
+      - name: Verify and encrypt the signed Android App Bundle
+        run: |
+          set -euo pipefail
+          aab=app/build/outputs/bundle/release/app-release.aab
+          unzip -tq "$aab"
+          LC_ALL=C jarsigner -verify -certs "$aab" | tee "$RUNNER_TEMP/bundle-signing.txt"
+          grep -F 'jar verified.' "$RUNNER_TEMP/bundle-signing.txt"
+          LC_ALL=C keytool -printcert -jarfile "$aab" | tr -d ':' | tr A-Z a-z | grep -F '0b206acd44810b36c650bbbecf4aa662cfd2784fa5b36102a862b5a3454d3534'
+          bt=$(find "$HOME/.gradle/caches/modules-2/files-2.1/com.android.tools.build/bundletool" -type f -name 'bundletool-*.jar' | sort -V | tail -1)
+          libs=$(find "$HOME/.gradle/caches/modules-2/files-2.1" -type f -name '*.jar' | paste -sd:)
+          java -cp "$bt:$libs" com.android.tools.build.bundletool.BundleToolMain validate --bundle="$aab"
+          java -cp "$bt:$libs" com.android.tools.build.bundletool.BundleToolMain dump manifest --bundle="$aab" > "$RUNNER_TEMP/manifest.txt"
+          grep -F 'package="com.nexwavestudio.nexplay"' "$RUNNER_TEMP/manifest.txt"
+          grep -F 'android:versionCode="71"' "$RUNNER_TEMP/manifest.txt"
+          grep -F 'android:versionName="2.25.19"' "$RUNNER_TEMP/manifest.txt"
+          sha256sum "$aab"
+          cat > "$RUNNER_TEMP/afterlight-transfer.crt" <<'PEM'
+          -----BEGIN CERTIFICATE-----
+          MIIEMTCCApmgAwIBAgIUeznVgd2fosoLsdD3mCAwDcCrYVMwDQYJKoZIhvcNAQEL
+          BQAwKDEmMCQGA1UEAwwdTmV4UGxheSBQbGF5IGJ1bmRsZSB0cmFuc3BvcnQwHhcN
+          MjYxMjEzMDAyOTI0WhcNMjYxMjE2MDAyOTI0WjAoMSYwJAYDVQQDDB1OZXhQbGF5
+          IFBsYXkgYnVuZGxlIHRyYW5zcG9ydDCCAaIwDQYJKoZIhvcNAQEBBQADggGPADCC
+          AYoCggGBANwdenT4e25eKdriWTa8o8y+Ur21z0pLOIAsoqd3wyfMNSmBhhBOxhwh
+          DasMrZKcf0vn9PHEKE1DLnzPoRHVeiZwZ+GDLV3anGtccmzjkbfhn8TK/qUTlNxC
+          eFKo4OqAHGNbSx1zR6rbgI42EzHjDuc6qMcn6kkBL8kHdigBzFfo1B5ZSF5Za20N
+          KuPWIkbi4NopoBQhjL1AUMXSj+2lTderSKSDm0kdlHggEj7qFBR8nA8ZaF/gwOGC
+          s4gGYzbvmJ7AhYYnKHGeCLUT+VjuDjO7XTgKUrR2Tkgv0iRG7dSr4ObnTCCvg1f5
+          C6vy1iLjiHfwC2KXmsPBK5sGb5l3x/L4zVjm9WTtSd6Tl7tiQF3z/hIDOnbsZr/E
+          tSPhdEM6DqbIZfq2TMGwHAxBAarzgcUUkr2hH5GCP2vm3ApNXTS5o8XzB9BTJtUp
+          4PpNbTBivsNKOiSuEuZMyJpWaahCDuG8AVSa1+cP/rhTSitUQnkUfBnwVhquivqJ
+          VMkH6ElKPwIDAQABo1MwUTAdBgNVHQ4EFgQUFRDX4+h/QWiTAtHSf7LPo5l4ChMw
+          HwYDVR0jBBgwFoAUFRDX4+h/QWiTAtHSf7LPo5l4ChMwDwYDVR0TAQH/BAUwAwEB
+          /zANBgkqhkiG9w0BAQsFAAOCAYEA071GgGM5jaXw6/WhFAIsY+v6brB4szN5raGO
+          vZ7hZCjrjzpRkkmiluVe87i4NJcnwivaUTOoV4ZeEph+C9h7K9e5C5csGziqDJu6
+          ZzubQK2v7FlHSBi6N6foqpkMAVMkmNIWrObPTqLUkxXD/dyG1fJKpC4xiE4fcoE2
+          0CXL75cHP4biimrLsuAVI81LCUxtmD2cOvGRjqHa57J31Jyh4aVSPp1qszcwypB6
+          U1VxgVaFPclqoVbTw6OOad9DzmcoEw/EjZYNY4+OTo3BPXlY7S7D+RSC3BtMEmyn
+          QKN+aB5atj08bXfnrQmD/iSaVzI6kIaETLg14E+6WN6un8QQsltUVtaDwMIfyvL/
+          iPWXUPF9RD+twi0OfqCK6Mtox9CGy585p5BIXItdieuwhkyBcRasiaMcF9CcQyiQ
+          wgB/mJLeChW2tdn4xwhPEF5+iRyPIZ106zdlGVNK24bNXe96junRXudII8HctoM9
+          sbabn6G9wy5eOTY9lJA8xYpWOZWg
+          -----END CERTIFICATE-----
+          PEM
+          openssl cms -encrypt -binary -aes-256-gcm -in "$aab" -outform DER -out "$RUNNER_TEMP/NexPlay-v2.25.19.aab.cms" "$RUNNER_TEMP/afterlight-transfer.crt"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: NexPlay-v22519-play-encrypted
+          path: ${{ runner.temp }}/NexPlay-v2.25.19.aab.cms
+          retention-days: 1
+          if-no-files-found: error
+          compression-level: 0

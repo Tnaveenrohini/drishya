@@ -1,0 +1,19 @@
+<resources>
+    <string name="app_backdrop">App background</string>
+    <string name="backdrop_plain">Plain</string>
+    <string name="backdrop_mint">Mint Doodles</string>
+    <string name="backdrop_lilac">Lilac Doodles</string>
+    <string name="backdrop_peach">Peach Doodles</string>
+    <string name="backdrop_ocean">Ocean Doodles</string>
+    <string name="backdrop_photo">My photo</string>
+    <string name="backdrop_choose_photo">Choose a photo</string>
+    <string name="backdrop_remove_photo">Remove photo</string>
+    <string name="backdrop_photo_error">Could not open that photo. Try another image.</string>
+    <string name="app_icon_colour">Icon colour</string>
+    <string name="app_icon_colour_default">Theme default</string>
+    <string name="app_icon_colour_violet">Violet</string>
+    <string name="app_icon_colour_blue">Ocean blue</string>
+    <string name="app_icon_colour_emerald">Emerald</string>
+    <string name="app_icon_colour_rose">Rose</string>
+    <string name="app_icon_colour_amber">Amber</string>
+</resources>

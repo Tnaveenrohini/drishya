@@ -32,7 +32,7 @@ internal class VideoFilterBarAdapter(
             val active = filters.selected(filter)
             val chip = TextView(context).apply {
                 text = when (filter) {
-                    VideoFilterChip.ALL -> context.getString(R.string.chip_all)
+                    VideoFilterChip.ALL -> context.getString(R.string.tab_home)
                     VideoFilterChip.UNWATCHED -> context.getString(R.string.command_unwatched)
                     else -> filter.quality
                 }
@@ -42,8 +42,9 @@ internal class VideoFilterBarAdapter(
                 isSelected = active
                 isFocusable = true
                 setTypeface(null, if (active) Typeface.BOLD else Typeface.NORMAL)
-                setTextColor(if (active) UiColors.onAccent(context) else UiColors.text(context))
-                setBackgroundResource(if (active) R.drawable.bg_chip_on else R.drawable.bg_chip_off)
+                setTextColor(if (active) UiColors.accent(context) else UiColors.text(context))
+                background = Afterlight.shape(context, android.graphics.Color.TRANSPARENT, 30,
+                    if (active) UiColors.accent(context) else UiColors.line(context))
                 setPadding(dp(12), 0, dp(12), 0)
                 minWidth = dp(48)
                 setOnClickListener { onToggle(filter) }

@@ -1,4 +1,4 @@
-# NexPlay — Made in India Video Player 🇮🇳
+# Filmi Play — Made in India Video Player 🇮🇳
 
 Kotlin + AndroidX Media3 (ExoPlayer) tho build chesina offline video player. Cinema Black theme.
 

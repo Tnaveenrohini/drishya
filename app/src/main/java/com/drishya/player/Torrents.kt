@@ -46,20 +46,23 @@ object TorrentEngine {
     val handles = CopyOnWriteArrayList<TorrentHandle>()
     private lateinit var app: Context
     private val readyFiles = ConcurrentHashMap<String, List<File>>()
+    private val smartTrackersApplied = ConcurrentHashMap.newKeySet<String>()
 
     private fun prefs() = app.getSharedPreferences("torrents", Context.MODE_PRIVATE)
 
     enum class AddResult { ADDED, EXISTS, INVALID }
 
     private fun saveDir(c: Context, hash: String): File {
-        // Scoped storage does not allow libtorrent to create arbitrary files in public Downloads.
-        val root = c.getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS) ?: c.filesDir
-        return File(root, "Torrents/$hash").also {
+        // Native torrent writes belong on private internal storage, not Android's
+        // emulated external storage. Read-only paths for older completed jobs are kept.
+        return payloadDir(c, hash).also {
             if ((!it.isDirectory && !it.mkdirs()) || !it.canWrite()) {
                 throw IOException(c.getString(R.string.tr_storage_unavailable))
             }
         }
     }
+
+    private fun payloadDir(c: Context, hash: String) = File(c.filesDir, "torrent-payloads/$hash")
 
     @Synchronized
     fun ensure(c: Context): SessionManager {
@@ -68,7 +71,8 @@ object TorrentEngine {
         val s = SessionManager(false)
         s.addListener(object : AlertListener {
             override fun types(): IntArray =
-                intArrayOf(AlertType.TORRENT_FINISHED.swig(), AlertType.SESSION_STATS.swig())
+                intArrayOf(AlertType.TORRENT_FINISHED.swig(), AlertType.SESSION_STATS.swig(),
+                    AlertType.TRACKER_ANNOUNCE.swig(), AlertType.TRACKER_REPLY.swig(), AlertType.TRACKER_ERROR.swig())
 
             override fun alert(alert: Alert<*>) {
                 try {
@@ -77,6 +81,17 @@ object TorrentEngine {
                             val payload = (alert as SessionStatsAlert)
                                 .value(StatsMetric.NET_RECV_PAYLOAD_BYTES_COUNTER_INDEX)
                             TorrentStats.sample(app, payload)
+                        }
+                        AlertType.TRACKER_ANNOUNCE -> {
+                            PublicTorrentTrackers.onAnnounce((alert as org.libtorrent4j.alerts.TrackerAlert<*>).trackerUrl())
+                        }
+                        AlertType.TRACKER_REPLY -> {
+                            val reply = alert as org.libtorrent4j.alerts.TrackerReplyAlert
+                            PublicTorrentTrackers.onResult(app, reply.trackerUrl(), reply.numPeers())
+                        }
+                        AlertType.TRACKER_ERROR -> {
+                            val error = alert as org.libtorrent4j.alerts.TrackerAlert<*>
+                            PublicTorrentTrackers.onResult(app, error.trackerUrl(), null)
                         }
                         AlertType.TORRENT_FINISHED -> {
                             val h = (alert as TorrentAlert<*>).handle()
@@ -242,6 +257,9 @@ object TorrentEngine {
                 saved = migrated
             }
         }
+        // Keep verified completed data where it is. Incomplete jobs switch
+        // to private storage on the next start; never delete their old files.
+        if (saved == null && dir != payloadDir(app, hex)) dir = saveDir(app, hex)
         val passive = restoring || saved != null
         if (passive) {
             // Apply before the native add so a restored magnet cannot contact
@@ -274,7 +292,6 @@ object TorrentEngine {
         val result = addInternal(s, params, name)
         if (result == AddResult.ADDED) {
             saveSources(sources() + magnet)
-            TorrentService.start(c)
         }
         return result
     }
@@ -310,7 +327,6 @@ object TorrentEngine {
         }
         if (result == AddResult.ADDED) {
             saveSources(sources() + f.absolutePath)
-            TorrentService.start(c)
         }
         return result
     }
@@ -341,6 +357,7 @@ object TorrentEngine {
         } else s.remove(h)
         handles.removeAll { it === h || hexOf(it) == hex }
         readyFiles.remove(hex)
+        smartTrackersApplied.remove(hex)
         matchingSources.filterNot { it.startsWith("magnet:") }.forEach { File(it).delete() }
     }
 
@@ -357,8 +374,10 @@ object TorrentEngine {
         try {
             val ti = h.torrentFile() ?: return
             val fs = ti.files()
-            val paths = (0 until fs.numFiles()).map { File(h.savePath(), fs.filePath(it)).absolutePath }
-            MediaScannerConnection.scanFile(app, paths.toTypedArray(), null, null)
+            val root = File(h.savePath()).canonicalFile
+            if (root.path.startsWith(app.filesDir.canonicalPath + File.separator)) return
+            val paths = (0 until fs.numFiles()).mapNotNull { safeFile(root, fs.filePath(it))?.absolutePath }
+            if (paths.isNotEmpty()) MediaScannerConnection.scanFile(app, paths.toTypedArray(), null, null)
         } catch (_: Throwable) {
         }
     }
@@ -377,6 +396,37 @@ object TorrentEngine {
             f.extension.lowercase() in setOf("mp4", "mkv", "avi", "webm", "mov", "m4v", "ts", "mp3", "flac", "m4a")
         }.maxByOrNull { it.second }?.first
     }.getOrNull()
+
+    enum class ExtraTrackersResult { ADDED, ALREADY_PRESENT, WAIT_FOR_METADATA, PRIVATE, INACTIVE }
+
+    @Synchronized
+    fun addExtraTrackers(h: TorrentHandle): ExtraTrackersResult {
+        if (!h.isValid) return ExtraTrackersResult.INACTIVE
+        val st = h.status()
+        if (isReady(h, st) || st.flags().and_(TorrentFlags.PAUSED).to_int() != 0) {
+            return ExtraTrackersResult.INACTIVE
+        }
+        // A magnet's privacy flag is not known until its metadata arrives.
+        val info = h.torrentFile()?.takeIf { it.isValid } ?: return ExtraTrackersResult.WAIT_FOR_METADATA
+        if (info.isPrivate || info.isI2p) return ExtraTrackersResult.PRIVATE
+        val hex = hexOf(h)
+        if (hex.isEmpty()) return ExtraTrackersResult.INACTIVE
+        if (hex in smartTrackersApplied) return ExtraTrackersResult.ALREADY_PRESENT
+        val original = h.trackers()
+        val seen = original.mapTo(HashSet()) { it.url() }
+        val tier = ((original.maxOfOrNull { it.tier() } ?: -1) + 1).coerceIn(0, 255).toShort()
+        val additions = PublicTorrentTrackers.select(app, seen)
+        if (additions.isEmpty()) return ExtraTrackersResult.ALREADY_PRESENT
+        smartTrackersApplied.add(hex)
+        additions.forEach { url ->
+            PublicTorrentTrackers.watch(url)
+            val fallback = org.libtorrent4j.AnnounceEntry(url)
+            fallback.tier(tier)
+            fallback.failLimit(2.toShort())
+            h.addTracker(fallback)
+        }
+        return ExtraTrackersResult.ADDED
+    }
 
     fun hex(h: TorrentHandle): String = hexOf(h)
 
@@ -435,6 +485,13 @@ object TorrentEngine {
 
 /** Torrents download avuthunnappudu app close chesina kuda continue. */
 class TorrentService : Service() {
+
+    /** Android 15+: data-sync services get ~6 hours; stop cleanly instead of crashing. */
+    override fun onTimeout(startId: Int, fgsType: Int) {
+        android.util.Log.w("NexService", "Foreground time limit reached, stopping")
+        stopForeground(STOP_FOREGROUND_REMOVE)
+        stopSelf()
+    }
     companion object {
         private const val CHANNEL = "downloads"
         private const val NOTIF_ID = 4502
@@ -442,7 +499,8 @@ class TorrentService : Service() {
         fun start(c: Context) {
             try {
                 ContextCompat.startForegroundService(c, Intent(c, TorrentService::class.java))
-            } catch (_: Exception) {
+            } catch (e: RuntimeException) {
+                android.util.Log.w("NexTorrent", "Android declined torrent service start", e)
             }
         }
     }
@@ -462,9 +520,15 @@ class TorrentService : Service() {
             act.forEach {
                 try {
                     val st = it.status()
+                    val payloadRate = st.downloadPayloadRate()
+                    if (payloadRate > 0) {
+                        CrashDiagnostics.torrentStage(this@TorrentService, CrashDiagnostics.TRANSFER_STARTED)
+                    } else if (st.numPeers() > 0) {
+                        CrashDiagnostics.torrentStage(this@TorrentService, CrashDiagnostics.PEER_CONNECTED)
+                    }
                     done += st.totalWantedDone()
                     total += st.totalWanted()
-                    rate += st.downloadPayloadRate()
+                    rate += payloadRate
                 } catch (_: Throwable) {
                 }
             }
@@ -478,17 +542,24 @@ class TorrentService : Service() {
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        if (Build.VERSION.SDK_INT >= 26) {
-            val nm = getSystemService(NotificationManager::class.java)
-            if (nm.getNotificationChannel(CHANNEL) == null) {
-                nm.createNotificationChannel(
-                    NotificationChannel(CHANNEL, getString(R.string.downloader), NotificationManager.IMPORTANCE_LOW)
-                )
+        try {
+            if (Build.VERSION.SDK_INT >= 26) {
+                val nm = getSystemService(NotificationManager::class.java)
+                if (nm.getNotificationChannel(CHANNEL) == null) {
+                    nm.createNotificationChannel(
+                        NotificationChannel(CHANNEL, getString(R.string.downloader), NotificationManager.IMPORTANCE_LOW)
+                    )
+                }
             }
+            val n = build(getString(R.string.dl_preparing), 0)
+            if (Build.VERSION.SDK_INT >= 29) startForeground(NOTIF_ID, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC)
+            else startForeground(NOTIF_ID, n)
+        } catch (e: RuntimeException) {
+            android.util.Log.w("NexTorrent", "Could not promote torrent service", e)
+            handler.removeCallbacks(tick)
+            stopSelfResult(startId)
+            return START_NOT_STICKY
         }
-        val n = build(getString(R.string.dl_preparing), 0)
-        if (Build.VERSION.SDK_INT >= 29) startForeground(NOTIF_ID, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC)
-        else startForeground(NOTIF_ID, n)
         try {
             TorrentEngine.ensure(this)
         } catch (_: Throwable) {

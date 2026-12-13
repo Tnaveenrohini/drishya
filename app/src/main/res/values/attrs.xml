@@ -9,4 +9,6 @@
     <attr name="flikkText" format="color" />
     <attr name="flikkMuted" format="color" />
     <attr name="flikkIcon" format="color" />
+    <attr name="flikkMusicScrimTop" format="color" />
+    <attr name="flikkMusicScrimMid" format="color" />
 </resources>

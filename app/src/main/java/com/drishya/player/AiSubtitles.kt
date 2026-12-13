@@ -67,7 +67,7 @@ object ModelStore {
     fun startDownload(c: Context, m: Model): Long {
         file(c, m.id).delete()
         val req = DownloadManager.Request(Uri.parse(url(m.id)))
-            .setTitle("NexPlay AI model (${m.sizeMb} MB)")
+            .setTitle("Filmi Play AI model (${m.sizeMb} MB)")
             .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE)
             .setDestinationInExternalFilesDir(c, "models", "ggml-${m.id}.bin")
         return (c.getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager).enqueue(req)
@@ -226,6 +226,13 @@ object AiSubs {
 
 /** AI subtitles generate chese background service. */
 class SubtitleService : Service() {
+
+    /** Android 15+: data-sync services get ~6 hours; stop cleanly instead of crashing. */
+    override fun onTimeout(startId: Int, fgsType: Int) {
+        android.util.Log.w("NexService", "Foreground time limit reached, stopping")
+        stopForeground(STOP_FOREGROUND_REMOVE)
+        stopSelf()
+    }
     companion object {
         const val EXTRA_URI = "uri"
         const val EXTRA_TITLE = "title"
@@ -247,9 +254,16 @@ class SubtitleService : Service() {
         @Volatile var error: String? = null
 
         fun start(c: Context, uri: String, title: String, model: String, lang: String, translate: Boolean) {
-            ContextCompat.startForegroundService(c, Intent(c, SubtitleService::class.java)
-                .putExtra(EXTRA_URI, uri).putExtra(EXTRA_TITLE, title).putExtra(EXTRA_MODEL, model)
-                .putExtra(EXTRA_LANG, lang).putExtra(EXTRA_TRANSLATE, translate))
+            try {
+                ContextCompat.startForegroundService(c, Intent(c, SubtitleService::class.java)
+                    .putExtra(EXTRA_URI, uri).putExtra(EXTRA_TITLE, title).putExtra(EXTRA_MODEL, model)
+                    .putExtra(EXTRA_LANG, lang).putExtra(EXTRA_TRANSLATE, translate))
+            } catch (e: RuntimeException) {
+                // Android 12+ refuses foreground starts from the background; report instead of crashing.
+                android.util.Log.w("NexSubtitles", "Android declined subtitle service start", e)
+                state = FAILED
+                error = e.message
+            }
         }
     }
 

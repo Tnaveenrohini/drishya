@@ -84,7 +84,9 @@ data class LinkInfo(
     val mime: String,
     val size: Long,
     val hls: Boolean,
-    val qualities: List<Pair<String, String>>, // label to url
+    val qualities: List<Pair<String, String>>, // label to download URL
+    val playUrl: String? = null,
+    val thumbnailUrl: String? = null,
 )
 
 object LinkProbe {
@@ -217,7 +219,7 @@ object DownloadStore {
         }
         val req = DownloadManager.Request(Uri.parse(info.url))
             .setTitle(info.name)
-            .setDescription("NexPlay")
+            .setDescription("Filmi Play")
             .setMimeType(info.mime)
             .addRequestHeader("User-Agent", "LotusPlay/2 (Android)")
             .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
@@ -230,6 +232,13 @@ object DownloadStore {
 
 /** HLS (.m3u8) ni MP4 ga maarchi save chese foreground service. */
 class FetchService : Service() {
+
+    /** Android 15+: data-sync services get ~6 hours; stop cleanly instead of crashing. */
+    override fun onTimeout(startId: Int, fgsType: Int) {
+        android.util.Log.w("NexService", "Foreground time limit reached, stopping")
+        stopForeground(STOP_FOREGROUND_REMOVE)
+        stopSelf()
+    }
 
     data class Job(
         val id: String,

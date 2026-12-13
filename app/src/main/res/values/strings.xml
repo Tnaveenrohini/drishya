@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name" translatable="false">NexPlay</string>
+    <string name="app_name" translatable="false">Filmi Play</string>
     <string name="brand" translatable="false">NEXPLAY</string>
 
     <string name="title_videos">Videos</string>
@@ -9,7 +9,7 @@
     <string name="tab_playlists">Playlists</string>
     <string name="tab_recent">Recent</string>
 
-    <string name="need_permission">Allow access so NexPlay can show the videos on your phone.\nNothing is uploaded anywhere.</string>
+    <string name="need_permission">Allow access so Filmi Play can show the videos on your phone.\nNothing is uploaded anywhere.</string>
     <string name="no_videos">No videos found on this phone.</string>
     <string name="no_recent">Videos you watch will show up here.</string>
     <string name="empty_playlist">This playlist is empty.\nLong-press any video to add it here.</string>
@@ -95,7 +95,7 @@
     <string name="tab_music">Music</string>
     <string name="tab_network">Network</string>
     <string name="no_music">No music found on this phone.</string>
-    <string name="need_audio_permission">Allow access so NexPlay can show your music.</string>
+    <string name="need_audio_permission">Allow access so Filmi Play can show your music.</string>
     <string name="count_songs">%d songs</string>
     <string name="unknown_artist">Unknown artist</string>
 
@@ -139,7 +139,7 @@
     <string name="add_to">Add to</string>
     <string name="new_badge">New</string>
     <string name="new_count" translatable="false">%d NEW</string>
-    <string name="about">About NexPlay</string>
+    <string name="about">About Filmi Play</string>
     <string name="version">Version %s · Made in India</string>
     <string name="playback_settings">Playback settings</string>
     <string name="playback_mode">Playback mode</string>
@@ -214,7 +214,7 @@
     <string name="private_wrong_pin">Wrong PIN</string>
     <string name="private_pin_mismatch">PINs don\'t match</string>
     <string name="private_empty">No private videos. Use ⋮ → Move to Private on any video.</string>
-    <string name="private_note">Hidden only inside NexPlay</string>
+    <string name="private_note">Hidden only inside Filmi Play</string>
     <string name="unlock_fingerprint">Unlock with fingerprint</string>
     <string name="use_pin">Use PIN</string>
     <string name="fp_cast_to_tv">Cast to TV</string>
@@ -265,18 +265,18 @@
     <string name="cast_searching">Searching for TVs…</string>
     <string name="cast_connected">%1$s · Connected</string>
     <string name="downloader">Downloader</string>
-    <string name="dl_share_label">Download with NexPlay</string>
+    <string name="dl_share_label">Download with Filmi Play</string>
     <string name="dl_tab_link">Link</string>
-    <string name="dl_tab_status">WhatsApp Status</string>
-    <string name="dl_hint_url">Paste video link (mp4, m3u8)</string>
+    <string name="dl_hint_url">Paste a video or public post link</string>
     <string name="dl_paste">Paste</string>
     <string name="dl_get">Get video</string>
-    <string name="dl_note">Works with direct video links (.mp4, .m3u8). Download only videos you have the right to save.</string>
+    <string name="dl_note">Supported public post links are sent to WaveRise. Download only videos you have permission to save.</string>
     <string name="dl_download">Download</string>
     <string name="dl_downloads_caps">DOWNLOADS</string>
     <string name="dl_none">No downloads yet</string>
-    <string name="dl_not_video">Not a direct video link</string>
-    <string name="dl_not_video_msg">NexPlay downloads direct video files (.mp4, .mkv, .webm) and streams (.m3u8). Web pages and social media posts are not supported.</string>
+    <string name="dl_not_video">Video unavailable</string>
+    <string name="dl_not_video_msg">Paste a direct video file or supported public video post. Website pages and YouTube are not supported here.</string>
+    <string name="dl_waverise_unavailable">WaveRise could not load a video from this post. Try a supported public post containing a video.</string>
     <string name="dl_stream">Stream (HLS)</string>
     <string name="dl_ready">Ready to download</string>
     <string name="dl_started">Download started</string>
@@ -286,15 +286,7 @@
     <string name="dl_waiting">Waiting for network…</string>
     <string name="dl_remove">Remove from list</string>
     <string name="dl_link_row">Download from link</string>
-    <string name="dl_link_row_sub">Paste an .mp4 or .m3u8 link</string>
-    <string name="dl_status_row">WhatsApp Status saver</string>
-    <string name="dl_status_row_sub">Save status photos &amp; videos</string>
-    <string name="st_allow_msg">Open the statuses in WhatsApp first, then allow NexPlay to read the Status folder. Tap \"Use this folder\" on the next screen.</string>
-    <string name="st_allow_wa">Allow WhatsApp</string>
-    <string name="st_allow_wb">Allow WhatsApp Business</string>
-    <string name="st_empty">No statuses yet. View some statuses in WhatsApp, then come back.</string>
-    <string name="st_save">Save</string>
-    <string name="st_saved">Saved to gallery</string>
+    <string name="dl_link_row_sub">Paste a direct video or supported public post link</string>
     <string name="dl_tab_torrent">Torrents</string>
     <string name="tr_hint">Paste magnet link</string>
     <string name="tr_add">Add magnet</string>
@@ -336,7 +328,7 @@
     <string name="ai_use_saved">Use saved</string>
     <string name="ai_started">AI subtitles started — see progress in notifications</string>
     <string name="tr_error">Torrent error</string>
-    <string name="crash_title">NexPlay closed last time</string>
+    <string name="crash_title">Filmi Play closed last time</string>
     <!-- Fun torrents page -->
     <string name="tf_clip_title">Ooh, a magnet!</string>
     <string name="tf_clip_sub">Found one in your clipboard</string>
@@ -444,8 +436,8 @@
     <string name="wifi_received">Received</string>
     <string name="wifi_got">Received: %1$s</string>
     <string name="wifi_none_yet">Waiting for files…</string>
-    <string name="widget_desc">NexPlay player: play, pause and skip from the home screen</string>
-    <string name="widget_idle">Tap to open NexPlay</string>
+    <string name="widget_desc">Filmi Play player: play, pause and skip from the home screen</string>
+    <string name="widget_idle">Tap to open Filmi Play</string>
     <string name="cleaner_title">WhatsApp cleaner</string>
     <string name="cleaner_sub">Free space from old forwarded videos</string>
     <string name="cleaner_found">%1$d WhatsApp videos older than 30 days</string>
@@ -475,6 +467,9 @@
     <string name="theme_system">Same as phone</string>
     <string name="theme_light">Light</string>
     <string name="theme_dark">Dark</string>
+    <string name="theme_pearl_glass" translatable="false">Pearl Glass</string>
+    <string name="theme_midnight_violet" translatable="false">Midnight Violet</string>
+    <string name="theme_ocean_blue" translatable="false">Ocean Blue</string>
     <string name="dl_already_saved">Already downloaded</string>
     <string name="dl_already_queued">Already in your download queue</string>
     <string name="tr_exists">Torrent is already in your list</string>
@@ -490,4 +485,9 @@
     <string name="wifi_send_stopped">Sharing stopped.</string>
     <string name="wifi_send_local_only">Choose a video from the local library to share over Wi-Fi.</string>
     <string name="wifi_send_preparing">Preparing the video…</string>
+    <string name="privacy_policy_title">Privacy Policy</string>
+    <string name="privacy_policy_unavailable">Could not open the privacy policy.</string>
+    <string name="play_audio_unsupported">This audio format isn\'t supported. Playing video without sound.</string>
+    <string name="play_retrying">Connection lost. Retrying…</string>
+    <string name="play_error_skipped">Couldn\'t play (%s). Skipped to the next video.</string>
 </resources>

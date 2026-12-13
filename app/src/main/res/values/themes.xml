@@ -20,6 +20,8 @@
         <item name="flikkAccent">@color/accent</item>
         <item name="flikkOnAccent">@color/on_accent</item>
         <item name="flikkBg">@color/bg</item>
+        <item name="flikkMusicScrimTop">@color/music_scrim_top</item>
+        <item name="flikkMusicScrimMid">@color/music_scrim_mid</item>
         <item name="flikkSurface">@color/surface</item>
         <item name="flikkSurface2">@color/surface2</item>
         <item name="flikkLine">@color/line</item>

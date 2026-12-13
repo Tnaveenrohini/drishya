@@ -1,16 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Candy dark -->
-    <color name="bg">#120B24</color>
-    <color name="surface">#1E1536</color>
-    <color name="surface2">#2A1F4A</color>
-    <color name="line">#3A2D62</color>
-    <color name="text">#F4F0FF</color>
-    <color name="muted">#B9AEDB</color>
-    <color name="accent">#A78BFA</color>
-    <color name="accent_soft">#33A78BFA</color>
-    <color name="accent_light">#C4B5FD</color>
-    <color name="on_accent">#160A33</color>
-    <color name="music_scrim_top">#B3120B24</color>
-    <color name="music_scrim_mid">#E6120B24</color>
+    <!-- Filmi Gold (dark) -->
+    <color name="bg">#0E0D12</color>
+    <color name="surface">#1A1820</color>
+    <color name="surface2">#26232E</color>
+    <color name="line">#34303D</color>
+    <color name="text">#F6F1E7</color>
+    <color name="muted">#ABA5B5</color>
+    <color name="accent">#F5B83D</color>
+    <color name="accent_soft">#33F5B83D</color>
+    <color name="accent_light">#FFD27A</color>
+    <color name="on_accent">#1A1306</color>
+    <color name="music_scrim_top">#B30E0D12</color>
+    <color name="music_scrim_mid">#E60E0D12</color>
 </resources>

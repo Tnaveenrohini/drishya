@@ -1,10 +1,15 @@
 <resources>
-    <color name="command_bg">#F7F3FF</color>
-    <color name="command_surface">#FFFCFF</color>
-    <color name="command_soft">#EDE5FF</color>
-    <color name="command_line">#D9C9FB</color>
-    <color name="command_text">#221044</color>
-    <color name="command_muted">#5E487D</color>
-    <color name="command_accent">#5122BE</color>
+    <!-- Filmi Gold (light): warm paper, ink text, deep marigold accent -->
+    <color name="command_bg">#FAF7F0</color>
+    <color name="command_surface">#FFFFFF</color>
+    <color name="command_soft">#F1EBDD</color>
+    <color name="command_line">#E2D9C6</color>
+    <color name="command_text">#1C1813</color>
+    <color name="command_muted">#5F574A</color>
+    <color name="command_accent">#A3500C</color>
     <color name="command_on_accent">#FFFFFF</color>
+    <!-- Shared cinema accents (player, splash, play buttons) -->
+    <color name="filmi_gold">#F5B83D</color>
+    <color name="filmi_gold_light">#FFD27A</color>
+    <color name="filmi_ink">#1A1306</color>
 </resources>

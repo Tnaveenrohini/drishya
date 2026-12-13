@@ -19,7 +19,6 @@ import android.widget.FrameLayout
 import android.widget.ImageButton
 import android.widget.ImageView
 import android.widget.LinearLayout
-import android.widget.PopupMenu
 import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
@@ -27,6 +26,7 @@ import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.IntentSenderRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
+import androidx.appcompat.widget.PopupMenu
 import androidx.biometric.BiometricManager
 import androidx.biometric.BiometricPrompt
 import androidx.appcompat.app.AppCompatDelegate
@@ -45,6 +45,7 @@ class MainActivity : AppCompatActivity() {
     private enum class Section { LOCAL, MUSIC, NETWORK, ME }
 
     private lateinit var header: View
+    private lateinit var headerAppIcon: View
     private lateinit var selHeader: View
     private lateinit var selCount: TextView
     private lateinit var btnBack: ImageButton
@@ -97,6 +98,9 @@ class MainActivity : AppCompatActivity() {
     private var statusTop = 0
     private var heroTop = false
     private lateinit var rootView: View
+    private var wallpaperBitmap: android.graphics.Bitmap? = null
+    private var wallpaperBusy = false
+    private var retainAppearanceMenu = false
     private val selected = LinkedHashSet<String>()
     private var shownVideos: List<Video> = emptyList()
 
@@ -109,7 +113,13 @@ class MainActivity : AppCompatActivity() {
     private val io = Executors.newSingleThreadExecutor()
     private val netIo = Executors.newSingleThreadExecutor()
     private val resumePrefs by lazy { getSharedPreferences(Prefs.RESUME, MODE_PRIVATE) }
+    private val searchRender = Runnable { if (!isDestroyed) render() }
     private val settings by lazy { getSharedPreferences(Prefs.SETTINGS, MODE_PRIVATE) }
+
+    private val wallpaperLauncher =
+        registerForActivityResult(ActivityResultContracts.GetContent()) { uri ->
+            if (uri != null) importWallpaper(uri)
+        }
 
     private val permLauncher =
         registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { refresh() }
@@ -316,10 +326,12 @@ class MainActivity : AppCompatActivity() {
         }
 
     override fun onCreate(savedInstanceState: Bundle?) {
-        ThemeColors.apply(this)
+        AppAppearance.applyPalette(this)
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
         rootView = findViewById<android.view.ViewGroup>(android.R.id.content).getChildAt(0)
+        refreshWallpaper()
+        if (currentBackdrop() == AppBackdrop.PHOTO) restoreWallpaper()
         androidx.core.view.WindowCompat.setDecorFitsSystemWindows(window, false)
         @Suppress("DEPRECATION")
         window.statusBarColor = android.graphics.Color.TRANSPARENT
@@ -339,6 +351,7 @@ class MainActivity : AppCompatActivity() {
         }
         androidx.core.view.ViewCompat.requestApplyInsets(rootView)
         header = findViewById(R.id.header)
+        headerAppIcon = findViewById(R.id.header_app_icon)
         selHeader = findViewById(R.id.sel_header)
         selCount = findViewById(R.id.sel_count)
         btnBack = findViewById(R.id.btn_back)
@@ -347,6 +360,12 @@ class MainActivity : AppCompatActivity() {
         btnMenu = findViewById(R.id.btn_menu)
         searchBox = findViewById(R.id.search_box)
         bigTitle = findViewById(R.id.big_title)
+        if (savedInstanceState == null && intent.getBooleanExtra("afterlight_intro", false)) {
+            bigTitle.alpha = .32f
+            bigTitle.translationY = dockDp(13).toFloat()
+            bigTitle.animate().alpha(1f).translationY(0f).setDuration(320L).start()
+            intent.removeExtra("afterlight_intro")
+        }
         subTitle = findViewById(R.id.sub_title)
         tabs = findViewById(R.id.tabs)
         recycler = findViewById(R.id.recycler)
@@ -376,6 +395,9 @@ class MainActivity : AppCompatActivity() {
         }
 
         recycler.layoutManager = LinearLayoutManager(this)
+        // Smoother scrolling: keep a few more rows ready and skip change animations on full rebuilds.
+        recycler.setItemViewCacheSize(12)
+        recycler.itemAnimator = null
         allowBtn.setOnClickListener { requestPermission(audio = section == Section.MUSIC) }
         onBackPressedDispatcher.addCallback(this, backCallback)
         btnBack.setOnClickListener { goBack() }
@@ -397,8 +419,12 @@ class MainActivity : AppCompatActivity() {
             override fun beforeTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
             override fun onTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
             override fun afterTextChanged(s: Editable?) {
-                query = s?.toString().orEmpty()
-                render()
+                val next = s?.toString().orEmpty()
+                if (next == query) return
+                query = next
+                // Wait for a short pause in typing so big libraries don't rebuild on every key.
+                searchBox.removeCallbacks(searchRender)
+                if (next.isEmpty()) render() else searchBox.postDelayed(searchRender, 180)
             }
         })
 
@@ -457,6 +483,9 @@ class MainActivity : AppCompatActivity() {
         }
 
         buildDock()
+        if (savedInstanceState?.getBoolean("nexplay_restore_appearance_menu") == true) {
+            bottomNav.selectedItemId = R.id.nav_me
+        }
 
         if (!hasPermission()) requestPermission()
     }
@@ -494,7 +523,7 @@ class MainActivity : AppCompatActivity() {
         val items = listOf(
             DockItem(R.id.nav_local, R.drawable.ic_library, R.string.title_videos),
             DockItem(R.id.nav_music, R.drawable.ic_music, R.string.tab_music),
-            DockItem(R.id.nav_network, R.drawable.ic_computer, R.string.tab_network),
+            DockItem(R.id.nav_network, R.drawable.ic_download, R.string.chip_downloads),
             DockItem(R.id.nav_me, R.drawable.ic_person, R.string.nav_me),
         )
         items.forEach { item ->
@@ -577,7 +606,7 @@ class MainActivity : AppCompatActivity() {
         val accent = dockAccent().color(context)
         val muted = UiColors.muted(context)
         val text = UiColors.text(context)
-        val highlighted = androidx.core.graphics.ColorUtils.blendARGB(UiColors.surface(context), accent, .15f)
+        val highlighted = accent
         dockCells.forEach { cell ->
             val active = cell.tag == selected
             cell.isSelected = active
@@ -592,9 +621,9 @@ class MainActivity : AppCompatActivity() {
                 if (animate && moved) animateDockIcon(cell.getChildAt(0) as ImageView)
             }
             (cell.getChildAt(0) as ImageView).imageTintList =
-                android.content.res.ColorStateList.valueOf(if (active) accent else muted)
+                android.content.res.ColorStateList.valueOf(if (active) UiColors.onAccent(context) else muted)
             (cell.getChildAt(1) as TextView).apply {
-                setTextColor(if (active) text else muted)
+                setTextColor(if (active) UiColors.onAccent(context) else muted)
                 setTypeface(null, if (active) android.graphics.Typeface.BOLD else android.graphics.Typeface.NORMAL)
             }
         }
@@ -958,6 +987,7 @@ class MainActivity : AppCompatActivity() {
     private fun showHomeMenu(anchor: View) {
         PopupMenu(this, anchor).apply {
             menuInflater.inflate(R.menu.home_more, menu)
+            setForceShowIcon(true)
             menu.findItem(R.id.m_compare_videos).isVisible = !KidsMode.on(this@MainActivity)
             val sortId = when (settings.getString("sort", "date")) {
                 "name" -> R.id.m_sort_name
@@ -973,7 +1003,6 @@ class MainActivity : AppCompatActivity() {
                     R.id.m_sort_name -> setSort("name")
                     R.id.m_sort_length -> setSort("length")
                     R.id.m_sort_size -> setSort("size")
-                    R.id.m_open_url -> openUrlDialog()
                     R.id.m_compare_videos -> startActivity(Intent(this@MainActivity, CompareVideoActivity::class.java))
                 }
                 true
@@ -1042,12 +1071,13 @@ class MainActivity : AppCompatActivity() {
         btnSelect.visibility = if ((local && (tab == 1 || tab == 3 || inside)) || privateOpen) View.VISIBLE else View.GONE
         btnMenu.visibility = if (local || section == Section.MUSIC) View.VISIBLE else View.GONE
         val music = section == Section.MUSIC
-        val commandHome = local && !inside && !selecting && tab == 0
+        val localVideoHeader = local && !inside && !selecting
+        val commandHome = localVideoHeader && tab == 0
         val canSearch = (local || music) && !selecting
         val allVideoSearch = local && !inside && !selecting && tab == 1
-        val showSearch = canSearch && (commandHome || allVideoSearch || searchActive)
+        val showSearch = canSearch && (allVideoSearch || searchActive)
         searchBox.visibility = if (showSearch) View.VISIBLE else View.GONE
-        btnSearch.visibility = if (canSearch && !commandHome && !allVideoSearch) View.VISIBLE else View.GONE
+        btnSearch.visibility = if (canSearch && !allVideoSearch) View.VISIBLE else View.GONE
         if (local || music) setupTabs(music)
         tabs.visibility = if ((local || music) && !inside && !selecting) View.VISIBLE else View.GONE
         if (selecting) selCount.text = getString(R.string.selected_count, selected.size)
@@ -1061,14 +1091,15 @@ class MainActivity : AppCompatActivity() {
             privateOpen -> getString(R.string.private_folder)
             foldersOpen -> getString(R.string.tab_folders)
             section == Section.MUSIC -> getString(R.string.tab_music)
-            section == Section.NETWORK -> getString(R.string.tab_network)
-            section == Section.ME -> getString(R.string.nav_me)
+            section == Section.NETWORK && inside -> getString(R.string.tab_network)
+            section == Section.NETWORK -> getString(R.string.app_name)
+            section == Section.ME -> getString(R.string.app_name)
             else -> getString(R.string.app_name)
         }
-        findViewById<View>(R.id.header_home_icon).visibility =
-            if (commandHome) View.VISIBLE else View.GONE
-        findViewById<View>(R.id.header_logo).visibility =
-            if (local && !inside && !selecting && !commandHome) View.VISIBLE else View.GONE
+        val wordmark = !inside && !selecting && !music
+        bigTitle.textSize = if (wordmark) 40f else 26f
+        bigTitle.letterSpacing = if (wordmark) -.05f else 0f
+        headerAppIcon.visibility = View.GONE
         // Kids mode: no bottom bar, no select / delete; the menu button becomes "exit" (PIN)
         val kids = KidsMode.on(this)
         findViewById<View>(R.id.nav_dock).visibility = if (kids) View.GONE else View.VISIBLE
@@ -1180,7 +1211,7 @@ class MainActivity : AppCompatActivity() {
         }
         val shown = filtered.take(3)
         parts += SectionAdapter(
-            getString(if (videoFilters.isDefault) R.string.command_suggestions else R.string.all_videos),
+            getString(if (videoFilters.isDefault) R.string.afterlight_device else R.string.all_videos),
             getString(R.string.see_all),
         ) { openLocalTab(1) }
         if (shown.isEmpty()) {
@@ -1212,7 +1243,8 @@ class MainActivity : AppCompatActivity() {
         })
         shownVideos = shown
         recycler.adapter = androidx.recyclerview.widget.ConcatAdapter(parts)
-        subTitle.visibility = View.GONE
+        subTitle.text = getString(R.string.afterlight_library)
+        subTitle.visibility = View.VISIBLE
     }
 
     /** Home hero full screen on/off: root top padding + list top gap. */
@@ -1655,7 +1687,8 @@ class MainActivity : AppCompatActivity() {
 
     private fun showMusicMenu(anchor: View) {
         PopupMenu(this, anchor).apply {
-            menu.add(0, 1, 0, R.string.show_all_audio).isCheckable = true
+            setForceShowIcon(true)
+            menu.add(0, 1, 0, R.string.show_all_audio).setIcon(R.drawable.ic_music).isCheckable = true
             menu.findItem(1).isChecked = showAllAudio()
             setOnMenuItemClickListener {
                 settings.edit().putBoolean("all_audio", !showAllAudio()).apply()
@@ -1800,7 +1833,7 @@ class MainActivity : AppCompatActivity() {
 
     private fun renderMe() {
         hideEmpty()
-        subTitle.text = ""
+        subTitle.text = getString(R.string.afterlight_me)
         val bg = settings.getBoolean(Prefs.BG_PLAY, false)
         val langTag = AppCompatDelegate.getApplicationLocales().toLanguageTags()
         val langLabel = when {
@@ -1817,8 +1850,8 @@ class MainActivity : AppCompatActivity() {
         }
         // Candy Me: profile card, quick tiles, grouped settings
         recycler.adapter = MeAdapter(
-            name = getString(R.string.app_name),
-            sub = getString(R.string.version, version),
+            name = getString(R.string.afterlight_personal),
+            sub = getString(R.string.afterlight_settings_sub),
             tiles = listOf(
                 MeTile(getString(R.string.tab_recent), R.drawable.ic_timer) { openLocalTab(3) },
                 MeTile(getString(R.string.chip_downloads), R.drawable.ic_download) {
@@ -1829,32 +1862,70 @@ class MainActivity : AppCompatActivity() {
             ),
             groups = listOf(
                 MeGroup(getString(R.string.appearance), listOf(
-                    MeRow(getString(R.string.appearance), themeLabel()) { chooseTheme() },
-                    MeRow(getString(R.string.dock_colour_title), getString(dockAccent().label)) {
+                    MeRow(getString(R.string.afterlight_theme), R.drawable.ic_sun, themeLabel()) { chooseTheme() },
+                    MeRow(getString(R.string.app_backdrop), R.drawable.ic_library, getString(currentBackdrop().label)) {
+                        chooseWallpaper()
+                    },
+                    MeRow(getString(R.string.app_icon_colour), R.drawable.ic_tune, getString(currentIconColour().label)) {
+                        chooseIconColour()
+                    },
+                    MeRow(getString(R.string.dock_colour_title), R.drawable.ic_tune, getString(dockAccent().label)) {
                         chooseDockAccent()
                     },
-                    MeRow(getString(R.string.language), langLabel) { chooseLanguage() },
+                    MeRow(getString(R.string.language), R.drawable.ic_language, langLabel) { chooseLanguage() },
                 )),
                 MeGroup(getString(R.string.playback_settings), listOf(
-                    MeRow(getString(R.string.background_play), toggle = bg) {
+                    MeRow(getString(R.string.background_play), R.drawable.ic_headphones, toggle = bg) {
                         settings.edit().putBoolean(Prefs.BG_PLAY, !bg).apply()
                         render()
                     },
                 )),
                 MeGroup(getString(R.string.title_videos), listOf(
-                    MeRow(getString(R.string.private_folder), getString(R.string.count_videos, Privacy.all(this).size)) { unlockPrivate() },
-                    MeRow(getString(R.string.open_url)) { openUrlDialog() },
-                    MeRow(getString(R.string.scan_videos)) { scanForVideos() },
-                    MeRow(getString(R.string.bin_title), getString(R.string.bin_sub)) { openRecycleBin() },
-                    MeRow(getString(R.string.cleaner_title), getString(R.string.cleaner_sub)) { openCleaner() },
-                    MeRow(getString(R.string.kids_title), getString(R.string.kids_sub)) { setupKids() },
-                    MeRow(getString(R.string.wifi_title)) { startActivity(Intent(this, WifiTransferActivity::class.java)) },
+                    MeRow(getString(R.string.private_folder), R.drawable.ic_lock, getString(R.string.count_videos, Privacy.all(this).size)) { unlockPrivate() },
+                    MeRow(getString(R.string.scan_videos), R.drawable.ic_refresh) { scanForVideos() },
+                    MeRow(getString(R.string.bin_title), R.drawable.ic_delete, getString(R.string.bin_sub)) { openRecycleBin() },
+                    MeRow(getString(R.string.wifi_title), R.drawable.ic_share) { startActivity(Intent(this, WifiTransferActivity::class.java)) },
                 )),
                 MeGroup(getString(R.string.about), listOf(
-                    MeRow(getString(R.string.about), getString(R.string.version, version)),
+                    MeRow(getString(R.string.about), R.drawable.ic_info, getString(R.string.version, version)),
+                    MeRow(getString(R.string.privacy_policy_title), R.drawable.ic_lock) { showPrivacyPolicy() },
+                    MeRow(getString(R.string.crash_report_title), R.drawable.ic_info) { showCrashReport() },
                 )),
             ),
         )
+    }
+
+    private fun showCrashReport() {
+        Thread {
+            val report = CrashDiagnostics.report(applicationContext)
+            runOnUiThread {
+                if (isFinishing || isDestroyed) return@runOnUiThread
+                val dialog = MaterialAlertDialogBuilder(this)
+                    .setTitle(R.string.crash_report_title)
+                    .setMessage(report ?: getString(R.string.crash_report_empty))
+                    .setPositiveButton(android.R.string.ok, null)
+                if (report != null) dialog.setNeutralButton(R.string.share) { _, _ ->
+                    val share = Intent(Intent.ACTION_SEND).setType("text/plain")
+                        .putExtra(Intent.EXTRA_TEXT, report)
+                    startActivity(Intent.createChooser(share, null))
+                }
+                dialog.show()
+            }
+        }.start()
+    }
+
+    private fun showPrivacyPolicy() {
+        val policy = try {
+            assets.open("nexplay_privacy_policy.txt").bufferedReader(Charsets.UTF_8).use { it.readText() }
+        } catch (_: java.io.IOException) {
+            toast(getString(R.string.privacy_policy_unavailable))
+            return
+        }
+        MaterialAlertDialogBuilder(this)
+            .setTitle(R.string.privacy_policy_title)
+            .setMessage(policy.trim())
+            .setPositiveButton(android.R.string.ok, null)
+            .show()
     }
 
     /** Jump to the Videos section on a given chip (2 = Playlists, 3 = Recent). */
@@ -1867,50 +1938,142 @@ class MainActivity : AppCompatActivity() {
         render()
     }
 
-    private fun themeLabel() = getString(
-        when (settings.getInt(Prefs.THEME, 0)) {
-            1 -> R.string.theme_light
-            2 -> R.string.theme_dark
-            else -> R.string.theme_system
+    private fun currentBackdrop() = AppBackdrop.read(settings.getString(AppBackdrop.PREF, null))
+
+    private fun currentIconColour() = AppIconColour.read(settings.getString(AppIconColour.PREF, null))
+
+    private fun refreshWallpaper() {
+        val backdrop = currentBackdrop()
+        val fill = UiColors.background(this)
+        rootView.background = if (backdrop == AppBackdrop.PLAIN ||
+            backdrop == AppBackdrop.PHOTO && wallpaperBitmap == null) {
+            android.graphics.drawable.ColorDrawable(fill)
+        } else {
+            WallpaperDrawable(fill, backdrop, resources.displayMetrics.density, wallpaperBitmap)
         }
-    )
+    }
+
+    private fun restoreWallpaper() {
+        wallpaperBusy = true
+        io.execute {
+            val image = WallpaperPhoto.read(applicationContext)
+            runOnUiThread {
+                if (isDestroyed || isFinishing) return@runOnUiThread
+                wallpaperBusy = false
+                wallpaperBitmap = image
+                if (image == null) settings.edit().putString(AppBackdrop.PREF, AppBackdrop.PLAIN.key).apply()
+                refreshWallpaper()
+                if (section == Section.ME) render()
+            }
+        }
+    }
+
+    private fun refreshAppearanceRows() {
+        val scroll = recycler.layoutManager?.onSaveInstanceState()
+        render()
+        if (scroll != null) recycler.layoutManager?.onRestoreInstanceState(scroll)
+    }
+
+    private fun importWallpaper(uri: Uri) {
+        if (wallpaperBusy) return
+        wallpaperBusy = true
+        io.execute {
+            val image = WallpaperPhoto.importPhoto(applicationContext, uri)
+            if (image != null) settings.edit().putString(AppBackdrop.PREF, AppBackdrop.PHOTO.key).apply()
+            runOnUiThread {
+                if (isDestroyed || isFinishing) return@runOnUiThread
+                wallpaperBusy = false
+                if (image == null) {
+                    toast(getString(R.string.backdrop_photo_error))
+                } else {
+                    wallpaperBitmap = image
+                    refreshWallpaper()
+                    refreshAppearanceRows()
+                }
+            }
+        }
+    }
+
+    private fun chooseWallpaper() {
+        if (wallpaperBusy) return
+        val current = currentBackdrop()
+        val savedPhoto = WallpaperPhoto.exists(this)
+        val presets = AppBackdrop.entries.filter { it != AppBackdrop.PHOTO || savedPhoto }
+        val labels = presets.map { getString(it.label) } + getString(R.string.backdrop_choose_photo) +
+            if (savedPhoto) listOf(getString(R.string.backdrop_remove_photo)) else emptyList()
+        Afterlight.labels(this, R.string.app_backdrop, labels.toTypedArray(), presets.indexOf(current)) { index ->
+            when (index) {
+                presets.size -> try {
+                    wallpaperLauncher.launch("image/*")
+                } catch (_: android.content.ActivityNotFoundException) {
+                    toast(getString(R.string.backdrop_photo_error))
+                }
+                presets.size + 1 -> {
+                    WallpaperPhoto.remove(this)
+                    wallpaperBitmap = null
+                    if (current == AppBackdrop.PHOTO) {
+                        settings.edit().putString(AppBackdrop.PREF, AppBackdrop.PLAIN.key).apply()
+                    }
+                    refreshWallpaper()
+                    refreshAppearanceRows()
+                }
+                else -> {
+                    val choice = presets[index]
+                    settings.edit().putString(AppBackdrop.PREF, choice.key).apply()
+                    if (choice == AppBackdrop.PHOTO && wallpaperBitmap == null) restoreWallpaper()
+                    refreshWallpaper()
+                    refreshAppearanceRows()
+                }
+            }
+        }
+    }
+
+    private fun chooseIconColour() {
+        val choices = AppIconColour.entries
+        val current = currentIconColour()
+        Afterlight.labels(this, R.string.app_icon_colour, choices.map { getString(it.label) }.toTypedArray(), current.ordinal) { index ->
+            val choice = choices[index]
+            if (choice != current) {
+                settings.edit().putString(AppIconColour.PREF, choice.key).apply()
+                retainAppearanceMenu = true
+                recreate()
+            }
+        }
+    }
+
+    private fun themeLabel() = getString(AppAppearance.current(this).label)
 
     private fun chooseDockAccent() {
         val choices = DockAccent.entries
-        MaterialAlertDialogBuilder(this)
-            .setTitle(R.string.dock_colour_title)
-            .setSingleChoiceItems(choices.map { getString(it.label) }.toTypedArray(), dockAccent().ordinal) { dialog, index ->
-                settings.edit().putString(DockAccent.PREF, choices[index].key).apply()
-                updateDock(bottomNav.selectedItemId, animate = false)
-                dialog.dismiss()
-                // Rebind the selected value without sending the reader back to the top.
-                val scroll = recycler.layoutManager?.onSaveInstanceState()
-                render()
-                if (scroll != null) recycler.layoutManager?.onRestoreInstanceState(scroll)
-            }
-            .setNegativeButton(R.string.cancel, null)
-            .show()
+        Afterlight.labels(this, R.string.dock_colour_title, choices.map { getString(it.label) }.toTypedArray(), dockAccent().ordinal) { index ->
+            settings.edit().putString(DockAccent.PREF, choices[index].key).apply()
+            updateDock(bottomNav.selectedItemId, animate = false)
+            // Rebind the selected value without sending the reader back to the top.
+            val scroll = recycler.layoutManager?.onSaveInstanceState()
+            render()
+            if (scroll != null) recycler.layoutManager?.onRestoreInstanceState(scroll)
+        }
     }
 
-    /** Appearance: follow the phone, always light, or always dark. */
+    /** Save a manual palette independently of the floating dock colour. */
     private fun chooseTheme() {
-        val names = arrayOf<CharSequence>(
-            getString(R.string.theme_system), getString(R.string.theme_light), getString(R.string.theme_dark),
-        )
-        MaterialAlertDialogBuilder(this)
-            .setTitle(R.string.appearance)
-            .setSingleChoiceItems(names, settings.getInt(Prefs.THEME, 0)) { d, which ->
-                d.dismiss()
-                settings.edit().putInt(Prefs.THEME, which).apply()
-                AppCompatDelegate.setDefaultNightMode(
-                    when (which) {
-                        1 -> AppCompatDelegate.MODE_NIGHT_NO
-                        2 -> AppCompatDelegate.MODE_NIGHT_YES
-                        else -> AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM
-                    }
-                )
+        val choices = listOf(AppAppearance.MIDNIGHT_VIOLET, AppAppearance.PEARL_GLASS, AppAppearance.OCEAN_BLUE)
+        val previous = AppAppearance.current(this)
+        val detail = listOf(R.string.afterlight_dark_detail, R.string.afterlight_white_detail, R.string.afterlight_clear_detail)
+        val swatches = listOf(0xFF201E2B.toInt(), 0xFFEDEAF0.toInt(), 0xFF35334C.toInt())
+        val options = choices.mapIndexed { i, choice ->
+            Afterlight.Option(getString(choice.label), getString(detail[i]), swatches[i])
+        }
+        Afterlight.choose(this, getString(R.string.afterlight_theme), options,
+            choices.indexOf(previous).coerceAtLeast(0), commit = true) { index ->
+            val choice = choices[index]
+            if (choice != previous) {
+                retainAppearanceMenu = true
+                settings.edit().putInt(Prefs.THEME, choice.id).apply()
+                if (previous.nightMode != choice.nightMode) AppCompatDelegate.setDefaultNightMode(choice.nightMode)
+                else recreate()
             }
-            .show()
+        }
     }
 
     private fun chooseLanguage() {
@@ -1924,13 +2087,9 @@ class MainActivity : AppCompatActivity() {
         )
         val current = AppCompatDelegate.getApplicationLocales().toLanguageTags()
         val checked = tags.indexOfFirst { it.isNotEmpty() && current.startsWith(it) }.let { if (it < 0) 0 else it }
-        MaterialAlertDialogBuilder(this)
-            .setTitle(R.string.language)
-            .setSingleChoiceItems(labels, checked) { d, which ->
-                d.dismiss()
-                AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags(tags[which]))
-            }
-            .show()
+        Afterlight.labels(this, R.string.language, labels, checked) { which ->
+            AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags(tags[which]))
+        }
     }
 
     private fun openUrlDialog() {
@@ -1969,7 +2128,7 @@ class MainActivity : AppCompatActivity() {
         val server = openServer
         if (server == null) {
             hideEmpty()
-            subTitle.text = getString(R.string.add_server_sub)
+            subTitle.text = getString(R.string.afterlight_downloads)
             val servers = SmbStore.list(this).map { s ->
                 Row(
                     s.label, s.user.ifBlank { "guest" }, R.drawable.ic_computer,
@@ -1978,21 +2137,20 @@ class MainActivity : AppCompatActivity() {
                 )
             }
             val tools = listOf(
-                Row(getString(R.string.open_url), getString(R.string.url_hint), R.drawable.ic_link,
-                    onClick = { openUrlDialog() }),
-                Row(getString(R.string.dl_link_row), getString(R.string.dl_link_row_sub), R.drawable.ic_download,
-                    onClick = { openDownloader(DownloaderActivity.TAB_LINK) }),
                 Row(getString(R.string.add_server), getString(R.string.add_server_sub), R.drawable.ic_computer,
                     onClick = { addServerDialog() }),
-                Row(getString(R.string.wifi_title), getString(R.string.wifi_row_sub), R.drawable.ic_computer,
+                Row(getString(R.string.wifi_title), getString(R.string.wifi_row_sub), R.drawable.ic_share,
                     onClick = { startActivity(Intent(this, WifiTransferActivity::class.java)) }),
             )
-            val status = Row(getString(R.string.dl_status_row), getString(R.string.dl_status_row_sub), R.drawable.ic_status,
-                onClick = { openDownloader(DownloaderActivity.TAB_STATUS) })
-            recycler.adapter = androidx.recyclerview.widget.ConcatAdapter(
-                CommandActionAdapter(tools),
-                RowAdapter(servers + status),
-            )
+            recycler.adapter = AfterlightDownloads(
+                openQueue = { openDownloader(DownloaderActivity.TAB_TORRENT) },
+                openLinks = { openDownloader(DownloaderActivity.TAB_LINK) },
+                play = { uri ->
+                    launchPlayer(listOf(uri.toString()), listOf(uri.lastPathSegment.orEmpty()), 0,
+                        audio = isAudioName(uri.lastPathSegment.orEmpty()))
+                },
+                network = tools, servers = servers,
+            ).adapters(this)
             return
         }
         subTitle.text = server.label
@@ -2070,7 +2228,7 @@ class MainActivity : AppCompatActivity() {
         }
         val help = TextView(this).apply {
             text = getString(R.string.server_help)
-            setTextColor(ContextCompat.getColor(this@MainActivity, R.color.muted))
+            setTextColor(UiColors.muted(this@MainActivity))
             textSize = 13f
             setPadding(0, 0, 0, pad / 2)
         }
@@ -2154,6 +2312,11 @@ class MainActivity : AppCompatActivity() {
             intent.putExtra(PlayerActivity.EXTRA_SIZES, sizes.subList(from, to).toLongArray())
         }
         startActivity(intent)
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        if (retainAppearanceMenu) outState.putBoolean("nexplay_restore_appearance_menu", true)
+        super.onSaveInstanceState(outState)
     }
 
     override fun onDestroy() {

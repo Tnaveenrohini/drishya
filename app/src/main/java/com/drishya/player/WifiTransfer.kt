@@ -233,24 +233,24 @@ class WifiServer(private val ctx: Context, private val onSaved: (String) -> Unit
 
         private val PAGE = """<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>NexPlay Wi-Fi transfer</title>
+<title>Filmi Play Wi-Fi transfer</title>
 <style>
 *{box-sizing:border-box}body{margin:0;min-height:100vh;background:#F6F2FF;color:#1B1033;font-family:system-ui,Segoe UI,Roboto,Arial,sans-serif;display:flex;justify-content:center}
 .wrap{width:100%;max-width:720px;padding:40px 20px}
 .brand{display:flex;align-items:center;gap:12px;font-size:28px;font-weight:800}
-.logo{width:44px;height:44px;border-radius:14px;background:#7C3AED;display:flex;align-items:center;justify-content:center}
+.logo{width:44px;height:44px;border-radius:14px;background:#A3500C;display:flex;align-items:center;justify-content:center}
 p{color:#5D4F7A;line-height:1.5}
-#drop{margin-top:24px;border:2px dashed #C4B5FD;border-radius:28px;background:#fff;padding:48px 20px;text-align:center;cursor:pointer}
-#drop.on{border-color:#7C3AED;background:#F1EAFF}
+#drop{margin-top:24px;border:2px dashed #E8B866;border-radius:28px;background:#fff;padding:48px 20px;text-align:center;cursor:pointer}
+#drop.on{border-color:#A3500C;background:#FBF1DE}
 #drop b{display:block;font-size:20px;margin-bottom:6px}
-.btn{display:inline-block;margin-top:16px;background:#7C3AED;color:#fff;border:0;border-radius:22px;padding:12px 22px;font-size:15px;font-weight:700;cursor:pointer}
+.btn{display:inline-block;margin-top:16px;background:#A3500C;color:#fff;border:0;border-radius:22px;padding:12px 22px;font-size:15px;font-weight:700;cursor:pointer}
 .item{background:#fff;border:1px solid #E0D5FA;border-radius:18px;padding:12px 14px;margin-top:10px}
 .row{display:flex;justify-content:space-between;gap:12px;font-size:14px;font-weight:700}
 .row span{color:#5D4F7A;font-weight:600;white-space:nowrap}
-.bar{height:6px;border-radius:3px;background:#EAE1FF;margin-top:8px;overflow:hidden}.bar i{display:block;height:100%;width:0;background:#7C3AED}
+.bar{height:6px;border-radius:3px;background:#F1EBDD;margin-top:8px;overflow:hidden}.bar i{display:block;height:100%;width:0;background:#A3500C}
 .done .bar i{background:#16A34A}.fail .bar i{background:#DC2626}
 </style></head><body><div class="wrap">
-<div class="brand"><div class="logo"><svg width="20" height="20" viewBox="0 0 24 24"><path d="M7 4v16l13-8z" fill="#fff"/></svg></div>NexPlay</div>
+<div class="brand"><div class="logo"><svg width="20" height="20" viewBox="0 0 24 24"><path d="M7 4v16l13-8z" fill="#fff"/></svg></div>Filmi Play</div>
 <p>Drop movies, songs or any file here. They go straight to the phone over Wi-Fi. Keep the Wi-Fi transfer screen open on the phone until every file shows Done.</p>
 <label id="drop"><b>Drop files here</b>or<br><span class="btn">Choose files</span><input id="pick" type="file" multiple hidden></label>
 <div id="list"></div>
@@ -286,6 +286,7 @@ class WifiTransferActivity : AppCompatActivity() {
     private fun dp(v: Int) = (v * resources.displayMetrics.density).toInt()
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        AppAppearance.applyPalette(this)
         super.onCreate(savedInstanceState)
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         if (intent.hasExtra(EXTRA_SEND_URI)) {
