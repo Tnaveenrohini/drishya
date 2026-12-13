@@ -21,7 +21,7 @@
             android:ellipsize="end"
             android:maxLines="1"
             android:textColor="?attr/flikkText"
-            android:textSize="19sp"
+            android:fontFamily="@font/space_grotesk" android:textSize="19sp"
             android:textStyle="bold" />
 
         <TextView

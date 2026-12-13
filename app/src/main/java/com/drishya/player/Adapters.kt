@@ -896,7 +896,7 @@ class SectionAdapter(
         row.layoutParams = RecyclerView.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
         row.addView(TextView(c).apply {
             textSize = 19f
-            setTypeface(null, Typeface.BOLD)
+            typeface = Fonts.heading(c)
             setTextColor(UiColors.text(c))
             maxLines = 1
         }, android.widget.LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
@@ -1233,7 +1233,7 @@ class PlaylistsPageAdapter(
             1 -> android.widget.LinearLayout(c).apply {
                 gravity = android.view.Gravity.BOTTOM
                 setPadding(dp(c, 20), dp(c, 20), dp(c, 20), dp(c, 10))
-                addView(TextView(c).apply { textSize = 19f; setTypeface(null, Typeface.BOLD); setTextColor(UiColors.text(c)) },
+                addView(TextView(c).apply { textSize = 19f; typeface = Fonts.heading(c); setTextColor(UiColors.text(c)) },
                     android.widget.LinearLayout.LayoutParams(0, -2, 1f))
                 addView(TextView(c).apply { textSize = 13f; setTextColor(UiColors.muted(c)) })
             }

@@ -43,7 +43,7 @@ internal object Afterlight {
         text = value
         textSize = size
         setTextColor(color)
-        if (bold) setTypeface(typeface, Typeface.BOLD)
+        if (bold) typeface = if (size >= 19f) Fonts.heading(c) else Fonts.body(c, 700)
     }
     fun tap(c: Context, title: CharSequence, main: Boolean = false, action: () -> Unit) =
         text(c, title, 13f, if (main) ink else warm, true).apply {

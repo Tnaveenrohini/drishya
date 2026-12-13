@@ -95,7 +95,7 @@ class PinScreen(
                 }
                 else -> TextView(activity).apply {
                     text = k
-                    textSize = 28f
+                    textSize = 28f; typeface = Fonts.heading(context)
                     gravity = Gravity.CENTER
                     setTextColor(UiColors.text(activity))
                     background = ContextCompat.getDrawable(activity, R.drawable.bg_key)

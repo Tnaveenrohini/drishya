@@ -28,21 +28,44 @@ class SplashActivity : AppCompatActivity() {
             }
         }
 
-        // Skip the custom sequence if Android's animations are off.
-        if (!ValueAnimator.areAnimatorsEnabled()) return
+        // MADE IN INDIA in the light tint of the app colour (design: accentLight = 35% toward white)
+        val accent = UiColors.accent(this)
+        findViewById<android.widget.TextView>(R.id.splash_tagline)
+            .setTextColor(androidx.core.graphics.ColorUtils.blendARGB(accent, android.graphics.Color.WHITE, 0.35f))
+        findViewById<android.widget.TextView>(R.id.splash_version).text =
+            getString(R.string.splash_version, runCatching { packageManager.getPackageInfo(packageName, 0).versionName }.getOrNull().orEmpty())
 
-        val content = findViewById<View>(R.id.splash_content)
-        content.alpha = .35f
-        content.translationY = Afterlight.dp(this, 14).toFloat()
-        content.animate().alpha(1f).translationY(0f).setDuration(360L).start()
-        findViewById<View>(R.id.splash_tagline).animate().alpha(1f)
-            .setStartDelay(120L).setDuration(240L).start()
+        // Skip the opening animation if Android's animations are off.
+        if (!ValueAnimator.areAnimatorsEnabled()) return
+        animateIn()
+    }
+
+    /** Opening: icon pops in, wordmark rises, tagline fades, the tricolour draws left to right. */
+    private fun animateIn() {
+        val ease = android.view.animation.PathInterpolator(0.2f, 0f, 0f, 1f)
+        val icon = findViewById<View>(R.id.splash_icon)
+        icon.alpha = 0f; icon.scaleX = .72f; icon.scaleY = .72f; icon.rotation = -8f
+        icon.animate().alpha(1f).scaleX(1f).scaleY(1f).rotation(0f)
+            .setInterpolator(android.view.animation.OvershootInterpolator(1.6f)).setDuration(520L).start()
+        val dy = Afterlight.dp(this, 16).toFloat()
+        listOf(R.id.splash_name to 220L, R.id.splash_tagline to 360L, R.id.splash_version to 480L).forEach { (id, delay) ->
+            findViewById<View>(id).apply {
+                alpha = 0f; translationY = dy
+                animate().alpha(1f).translationY(0f).setStartDelay(delay).setDuration(420L).setInterpolator(ease).start()
+            }
+        }
+        listOf(R.id.splash_bar1, R.id.splash_bar2, R.id.splash_bar3).forEachIndexed { i, id ->
+            findViewById<View>(id).apply {
+                pivotX = 0f; scaleX = 0f
+                animate().scaleX(1f).setStartDelay(520L + i * 110L).setDuration(300L).setInterpolator(ease).start()
+            }
+        }
     }
 
     override fun onResume() {
         super.onResume()
         if (ValueAnimator.areAnimatorsEnabled()) {
-            handler.postDelayed(handoff, 970L)
+            handler.postDelayed(handoff, 1450L)
         } else {
             handler.post(handoff)
         }

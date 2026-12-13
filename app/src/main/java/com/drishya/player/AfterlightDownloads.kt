@@ -20,16 +20,26 @@ internal class AfterlightDownloads(
     private val network: List<Row>,
     private val servers: List<Row>,
     private val submit: (String) -> Unit = {},
+    private val watch: (String) -> Unit = {},
 ) {
     /** 0 = In progress, 1 = Done (the design's two tabs). */
     private var seg = 0
 
     fun adapters(c: Context): RecyclerView.Adapter<*> = androidx.recyclerview.widget.ConcatAdapter(
         Block(card = false) { col -> heading(c, col) },
-        Block { col -> addBox(c, col) },
-        Block(card = false) { col -> queueRow(c, col) },
-        Block(card = false, live = true) { col -> tabsAndList(c, col) },
+        Block(card = false, live = true, side = 16) { col -> DownloadsLook.hero(c, col, jobs(c).map { it.look() }, openQueue) },
+        Block { col -> DownloadsLook.addBox(c, col, submit, openQueue) },
+        Block(card = false, live = true, side = 16) { col -> lists(c, col) },
+        Block(card = false, side = 16) { col -> DownloadsLook.storage(c, col, jobs(c).filter { it.ready != null }.sumOf { it.size }) },
     )
+
+    private fun lists(c: Context, col: LinearLayout) {
+        val all = jobs(c)
+        DownloadsLook.inProgress(c, col, all.filter { it.ready == null }.map { it.look() }, openQueue, openLinks, watch)
+        DownloadsLook.ready(c, col, all.filter { it.ready != null }.map { it.look() }, play) { col.removeAllViews(); lists(c, col) }
+    }
+
+    private fun Job.look() = DownloadsLook.Item(name, progress, down, left, paused, ready, toggle, torrent, peers, size, hash)
 
     private fun heading(c: Context, col: LinearLayout) {
         col.addView(Afterlight.text(c, c.getString(R.string.chip_downloads), 26f, UiColors.text(c), true))
@@ -81,27 +91,6 @@ internal class AfterlightDownloads(
                 if (text.isNotEmpty()) { submit(text); field.setText("") }
             }
         }, LinearLayout.LayoutParams(-1, dp(48)).apply { topMargin = dp(10) })
-    }
-
-    /** Way back into the full Downloader (torrent queue, speed meter, link tab). */
-    private fun queueRow(c: Context, col: LinearLayout) {
-        val dp = { n: Int -> Afterlight.dp(c, n) }
-        val row = LinearLayout(c).apply {
-            gravity = android.view.Gravity.CENTER_VERTICAL
-            setPadding(dp(14), 0, dp(10), 0)
-            background = Afterlight.shape(c, androidx.core.graphics.ColorUtils.setAlphaComponent(UiColors.accent(c), 0x1F), 16,
-                androidx.core.graphics.ColorUtils.setAlphaComponent(UiColors.accent(c), 0x55))
-            isFocusable = true; isClickable = true
-            setOnClickListener { openQueue() }
-        }
-        row.addView(android.widget.ImageView(c).apply {
-            setImageResource(R.drawable.ic_download)
-            imageTintList = android.content.res.ColorStateList.valueOf(UiColors.accent(c))
-        }, LinearLayout.LayoutParams(dp(20), dp(20)))
-        row.addView(Afterlight.text(c, c.getString(R.string.fp_dl_open_downloader), 14f, UiColors.text(c), true),
-            LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = dp(12) })
-        row.addView(Afterlight.text(c, "\u203A", 22f, UiColors.muted(c)))
-        col.addView(row, LinearLayout.LayoutParams(-1, dp(50)).apply { marginStart = dp(-4); marginEnd = dp(-4) })
     }
 
     private fun tabsAndList(c: Context, col: LinearLayout) {
@@ -192,7 +181,8 @@ internal class AfterlightDownloads(
 
     private data class Job(val name: String, val progress: Int, val down: Long = 0, val up: Long = 0,
                            val left: Long = 0, val paused: Boolean = false, val ready: Uri? = null,
-                           val toggle: (() -> Unit)? = null, val torrent: Boolean = false)
+                           val toggle: (() -> Unit)? = null, val torrent: Boolean = false,
+                           val peers: Int = 0, val size: Long = 0, val hash: String = "")
 
     private fun jobs(c: Context): List<Job> {
         val torrent = TorrentEngine.handles.mapNotNull { h ->
@@ -201,7 +191,7 @@ internal class AfterlightDownloads(
                 val st = h.status()
                 if (TorrentEngine.isReady(h, st)) {
                     val f = TorrentEngine.mainMedia(h)?.takeIf { it.exists() } ?: return@runCatching null
-                    Job(f.name, 100, ready = Uri.fromFile(f), torrent = true)
+                    Job(f.name, 100, ready = Uri.fromFile(f), torrent = true, size = f.length())
                 } else {
                     val paused = st.flags().and_(TorrentFlags.PAUSED).to_int() != 0
                     // Same name the Downloader shows: the torrent's own name, cleaned of site tags
@@ -210,6 +200,8 @@ internal class AfterlightDownloads(
                     Job(label, (st.progress() * 100).toInt().coerceIn(0, 99),
                         st.downloadPayloadRate().toLong(), st.uploadPayloadRate().toLong(),
                         (st.totalWanted() - st.totalWantedDone()).coerceAtLeast(0L), paused, torrent = true,
+                        peers = st.numPeers(), size = st.totalWanted(),
+                        hash = runCatching { h.infoHash().toHex() }.getOrDefault(""),
                         toggle = {
                             runCatching {
                                 if (h.status().flags().and_(TorrentFlags.PAUSED).to_int() != 0) {
@@ -306,7 +298,7 @@ internal class AfterlightDownloads(
         if (count == 0) col.minimumHeight = 0
     }
 
-    private class Block(val card: Boolean = true, val live: Boolean = false, val render: (LinearLayout) -> Unit) : RecyclerView.Adapter<Block.Holder>() {
+    private class Block(val card: Boolean = true, val live: Boolean = false, val side: Int = 20, val render: (LinearLayout) -> Unit) : RecyclerView.Adapter<Block.Holder>() {
         class Holder(val col: LinearLayout) : RecyclerView.ViewHolder(col) {
             val timer = Handler(Looper.getMainLooper())
             var update: Runnable? = null
@@ -320,7 +312,7 @@ internal class AfterlightDownloads(
                 setPadding(pad, pad, pad, pad)
                 if (card) background = Afterlight.shape(c, UiColors.surface(c), 20, UiColors.line(c))
                 layoutParams = RecyclerView.LayoutParams(-1, -2).apply {
-                    marginStart = Afterlight.dp(c, if (card) 16 else 20); marginEnd = Afterlight.dp(c, if (card) 16 else 20)
+                    marginStart = Afterlight.dp(c, if (card) 16 else side); marginEnd = Afterlight.dp(c, if (card) 16 else side)
                     topMargin = Afterlight.dp(c, if (card) 14 else 6)
                 }
             })

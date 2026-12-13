@@ -3,9 +3,9 @@
     <!-- Android 12+: the system splash is plain cinema ink so it flows straight into our own splash. -->
     <style name="Theme.Flikk.Splash">
         <item name="android:windowBackground">@drawable/afterlight_splash</item>
-        <item name="android:statusBarColor">#0E0D12</item>
-        <item name="android:navigationBarColor">#0E0D12</item>
-        <item name="android:windowSplashScreenBackground">#0E0D12</item>
+        <item name="android:statusBarColor">#0D111C</item>
+        <item name="android:navigationBarColor">#0D111C</item>
+        <item name="android:windowSplashScreenBackground">#0D111C</item>
         <item name="android:windowSplashScreenAnimatedIcon">@android:color/transparent</item>
     </style>
 </resources>

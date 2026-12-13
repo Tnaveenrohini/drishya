@@ -127,7 +127,10 @@ class MainActivity : AppCompatActivity() {
         }
 
     private val permLauncher =
-        registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { refresh() }
+        registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
+            PermissionIntro.dismiss(this)
+            refresh()
+        }
 
     private val backCallback = object : OnBackPressedCallback(false) {
         override fun handleOnBackPressed() = goBack()
@@ -499,7 +502,9 @@ class MainActivity : AppCompatActivity() {
             bottomNav.selectedItemId = R.id.nav_me
         }
 
-        if (!hasPermission()) requestPermission()
+        if (!hasPermission()) PermissionIntro.show(this,
+            allow = { requestPermission(withAudio = true) },
+            choose = { requestPermission() })
         openDebugScreen()
         if (intent.getBooleanExtra(EXTRA_OPEN_DOWNLOADS, false)) {
             recycler.post { if (!isDestroyed) bottomNav.selectedItemId = R.id.nav_network }
@@ -945,10 +950,15 @@ class MainActivity : AppCompatActivity() {
         if (Build.VERSION.SDK_INT >= 33) granted(Manifest.permission.READ_MEDIA_AUDIO)
         else granted(Manifest.permission.READ_EXTERNAL_STORAGE)
 
-    private fun requestPermission(audio: Boolean = false) {
+    private fun requestPermission(audio: Boolean = false, withAudio: Boolean = false) {
         val perms = when {
             Build.VERSION.SDK_INT < 33 -> arrayOf(Manifest.permission.READ_EXTERNAL_STORAGE)
             audio -> arrayOf(Manifest.permission.READ_MEDIA_AUDIO)
+            withAudio && Build.VERSION.SDK_INT >= 34 -> arrayOf(
+                Manifest.permission.READ_MEDIA_VIDEO, Manifest.permission.READ_MEDIA_AUDIO,
+                Manifest.permission.READ_MEDIA_VISUAL_USER_SELECTED,
+            )
+            withAudio -> arrayOf(Manifest.permission.READ_MEDIA_VIDEO, Manifest.permission.READ_MEDIA_AUDIO)
             Build.VERSION.SDK_INT >= 34 -> arrayOf(
                 Manifest.permission.READ_MEDIA_VIDEO,
                 Manifest.permission.READ_MEDIA_VISUAL_USER_SELECTED,
@@ -1181,6 +1191,7 @@ class MainActivity : AppCompatActivity() {
         }
         val wordmark = !inside && !selecting && !music
         bigTitle.textSize = if (wordmark) 28f else 24f
+        bigTitle.typeface = Fonts.heading(this)
         bigTitle.letterSpacing = if (wordmark) -.03f else -.02f
         val appName = getString(R.string.app_name)
         if (wordmark && bigTitle.text.toString() == appName && appName.contains(' ')) {
@@ -2379,6 +2390,11 @@ class MainActivity : AppCompatActivity() {
                 submit = { text ->
                     startActivity(Intent(this, DownloaderActivity::class.java)
                         .setAction(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text))
+                },
+                watch = { hash ->
+                    startActivity(Intent(this, DownloaderActivity::class.java)
+                        .putExtra(DownloaderActivity.EXTRA_TAB, DownloaderActivity.TAB_TORRENT)
+                        .putExtra(TorrentEngine.EXTRA_PLAY_HASH, hash).setAction("play_$hash"))
                 },
             ).adapters(this)
             return

@@ -45,7 +45,7 @@
             android:layout_marginStart="10dp"
             android:layout_weight="1"
             android:ellipsize="end"
-            android:fontFamily="sans-serif-medium"
+            android:fontFamily="@font/space_grotesk"
             android:letterSpacing="-0.02"
             android:maxLines="1"
             android:text="@string/nav_local"
@@ -102,7 +102,7 @@
             android:layout_weight="1"
             android:gravity="center"
             android:textColor="?attr/flikkText"
-            android:textSize="20sp"
+            android:fontFamily="@font/space_grotesk" android:textSize="20sp"
             android:textStyle="bold" />
 
         <TextView

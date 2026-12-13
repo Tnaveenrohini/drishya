@@ -232,7 +232,7 @@
                                 android:marqueeRepeatLimit="marquee_forever"
                                 android:singleLine="true"
                                 android:textColor="?attr/flikkText"
-                                android:textSize="24sp"
+                                android:fontFamily="@font/space_grotesk" android:textSize="24sp"
                                 android:textStyle="bold" />
 
                             <TextView

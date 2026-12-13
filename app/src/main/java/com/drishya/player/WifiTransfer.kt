@@ -320,7 +320,7 @@ class WifiTransferActivity : AppCompatActivity() {
         }, LinearLayout.LayoutParams(dp(44), dp(44)))
         header.addView(TextView(this).apply {
             setText(R.string.wifi_title)
-            textSize = 26f
+            textSize = 26f; typeface = Fonts.heading(context)
             setTypeface(null, android.graphics.Typeface.BOLD)
             setTextColor(textCol)
             setPadding(dp(6), 0, 0, 0)
