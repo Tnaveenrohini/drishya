@@ -663,83 +663,26 @@ class MeAdapter(
         col.removeAllViews()
         col.setPadding(dp(20), dp(4), dp(20), dp(12))
 
-        // Profile card
         val card = android.widget.LinearLayout(c).apply {
-            orientation = android.widget.LinearLayout.HORIZONTAL
-            gravity = android.view.Gravity.CENTER_VERTICAL
-            background = drawable(R.drawable.bg_card)
-            setPadding(dp(16), dp(16), dp(16), dp(16))
-        }
-        card.addView(TextView(c).apply {
-            this.text = name.take(1).uppercase()
-            gravity = android.view.Gravity.CENTER
-            textSize = 22f
-            setTypeface(null, Typeface.BOLD)
-            setTextColor(onAccent)
-            background = drawable(R.drawable.bg_avatar)
-        }, android.widget.LinearLayout.LayoutParams(dp(56), dp(56)))
-        val names = android.widget.LinearLayout(c).apply {
             orientation = android.widget.LinearLayout.VERTICAL
-            setPadding(dp(14), 0, 0, 0)
+            gravity = android.view.Gravity.CENTER_VERTICAL
+            background = Afterlight.gradient(c, UiColors.surface2(c), UiColors.surface(c), 22)
+            setPadding(dp(17), dp(15), dp(17), dp(15))
         }
-        names.addView(TextView(c).apply {
-            this.text = name; textSize = 17f; setTypeface(null, Typeface.BOLD); setTextColor(text)
+        card.addView(Afterlight.text(c, c.getString(R.string.afterlight_your_nexplay).uppercase(), 10f, accent, true).apply {
+            letterSpacing = .13f
         })
-        names.addView(TextView(c).apply {
-            this.text = sub; textSize = 12f; setTextColor(muted); setPadding(0, dp(2), 0, 0)
+        card.addView(Afterlight.text(c, name, 27f, text, true))
+        card.addView(Afterlight.text(c, sub, 12f, muted))
+        col.addView(card, android.widget.LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, -2).apply {
+            bottomMargin = dp(4)
         })
-        card.addView(names, android.widget.LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
-        col.addView(card, android.widget.LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(112)))
-
-        // Four balanced touch targets; keep complete labels in every locale.
-        val config = c.resources.configuration
-        val columns = if (config.screenWidthDp / config.fontScale.coerceAtLeast(1f) < 342) 2 else 4
-        tiles.chunked(columns).forEachIndexed { rowIndex, shortcuts ->
-            val tileRow = android.widget.LinearLayout(c).apply {
-                orientation = android.widget.LinearLayout.HORIZONTAL
-            }
-            shortcuts.forEachIndexed { i, t ->
-                val tile = android.widget.LinearLayout(c).apply {
-                    orientation = android.widget.LinearLayout.VERTICAL
-                    gravity = android.view.Gravity.CENTER
-                    background = drawable(R.drawable.bg_tile)
-                    foreground = drawable(android.R.drawable.list_selector_background)
-                    isFocusable = true
-                    contentDescription = t.label
-                    setOnClickListener { t.onClick() }
-                }
-                tile.addView(ImageView(c).apply {
-                    setImageResource(t.icon)
-                    imageTintList = android.content.res.ColorStateList.valueOf(UiColors.icon(c))
-                    background = drawable(R.drawable.bg_command_tile)
-                    setPadding(dp(7), dp(7), dp(7), dp(7))
-                    importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
-                }, android.widget.LinearLayout.LayoutParams(dp(34), dp(34)))
-                tile.addView(TextView(c).apply {
-                    this.text = t.label; textSize = 12f
-                    setTypeface(null, Typeface.BOLD); setTextColor(text)
-                    gravity = android.view.Gravity.CENTER
-                    maxLines = 2
-                    ellipsize = android.text.TextUtils.TruncateAt.END
-                    importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
-                    setPadding(dp(3), 0, dp(3), 0)
-                }, android.widget.LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
-                    topMargin = dp(6)
-                })
-                val lp = android.widget.LinearLayout.LayoutParams(0, dp(90), 1f)
-                if (i > 0) lp.marginStart = dp(7)
-                tileRow.addView(tile, lp)
-            }
-            col.addView(tileRow, android.widget.LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT,
-            ).apply { topMargin = dp(if (rowIndex == 0) 14 else 7) })
-        }
 
         // Settings groups
         groups.forEach { g ->
             col.addView(TextView(c).apply {
-                this.text = g.title.uppercase(); textSize = 12f; letterSpacing = 0.08f
-                setTypeface(null, Typeface.BOLD); setTextColor(muted)
+                this.text = g.title; textSize = 21f
+                setTypeface(null, Typeface.BOLD); setTextColor(text)
             }, android.widget.LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
                 topMargin = dp(18); bottomMargin = dp(6)
             })
@@ -804,6 +747,49 @@ class MeAdapter(
                 box.addView(row, android.widget.LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
             }
             col.addView(box)
+        }
+        // Four balanced touch targets; keep complete labels in every locale.
+        val config = c.resources.configuration
+        val columns = if (config.screenWidthDp / config.fontScale.coerceAtLeast(1f) < 342) 2 else 4
+        tiles.chunked(columns).forEachIndexed { rowIndex, shortcuts ->
+            val tileRow = android.widget.LinearLayout(c).apply {
+                orientation = android.widget.LinearLayout.HORIZONTAL
+            }
+            shortcuts.forEachIndexed { i, t ->
+                val tile = android.widget.LinearLayout(c).apply {
+                    orientation = android.widget.LinearLayout.VERTICAL
+                    gravity = android.view.Gravity.CENTER
+                    background = drawable(R.drawable.bg_tile)
+                    foreground = drawable(android.R.drawable.list_selector_background)
+                    isFocusable = true
+                    contentDescription = t.label
+                    setOnClickListener { t.onClick() }
+                }
+                tile.addView(ImageView(c).apply {
+                    setImageResource(t.icon)
+                    imageTintList = android.content.res.ColorStateList.valueOf(UiColors.icon(c))
+                    background = drawable(R.drawable.bg_command_tile)
+                    setPadding(dp(7), dp(7), dp(7), dp(7))
+                    importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+                }, android.widget.LinearLayout.LayoutParams(dp(34), dp(34)))
+                tile.addView(TextView(c).apply {
+                    this.text = t.label; textSize = 12f
+                    setTypeface(null, Typeface.BOLD); setTextColor(text)
+                    gravity = android.view.Gravity.CENTER
+                    maxLines = 2
+                    ellipsize = android.text.TextUtils.TruncateAt.END
+                    importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+                    setPadding(dp(3), 0, dp(3), 0)
+                }, android.widget.LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+                    topMargin = dp(6)
+                })
+                val lp = android.widget.LinearLayout.LayoutParams(0, dp(90), 1f)
+                if (i > 0) lp.marginStart = dp(7)
+                tileRow.addView(tile, lp)
+            }
+            col.addView(tileRow, android.widget.LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT,
+            ).apply { topMargin = dp(if (rowIndex == 0) 14 else 7) })
         }
     }
 }

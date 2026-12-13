@@ -96,7 +96,7 @@ internal class CommandActionAdapter(private val actions: List<Row>) :
         val c = holder.row.context
         holder.row.removeAllViews()
         repeat(2) { col ->
-            val p = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply {
+            val p = LinearLayout.LayoutParams(0, c.dp((113 * c.resources.configuration.fontScale.coerceAtLeast(1f)).toInt()), 1f).apply {
                 if (col > 0) marginStart = c.dp(8)
             }
             val action = actions.getOrNull(position * 2 + col)

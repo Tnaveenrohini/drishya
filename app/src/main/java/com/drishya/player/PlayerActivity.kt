@@ -39,6 +39,7 @@ import android.widget.EditText
 import android.widget.HorizontalScrollView
 import android.widget.ImageButton
 import android.widget.ImageView
+import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.activity.OnBackPressedCallback
@@ -362,9 +363,7 @@ class PlayerActivity : AppCompatActivity() {
             }
             (bottomBox.layoutParams as ViewGroup.MarginLayoutParams).let { lp ->
                 lp.setMargins(dp(12) + c.left, 0, dp(12) + c.right, dp(12) + c.bottom)
-                // Floating Card: a centred card in landscape, full width in portrait
-                val wide = resources.configuration.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE
-                lp.width = if (wide) min(dp(620), resources.displayMetrics.widthPixels - dp(24)) else ViewGroup.LayoutParams.MATCH_PARENT
+                lp.width = ViewGroup.LayoutParams.MATCH_PARENT
                 bottomBox.layoutParams = lp
             }
             insets
@@ -392,6 +391,7 @@ class PlayerActivity : AppCompatActivity() {
         btnPlay.setOnClickListener { togglePlay(); bumpHide() }
         btnMute.setOnClickListener { toggleMute(); bumpHide() }
         setupGlassControls()
+        arrangeAfterlightLandscape()
         unlockPill.setOnLongClickListener { unlock(); true }
         unlockPill.setOnClickListener { showUnlock() }
         panelDim.setOnClickListener { closePanels() }
@@ -1840,47 +1840,129 @@ class PlayerActivity : AppCompatActivity() {
             .show()
     }
 
-    private class TrackChoice(val label: String, val group: Tracks.Group, val index: Int)
+    private data class PlayerSlot(val view: View, val parent: ViewGroup, val index: Int,
+                                  val params: ViewGroup.LayoutParams)
+    private var playerSlots: List<PlayerSlot> = emptyList()
+    private var landscapeRail: LinearLayout? = null
+    private var landscapeFit: LinearLayout? = null
+
+    override fun onConfigurationChanged(newConfig: android.content.res.Configuration) {
+        super.onConfigurationChanged(newConfig)
+        arrangeAfterlightLandscape()
+        ViewCompat.requestApplyInsets(controls)
+    }
+
+    /** Move the same controls rather than creating duplicate seek listeners or playback state. */
+    private fun arrangeAfterlightLandscape() {
+        val conf = resources.configuration
+        val wide = conf.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE &&
+            conf.screenWidthDp >= 470
+        if (wide == playerSlots.isNotEmpty()) return
+        val floor = bottomBox as? LinearLayout ?: return
+        val bar = topBar as? LinearLayout ?: return
+        val base = controls as? FrameLayout ?: return
+        if (!wide) {
+            val saved = playerSlots
+            saved.forEach { (it.view.parent as? ViewGroup)?.removeView(it.view) }
+            saved.groupBy { it.parent }.values.forEach { group ->
+                group.sortedBy { it.index }.forEach { slot ->
+                    slot.parent.addView(slot.view, slot.index.coerceAtMost(slot.parent.childCount), slot.params)
+                }
+            }
+            landscapeRail?.let { base.removeView(it) }
+            landscapeFit?.let { floor.removeView(it) }
+            landscapeRail = null
+            landscapeFit = null
+            floor.setBackgroundResource(R.drawable.glass_float_card)
+            floor.elevation = dp(8).toFloat()
+            btnPlay.setBackgroundResource(R.drawable.glass_play_white)
+            titleView.textSize = 15f
+            playerSlots = emptyList()
+            return
+        }
+        val titleBlock = titleView.parent as? LinearLayout ?: return
+        val transport = titleBlock.parent as? LinearLayout ?: return
+        val seekGroup = posText.parent as? LinearLayout ?: return
+        val quickScroll = floor.getChildAt(floor.childCount - 1)
+        val speed = findViewById<View>(R.id.q_speed)
+        val fit = findViewById<View>(R.id.btn_fit)
+        val moving = listOf(titleBlock, seekGroup, btnLock, speed, fit, quickScroll)
+        playerSlots = moving.map { node ->
+            val parent = node.parent as ViewGroup
+            PlayerSlot(node, parent, parent.indexOfChild(node), node.layoutParams)
+        }
+        moving.forEach { (it.parent as ViewGroup).removeView(it) }
+        titleView.textSize = 20f
+        bar.addView(titleBlock, 2, LinearLayout.LayoutParams(0, -2, 2f).apply {
+            marginStart = dp(8); marginEnd = dp(4)
+        })
+        floor.addView(seekGroup, 0, LinearLayout.LayoutParams(-1, -2))
+        floor.background = Afterlight.gradient(this, android.graphics.Color.TRANSPARENT, 0xED101118.toInt(), 0,
+            android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM)
+        floor.elevation = 0f
+        btnPlay.setBackgroundResource(R.drawable.afterlight_lime)
+        transport.gravity = android.view.Gravity.CENTER
+        val fitRow = LinearLayout(this).apply { gravity = android.view.Gravity.END }
+        fitRow.addView(fit, LinearLayout.LayoutParams(-2, -2))
+        floor.addView(fitRow, LinearLayout.LayoutParams(-1, -2))
+        landscapeFit = fitRow
+        val rail = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            addView(speed, LinearLayout.LayoutParams(-2, -2).apply { bottomMargin = dp(7) })
+            addView(btnLock, LinearLayout.LayoutParams(-2, -2))
+            elevation = dp(4).toFloat()
+        }
+        base.addView(rail, FrameLayout.LayoutParams(-2, -2, android.view.Gravity.START or android.view.Gravity.CENTER_VERTICAL).apply {
+            marginStart = dp(18)
+        })
+        landscapeRail = rail
+    }
+
+    private class TrackChoice(val label: String, val detail: String, val group: Tracks.Group, val index: Int)
 
     private fun trackDialog(type: Int, titleRes: Int) {
         val p = player ?: return
+        val audioTrack = type == C.TRACK_TYPE_AUDIO
         val list = ArrayList<TrackChoice>()
-        var n = 0
-        p.currentTracks.groups.filter { it.type == type }.forEach { g ->
-            for (i in 0 until g.length) {
-                if (!g.isTrackSupported(i)) continue
-                n++
-                val f = g.getTrackFormat(i)
+        p.currentTracks.groups.filter { it.type == type }.forEach { group ->
+            for (i in 0 until group.length) {
+                if (!group.isTrackSupported(i)) continue
+                val f = group.getTrackFormat(i)
                 val lang = f.language?.takeIf { it != "und" }?.let { Locale.forLanguageTag(it).displayLanguage }
-                val base = f.label ?: lang ?: getString(R.string.track_n, n)
-                val extra = if (type == C.TRACK_TYPE_AUDIO && f.channelCount > 0) " · ${f.channelCount} ch" else ""
-                list += TrackChoice(base + extra, g, i)
+                val label = f.label ?: lang ?: getString(R.string.track_n, list.size + 1)
+                val detail = if (audioTrack) when (f.channelCount) {
+                    2 -> getString(R.string.afterlight_stereo)
+                    6 -> getString(R.string.afterlight_surround)
+                    else -> if (f.channelCount > 0) "${f.channelCount} ch" else ""
+                } else ""
+                list += TrackChoice(label, detail, group, i)
             }
         }
         if (list.isEmpty()) {
             showHud(getString(R.string.no_tracks), 1500)
             return
         }
-        val withOff = type == C.TRACK_TYPE_TEXT
-        val labels = (if (withOff) listOf(getString(R.string.off)) else emptyList()) + list.map { it.label }
-        val textOff = p.trackSelectionParameters.disabledTrackTypes.contains(C.TRACK_TYPE_TEXT)
-        var checked = list.indexOfFirst { it.group.isTrackSelected(it.index) }
-        if (withOff) checked = if (textOff || checked < 0) 0 else checked + 1
-        MaterialAlertDialogBuilder(this)
-            .setTitle(titleRes)
-            .setSingleChoiceItems(labels.toTypedArray(), checked) { d, which ->
-                d.dismiss()
-                val params = p.trackSelectionParameters.buildUpon()
-                if (withOff && which == 0) {
-                    params.setTrackTypeDisabled(C.TRACK_TYPE_TEXT, true)
-                } else {
-                    val t = list[if (withOff) which - 1 else which]
-                    params.setTrackTypeDisabled(type, false)
-                        .setOverrideForType(TrackSelectionOverride(t.group.mediaTrackGroup, t.index))
-                }
-                p.trackSelectionParameters = params.build()
+        val options = list.map { Afterlight.Option(it.label, it.detail) } +
+            Afterlight.Option(getString(R.string.off), if (audioTrack) getString(R.string.afterlight_no_audio) else "")
+        val disabled = p.trackSelectionParameters.disabledTrackTypes.contains(type)
+        val active = list.indexOfFirst { it.group.isTrackSelected(it.index) }
+        val selected = if (disabled) list.size else active
+        val wide = resources.configuration.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE
+        Afterlight.choose(this, getString(titleRes), options, selected, side = wide,
+            delay = if (audioTrack && castSession == null) Afterlight.Delay({ PlayerHolder.audioDelayMs }, PlayerHolder::setAudioDelay) else null
+        ) { which ->
+            if (player !== p) return@choose
+            val params = p.trackSelectionParameters.buildUpon()
+            if (which == list.size) params.setTrackTypeDisabled(type, true)
+            else {
+                val t = list[which]
+                if (t.group !in p.currentTracks.groups) return@choose
+                params.setTrackTypeDisabled(type, false)
+                    .setOverrideForType(TrackSelectionOverride(t.group.mediaTrackGroup, t.index))
             }
-            .show()
+            p.trackSelectionParameters = params.build()
+            bumpHide()
+        }
     }
 
     // ---- Trim (Edit): current video lo oka part ni kotha clip ga save

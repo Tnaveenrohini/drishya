@@ -359,6 +359,12 @@ class MainActivity : AppCompatActivity() {
         btnMenu = findViewById(R.id.btn_menu)
         searchBox = findViewById(R.id.search_box)
         bigTitle = findViewById(R.id.big_title)
+        if (savedInstanceState == null && intent.getBooleanExtra("afterlight_intro", false)) {
+            bigTitle.alpha = .32f
+            bigTitle.translationY = dockDp(13).toFloat()
+            bigTitle.animate().alpha(1f).translationY(0f).setDuration(320L).start()
+            intent.removeExtra("afterlight_intro")
+        }
         subTitle = findViewById(R.id.sub_title)
         tabs = findViewById(R.id.tabs)
         recycler = findViewById(R.id.recycler)
@@ -509,7 +515,7 @@ class MainActivity : AppCompatActivity() {
         val items = listOf(
             DockItem(R.id.nav_local, R.drawable.ic_library, R.string.title_videos),
             DockItem(R.id.nav_music, R.drawable.ic_music, R.string.tab_music),
-            DockItem(R.id.nav_network, R.drawable.ic_computer, R.string.tab_network),
+            DockItem(R.id.nav_network, R.drawable.ic_download, R.string.chip_downloads),
             DockItem(R.id.nav_me, R.drawable.ic_person, R.string.nav_me),
         )
         items.forEach { item ->
@@ -592,7 +598,7 @@ class MainActivity : AppCompatActivity() {
         val accent = dockAccent().color(context)
         val muted = UiColors.muted(context)
         val text = UiColors.text(context)
-        val highlighted = androidx.core.graphics.ColorUtils.blendARGB(UiColors.surface(context), accent, .15f)
+        val highlighted = accent
         dockCells.forEach { cell ->
             val active = cell.tag == selected
             cell.isSelected = active
@@ -607,9 +613,9 @@ class MainActivity : AppCompatActivity() {
                 if (animate && moved) animateDockIcon(cell.getChildAt(0) as ImageView)
             }
             (cell.getChildAt(0) as ImageView).imageTintList =
-                android.content.res.ColorStateList.valueOf(if (active) accent else muted)
+                android.content.res.ColorStateList.valueOf(if (active) UiColors.onAccent(context) else muted)
             (cell.getChildAt(1) as TextView).apply {
-                setTextColor(if (active) text else muted)
+                setTextColor(if (active) UiColors.onAccent(context) else muted)
                 setTypeface(null, if (active) android.graphics.Typeface.BOLD else android.graphics.Typeface.NORMAL)
             }
         }
@@ -1061,9 +1067,9 @@ class MainActivity : AppCompatActivity() {
         val commandHome = localVideoHeader && tab == 0
         val canSearch = (local || music) && !selecting
         val allVideoSearch = local && !inside && !selecting && tab == 1
-        val showSearch = canSearch && (commandHome || allVideoSearch || searchActive)
+        val showSearch = canSearch && (allVideoSearch || searchActive)
         searchBox.visibility = if (showSearch) View.VISIBLE else View.GONE
-        btnSearch.visibility = if (canSearch && !commandHome && !allVideoSearch) View.VISIBLE else View.GONE
+        btnSearch.visibility = if (canSearch && !allVideoSearch) View.VISIBLE else View.GONE
         if (local || music) setupTabs(music)
         tabs.visibility = if ((local || music) && !inside && !selecting) View.VISIBLE else View.GONE
         if (selecting) selCount.text = getString(R.string.selected_count, selected.size)
@@ -1077,11 +1083,15 @@ class MainActivity : AppCompatActivity() {
             privateOpen -> getString(R.string.private_folder)
             foldersOpen -> getString(R.string.tab_folders)
             section == Section.MUSIC -> getString(R.string.tab_music)
-            section == Section.NETWORK -> getString(R.string.tab_network)
-            section == Section.ME -> getString(R.string.nav_me)
+            section == Section.NETWORK && inside -> getString(R.string.tab_network)
+            section == Section.NETWORK -> getString(R.string.app_name)
+            section == Section.ME -> getString(R.string.app_name)
             else -> getString(R.string.app_name)
         }
-        headerAppIcon.visibility = if (localVideoHeader) View.VISIBLE else View.GONE
+        val wordmark = !inside && !selecting && !music
+        bigTitle.textSize = if (wordmark) 40f else 26f
+        bigTitle.letterSpacing = if (wordmark) -.05f else 0f
+        headerAppIcon.visibility = View.GONE
         // Kids mode: no bottom bar, no select / delete; the menu button becomes "exit" (PIN)
         val kids = KidsMode.on(this)
         findViewById<View>(R.id.nav_dock).visibility = if (kids) View.GONE else View.VISIBLE
@@ -1193,7 +1203,7 @@ class MainActivity : AppCompatActivity() {
         }
         val shown = filtered.take(3)
         parts += SectionAdapter(
-            getString(if (videoFilters.isDefault) R.string.command_suggestions else R.string.all_videos),
+            getString(if (videoFilters.isDefault) R.string.afterlight_device else R.string.all_videos),
             getString(R.string.see_all),
         ) { openLocalTab(1) }
         if (shown.isEmpty()) {
@@ -1225,7 +1235,8 @@ class MainActivity : AppCompatActivity() {
         })
         shownVideos = shown
         recycler.adapter = androidx.recyclerview.widget.ConcatAdapter(parts)
-        subTitle.visibility = View.GONE
+        subTitle.text = getString(R.string.afterlight_library)
+        subTitle.visibility = View.VISIBLE
     }
 
     /** Home hero full screen on/off: root top padding + list top gap. */
@@ -1814,7 +1825,7 @@ class MainActivity : AppCompatActivity() {
 
     private fun renderMe() {
         hideEmpty()
-        subTitle.text = ""
+        subTitle.text = getString(R.string.afterlight_me)
         val bg = settings.getBoolean(Prefs.BG_PLAY, false)
         val langTag = AppCompatDelegate.getApplicationLocales().toLanguageTags()
         val langLabel = when {
@@ -1831,8 +1842,8 @@ class MainActivity : AppCompatActivity() {
         }
         // Candy Me: profile card, quick tiles, grouped settings
         recycler.adapter = MeAdapter(
-            name = getString(R.string.app_name),
-            sub = getString(R.string.version, version),
+            name = getString(R.string.afterlight_personal),
+            sub = getString(R.string.afterlight_settings_sub),
             tiles = listOf(
                 MeTile(getString(R.string.tab_recent), R.drawable.ic_timer) { openLocalTab(3) },
                 MeTile(getString(R.string.chip_downloads), R.drawable.ic_download) {
@@ -1843,7 +1854,7 @@ class MainActivity : AppCompatActivity() {
             ),
             groups = listOf(
                 MeGroup(getString(R.string.appearance), listOf(
-                    MeRow(getString(R.string.appearance), R.drawable.ic_sun, themeLabel()) { chooseTheme() },
+                    MeRow(getString(R.string.afterlight_theme), R.drawable.ic_sun, themeLabel()) { chooseTheme() },
                     MeRow(getString(R.string.app_backdrop), R.drawable.ic_library, getString(currentBackdrop().label)) {
                         chooseWallpaper()
                     },
@@ -1982,97 +1993,79 @@ class MainActivity : AppCompatActivity() {
         val presets = AppBackdrop.entries.filter { it != AppBackdrop.PHOTO || savedPhoto }
         val labels = presets.map { getString(it.label) } + getString(R.string.backdrop_choose_photo) +
             if (savedPhoto) listOf(getString(R.string.backdrop_remove_photo)) else emptyList()
-        MaterialAlertDialogBuilder(this)
-            .setTitle(R.string.app_backdrop)
-            .setSingleChoiceItems(labels.toTypedArray(), presets.indexOf(current)) { dialog, index ->
-                dialog.dismiss()
-                when (index) {
-                    presets.size -> try {
-                        wallpaperLauncher.launch("image/*")
-                    } catch (_: android.content.ActivityNotFoundException) {
-                        toast(getString(R.string.backdrop_photo_error))
+        Afterlight.labels(this, R.string.app_backdrop, labels.toTypedArray(), presets.indexOf(current)) { index ->
+            when (index) {
+                presets.size -> try {
+                    wallpaperLauncher.launch("image/*")
+                } catch (_: android.content.ActivityNotFoundException) {
+                    toast(getString(R.string.backdrop_photo_error))
+                }
+                presets.size + 1 -> {
+                    WallpaperPhoto.remove(this)
+                    wallpaperBitmap = null
+                    if (current == AppBackdrop.PHOTO) {
+                        settings.edit().putString(AppBackdrop.PREF, AppBackdrop.PLAIN.key).apply()
                     }
-                    presets.size + 1 -> {
-                        WallpaperPhoto.remove(this)
-                        wallpaperBitmap = null
-                        if (current == AppBackdrop.PHOTO) {
-                            settings.edit().putString(AppBackdrop.PREF, AppBackdrop.PLAIN.key).apply()
-                        }
-                        refreshWallpaper()
-                        refreshAppearanceRows()
-                    }
-                    else -> {
-                        val choice = presets[index]
-                        settings.edit().putString(AppBackdrop.PREF, choice.key).apply()
-                        if (choice == AppBackdrop.PHOTO && wallpaperBitmap == null) restoreWallpaper()
-                        refreshWallpaper()
-                        refreshAppearanceRows()
-                    }
+                    refreshWallpaper()
+                    refreshAppearanceRows()
+                }
+                else -> {
+                    val choice = presets[index]
+                    settings.edit().putString(AppBackdrop.PREF, choice.key).apply()
+                    if (choice == AppBackdrop.PHOTO && wallpaperBitmap == null) restoreWallpaper()
+                    refreshWallpaper()
+                    refreshAppearanceRows()
                 }
             }
-            .setNegativeButton(R.string.cancel, null)
-            .show()
+        }
     }
 
     private fun chooseIconColour() {
         val choices = AppIconColour.entries
         val current = currentIconColour()
-        MaterialAlertDialogBuilder(this)
-            .setTitle(R.string.app_icon_colour)
-            .setSingleChoiceItems(choices.map { getString(it.label) }.toTypedArray(), current.ordinal) { dialog, index ->
-                dialog.dismiss()
-                val choice = choices[index]
-                if (choice != current) {
-                    settings.edit().putString(AppIconColour.PREF, choice.key).apply()
-                    retainAppearanceMenu = true
-                    recreate()
-                }
+        Afterlight.labels(this, R.string.app_icon_colour, choices.map { getString(it.label) }.toTypedArray(), current.ordinal) { index ->
+            val choice = choices[index]
+            if (choice != current) {
+                settings.edit().putString(AppIconColour.PREF, choice.key).apply()
+                retainAppearanceMenu = true
+                recreate()
             }
-            .setNegativeButton(R.string.cancel, null)
-            .show()
+        }
     }
 
     private fun themeLabel() = getString(AppAppearance.current(this).label)
 
     private fun chooseDockAccent() {
         val choices = DockAccent.entries
-        MaterialAlertDialogBuilder(this)
-            .setTitle(R.string.dock_colour_title)
-            .setSingleChoiceItems(choices.map { getString(it.label) }.toTypedArray(), dockAccent().ordinal) { dialog, index ->
-                settings.edit().putString(DockAccent.PREF, choices[index].key).apply()
-                updateDock(bottomNav.selectedItemId, animate = false)
-                dialog.dismiss()
-                // Rebind the selected value without sending the reader back to the top.
-                val scroll = recycler.layoutManager?.onSaveInstanceState()
-                render()
-                if (scroll != null) recycler.layoutManager?.onRestoreInstanceState(scroll)
-            }
-            .setNegativeButton(R.string.cancel, null)
-            .show()
+        Afterlight.labels(this, R.string.dock_colour_title, choices.map { getString(it.label) }.toTypedArray(), dockAccent().ordinal) { index ->
+            settings.edit().putString(DockAccent.PREF, choices[index].key).apply()
+            updateDock(bottomNav.selectedItemId, animate = false)
+            // Rebind the selected value without sending the reader back to the top.
+            val scroll = recycler.layoutManager?.onSaveInstanceState()
+            render()
+            if (scroll != null) recycler.layoutManager?.onRestoreInstanceState(scroll)
+        }
     }
 
     /** Save a manual palette independently of the floating dock colour. */
     private fun chooseTheme() {
-        val choices = AppAppearance.entries
+        val choices = listOf(AppAppearance.MIDNIGHT_VIOLET, AppAppearance.PEARL_GLASS, AppAppearance.OCEAN_BLUE)
         val previous = AppAppearance.current(this)
-        MaterialAlertDialogBuilder(this)
-            .setTitle(R.string.appearance)
-            .setSingleChoiceItems(choices.map { getString(it.label) }.toTypedArray(), choices.indexOf(previous)) { dialog, index ->
-                dialog.dismiss()
-                val choice = choices[index]
-                if (choice != previous) {
-                    val sameNight = previous.isNight(this) == choice.isNight(this)
-                    settings.edit().putInt(Prefs.THEME, choice.id).apply()
-                    AppCompatDelegate.setDefaultNightMode(choice.nightMode)
-                    if (sameNight) {
-                        // AppCompat doesn't recreate when both choices use the same night mode.
-                        if (previous == AppAppearance.OCEAN_BLUE || choice == AppAppearance.OCEAN_BLUE) recreate()
-                        else render()
-                    }
-                }
+        val detail = listOf(R.string.afterlight_dark_detail, R.string.afterlight_white_detail, R.string.afterlight_clear_detail)
+        val swatches = listOf(0xFF201E2B.toInt(), 0xFFEDEAF0.toInt(), 0xFF35334C.toInt())
+        val options = choices.mapIndexed { i, choice ->
+            Afterlight.Option(getString(choice.label), getString(detail[i]), swatches[i])
+        }
+        Afterlight.choose(this, getString(R.string.afterlight_theme), options,
+            choices.indexOf(previous).coerceAtLeast(0), commit = true) { index ->
+            val choice = choices[index]
+            if (choice != previous) {
+                retainAppearanceMenu = true
+                settings.edit().putInt(Prefs.THEME, choice.id).apply()
+                if (previous.nightMode != choice.nightMode) AppCompatDelegate.setDefaultNightMode(choice.nightMode)
+                else recreate()
             }
-            .setNegativeButton(R.string.cancel, null)
-            .show()
+        }
     }
 
     private fun chooseLanguage() {
@@ -2086,13 +2079,9 @@ class MainActivity : AppCompatActivity() {
         )
         val current = AppCompatDelegate.getApplicationLocales().toLanguageTags()
         val checked = tags.indexOfFirst { it.isNotEmpty() && current.startsWith(it) }.let { if (it < 0) 0 else it }
-        MaterialAlertDialogBuilder(this)
-            .setTitle(R.string.language)
-            .setSingleChoiceItems(labels, checked) { d, which ->
-                d.dismiss()
-                AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags(tags[which]))
-            }
-            .show()
+        Afterlight.labels(this, R.string.language, labels, checked) { which ->
+            AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags(tags[which]))
+        }
     }
 
     private fun openUrlDialog() {
@@ -2131,7 +2120,7 @@ class MainActivity : AppCompatActivity() {
         val server = openServer
         if (server == null) {
             hideEmpty()
-            subTitle.text = getString(R.string.add_server_sub)
+            subTitle.text = getString(R.string.afterlight_downloads)
             val servers = SmbStore.list(this).map { s ->
                 Row(
                     s.label, s.user.ifBlank { "guest" }, R.drawable.ic_computer,
@@ -2140,17 +2129,20 @@ class MainActivity : AppCompatActivity() {
                 )
             }
             val tools = listOf(
-                Row(getString(R.string.dl_link_row), getString(R.string.dl_link_row_sub), R.drawable.ic_download,
-                    onClick = { openDownloader(DownloaderActivity.TAB_LINK) }),
                 Row(getString(R.string.add_server), getString(R.string.add_server_sub), R.drawable.ic_computer,
                     onClick = { addServerDialog() }),
                 Row(getString(R.string.wifi_title), getString(R.string.wifi_row_sub), R.drawable.ic_share,
                     onClick = { startActivity(Intent(this, WifiTransferActivity::class.java)) }),
             )
-            recycler.adapter = androidx.recyclerview.widget.ConcatAdapter(
-                CommandActionAdapter(tools),
-                RowAdapter(servers),
-            )
+            recycler.adapter = AfterlightDownloads(
+                openQueue = { openDownloader(DownloaderActivity.TAB_TORRENT) },
+                openLinks = { openDownloader(DownloaderActivity.TAB_LINK) },
+                play = { uri ->
+                    launchPlayer(listOf(uri.toString()), listOf(uri.lastPathSegment.orEmpty()), 0,
+                        audio = isAudioName(uri.lastPathSegment.orEmpty()))
+                },
+                network = tools, servers = servers,
+            ).adapters(this)
             return
         }
         subTitle.text = server.label

@@ -151,7 +151,7 @@
                         android:id="@+id/big_art"
                         android:layout_width="match_parent"
                         android:layout_height="match_parent"
-                        android:background="@drawable/bg_art"
+                        android:background="@drawable/afterlight_art"
                         android:contentDescription="@null"
                         android:elevation="12dp"
                         android:scaleType="centerCrop" />
@@ -177,6 +177,19 @@
 
             </LinearLayout>
 
+            <LinearLayout android:id="@+id/m_lyric_panel"
+                android:layout_width="match_parent" android:layout_height="match_parent"
+                android:orientation="vertical" android:gravity="center"
+                android:paddingHorizontal="24dp" android:visibility="gone">
+                <TextView android:id="@+id/m_lyric_text"
+                    android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:gravity="center" android:maxLines="6" android:ellipsize="end"
+                    android:textSize="19sp" android:textColor="?attr/flikkText" />
+                <Button android:id="@+id/m_lyric_open"
+                    android:layout_width="wrap_content" android:layout_height="wrap_content"
+                    android:minHeight="48dp" android:layout_marginTop="12dp"
+                    android:text="@string/afterlight_open_lyrics" />
+            </LinearLayout>
             <!-- Queue -->
             <androidx.recyclerview.widget.RecyclerView
                 android:id="@+id/m_list"
@@ -222,7 +235,7 @@
                                 android:marqueeRepeatLimit="marquee_forever"
                                 android:singleLine="true"
                                 android:textColor="?attr/flikkText"
-                                android:textSize="24sp"
+                                android:textSize="32sp"
                                 android:textStyle="bold" />
 
                             <TextView
@@ -338,7 +351,7 @@
                     android:id="@+id/m_play"
                     android:layout_width="76dp"
                     android:layout_height="76dp"
-                    android:background="@drawable/bg_play_white"
+                    android:background="@drawable/afterlight_lime"
                     android:contentDescription="@string/play_pause"
                     android:elevation="6dp"
                     android:padding="22dp"
@@ -387,36 +400,25 @@
 
         </LinearLayout>
 
-        <!-- Bottom: Track / Queue segmented pill -->
         <LinearLayout
-            android:layout_width="wrap_content"
-            android:layout_height="52dp"
-            android:layout_gravity="center_horizontal"
-            android:layout_marginTop="6dp"
-            android:layout_marginBottom="18dp"
-            android:background="@drawable/bg_segment"
-            android:orientation="horizontal"
-            android:padding="4dp">
-
-            <TextView
-                android:id="@+id/m_seg_track"
-                android:layout_width="120dp"
-                android:layout_height="match_parent"
-                android:background="@drawable/bg_btn_white"
-                android:gravity="center"
-                android:text="@string/track"
-                android:textColor="?attr/flikkOnAccent"
-                android:textSize="15sp"
-                android:textStyle="bold" />
-
-            <TextView
-                android:id="@+id/m_seg_queue"
-                android:layout_width="120dp"
-                android:layout_height="match_parent"
-                android:gravity="center"
-                android:text="@string/queue"
-                android:textColor="?attr/flikkText"
-                android:textSize="15sp" />
+            android:layout_width="match_parent" android:layout_height="52dp"
+            android:layout_marginHorizontal="22dp" android:layout_marginVertical="8dp"
+            android:orientation="horizontal" android:padding="2dp">
+            <TextView android:id="@+id/m_seg_track"
+                android:layout_width="0dp" android:layout_height="match_parent"
+                android:layout_weight="1" android:layout_marginHorizontal="3dp"
+                android:gravity="center" android:focusable="true"
+                android:text="@string/afterlight_artwork" android:textColor="?attr/flikkText" android:textSize="13sp" />
+            <TextView android:id="@+id/m_seg_lyrics"
+                android:layout_width="0dp" android:layout_height="match_parent"
+                android:layout_weight="1" android:layout_marginHorizontal="3dp"
+                android:gravity="center" android:focusable="true"
+                android:text="@string/afterlight_lyrics" android:textColor="?attr/flikkText" android:textSize="13sp" />
+            <TextView android:id="@+id/m_seg_queue"
+                android:layout_width="0dp" android:layout_height="match_parent"
+                android:layout_weight="1" android:layout_marginHorizontal="3dp"
+                android:gravity="center" android:focusable="true"
+                android:text="@string/queue" android:textColor="?attr/flikkText" android:textSize="13sp" />
         </LinearLayout>
 
         <TextView

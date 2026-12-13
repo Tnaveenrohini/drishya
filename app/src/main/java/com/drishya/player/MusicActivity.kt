@@ -90,6 +90,41 @@ class MusicActivity : AppCompatActivity() {
         }
     }
 
+    private var lyricsOpen = false
+    private var lyricSong: String? = null
+    private var requestedLyricSong: String? = null
+    private var lyricLines = emptyList<LocalLrc.Line>()
+    private lateinit var lyricText: TextView
+    private lateinit var lyricPanel: View
+    private lateinit var segLyrics: TextView
+    private val lyricFile = registerForActivityResult(androidx.activity.result.contract.ActivityResultContracts.OpenDocument()) { uri ->
+        val forSong = requestedLyricSong
+        requestedLyricSong = null
+        if (uri != null && !forSong.isNullOrBlank()) artIo.execute {
+            val parsed = runCatching {
+                contentResolver.openInputStream(uri)?.use { LocalLrc.parse(LocalLrc.read(it)) }.orEmpty()
+            }.getOrDefault(emptyList())
+            runOnUiThread {
+                if (!isDestroyed && player?.currentMediaItem?.mediaId == forSong) {
+                    lyricSong = forSong
+                    lyricLines = parsed
+                    updateAfterlightLyrics()
+                }
+            }
+        }
+    }
+
+    private fun updateAfterlightLyrics() {
+        if (!lyricsOpen || !::lyricText.isInitialized) return
+        val p = player
+        val index = if (p?.currentMediaItem?.mediaId == lyricSong) LocalLrc.currentIndex(lyricLines, p?.currentPosition ?: 0L) else -1
+        val text = if (p?.currentMediaItem?.mediaId == lyricSong && lyricLines.isNotEmpty()) {
+            val first = index.coerceAtLeast(0)
+            lyricLines.drop(first).take(3).joinToString("\n\n") { it.text }
+        } else getString(R.string.afterlight_lyric_hint)
+        if (lyricText.text.toString() != text) lyricText.text = text
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         AppAppearance.applyPalette(this)
         super.onCreate(savedInstanceState)
@@ -128,12 +163,26 @@ class MusicActivity : AppCompatActivity() {
         eqBars = findViewById(R.id.m_eqbars)
         segTrack = findViewById(R.id.m_seg_track)
         segQueue = findViewById(R.id.m_seg_queue)
+        segLyrics = findViewById(R.id.m_seg_lyrics)
+        lyricText = findViewById(R.id.m_lyric_text)
+        lyricPanel = findViewById(R.id.m_lyric_panel)
+        segLyrics.setOnClickListener {
+            showQueue = false
+            lyricsOpen = true
+            refreshPanels()
+        }
+        findViewById<View>(R.id.m_lyric_open).setOnClickListener {
+            requestedLyricSong = player?.currentMediaItem?.mediaId
+            if (requestedLyricSong != null) lyricFile.launch(arrayOf("text/*", "application/octet-stream"))
+        }
         segTrack.setOnClickListener {
             showQueue = false
+            lyricsOpen = false
             refreshPanels()
         }
         segQueue.setOnClickListener {
             showQueue = true
+            lyricsOpen = false
             refreshPanels()
         }
         favBtn = findViewById(R.id.m_fav)
@@ -312,19 +361,22 @@ class MusicActivity : AppCompatActivity() {
     }
 
     private fun refreshPanels() {
-        coverBox.visibility = if (showQueue) View.GONE else View.VISIBLE
+        if (showQueue) lyricsOpen = false
+        coverBox.visibility = if (showQueue || lyricsOpen) View.GONE else View.VISIBLE
+        lyricPanel.visibility = if (lyricsOpen) View.VISIBLE else View.GONE
         list.visibility = if (showQueue) View.VISIBLE else View.GONE
+        updateAfterlightLyrics()
         queueBtn.imageTintList = android.content.res.ColorStateList.valueOf(
             if (showQueue) UiColors.accent(this@MusicActivity) else UiColors.muted(this@MusicActivity)
         )
         if (showQueue) fillQueue()
-        // Track / Queue pill: select ayinadi white
-        segTrack.setBackgroundResource(if (showQueue) 0 else R.drawable.bg_btn_white)
-        segQueue.setBackgroundResource(if (showQueue) R.drawable.bg_btn_white else 0)
-        segTrack.setTextColor(if (showQueue) UiColors.text(this@MusicActivity) else UiColors.onAccent(this@MusicActivity))
-        segQueue.setTextColor(if (showQueue) UiColors.onAccent(this@MusicActivity) else UiColors.text(this@MusicActivity))
-        segTrack.setTypeface(null, if (showQueue) android.graphics.Typeface.NORMAL else android.graphics.Typeface.BOLD)
-        segQueue.setTypeface(null, if (showQueue) android.graphics.Typeface.BOLD else android.graphics.Typeface.NORMAL)
+        listOf(segTrack to (!showQueue && !lyricsOpen), segLyrics to lyricsOpen, segQueue to showQueue)
+            .forEach { (view, picked) ->
+                view.isSelected = picked
+                view.background = Afterlight.shape(this, if (picked) UiColors.accent(this) else android.graphics.Color.TRANSPARENT,
+                    22, if (picked) null else UiColors.line(this))
+                view.setTextColor(if (picked) UiColors.onAccent(this) else UiColors.text(this))
+            }
     }
 
     private fun refreshNowPlaying() {
@@ -482,6 +534,7 @@ class MusicActivity : AppCompatActivity() {
     }
 
     private fun updateProgress() {
+        updateAfterlightLyrics()
         val p = player ?: return
         val d = p.duration
         val position = p.currentPosition

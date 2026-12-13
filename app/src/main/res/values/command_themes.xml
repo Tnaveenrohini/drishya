@@ -73,4 +73,9 @@
         <item name="colorControlActivated">@color/ocean_accent</item>
         <item name="colorSurfaceContainerHigh">@color/ocean_surface</item>
     </style>
+    <style name="NexPlayTransparentOverlay">
+        <item name="flikkSurface">#AA1C1D28</item>
+        <item name="flikkSurface2">#BB2A2939</item>
+        <item name="flikkLine">#997E7394</item>
+    </style>
 </resources>

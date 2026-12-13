@@ -1,0 +1,76 @@
+name: NexPlay Afterlight 2.25.19 GitHub APK
+on:
+  push:
+    branches: [feat/nexplay-afterlight-v22519]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: nexplay-afterlight-v22519
+  cancel-in-progress: false
+jobs:
+  release:
+    if: github.ref == 'refs/heads/feat/nexplay-afterlight-v22519'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Assemble with the repository signing key
+        env:
+          KEYSTORE_B64: ${{ secrets.FLIKK_KEYSTORE }}
+          FLIKK_KEY_PASSWORD: ${{ secrets.FLIKK_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          umask 077
+          test -n "$KEYSTORE_B64" && test -n "$FLIKK_KEY_PASSWORD"
+          export FLIKK_KEYSTORE_FILE="$RUNNER_TEMP/afterlight-publication.p12"
+          trap 'rm -f "$FLIKK_KEYSTORE_FILE"' EXIT
+          printf '%s' "$KEYSTORE_B64" | base64 -d > "$FLIKK_KEYSTORE_FILE"
+          unset KEYSTORE_B64
+          ./gradlew :app:assembleRelease --no-daemon --stacktrace
+      - name: Verify version, signature, and APK integrity
+        run: |
+          set -euo pipefail
+          apk=NexPlay-2.25.19.apk
+          cp app/build/outputs/apk/release/app-release.apk "$apk"
+          bt=$(find "$ANDROID_HOME/build-tools" -maxdepth 2 -type f -name apksigner | sort -V | tail -1 | xargs dirname)
+          "$bt/aapt" dump badging "$apk" > "$RUNNER_TEMP/afterlight-badging"
+          grep -F "package: name='com.nexwavestudio.nexplay' versionCode='71' versionName='2.25.19'" "$RUNNER_TEMP/afterlight-badging"
+          "$bt/apksigner" verify --verbose --print-certs "$apk" > "$RUNNER_TEMP/afterlight-signer"
+          grep -F "Signer #1 certificate SHA-256 digest: 0b206acd44810b36c650bbbecf4aa662cfd2784fa5b36102a862b5a3454d3534" "$RUNNER_TEMP/afterlight-signer"
+          "$bt/zipalign" -c -P 16 4 "$apk"
+          unzip -tq "$apk"
+          sha256sum "$apk"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: NexPlay-2.25.19-GitHub-signed
+          path: NexPlay-2.25.19.apk
+          retention-days: 7
+      - name: Publish the verified APK on GitHub only
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          apk=NexPlay-2.25.19.apk
+          if gh release view v2.25.19 --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo 'Release already exists. Nothing was overwritten.'
+            exit 1
+          fi
+          cat > "$RUNNER_TEMP/afterlight-notes.md" <<'NOTES'
+          Afterlight redesign: wordmark opening, Videos Home, artwork-first Music, a Downloads dashboard, Me appearance settings, and edge-aligned landscape playback with a transparent Audio Track picker.
+
+          **Signing:** This is a GitHub-signed APK, not a Google Play update. Its signing key differs from the Play-signed 2.25.18 APK, so Android cannot install it over that APK. Keep your existing installation if you need its local data.
+          NOTES
+          printf '\nAPK SHA-256: `%s`\n' "$(sha256sum "$apk" | cut -d ' ' -f1)" >> "$RUNNER_TEMP/afterlight-notes.md"
+          gh release create v2.25.19 "$apk" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title 'NexPlay v2.25.19 · Afterlight' --draft --notes-file "$RUNNER_TEMP/afterlight-notes.md"
+          test "$(gh release view v2.25.19 --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[] | select(.name == "NexPlay-2.25.19.apk") | .name')" = "$apk"
+          gh release edit v2.25.19 --repo "$GITHUB_REPOSITORY" --draft=false --latest
