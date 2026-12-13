@@ -79,7 +79,10 @@ class DownloaderActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_downloader)
         UiKit.fitSystemBars(findViewById<ViewGroup>(android.R.id.content).getChildAt(0))
-        findViewById<View>(R.id.dl_back).setOnClickListener { finish() }
+        findViewById<View>(R.id.dl_back).setOnClickListener { leave() }
+        onBackPressedDispatcher.addCallback(this, object : androidx.activity.OnBackPressedCallback(true) {
+            override fun handleOnBackPressed() = leave()
+        })
         urlBox = findViewById(R.id.dl_url)
         probeBar = findViewById(R.id.dl_probe)
         result = findViewById(R.id.dl_result)
@@ -146,6 +149,16 @@ class DownloaderActivity : AppCompatActivity() {
 
         selectTab(intent.getIntExtra(EXTRA_TAB, TAB_LINK))
         if (savedInstanceState == null) handleShare(intent)
+    }
+
+    /** Opened from a notification or a share, the Downloader is alone in its task: go to the app, not out of it. */
+    private fun leave() {
+        if (isTaskRoot) {
+            startActivity(Intent(this, MainActivity::class.java)
+                .putExtra(MainActivity.EXTRA_OPEN_DOWNLOADS, true)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP))
+        }
+        finish()
     }
 
     override fun onNewIntent(intent: Intent) {

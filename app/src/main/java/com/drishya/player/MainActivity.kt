@@ -114,7 +114,11 @@ class MainActivity : AppCompatActivity() {
     private val netIo = Executors.newSingleThreadExecutor()
     private val resumePrefs by lazy { getSharedPreferences(Prefs.RESUME, MODE_PRIVATE) }
     private val searchRender = Runnable { if (!isDestroyed) render() }
-    private companion object { const val HOME_LIST_LIMIT = 40 }
+    companion object {
+        private const val HOME_LIST_LIMIT = 40
+        /** Set by the Downloader when Back leaves it as the only screen. */
+        const val EXTRA_OPEN_DOWNLOADS = "open_downloads"
+    }
     private val settings by lazy { getSharedPreferences(Prefs.SETTINGS, MODE_PRIVATE) }
 
     private val wallpaperLauncher =
@@ -497,6 +501,9 @@ class MainActivity : AppCompatActivity() {
 
         if (!hasPermission()) requestPermission()
         openDebugScreen()
+        if (intent.getBooleanExtra(EXTRA_OPEN_DOWNLOADS, false)) {
+            recycler.post { if (!isDestroyed) bottomNav.selectedItemId = R.id.nav_network }
+        }
     }
 
     /**

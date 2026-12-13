@@ -351,6 +351,7 @@
     <string name="fp_dl_paste_hint">वीडियो लिंक या magnet पेस्ट करें</string>
     <string name="fp_dl_paste">पेस्ट</string>
     <string name="fp_dl_go">डाउनलोड</string>
+    <string name="fp_dl_open_downloader">डाउनलोडर खोलें · टॉरेंट और स्पीड</string>
     <string name="fp_dl_in_progress">चल रहे · %1$d</string>
     <string name="fp_dl_done_count">पूरे · %1$d</string>
     <string name="fp_dl_none_running">अभी कुछ डाउनलोड नहीं हो रहा।</string>

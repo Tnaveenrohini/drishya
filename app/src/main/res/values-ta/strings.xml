@@ -354,6 +354,7 @@
     <string name="fp_dl_paste_hint">வீடியோ இணைப்பு அல்லது magnet ஒட்டவும்</string>
     <string name="fp_dl_paste">ஒட்டு</string>
     <string name="fp_dl_go">பதிவிறக்கு</string>
+    <string name="fp_dl_open_downloader">டவுன்லோடரைத் திற · டொரன்ட், வேகம்</string>
     <string name="fp_dl_in_progress">நடப்பவை · %1$d</string>
     <string name="fp_dl_done_count">முடிந்தவை · %1$d</string>
     <string name="fp_dl_none_running">இப்போது எதுவும் பதிவிறங்கவில்லை.</string>

@@ -522,6 +522,7 @@
     <string name="fp_dl_paste_hint">Paste a video link or magnet</string>
     <string name="fp_dl_paste">Paste</string>
     <string name="fp_dl_go">Download</string>
+    <string name="fp_dl_open_downloader">Open Downloader · torrents &amp; speed</string>
     <string name="fp_dl_in_progress">In progress · %1$d</string>
     <string name="fp_dl_done_count">Done · %1$d</string>
     <string name="fp_dl_none_running">Nothing downloading right now.</string>

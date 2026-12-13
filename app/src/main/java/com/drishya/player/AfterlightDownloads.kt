@@ -27,6 +27,7 @@ internal class AfterlightDownloads(
     fun adapters(c: Context): RecyclerView.Adapter<*> = androidx.recyclerview.widget.ConcatAdapter(
         Block(card = false) { col -> heading(c, col) },
         Block { col -> addBox(c, col) },
+        Block(card = false) { col -> queueRow(c, col) },
         Block(card = false, live = true) { col -> tabsAndList(c, col) },
     )
 
@@ -82,6 +83,27 @@ internal class AfterlightDownloads(
         }, LinearLayout.LayoutParams(-1, dp(48)).apply { topMargin = dp(10) })
     }
 
+    /** Way back into the full Downloader (torrent queue, speed meter, link tab). */
+    private fun queueRow(c: Context, col: LinearLayout) {
+        val dp = { n: Int -> Afterlight.dp(c, n) }
+        val row = LinearLayout(c).apply {
+            gravity = android.view.Gravity.CENTER_VERTICAL
+            setPadding(dp(14), 0, dp(10), 0)
+            background = Afterlight.shape(c, androidx.core.graphics.ColorUtils.setAlphaComponent(UiColors.accent(c), 0x1F), 16,
+                androidx.core.graphics.ColorUtils.setAlphaComponent(UiColors.accent(c), 0x55))
+            isFocusable = true; isClickable = true
+            setOnClickListener { openQueue() }
+        }
+        row.addView(android.widget.ImageView(c).apply {
+            setImageResource(R.drawable.ic_download)
+            imageTintList = android.content.res.ColorStateList.valueOf(UiColors.accent(c))
+        }, LinearLayout.LayoutParams(dp(20), dp(20)))
+        row.addView(Afterlight.text(c, c.getString(R.string.fp_dl_open_downloader), 14f, UiColors.text(c), true),
+            LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = dp(12) })
+        row.addView(Afterlight.text(c, "\u203A", 22f, UiColors.muted(c)))
+        col.addView(row, LinearLayout.LayoutParams(-1, dp(50)).apply { marginStart = dp(-4); marginEnd = dp(-4) })
+    }
+
     private fun tabsAndList(c: Context, col: LinearLayout) {
         val dp = { n: Int -> Afterlight.dp(c, n) }
         val all = jobs(c)
@@ -114,6 +136,7 @@ internal class AfterlightDownloads(
                 setPadding(dp(12), dp(12), dp(12), dp(12))
                 background = Afterlight.shape(c, UiColors.surface(c), 18, UiColors.line(c))
             }
+            if (job.ready == null) card.setOnClickListener { if (job.torrent) openQueue() else openLinks() }
             val row = LinearLayout(c).apply { gravity = android.view.Gravity.CENTER_VERTICAL }
             row.addView(android.widget.ImageView(c).apply {
                 setImageResource(if (job.torrent) R.drawable.ic_magnet else if (job.ready != null) R.drawable.ic_play else R.drawable.ic_link)

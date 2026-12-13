@@ -379,6 +379,7 @@
     <string name="fp_dl_paste_hint">వీడియో లింక్ లేదా magnet పేస్ట్ చేయండి</string>
     <string name="fp_dl_paste">పేస్ట్</string>
     <string name="fp_dl_go">డౌన్‌లోడ్</string>
+    <string name="fp_dl_open_downloader">Downloader తెరవండి · టొరెంట్లు, వేగం</string>
     <string name="fp_dl_in_progress">జరుగుతున్నవి · %1$d</string>
     <string name="fp_dl_done_count">పూర్తయినవి · %1$d</string>
     <string name="fp_dl_none_running">ప్రస్తుతం ఏదీ డౌన్‌లోడ్ అవ్వడం లేదు.</string>
