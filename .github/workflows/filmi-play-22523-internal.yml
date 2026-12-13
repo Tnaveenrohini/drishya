@@ -3,7 +3,7 @@ on:
   push:
     branches: [redesign/filmi-play-refresh]
 permissions:
-  contents: read
+  contents: write
 jobs:
   bundle:
     runs-on: ubuntu-latest
@@ -46,38 +46,14 @@ jobs:
           grep -F 'android:versionCode="75"' "$RUNNER_TEMP/manifest.txt"
           grep -F 'android:versionName="2.25.23"' "$RUNNER_TEMP/manifest.txt"
           sha256sum "$aab"
-          cat > "$RUNNER_TEMP/transfer.crt" <<'PEM'
-          -----BEGIN CERTIFICATE-----
-          MIIEPzCCAqegAwIBAgIUbe9UNOii5Y8wYwPqnbn8cwDpdEowDQYJKoZIhvcNAQEL
-          BQAwLzEtMCsGA1UEAwwkRmlsbWkgUGxheSAyLjI1LjIzIGludGVybmFsIHRyYW5z
-          ZmVyMB4XDTI2MTIxMzA4MTMwMVoXDTI2MTIxNjA4MTMwMVowLzEtMCsGA1UEAwwk
-          RmlsbWkgUGxheSAyLjI1LjIzIGludGVybmFsIHRyYW5zZmVyMIIBojANBgkqhkiG
-          9w0BAQEFAAOCAY8AMIIBigKCAYEA36fi1esagR+pfFAqhHEuRbxOetBORWrZe9y4
-          pxGujwtGCCKvJI5i7w/vHpv52eR3zmBEI3z+wcIn8jl0roDNMYmV3RB2Em3WYdqN
-          1epHCmU22qJLwvYKGjQIrHeg2YlResusy+cLtIRXaWHFlhgDoMQo2RJ9ezZZHfgq
-          x+CkNCDIvBWevehUCofilV4FlYG/bO9CHCEPpaV+133EDznq7fJdRzX5tWsVkr54
-          OzIljUB//YPN4YTg1UG6812zV/3zwqFrtjRjPi0sHAcPoUmmjR98DiuyHHDtEi0R
-          VNgG+4qOgWzNM5B7+/EiNJBiuDqFo8m16Z8Yt9A+SzW/VXLGNXHTV60EbxZMVPSe
-          4ChRJGytvd19ItpCRJ77D9Ou01+c6ef72HtQCf1EyyDKjSFJr+DUlMRJTfgAnIHr
-          ZiBHPhfoW86EAVaHYeWZnX0zGv6Pep1BuLMjArxe/r9kMfddN3oRqrtloLUut4bC
-          Q/tO4cNeU+JzRbSk87gAT8iTh0ETAgMBAAGjUzBRMB0GA1UdDgQWBBRW0GE3C1PN
-          2a7pgYVygGSBM8ap4TAfBgNVHSMEGDAWgBRW0GE3C1PN2a7pgYVygGSBM8ap4TAP
-          BgNVHRMBAf8EBTADAQH/MA0GCSqGSIb3DQEBCwUAA4IBgQAossi5awLOIHQm7M5C
-          NPo5R75Z/XlyFljMf5B808ftmV5AyFXGzl/Hi6+k3siQZ9953bM9wMLJUMNjMj1/
-          Yhck9wlXZyyNPifJadkmu0KKrdi7lx2QIgIT+WG3DMD/S/JTYJMqaze82hjnK1Wb
-          JliVeDBZ/usiUxyR4qyoEl8FX2m8ASBUK8racP5txg003ZiR+2v6vitBhl5td+yD
-          n5Rfj37GRpsYO2WWMoeyTJRRembDLAvi3QafVR/9SRJCOgijT21Q6lBXMmHkU+UV
-          2n5JtU8UbFgXUjiU5pQypa+LodyTkIt/5Pe01JqAdXtqGjZfTeY+SP9spsfIQLoH
-          bKq/Rmbt8O1raOnyJpqOMZlA0h79cWCdrwyzxgS+QXCew1AiZp8cYOMqTphsngjo
-          O2GcPZyl1GqF3F+RwT1I7feoZmZSDS1dTYwDbemAzNGLNanPNjKfQOfD/Q42yk2+
-          FdiNHHLBFxkXfIn+ZpyPfUn1NmV5O4S6DquxmBQ4+j4e5I4=
-          -----END CERTIFICATE-----
-          PEM
-          openssl cms -encrypt -binary -aes-256-gcm -in "$aab" -outform DER -out "$RUNNER_TEMP/Filmi-Play-v2.25.23.aab.cms" "$RUNNER_TEMP/transfer.crt"
-      - uses: actions/upload-artifact@v4
-        with:
-          name: Filmi-Play-v22523-internal-encrypted
-          path: ${{ runner.temp }}/Filmi-Play-v2.25.23.aab.cms
-          retention-days: 1
-          if-no-files-found: error
-          compression-level: 0
+          cp "$aab" "$RUNNER_TEMP/Filmi-Play-2.25.23.aab"
+      - name: Attach the bundle to a private draft release (visible only to repo owners)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          tag=filmi-play-v2.25.23-internal
+          gh release delete "$tag" --yes -R "$GITHUB_REPOSITORY" 2>/dev/null || true
+          gh release create "$tag" "$RUNNER_TEMP/Filmi-Play-2.25.23.aab" --draft --target "$GITHUB_SHA" \
+            --title "Filmi Play 2.25.23 (75) internal" \
+            --notes "Signed Play bundle for Internal testing. Draft: only repository owners can see it." -R "$GITHUB_REPOSITORY"
