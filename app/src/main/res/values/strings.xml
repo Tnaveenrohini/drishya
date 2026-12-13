@@ -516,4 +516,5 @@
     <string name="new_badge_caps" translatable="false">NEW</string>
     <string name="my_playlists">My playlists</string>
     <string name="fav_sub">%1$d videos · long-press any video to add</string>
+    <string name="me_sub">Settings stay on this phone. No account needed.</string>
 </resources>

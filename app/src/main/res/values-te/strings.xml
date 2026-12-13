@@ -373,4 +373,5 @@
     <string name="search_videos">వీడియోలు · %1$d</string>
     <string name="my_playlists">నా ప్లేలిస్ట్‌లు</string>
     <string name="fav_sub">%1$d వీడియోలు · ఏ వీడియోనైనా లాంగ్-ప్రెస్ చేసి జోడించండి</string>
+    <string name="me_sub">సెట్టింగ్స్ ఈ ఫోన్‌లోనే ఉంటాయి. అకౌంట్ అవసరం లేదు.</string>
 </resources>

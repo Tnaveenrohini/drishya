@@ -1922,7 +1922,7 @@ class MainActivity : AppCompatActivity() {
 
     private fun renderMe() {
         hideEmpty()
-        subTitle.text = getString(R.string.afterlight_me)
+        subTitle.visibility = View.GONE
         val bg = settings.getBoolean(Prefs.BG_PLAY, false)
         val langTag = AppCompatDelegate.getApplicationLocales().toLanguageTags()
         val langLabel = when {
@@ -1939,8 +1939,8 @@ class MainActivity : AppCompatActivity() {
         }
         // Candy Me: profile card, quick tiles, grouped settings
         recycler.adapter = MeAdapter(
-            name = getString(R.string.afterlight_personal),
-            sub = getString(R.string.afterlight_settings_sub),
+            name = getString(R.string.nav_me),
+            sub = getString(R.string.me_sub),
             tiles = listOf(
                 MeTile(getString(R.string.tab_recent), R.drawable.ic_timer) { openLocalTab(3) },
                 MeTile(getString(R.string.chip_downloads), R.drawable.ic_download) {
@@ -1972,6 +1972,7 @@ class MainActivity : AppCompatActivity() {
                 )),
                 MeGroup(getString(R.string.title_videos), listOf(
                     MeRow(getString(R.string.private_folder), R.drawable.ic_lock, getString(R.string.count_videos, Privacy.all(this).size)) { unlockPrivate() },
+                    MeRow(getString(R.string.tab_recent), R.drawable.ic_timer) { openLocalTab(3) },
                     MeRow(getString(R.string.scan_videos), R.drawable.ic_refresh) { scanForVideos() },
                     MeRow(getString(R.string.bin_title), R.drawable.ic_delete, getString(R.string.bin_sub)) { openRecycleBin() },
                     MeRow(getString(R.string.wifi_title), R.drawable.ic_share) { startActivity(Intent(this, WifiTransferActivity::class.java)) },

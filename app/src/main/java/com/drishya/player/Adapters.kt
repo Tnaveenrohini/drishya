@@ -683,32 +683,23 @@ class MeAdapter(
         col.removeAllViews()
         col.setPadding(dp(20), dp(4), dp(20), dp(12))
 
-        val card = android.widget.LinearLayout(c).apply {
-            orientation = android.widget.LinearLayout.VERTICAL
-            gravity = android.view.Gravity.CENTER_VERTICAL
-            background = Afterlight.gradient(c, UiColors.surface2(c), UiColors.surface(c), 22)
-            setPadding(dp(17), dp(15), dp(17), dp(15))
-        }
-        card.addView(Afterlight.text(c, c.getString(R.string.afterlight_your_nexplay).uppercase(), 10f, accent, true).apply {
-            letterSpacing = .13f
-        })
-        card.addView(Afterlight.text(c, name, 27f, text, true))
-        card.addView(Afterlight.text(c, sub, 12f, muted))
-        col.addView(card, android.widget.LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, -2).apply {
-            bottomMargin = dp(4)
-        })
+        // Design: a plain "Me" heading and one line under it
+        col.addView(Afterlight.text(c, name, 26f, text, true).apply { letterSpacing = -.02f })
+        col.addView(Afterlight.text(c, sub, 13f, muted).apply { setPadding(0, dp(2), 0, 0) })
 
         // Settings groups
         groups.forEach { g ->
             col.addView(TextView(c).apply {
-                this.text = g.title; textSize = 21f
-                setTypeface(null, Typeface.BOLD); setTextColor(text)
+                this.text = g.title.uppercase(); textSize = 12f; letterSpacing = .1f
+                setTypeface(null, Typeface.BOLD); setTextColor(muted)
             }, android.widget.LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
-                topMargin = dp(18); bottomMargin = dp(6)
+                topMargin = dp(20); bottomMargin = dp(8)
             })
             val box = android.widget.LinearLayout(c).apply {
                 orientation = android.widget.LinearLayout.VERTICAL
-                background = drawable(R.drawable.bg_tile)
+                background = android.graphics.drawable.GradientDrawable().apply {
+                    setColor(UiColors.surface(c)); setStroke(dp(1), UiColors.line(c)); cornerRadius = dp(20).toFloat()
+                }
                 clipToOutline = true
             }
             g.rows.forEachIndexed { i, r ->
@@ -717,8 +708,8 @@ class MeAdapter(
                 val row = android.widget.LinearLayout(c).apply {
                     orientation = android.widget.LinearLayout.HORIZONTAL
                     gravity = android.view.Gravity.CENTER_VERTICAL
-                    minimumHeight = dp(54)
-                    setPadding(dp(14), dp(10), dp(14), dp(10))
+                    minimumHeight = dp(62)
+                    setPadding(dp(16), dp(10), dp(16), dp(10))
                     r.onClick?.let { action ->
                         background = drawable(R.drawable.bg_row_ripple)
                         isFocusable = true
@@ -727,16 +718,18 @@ class MeAdapter(
                 }
                 row.addView(ImageView(c).apply {
                     setImageResource(r.icon)
-                    imageTintList = android.content.res.ColorStateList.valueOf(UiColors.icon(c))
+                    imageTintList = android.content.res.ColorStateList.valueOf(text)
+                    background = android.graphics.drawable.GradientDrawable().apply { setColor(UiColors.surface2(c)); cornerRadius = dp(12).toFloat() }
+                    setPadding(dp(9), dp(9), dp(9), dp(9))
                     importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
-                }, android.widget.LinearLayout.LayoutParams(dp(22), dp(22)).apply {
-                    marginEnd = dp(12)
+                }, android.widget.LinearLayout.LayoutParams(dp(36), dp(36)).apply {
+                    marginEnd = dp(14)
                 })
                 val copy = android.widget.LinearLayout(c).apply {
                     orientation = android.widget.LinearLayout.VERTICAL
                 }
                 copy.addView(TextView(c).apply {
-                    this.text = r.label; textSize = 14f
+                    this.text = r.label; textSize = 15f
                     setTypeface(null, Typeface.BOLD); setTextColor(text)
                 })
                 if (r.value.isNotEmpty()) copy.addView(TextView(c).apply {
@@ -753,7 +746,7 @@ class MeAdapter(
                     track.addView(View(c).apply { background = drawable(R.drawable.bg_switch_knob) },
                         android.widget.FrameLayout.LayoutParams(dp(22), dp(22),
                             if (on) android.view.Gravity.END else android.view.Gravity.START))
-                    row.addView(track, android.widget.LinearLayout.LayoutParams(dp(46), dp(28)).apply {
+                    row.addView(track, android.widget.LinearLayout.LayoutParams(dp(48), dp(28)).apply {
                         marginStart = dp(12)
                     })
                 } else if (r.onClick != null) {
@@ -771,7 +764,7 @@ class MeAdapter(
         // Four balanced touch targets; keep complete labels in every locale.
         val config = c.resources.configuration
         val columns = if (config.screenWidthDp / config.fontScale.coerceAtLeast(1f) < 342) 2 else 4
-        tiles.chunked(columns).forEachIndexed { rowIndex, shortcuts ->
+        if (tiles.isNotEmpty() && false) tiles.chunked(columns).forEachIndexed { rowIndex, shortcuts ->
             val tileRow = android.widget.LinearLayout(c).apply {
                 orientation = android.widget.LinearLayout.HORIZONTAL
             }

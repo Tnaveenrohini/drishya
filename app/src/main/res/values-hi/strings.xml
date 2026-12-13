@@ -345,4 +345,5 @@
     <string name="search_videos">वीडियो · %1$d</string>
     <string name="my_playlists">मेरी प्लेलिस्ट</string>
     <string name="fav_sub">%1$d वीडियो · किसी भी वीडियो को देर तक दबाकर जोड़ें</string>
+    <string name="me_sub">सेटिंग इसी फ़ोन पर रहती हैं। खाते की ज़रूरत नहीं।</string>
 </resources>
