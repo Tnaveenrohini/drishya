@@ -28,8 +28,8 @@
         <!-- Single launcher mark shared by the top-level Videos tabs. -->
         <ImageView
             android:id="@+id/header_app_icon"
-            android:layout_width="34dp"
-            android:layout_height="34dp"
+            android:layout_width="36dp"
+            android:layout_height="36dp"
             android:layout_marginStart="12dp"
             android:contentDescription="@null"
             android:importantForAccessibility="no"
@@ -419,13 +419,11 @@
                 android:id="@+id/nav_dock"
                 android:theme="@style/Theme.Flikk"
                 android:layout_width="match_parent"
-                android:layout_height="64dp"
-                android:layout_marginHorizontal="18dp"
-                android:layout_marginBottom="10dp"
-                android:elevation="4dp"
+                android:layout_height="68dp"
                 android:gravity="center_vertical"
                 android:orientation="horizontal"
-                android:padding="4dp">
+                android:paddingHorizontal="8dp"
+                android:paddingTop="4dp">
 
                 <ImageButton
                     android:id="@+id/nav_play"

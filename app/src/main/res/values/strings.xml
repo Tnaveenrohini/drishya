@@ -513,4 +513,5 @@
     <string name="other_folders">Other</string>
     <string name="search_folders">Folders · %1$d</string>
     <string name="search_videos">Videos · %1$d</string>
+    <string name="new_badge_caps" translatable="false">NEW</string>
 </resources>

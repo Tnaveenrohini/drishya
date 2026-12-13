@@ -79,10 +79,10 @@ class VideoRowAdapter(
     override fun onBindViewHolder(h: VH, position: Int) {
         val v = videos[position]
         val key = v.uri.toString()
-        h.name.text = v.name
+        h.name.text = v.title
         h.duration.text = formatTime(v.durationMs)
-        val date = if (!homeCard && v.dateAdded > 0) dateFormat.format(Date(v.dateAdded * 1000)) else ""
-        h.meta.text = listOf(v.quality.orEmpty(), formatSize(v.sizeBytes), date).filter { it.isNotEmpty() }.joinToString(" · ")
+        h.meta.text = listOf(v.quality.orEmpty(), formatSize(v.sizeBytes), if (homeCard) "" else v.folder)
+            .filter { it.isNotEmpty() }.joinToString(" · ")
         h.badge.visibility = if (isNew(v)) View.VISIBLE else View.GONE
         val saved = resume.getLong(key, 0L)
         if (saved > 5000 && v.durationMs > 0) {
@@ -288,7 +288,7 @@ class ContinueAdapter(
     override fun getItemCount() = 1
 
     override fun onBindViewHolder(h: VH, position: Int) {
-        h.title.text = video.name
+        h.title.text = video.title
         h.sub.text = sub
         h.duration.text = formatTime(video.durationMs)
         h.duration.visibility = if (video.durationMs > 0) View.VISIBLE else View.GONE
@@ -432,6 +432,7 @@ class ShelfAdapter(
             val track: View = v.findViewById(R.id.sc_track)
             val prog: View = v.findViewById(R.id.sc_prog)
             val name: TextView = v.findViewById(R.id.sc_name)
+            val meta: TextView = v.findViewById(R.id.sc_meta)
         }
 
         override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): CH {
@@ -450,7 +451,8 @@ class ShelfAdapter(
 
         override fun onBindViewHolder(h: CH, position: Int) {
             val v = videos[position]
-            h.name.text = v.name
+            h.name.text = v.title
+            h.meta.text = listOf(v.quality.orEmpty(), formatSize(v.sizeBytes)).filter { it.isNotEmpty() }.joinToString(" · ")
             h.dur.text = formatTime(v.durationMs)
             h.badge.visibility = if (isNew(v)) View.VISIBLE else View.GONE
             val saved = resume.getLong(v.uri.toString(), 0L)
@@ -850,6 +852,7 @@ class BannerAdapter(
 class SectionAdapter(
     private val title: String,
     private val action: String?,
+    private val mutedAction: Boolean = false,
     private val onAction: () -> Unit,
 ) : RecyclerView.Adapter<RecyclerView.ViewHolder>() {
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): RecyclerView.ViewHolder {
@@ -858,10 +861,10 @@ class SectionAdapter(
         val row = android.widget.LinearLayout(c)
         row.orientation = android.widget.LinearLayout.HORIZONTAL
         row.gravity = android.view.Gravity.CENTER_VERTICAL
-        row.setPadding((20 * d).toInt(), (14 * d).toInt(), (12 * d).toInt(), (6 * d).toInt())
+        row.setPadding((20 * d).toInt(), (22 * d).toInt(), (12 * d).toInt(), (4 * d).toInt())
         row.layoutParams = RecyclerView.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
         row.addView(TextView(c).apply {
-            textSize = 17f
+            textSize = 19f
             setTypeface(null, Typeface.BOLD)
             setTextColor(UiColors.text(c))
             maxLines = 1
@@ -883,6 +886,8 @@ class SectionAdapter(
         val a = row.getChildAt(1) as TextView
         a.text = action ?: ""
         a.visibility = if (action == null) View.GONE else View.VISIBLE
+        a.setTextColor(if (mutedAction) UiColors.muted(a.context) else UiColors.accent(a.context))
+        a.setTypeface(null, if (mutedAction) Typeface.NORMAL else Typeface.BOLD)
         a.setOnClickListener { onAction() }
     }
 }
@@ -1105,5 +1110,44 @@ class FolderSummaryAdapter(
         card.addView(bar, android.widget.LinearLayout.LayoutParams(-1, dp(8)).apply { topMargin = dp(10) })
         card.addView(legend, android.widget.LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(8) })
         h.itemView.contentDescription = c.getString(R.string.folders_summary, videos, folders) + ", " + formatSize(totalBytes)
+    }
+}
+
+
+/** Folders tab rows, as in the design: the tile colour follows the folder kind. */
+class FolderRowAdapter(private val rows: List<Row>) : RecyclerView.Adapter<FolderRowAdapter.VH>() {
+    class VH(v: View) : RecyclerView.ViewHolder(v) {
+        val icon: ImageView = v.findViewById(R.id.fr_icon)
+        val name: TextView = v.findViewById(R.id.fr_name)
+        val meta: TextView = v.findViewById(R.id.fr_meta)
+        val badge: TextView = v.findViewById(R.id.fr_badge)
+    }
+
+    override fun onCreateViewHolder(parent: ViewGroup, viewType: Int) =
+        VH(LayoutInflater.from(parent.context).inflate(R.layout.item_folder_row, parent, false))
+
+    override fun getItemCount() = rows.size
+
+    override fun onBindViewHolder(h: VH, position: Int) {
+        val r = rows[position]
+        val c = h.itemView.context
+        h.name.text = r.name
+        h.meta.text = r.sub
+        h.badge.text = r.badge.orEmpty()
+        h.badge.visibility = if (r.badge.isNullOrEmpty()) View.GONE else View.VISIBLE
+        val accent = UiColors.accent(c)
+        val (bg, fg) = when (r.icon) {
+            R.drawable.ic_camera -> androidx.core.graphics.ColorUtils.setAlphaComponent(accent, 0x29) to accent
+            R.drawable.ic_film -> 0x2E5D86F2 to 0xFF8EAAF7.toInt()
+            R.drawable.ic_chat -> 0x2E3FB950 to 0xFF6FD17E.toInt()
+            else -> UiColors.surface2(c) to UiColors.text(c)
+        }
+        h.icon.setImageResource(r.icon)
+        h.icon.imageTintList = android.content.res.ColorStateList.valueOf(fg)
+        h.icon.background = android.graphics.drawable.GradientDrawable().apply {
+            setColor(bg); cornerRadius = 16 * c.resources.displayMetrics.density
+        }
+        h.itemView.contentDescription = listOf(r.name, r.sub, r.badge.orEmpty()).filter { it.isNotEmpty() }.joinToString(", ")
+        h.itemView.setOnClickListener { r.onClick() }
     }
 }

@@ -440,7 +440,13 @@ class MainActivity : AppCompatActivity() {
                     openAlbum = null
                     openArtist = null
                 } else {
-                    tab = t.position
+                    // Chips: Videos, Folders, Music, Playlists (the design's order)
+                    when (t.position) {
+                        1 -> { tab = 0; foldersOpen = true; openFolder = null }
+                        2 -> { bottomNav.selectedItemId = R.id.nav_music; return }
+                        3 -> tab = 2
+                        else -> tab = 0
+                    }
                 }
                 stopSelecting(render = false)
                 render()
@@ -539,10 +545,13 @@ class MainActivity : AppCompatActivity() {
         val context = dock.context
         val surface = UiColors.surface(context)
         val stroke = androidx.core.graphics.ColorUtils.setAlphaComponent(UiColors.line(context), 228)
-        dock.background = android.graphics.drawable.LayerDrawable(arrayOf(
-            dockPill(androidx.core.graphics.ColorUtils.setAlphaComponent(surface, 232), 36, stroke),
+        // Full-width bar with a hairline on top; the active tab gets a soft pill behind its icon.
+        val bar = android.graphics.drawable.LayerDrawable(arrayOf(
+            android.graphics.drawable.ColorDrawable(UiColors.line(context)),
+            android.graphics.drawable.ColorDrawable(surface),
             dockIndicator,
-        ))
+        )).apply { setLayerInset(1, 0, dockDp(1).coerceAtLeast(1), 0, 0) }
+        dock.background = bar
         val tintRipple = android.content.res.ColorStateList.valueOf(
             androidx.core.graphics.ColorUtils.setAlphaComponent(UiColors.text(context), 36)
         )
@@ -571,7 +580,7 @@ class MainActivity : AppCompatActivity() {
                 setImageResource(item.icon)
                 importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
             }
-            cell.addView(icon, LinearLayout.LayoutParams(dockDp(21), dockDp(21)))
+            cell.addView(icon, LinearLayout.LayoutParams(dockDp(22), dockDp(22)))
             val label = TextView(context).apply {
                 text = getString(item.label)
                 gravity = android.view.Gravity.CENTER
@@ -580,12 +589,10 @@ class MainActivity : AppCompatActivity() {
                 importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
                 setPadding(dockDp(2), 0, dockDp(2), 0)
             }
-            androidx.core.widget.TextViewCompat.setAutoSizeTextTypeUniformWithConfiguration(
-                label, 9, 12, 1, android.util.TypedValue.COMPLEX_UNIT_SP
-            )
+            label.textSize = 11f
             cell.addView(label, LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, dockDp(20)
-            ).apply { topMargin = dockDp(5) })
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply { topMargin = dockDp(8) })
             dock.addView(cell, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f).apply {
                 marginStart = dockDp(2)
                 marginEnd = dockDp(2)
@@ -629,28 +636,29 @@ class MainActivity : AppCompatActivity() {
 
     private fun updateDock(selected: Int, animate: Boolean = true) {
         val context = findViewById<View>(R.id.nav_dock).context
-        val accent = dockAccent().color(context)
+        val accent = dockAccent().color(this)   // the activity's theme carries the app colour
         val muted = UiColors.muted(context)
-        val text = UiColors.text(context)
-        val highlighted = accent
+        val highlighted = androidx.core.graphics.ColorUtils.setAlphaComponent(accent, 0x29)
         dockCells.forEach { cell ->
             val active = cell.tag == selected
             cell.isSelected = active
             if (active && cell.width > 0 && cell.height > 0) {
                 val moved = lastDockSelection != View.NO_ID && selected != lastDockSelection
+                val iconView = cell.getChildAt(0)
+                val cx = cell.left + cell.width / 2f
+                val top = cell.top + iconView.top - dockDp(4).toFloat()
                 dockIndicator.move(
-                    android.graphics.RectF(cell.left.toFloat(), (cell.top + dockDp(2)).toFloat(),
-                        cell.right.toFloat(), (cell.bottom - dockDp(2)).toFloat()),
-                    highlighted, dockDp(28).toFloat(),
+                    android.graphics.RectF(cx - dockDp(28), top, cx + dockDp(28), top + dockDp(30)),
+                    highlighted, dockDp(15).toFloat(),
                     animate && moved,
                 )
                 if (animate && moved) animateDockIcon(cell.getChildAt(0) as ImageView)
             }
             (cell.getChildAt(0) as ImageView).imageTintList =
-                android.content.res.ColorStateList.valueOf(if (active) UiColors.onAccent(context) else muted)
+                android.content.res.ColorStateList.valueOf(if (active) accent else muted)
             (cell.getChildAt(1) as TextView).apply {
-                setTextColor(if (active) UiColors.onAccent(context) else muted)
-                setTypeface(null, if (active) android.graphics.Typeface.BOLD else android.graphics.Typeface.NORMAL)
+                setTextColor(if (active) accent else muted)
+                setTypeface(null, android.graphics.Typeface.BOLD)
             }
         }
         lastDockSelection = selected
@@ -789,7 +797,7 @@ class MainActivity : AppCompatActivity() {
         tabsRebuilding = true
         tabs.removeAllTabs()
         val labels = if (music) listOf(R.string.tab_songs, R.string.tab_albums, R.string.tab_artists)
-        else listOf(R.string.tab_home, R.string.all_videos, R.string.tab_playlists, R.string.tab_recent)
+        else listOf(R.string.title_videos, R.string.tab_folders, R.string.tab_music, R.string.tab_playlists)
         labels.forEach { res ->
             // Each tab is its own chip, sized to its label (no clipped text)
             val chip = TextView(this)
@@ -804,7 +812,7 @@ class MainActivity : AppCompatActivity() {
             chip.layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, dockDp(44))
             tabs.addTab(tabs.newTab().setCustomView(chip))
         }
-        val sel = if (music) musicTab else tab
+        val sel = if (music) musicTab else localChip()
         tabs.getTabAt(sel)?.select()
         tabsRebuilding = false
     }
@@ -975,12 +983,15 @@ class MainActivity : AppCompatActivity() {
             render()
             return
         }
+        // From a top-level page (Folders, Playlists, All videos) back goes to Videos home.
+        val topLevel = openPlaylist == null && openAlbum == null && openArtist == null && !privateOpen
         foldersOpen = false
         openFolder = null
         openPlaylist = null
         openAlbum = null
         openArtist = null
         privateOpen = false
+        if (topLevel) tab = 0
         render()
     }
 
@@ -1084,8 +1095,8 @@ class MainActivity : AppCompatActivity() {
     private fun render() {
         val server = openServer
         val inside = openFolder != null || openPlaylist != null || server != null ||
-            openAlbum != null || openArtist != null || privateOpen || foldersOpen
-        backCallback.isEnabled = inside || selecting || searchActive || query.isNotBlank()
+            openAlbum != null || openArtist != null || privateOpen
+        backCallback.isEnabled = inside || foldersOpen || tab != 0 || selecting || searchActive || query.isNotBlank()
 
         setHeroTop(false)
         header.visibility = if (selecting) View.GONE else View.VISIBLE
@@ -1105,6 +1116,14 @@ class MainActivity : AppCompatActivity() {
         searchBox.visibility = if (showSearch) View.VISIBLE else View.GONE
         btnSearch.visibility = if (canSearch && !allVideoSearch) View.VISIBLE else View.GONE
         if (local || music) setupTabs(music)
+        if (local && tabsMusic == false) {
+            val want = localChip()
+            if (tabs.selectedTabPosition != want) {
+                tabsRebuilding = true
+                tabs.getTabAt(want)?.select()
+                tabsRebuilding = false
+            }
+        }
         tabs.visibility = if ((local || music) && !inside && !selecting) View.VISIBLE else View.GONE
         if (selecting) selCount.text = getString(R.string.selected_count, selected.size)
 
@@ -1115,7 +1134,6 @@ class MainActivity : AppCompatActivity() {
             openAlbum != null -> openAlbum
             openArtist != null -> openArtist
             privateOpen -> getString(R.string.private_folder)
-            foldersOpen -> getString(R.string.tab_folders)
             section == Section.MUSIC -> getString(R.string.tab_music)
             section == Section.NETWORK && inside -> getString(R.string.tab_network)
             section == Section.NETWORK -> getString(R.string.app_name)
@@ -1123,8 +1141,16 @@ class MainActivity : AppCompatActivity() {
             else -> getString(R.string.app_name)
         }
         val wordmark = !inside && !selecting && !music
-        bigTitle.textSize = if (wordmark) 34f else 26f  // room for the icon on narrow phones
-        bigTitle.letterSpacing = if (wordmark) -.05f else 0f
+        bigTitle.textSize = if (wordmark) 28f else 24f
+        bigTitle.letterSpacing = if (wordmark) -.03f else -.02f
+        val appName = getString(R.string.app_name)
+        if (wordmark && bigTitle.text.toString() == appName && appName.contains(' ')) {
+            // "Filmi" in the app colour, "Play" in the text colour
+            val first = appName.substringBefore(' ')
+            bigTitle.text = android.text.SpannableString(appName).apply {
+                setSpan(android.text.style.ForegroundColorSpan(UiColors.accent(this@MainActivity)), 0, first.length, 0)
+            }
+        }
         // The Filmi Play icon sits beside the wordmark on every top-level page.
         headerAppIcon.visibility = if (wordmark) View.VISIBLE else View.GONE
         // Kids mode: no bottom bar, no select / delete; the menu button becomes "exit" (PIN)
@@ -1230,11 +1256,8 @@ class MainActivity : AppCompatActivity() {
         if (music != null && videoFilters.isDefault) {
             parts += SongContinueAdapter(music) { startActivity(Intent(this, MusicActivity::class.java)) }
         }
-        if (resume == null && music == null && videoFilters.isDefault && !ongoingVideo) {
-            val folders = allVideos.asSequence().map { it.folder }.distinct().count()
-            parts += HomeOverviewAdapter(allVideos.size, folders) { openLocalTab(1) }
-        }
-        parts += videoFilterBar()
+        // Filters live on the All videos page; Home keeps to the design's four blocks.
+        if (!videoFilters.isDefault) parts += videoFilterBar()
         val newest = allVideos.sortedByDescending { it.dateAdded }
         if (videoFilters.isDefault) {
             parts += ShelfAdapter(
@@ -1246,9 +1269,11 @@ class MainActivity : AppCompatActivity() {
         }
         val listed = if (videoFilters.isDefault) sorted(allVideos) else filterVideos(newest, "", videoFilters)
         val shown = listed.take(HOME_LIST_LIMIT)
+        val more = listed.size > shown.size
         parts += SectionAdapter(
             getString(if (videoFilters.isDefault) R.string.all_videos else R.string.command_suggestions),
-            if (listed.size > shown.size) getString(R.string.see_all) else getString(R.string.count_videos, listed.size),
+            if (more) getString(R.string.see_all) else getString(R.string.count_videos, listed.size),
+            mutedAction = !more,
         ) { openLocalTab(1) }
         if (shown.isEmpty()) {
             parts += SectionTitleAdapter(getString(R.string.command_no_matches))
@@ -1265,8 +1290,7 @@ class MainActivity : AppCompatActivity() {
         }
         shownVideos = shown
         recycler.adapter = androidx.recyclerview.widget.ConcatAdapter(parts)
-        subTitle.text = getString(R.string.afterlight_library)
-        subTitle.visibility = View.VISIBLE
+        subTitle.visibility = View.GONE
     }
 
     /** Home hero full screen on/off: root top padding + list top gap. */
@@ -1361,7 +1385,7 @@ class MainActivity : AppCompatActivity() {
             if (exposeFilters) parts += videoFilterBar()
             if (folderHits.isNotEmpty()) {
                 parts += SectionTitleAdapter(getString(R.string.search_folders, folderHits.size))
-                parts += RowAdapter(folderHits)
+                parts += FolderRowAdapter(folderHits)
                 parts += SectionTitleAdapter(getString(R.string.search_videos, list.size))
             }
             parts += if (list.isEmpty()) SectionTitleAdapter(getString(R.string.command_no_matches)) else rows
@@ -1372,11 +1396,11 @@ class MainActivity : AppCompatActivity() {
     private fun showFolders() {
         hideEmpty()
         val groups = allVideos.groupBy { it.folder }
-        subTitle.text = getString(R.string.count_summary, allVideos.size, groups.size)
+        subTitle.visibility = View.GONE
         val bySize = groups.map { (name, vids) -> name to vids.sumOf { it.sizeBytes } }.sortedByDescending { it.second }
         recycler.adapter = androidx.recyclerview.widget.ConcatAdapter(
             FolderSummaryAdapter(allVideos.size, groups.size, bySize.sumOf { it.second }, bySize.take(3)),
-            RowAdapter(folderRows(allVideos)),
+            FolderRowAdapter(folderRows(allVideos)),
         )
     }
 
@@ -1992,14 +2016,20 @@ class MainActivity : AppCompatActivity() {
             .show()
     }
 
-    /** Jump to the Videos section on a given chip (2 = Playlists, 3 = Recent). */
+    /** Jump to a Videos page (1 = all videos, 2 = Playlists, 3 = Recent); the chip row follows. */
     private fun openLocalTab(i: Int) {
         closeSearch()
         foldersOpen = false
         tab = i
         bottomNav.selectedItemId = R.id.nav_local
-        tabs.getTabAt(i)?.select()
         render()
+    }
+
+    /** Which chip is lit: Folders while browsing folders, Playlists on that page, else Videos. */
+    private fun localChip() = when {
+        foldersOpen -> 1
+        tab == 2 -> 3
+        else -> 0
     }
 
     private fun currentBackdrop() = AppBackdrop.read(settings.getString(AppBackdrop.PREF, null))

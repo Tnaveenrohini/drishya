@@ -19,6 +19,9 @@ data class Video(
     val dateAdded: Long = 0L,
 )
 
+/** The name as shown in lists: without the file extension. */
+val Video.title: String get() = name.substringBeforeLast('.', name).ifBlank { name }
+
 data class Playlist(val key: String, val uris: List<String>) {
     val isFavourites get() = key == Library.FAVOURITES
 }
