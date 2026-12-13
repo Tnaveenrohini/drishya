@@ -1,0 +1,97 @@
+name: Build Filmi Play 2.25.21 for Play Internal Testing
+on:
+  push:
+    branches: [qa/filmi-play-22521-internal]
+permissions:
+  contents: read
+jobs:
+  bundle:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Verify and apply the private source changes
+        env:
+          PATCH_PASSWORD: ${{ secrets.FILMI_22520_INTERNAL_PATCH_ONETIME }}
+        run: |
+          set -euo pipefail
+          umask 077
+          test -n "$PATCH_PASSWORD"
+          patch="$RUNNER_TEMP/filmi-private.patch"
+          trap 'rm -f "$patch"' EXIT
+          openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -a -A -in .release-transfer/filmi-22521.enc -out "$patch" -pass env:PATCH_PASSWORD
+          unset PATCH_PASSWORD
+          printf '%s  %s\n' 14b13adf8249f07b8e15c3ee9d266804eefbb86fe0f671cf334f8864e9fbdaf1 "$patch" | sha256sum --check --status
+          git apply --check "$patch"
+          git apply "$patch"
+      - name: Build and sign Play bundle
+        env:
+          KEYSTORE_B64: ${{ secrets.FLIKK_KEYSTORE }}
+          FLIKK_KEY_PASSWORD: ${{ secrets.FLIKK_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          umask 077
+          test -n "$KEYSTORE_B64" && test -n "$FLIKK_KEY_PASSWORD"
+          export FLIKK_KEYSTORE_FILE="$RUNNER_TEMP/nexplay-upload.p12"
+          trap 'rm -f "$FLIKK_KEYSTORE_FILE"' EXIT
+          printf '%s' "$KEYSTORE_B64" | base64 -d > "$FLIKK_KEYSTORE_FILE"
+          unset KEYSTORE_B64
+          ./gradlew :app:bundleRelease --no-daemon --stacktrace
+      - name: Verify and encrypt the signed Android App Bundle
+        run: |
+          set -euo pipefail
+          aab=app/build/outputs/bundle/release/app-release.aab
+          unzip -tq "$aab"
+          LC_ALL=C jarsigner -verify -certs "$aab" | tee "$RUNNER_TEMP/bundle-signing.txt"
+          grep -F 'jar verified.' "$RUNNER_TEMP/bundle-signing.txt"
+          LC_ALL=C keytool -printcert -jarfile "$aab" | tr -d ':' | tr A-Z a-z | grep -F '0b206acd44810b36c650bbbecf4aa662cfd2784fa5b36102a862b5a3454d3534'
+          bt=$(find "$HOME/.gradle/caches/modules-2/files-2.1/com.android.tools.build/bundletool" -type f -name 'bundletool-*.jar' | sort -V | tail -1)
+          libs=$(find "$HOME/.gradle/caches/modules-2/files-2.1" -type f -name '*.jar' | paste -sd:)
+          java -cp "$bt:$libs" com.android.tools.build.bundletool.BundleToolMain validate --bundle="$aab"
+          java -cp "$bt:$libs" com.android.tools.build.bundletool.BundleToolMain dump manifest --bundle="$aab" > "$RUNNER_TEMP/manifest.txt"
+          grep -F 'package="com.nexwavestudio.nexplay"' "$RUNNER_TEMP/manifest.txt"
+          grep -F 'android:versionCode="73"' "$RUNNER_TEMP/manifest.txt"
+          grep -F 'android:versionName="2.25.21"' "$RUNNER_TEMP/manifest.txt"
+          sha256sum "$aab"
+          cat > "$RUNNER_TEMP/afterlight-transfer.crt" <<'PEM'
+          -----BEGIN CERTIFICATE-----
+          MIIEQTCCAqmgAwIBAgIUK+OISno4jcFoGOSntusYJwXEy2YwDQYJKoZIhvcNAQEL
+          BQAwMDEuMCwGA1UEAwwlRmlsbWkgUGxheSBidWlsZCA3MyBpbnRlcm5hbCB0cmFu
+          c2ZlcjAeFw0yNjEyMTMwNjQ4NDRaFw0yNjEyMTYwNjQ4NDRaMDAxLjAsBgNVBAMM
+          JUZpbG1pIFBsYXkgYnVpbGQgNzMgaW50ZXJuYWwgdHJhbnNmZXIwggGiMA0GCSqG
+          SIb3DQEBAQUAA4IBjwAwggGKAoIBgQCv4M3s5kN6LyWd3wFQ/PjSkn7JPncqaW6V
+          pG58msY4RlA6gUUNgSIYM2CyAmtIlzuy07Y8xbFEGHmVG6VS7ioS7pOn08CLj6Ui
+          nNXfo2xpsy4hH0YtqE7vMMfyjl4lbnV/b1vy7JpkKFd4jcBgYvOqS/gOOp3XC7Hg
+          MfS7zHw7CG8DBvZFxJRN2Gp2Ek2XHSRBElbUcgdznEskXnfCm6cbjUAyaiwRLF5k
+          IYT27n1P1/DgXGEkzcPmwrNR+YgO+BEDPtrtIDir09jF2hfcU+qVUVKPMWR8II4W
+          yxqQbLffXyyg/VHe/ie/FQnHXHFZ0NRyATlZsyWIAYst8T5YQtTvwIfS5y/YNbzh
+          IrbPW6VFZk3cyW5Ou+2HOxiFoR935qP4agUyzVaA2u3dh8ECVobETIuNJVWGUF64
+          afZmPNp4kzZqKBJ38jv381kWzoOgCamHu+b1Rj+X1Btjn/OT1OY1FFm36Ud1EKvN
+          M1P5wb0qGS3oeScrkispGGm+pukTF0sCAwEAAaNTMFEwHQYDVR0OBBYEFBVL18uY
+          UstlIT75LyxiC492JpzBMB8GA1UdIwQYMBaAFBVL18uYUstlIT75LyxiC492JpzB
+          MA8GA1UdEwEB/wQFMAMBAf8wDQYJKoZIhvcNAQELBQADggGBAEZcqRY2QE/bU/y5
+          gN8z7CMRG+XOFBcsfqpxdgsYZKl14lfK/szKS9bmQfBjLEO633DwhEXcKNfevL3r
+          sk0W5b2wCJJR6nfuhDVc+MHmFbi9icDoa/zzoJfgNuRHOQfzSCQE+IOpZekCbolj
+          m+FDFyhGysPPgHnlNcC4u2gRYOgnQfqG0o9wUgxXjVGQP4P4B891QeVzCdBL8rdT
+          rUPrLYtNu3dLsSlmUPVOSwer1xKTgRhDOLWH7tHTX8SdEkWX9MAcu8677fZY6nI2
+          4pf5HU18Vxp5wDTqryyr+Btrq3ijBz3VNaHfe9HE5/TAOLpTZBzyGNR/Uf2cqnOD
+          sCBQT1cKBRrejmk1md80Izew3cgAMvmkFpxLgN1MfRLW28tJqKegGfUsYnMOH+mu
+          5Ka3sC4pZzPzgmAzLzjvWPkF8ZiHJ1V9yFQYflv9qngCbdS4LunAtOooHqjNeZzS
+          JYSIIgWDZbfxy8XkCmnMd/jB7Yf1dt3UHwtNuFNQookrPsx4aQ==
+          -----END CERTIFICATE-----
+          PEM
+          openssl cms -encrypt -binary -aes-256-gcm -in "$aab" -outform DER -out "$RUNNER_TEMP/Filmi-Play-v2.25.21.aab.cms" "$RUNNER_TEMP/afterlight-transfer.crt"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Filmi-Play-v22521-internal-encrypted
+          path: ${{ runner.temp }}/Filmi-Play-v2.25.21.aab.cms
+          retention-days: 1
+          if-no-files-found: error
+          compression-level: 0
