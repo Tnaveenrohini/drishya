@@ -490,4 +490,21 @@
     <string name="play_audio_unsupported">This audio format isn\'t supported. Playing video without sound.</string>
     <string name="play_retrying">Connection lost. Retrying…</string>
     <string name="play_error_skipped">Couldn\'t play (%s). Skipped to the next video.</string>
+    <string name="continue_playing">Continue playing</string>
+    <string name="recently_added">Recently added</string>
+    <string name="pause">Pause</string>
+    <string name="time_left_quality">%1$s left · %2$s</string>
+    <string name="app_colour">App colour</string>
+    <string name="app_colour_detail">Buttons, progress bars and highlights</string>
+    <string name="accent_gold">Filmi gold</string>
+    <string name="accent_saffron">Saffron</string>
+    <string name="accent_blue">Royal blue</string>
+    <string name="accent_green">Green</string>
+    <string name="accent_rose">Rose</string>
+    <string name="accent_teal">Teal</string>
+    <string name="accent_violet">Violet</string>
+    <string name="accent_red">Red</string>
+    <string name="accent_custom">Custom shade</string>
+    <string name="accent_custom_detail">Pick any of 24 shades</string>
+    <string name="accent_shade">Shade %1$d</string>
 </resources>

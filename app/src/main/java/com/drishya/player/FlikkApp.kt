@@ -9,6 +9,7 @@ class FlikkApp : Application() {
     override fun onCreate() {
         super.onCreate()
         androidx.appcompat.app.AppCompatDelegate.setDefaultNightMode(AppAppearance.current(this).nightMode)
+        AccentColour.load(this)
         val previous = Thread.getDefaultUncaughtExceptionHandler()
         Thread.setDefaultUncaughtExceptionHandler { t, e ->
             try {

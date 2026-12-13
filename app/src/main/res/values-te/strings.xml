@@ -348,4 +348,21 @@
     <string name="play_audio_unsupported">ఈ ఆడియో ఫార్మాట్ సపోర్ట్ కాదు. సౌండ్ లేకుండా వీడియో ప్లే అవుతోంది.</string>
     <string name="play_retrying">కనెక్షన్ పోయింది. మళ్లీ ప్రయత్నిస్తోంది…</string>
     <string name="play_error_skipped">ప్లే కాలేదు (%s). తర్వాతి వీడియోకి వెళ్లింది.</string>
+    <string name="continue_playing">వినడం కొనసాగించండి</string>
+    <string name="recently_added">ఇటీవల జోడించినవి</string>
+    <string name="pause">పాజ్</string>
+    <string name="time_left_quality">%1$s మిగిలింది · %2$s</string>
+    <string name="app_colour">యాప్ రంగు</string>
+    <string name="app_colour_detail">బటన్లు, ప్రోగ్రెస్ బార్లు, హైలైట్లు</string>
+    <string name="accent_gold">ఫిల్మీ గోల్డ్</string>
+    <string name="accent_saffron">కాషాయం</string>
+    <string name="accent_blue">రాయల్ బ్లూ</string>
+    <string name="accent_green">ఆకుపచ్చ</string>
+    <string name="accent_rose">గులాబీ</string>
+    <string name="accent_teal">టీల్</string>
+    <string name="accent_violet">ఊదా</string>
+    <string name="accent_red">ఎరుపు</string>
+    <string name="accent_custom">మీకు నచ్చిన రంగు</string>
+    <string name="accent_custom_detail">24 షేడ్లలో ఏదైనా ఎంచుకోండి</string>
+    <string name="accent_shade">షేడ్ %1$d</string>
 </resources>

@@ -320,4 +320,21 @@
     <string name="tr_exists">टोरेंट पहले से सूची में है</string>
     <string name="tr_storage_unavailable">टोरेंट स्टोरेज उपलब्ध नहीं है</string>
     <string name="privacy_policy_title">गोपनीयता नीति</string>
+    <string name="continue_playing">सुनना जारी रखें</string>
+    <string name="recently_added">हाल ही में जोड़े गए</string>
+    <string name="pause">रोकें</string>
+    <string name="time_left_quality">%1$s बाकी · %2$s</string>
+    <string name="app_colour">ऐप का रंग</string>
+    <string name="app_colour_detail">बटन, प्रोग्रेस बार और हाइलाइट</string>
+    <string name="accent_gold">फ़िल्मी गोल्ड</string>
+    <string name="accent_saffron">केसरिया</string>
+    <string name="accent_blue">रॉयल ब्लू</string>
+    <string name="accent_green">हरा</string>
+    <string name="accent_rose">गुलाबी</string>
+    <string name="accent_teal">टील</string>
+    <string name="accent_violet">बैंगनी</string>
+    <string name="accent_red">लाल</string>
+    <string name="accent_custom">अपना रंग</string>
+    <string name="accent_custom_detail">24 शेड में से कोई भी चुनें</string>
+    <string name="accent_shade">शेड %1$d</string>
 </resources>

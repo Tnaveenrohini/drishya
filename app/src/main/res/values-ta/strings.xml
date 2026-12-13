@@ -323,4 +323,21 @@
     <string name="play_audio_unsupported">இந்த ஆடியோ வடிவம் ஆதரிக்கப்படவில்லை. ஒலி இல்லாமல் வீடியோ இயங்குகிறது.</string>
     <string name="play_retrying">இணைப்பு துண்டிக்கப்பட்டது. மீண்டும் முயல்கிறது…</string>
     <string name="play_error_skipped">இயக்க முடியவில்லை (%s). அடுத்த வீடியோவுக்குச் சென்றது.</string>
+    <string name="continue_playing">தொடர்ந்து கேளுங்கள்</string>
+    <string name="recently_added">சமீபத்தில் சேர்க்கப்பட்டவை</string>
+    <string name="pause">இடைநிறுத்து</string>
+    <string name="time_left_quality">%1$s மீதம் · %2$s</string>
+    <string name="app_colour">ஆப் நிறம்</string>
+    <string name="app_colour_detail">பொத்தான்கள், முன்னேற்றப் பட்டைகள்</string>
+    <string name="accent_gold">ஃபில்மி தங்கம்</string>
+    <string name="accent_saffron">காவி</string>
+    <string name="accent_blue">ராயல் நீலம்</string>
+    <string name="accent_green">பச்சை</string>
+    <string name="accent_rose">ரோஜா</string>
+    <string name="accent_teal">டீல்</string>
+    <string name="accent_violet">ஊதா</string>
+    <string name="accent_red">சிவப்பு</string>
+    <string name="accent_custom">தனிப்பயன் நிறம்</string>
+    <string name="accent_custom_detail">24 நிறங்களில் ஒன்றைத் தேர்வு செய்யுங்கள்</string>
+    <string name="accent_shade">நிறம் %1$d</string>
 </resources>

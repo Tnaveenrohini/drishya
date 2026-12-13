@@ -223,7 +223,7 @@
                     android:padding="16dp"
                     android:scaleType="fitCenter"
                     android:src="@drawable/ic_pause"
-                    android:tint="#160A33" />
+                    android:tint="?attr/flikkOnAccent" />
 
                 <TextView
                     android:id="@+id/btn_fwd"
@@ -277,8 +277,8 @@
                     app:bar_height="5dp"
                     app:buffered_color="#66FFFFFF"
                     app:played_ad_marker_color="#8A8A8A"
-                    app:played_color="@color/filmi_gold"
-                    app:scrubber_color="@color/filmi_gold"
+                    app:played_color="?attr/flikkAccent"
+                    app:scrubber_color="?attr/flikkAccent"
                     app:scrubber_dragged_size="22dp"
                     app:scrubber_enabled_size="16dp"
                     app:unplayed_color="#38FFFFFF" />

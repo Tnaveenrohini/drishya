@@ -114,6 +114,7 @@ class MainActivity : AppCompatActivity() {
     private val netIo = Executors.newSingleThreadExecutor()
     private val resumePrefs by lazy { getSharedPreferences(Prefs.RESUME, MODE_PRIVATE) }
     private val searchRender = Runnable { if (!isDestroyed) render() }
+    private companion object { const val HOME_LIST_LIMIT = 40 }
     private val settings by lazy { getSharedPreferences(Prefs.SETTINGS, MODE_PRIVATE) }
 
     private val wallpaperLauncher =
@@ -1182,38 +1183,47 @@ class MainActivity : AppCompatActivity() {
 
     // ------------------------------------------------------------ Home: hero + chips + shelves
 
-    /** Command Bar: real library suggestions, fast filters, and folder shortcuts. */
+    /** Home: Continue watching, Continue playing, Recently added and the full video list. */
     private fun showHome() {
         hideEmpty()
         val parts = ArrayList<RecyclerView.Adapter<out RecyclerView.ViewHolder>>()
-        val groups = allVideos.groupBy { it.folder }.entries
-            .sortedWith(compareByDescending<Map.Entry<String, List<Video>>> { it.value.size }.thenBy { it.key.lowercase() })
         val ongoingVideo = PlayerHolder.miniVideo && (PlayerHolder.peek()?.mediaItemCount ?: 0) > 0
         val resume = if (ongoingVideo || !videoFilters.isDefault) null else homeResume()
         if (resume != null) {
             val (video, position) = resume
-            val subtitle = if (video.durationMs > 0L) {
+            val left = if (video.durationMs > 0L) {
                 getString(R.string.time_left, formatTime(video.durationMs - position))
             } else {
                 getString(R.string.paused_at, formatTime(position))
             }
-            parts += ContinueAdapter(video, position, subtitle) { openPlayer(listOf(video), 0) }
-        } else if (videoFilters.isDefault && !ongoingVideo) {
-            parts += HomeOverviewAdapter(allVideos.size, groups.size) { openLocalTab(1) }
+            parts += ContinueAdapter(video, position, "$left · ${video.folder}") { openPlayer(listOf(video), 0) }
+        }
+        // Continue playing: a song loaded in the shared player (playing or paused).
+        val music = PlayerHolder.peek()?.takeIf {
+            it.currentMediaItem?.mediaMetadata?.mediaType == androidx.media3.common.MediaMetadata.MEDIA_TYPE_MUSIC
+        }
+        if (music != null && videoFilters.isDefault) {
+            parts += SongContinueAdapter(music) { startActivity(Intent(this, MusicActivity::class.java)) }
+        }
+        if (resume == null && music == null && videoFilters.isDefault && !ongoingVideo) {
+            val folders = allVideos.asSequence().map { it.folder }.distinct().count()
+            parts += HomeOverviewAdapter(allVideos.size, folders) { openLocalTab(1) }
         }
         parts += videoFilterBar()
         val newest = allVideos.sortedByDescending { it.dateAdded }
-        val filtered = if (videoFilters.isDefault) {
-            val recent = Library.recent(this, allVideos)
-                .filter { resumePrefs.getLong(it.uri.toString(), 0L) > 5000L }
-            (recent + newest).distinctBy { it.uri }
-        } else {
-            filterVideos(newest, "", videoFilters)
+        if (videoFilters.isDefault) {
+            parts += ShelfAdapter(
+                getString(R.string.recently_added), newest.take(12), resumePrefs, portrait = false,
+                isNew = { isNew(it) }, onSeeAll = { openLocalTab(1) },
+                onClick = { i -> openPlayer(newest.take(12), i) },
+                onLongClick = { i -> videoMenu(newest[i]) },
+            )
         }
-        val shown = filtered.take(3)
+        val listed = if (videoFilters.isDefault) sorted(allVideos) else filterVideos(newest, "", videoFilters)
+        val shown = listed.take(HOME_LIST_LIMIT)
         parts += SectionAdapter(
-            getString(if (videoFilters.isDefault) R.string.afterlight_device else R.string.all_videos),
-            getString(R.string.see_all),
+            getString(if (videoFilters.isDefault) R.string.all_videos else R.string.command_suggestions),
+            if (listed.size > shown.size) getString(R.string.see_all) else getString(R.string.count_videos, listed.size),
         ) { openLocalTab(1) }
         if (shown.isEmpty()) {
             parts += SectionTitleAdapter(getString(R.string.command_no_matches))
@@ -1223,25 +1233,11 @@ class MainActivity : AppCompatActivity() {
                 isNew = { isNew(it) },
                 selected = selected,
                 selecting = { false },
-                onClick = { i -> openPlayer(filtered, i) },
+                onClick = { i -> openPlayer(listed, i) },
                 onLongClick = { i -> videoMenu(shown[i]) },
                 onMore = { i -> videoMenu(shown[i]) },
-                homeCard = true,
             )
         }
-        parts += SectionAdapter(getString(R.string.command_jump_folders), getString(R.string.see_all)) {
-            closeSearch()
-            foldersOpen = true
-            render()
-        }
-        parts += CommandFolderAdapter(groups.take(3).map { item ->
-            CommandFolder(item.key, getString(R.string.count_videos, item.value.size)) {
-                closeSearch()
-                foldersOpen = true
-                openFolder = item.key
-                render()
-            }
-        })
         shownVideos = shown
         recycler.adapter = androidx.recyclerview.widget.ConcatAdapter(parts)
         subTitle.text = getString(R.string.afterlight_library)
@@ -1864,6 +1860,7 @@ class MainActivity : AppCompatActivity() {
             groups = listOf(
                 MeGroup(getString(R.string.appearance), listOf(
                     MeRow(getString(R.string.afterlight_theme), R.drawable.ic_sun, themeLabel()) { chooseTheme() },
+                    MeRow(getString(R.string.app_colour), R.drawable.ic_tune, appColourLabel()) { chooseAppColour() },
                     MeRow(getString(R.string.app_backdrop), R.drawable.ic_library, getString(currentBackdrop().label)) {
                         chooseWallpaper()
                     },
@@ -2043,6 +2040,45 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun themeLabel() = getString(AppAppearance.current(this).label)
+
+    private val presetNames = intArrayOf(
+        R.string.accent_gold, R.string.accent_saffron, R.string.accent_blue, R.string.accent_green,
+        R.string.accent_rose, R.string.accent_teal, R.string.accent_violet, R.string.accent_red,
+    )
+
+    private fun appColourLabel(): String {
+        val i = AccentColour.presets.indexOf(AccentColour.current)
+        return if (i >= 0) getString(presetNames[i]) else getString(R.string.accent_custom)
+    }
+
+    /** App colour: eight presets plus a custom shade; the whole app follows it. */
+    private fun chooseAppColour() {
+        val presets = AccentColour.presets
+        val custom = AccentColour.current.takeIf { it !in presets }
+        val options = presets.mapIndexed { i, c -> Afterlight.Option(getString(presetNames[i]), "", c.swatch) } +
+            Afterlight.Option(getString(R.string.accent_custom), getString(R.string.accent_custom_detail), custom?.swatch)
+        val selected = if (custom != null) presets.size else presets.indexOf(AccentColour.current)
+        Afterlight.choose(this, getString(R.string.app_colour), options, selected,
+            subtitle = getString(R.string.app_colour_detail)) { index ->
+            if (index < presets.size) useAppColour(presets[index]) else chooseCustomShade()
+        }
+    }
+
+    private fun chooseCustomShade() {
+        val hues = AccentColour.hues
+        val options = hues.mapIndexed { i, c -> Afterlight.Option(getString(R.string.accent_shade, i + 1), "", c.swatch) }
+        Afterlight.choose(this, getString(R.string.accent_custom), options,
+            hues.indexOf(AccentColour.current).coerceAtLeast(0), subtitle = getString(R.string.accent_custom_detail)) { index ->
+            useAppColour(hues[index])
+        }
+    }
+
+    private fun useAppColour(choice: AccentColour.Choice) {
+        if (choice == AccentColour.current) return
+        AccentColour.save(this, choice)
+        retainAppearanceMenu = true
+        recreate()
+    }
 
     private fun chooseDockAccent() {
         val choices = DockAccent.entries

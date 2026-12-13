@@ -271,6 +271,8 @@ class ContinueAdapter(
         val title: TextView = v.findViewById(R.id.cw_title)
         val sub: TextView = v.findViewById(R.id.cw_sub)
         val progress: View = v.findViewById(R.id.cw_progress)
+        val quality: TextView = v.findViewById(R.id.cw_quality)
+        val duration: TextView = v.findViewById(R.id.cw_duration)
     }
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): VH {
@@ -284,6 +286,11 @@ class ContinueAdapter(
     override fun onBindViewHolder(h: VH, position: Int) {
         h.title.text = video.name
         h.sub.text = sub
+        h.duration.text = formatTime(video.durationMs)
+        h.duration.visibility = if (video.durationMs > 0) View.VISIBLE else View.GONE
+        h.quality.text = video.quality.orEmpty()
+        h.quality.visibility = if (video.quality.isNullOrEmpty()) View.GONE else View.VISIBLE
+        h.card.contentDescription = h.itemView.context.getString(R.string.continue_watching) + ": " + video.name + ", " + sub
         h.progress.pivotX = 0f
         h.progress.scaleX = if (video.durationMs > 0) (savedMs.toFloat() / video.durationMs).coerceIn(0f, 1f) else 0f
         Glide.with(h.thumb).load(video.uri).centerCrop().into(h.thumb)
@@ -950,5 +957,79 @@ class PosterGridAdapter(
             f.setOnClickListener { onClick(n) }
             f.setOnLongClickListener { onLongClick(n); true }
         }
+    }
+}
+
+
+/** Home: the song that is loaded in the shared player, with play/pause, next and live progress. */
+class SongContinueAdapter(
+    private val player: androidx.media3.exoplayer.ExoPlayer,
+    private val onOpen: () -> Unit,
+) : RecyclerView.Adapter<SongContinueAdapter.VH>() {
+    class VH(v: View) : RecyclerView.ViewHolder(v) {
+        val card: View = v.findViewById(R.id.sg_card)
+        val art: ImageView = v.findViewById(R.id.sg_art)
+        val title: TextView = v.findViewById(R.id.sg_title)
+        val artist: TextView = v.findViewById(R.id.sg_artist)
+        val progress: android.widget.ProgressBar = v.findViewById(R.id.sg_progress)
+        val time: TextView = v.findViewById(R.id.sg_time)
+        val play: ImageButton = v.findViewById(R.id.sg_play)
+        val next: ImageButton = v.findViewById(R.id.sg_next)
+        var ticker: Runnable? = null
+    }
+
+    override fun onCreateViewHolder(parent: ViewGroup, viewType: Int) =
+        VH(LayoutInflater.from(parent.context).inflate(R.layout.item_song_continue, parent, false)).also {
+            it.art.clipToOutline = true
+        }
+
+    override fun getItemCount() = 1
+
+    override fun onBindViewHolder(h: VH, position: Int) {
+        val c = h.itemView.context
+        val meta = player.mediaMetadata
+        h.title.text = meta.title ?: player.currentMediaItem?.mediaMetadata?.title ?: c.getString(R.string.now_playing)
+        h.artist.text = meta.artist ?: c.getString(R.string.now_playing)
+        val art = meta.artworkData
+        if (art != null) {
+            h.art.setPadding(0, 0, 0, 0)
+            h.art.imageTintList = null
+            h.art.setImageBitmap(android.graphics.BitmapFactory.decodeByteArray(art, 0, art.size))
+        }
+        h.card.setOnClickListener { onOpen() }
+        h.play.setOnClickListener {
+            if (player.playWhenReady) player.pause() else player.play()
+            refresh(h)
+        }
+        h.next.isEnabled = player.hasNextMediaItem()
+        h.next.alpha = if (h.next.isEnabled) 1f else 0.4f
+        h.next.setOnClickListener { player.seekToNextMediaItem(); onBindViewHolder(h, 0) }
+        refresh(h)
+        h.ticker?.let { h.itemView.removeCallbacks(it) }
+        val tick = object : Runnable {
+            override fun run() {
+                if (!h.itemView.isAttachedToWindow) return
+                refresh(h)
+                h.itemView.postDelayed(this, 1000)
+            }
+        }
+        h.ticker = tick
+        h.itemView.postDelayed(tick, 1000)
+    }
+
+    private fun refresh(h: VH) {
+        val c = h.itemView.context
+        val playing = player.playWhenReady
+        h.play.setImageResource(if (playing) R.drawable.ic_pause else R.drawable.ic_play)
+        h.play.contentDescription = c.getString(if (playing) R.string.pause else R.string.play)
+        val dur = player.duration.takeIf { it > 0 } ?: 0L
+        val pos = player.currentPosition.coerceAtLeast(0L)
+        h.progress.progress = if (dur > 0) (pos * 1000 / dur).toInt() else 0
+        h.time.text = if (dur > 0) formatTime(pos) + " / " + formatTime(dur) else formatTime(pos)
+    }
+
+    override fun onViewRecycled(h: VH) {
+        h.ticker?.let { h.itemView.removeCallbacks(it) }
+        h.ticker = null
     }
 }
