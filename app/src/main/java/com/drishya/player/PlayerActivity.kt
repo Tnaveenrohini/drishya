@@ -1015,7 +1015,7 @@ class PlayerActivity : AppCompatActivity() {
         findViewById<TextView>(R.id.chip_speed).text = sp
         findViewById<TextView>(R.id.q_speed).text = sp
         fun state(id: Int, on: Boolean) {
-            val tv = findViewById<TextView>(id)
+            val tv = findViewById<TextView>(id) ?: return
             tv.background = ContextCompat.getDrawable(this, if (on) R.drawable.glass_chip_on else R.drawable.glass_chip_off)
             val fg = if (on) UiColors.onAccent(this@PlayerActivity) else 0xFFFFFFFF.toInt()
             tv.setTextColor(fg)
@@ -1845,6 +1845,7 @@ class PlayerActivity : AppCompatActivity() {
     private var playerSlots: List<PlayerSlot> = emptyList()
     private var landscapeRail: LinearLayout? = null
     private var landscapeFit: LinearLayout? = null
+    private var quickRowVisibility = View.VISIBLE
 
     override fun onConfigurationChanged(newConfig: android.content.res.Configuration) {
         super.onConfigurationChanged(newConfig)
@@ -1861,6 +1862,7 @@ class PlayerActivity : AppCompatActivity() {
         val floor = bottomBox as? LinearLayout ?: return
         val bar = topBar as? LinearLayout ?: return
         val base = controls as? FrameLayout ?: return
+        val quickScroll = findViewById<View>(R.id.afterlight_quick_actions) ?: return
         if (!wide) {
             val saved = playerSlots
             saved.forEach { (it.view.parent as? ViewGroup)?.removeView(it.view) }
@@ -1877,16 +1879,21 @@ class PlayerActivity : AppCompatActivity() {
             floor.elevation = dp(8).toFloat()
             btnPlay.setBackgroundResource(R.drawable.glass_play_white)
             titleView.textSize = 15f
+            ((titleView.parent as? View)?.parent as? LinearLayout)?.gravity = android.view.Gravity.CENTER_VERTICAL
+            quickScroll.visibility = quickRowVisibility
             playerSlots = emptyList()
             return
         }
         val titleBlock = titleView.parent as? LinearLayout ?: return
         val transport = titleBlock.parent as? LinearLayout ?: return
         val seekGroup = posText.parent as? LinearLayout ?: return
-        val quickScroll = floor.getChildAt(floor.childCount - 1)
         val speed = findViewById<View>(R.id.q_speed)
         val fit = findViewById<View>(R.id.btn_fit)
-        val moving = listOf(titleBlock, seekGroup, btnLock, speed, fit, quickScroll)
+        // Keep the quick actions attached. refreshGlass updates Background/Sleep/Surround
+        // even when their row is hidden in landscape; detaching it makes those lookups null.
+        quickRowVisibility = quickScroll.visibility
+        quickScroll.visibility = View.GONE
+        val moving = listOf(titleBlock, seekGroup, btnLock, speed, fit)
         playerSlots = moving.map { node ->
             val parent = node.parent as ViewGroup
             PlayerSlot(node, parent, parent.indexOfChild(node), node.layoutParams)
