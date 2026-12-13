@@ -497,4 +497,11 @@
     <string name="wifi_addr_code">%1$s · కోడ్ %2$s</string>
     <string name="menu_shrink_sub">16 MB లోపు · 480p · అసలు వీడియో అలాగే ఉంటుంది</string>
     <string name="menu_private_sub">మీ PIN వెనుక దాగి ఉంటుంది</string>
+    <string name="cw_remove">Continue watching నుంచి తీసేయండి</string>
+    <string name="song_now_playing">ఇప్పుడు ప్లే అవుతోంది</string>
+    <string name="song_continue_playing">ప్లే కొనసాగించండి</string>
+    <string name="cw_removed">Continue watching నుంచి తీసేశాం</string>
+    <string name="fp_dl_empty_title">ఇంకా డౌన్‌లోడ్స్ లేవు</string>
+    <string name="fp_dl_empty_sub">పైన వీడియో లింక్ లేదా మాగ్నెట్ పేస్ట్ చేయండి. ఆఫ్‌లైన్‌లో చూడటానికి ఇక్కడ వస్తుంది.</string>
+    <string name="pin_hint_fp">మీ 4 అంకెల PIN ఇవ్వండి లేదా ఫింగర్‌ప్రింట్ వాడండి</string>
 </resources>

@@ -640,4 +640,11 @@
     <string name="wifi_addr_code">%1$s · code %2$s</string>
     <string name="menu_shrink_sub">Under 16 MB · 480p · the original stays</string>
     <string name="menu_private_sub">Hidden behind your PIN</string>
+    <string name="cw_remove">Remove from Continue watching</string>
+    <string name="song_now_playing">NOW PLAYING</string>
+    <string name="song_continue_playing">CONTINUE PLAYING</string>
+    <string name="cw_removed">Removed from Continue watching</string>
+    <string name="fp_dl_empty_title">No downloads yet</string>
+    <string name="fp_dl_empty_sub">Paste a video link or a magnet above. It lands here, ready to watch offline.</string>
+    <string name="pin_hint_fp">Enter your 4-digit PIN or use fingerprint</string>
 </resources>

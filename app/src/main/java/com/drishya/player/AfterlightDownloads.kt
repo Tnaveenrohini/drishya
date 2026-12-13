@@ -35,6 +35,7 @@ internal class AfterlightDownloads(
 
     private fun lists(c: Context, col: LinearLayout) {
         val all = jobs(c)
+        if (all.isEmpty()) { DownloadsLook.empty(c, col); return }
         DownloadsLook.inProgress(c, col, all.filter { it.ready == null }.map { it.look() }, openQueue, openLinks, watch)
         DownloadsLook.ready(c, col, all.filter { it.ready != null }.map { it.look() }, play) { col.removeAllViews(); lists(c, col) }
     }

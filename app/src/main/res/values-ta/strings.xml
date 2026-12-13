@@ -472,4 +472,11 @@
     <string name="wifi_addr_code">%1$s · குறியீடு %2$s</string>
     <string name="menu_shrink_sub">16 MB க்குள் · 480p · அசல் அப்படியே இருக்கும்</string>
     <string name="menu_private_sub">உங்கள் PIN பின்னால் மறைக்கப்படும்</string>
+    <string name="cw_remove">Continue watching இலிருந்து நீக்கு</string>
+    <string name="song_now_playing">இப்போது இயங்குகிறது</string>
+    <string name="song_continue_playing">தொடர்ந்து இயக்கு</string>
+    <string name="cw_removed">Continue watching இலிருந்து நீக்கப்பட்டது</string>
+    <string name="fp_dl_empty_title">இன்னும் பதிவிறக்கங்கள் இல்லை</string>
+    <string name="fp_dl_empty_sub">மேலே வீடியோ இணைப்பு அல்லது மேக்னெட்டை ஒட்டவும். ஆஃப்லைனில் பார்க்க இங்கே வரும்.</string>
+    <string name="pin_hint_fp">உங்கள் 4 இலக்க PIN அல்லது கைரேகையைப் பயன்படுத்துங்கள்</string>
 </resources>

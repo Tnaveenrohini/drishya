@@ -469,4 +469,11 @@
     <string name="wifi_addr_code">%1$s · कोड %2$s</string>
     <string name="menu_shrink_sub">16 MB से कम · 480p · असली वीडियो रहता है</string>
     <string name="menu_private_sub">आपके PIN के पीछे छिपा</string>
+    <string name="cw_remove">Continue watching से हटाएँ</string>
+    <string name="song_now_playing">अभी चल रहा</string>
+    <string name="song_continue_playing">चलाना जारी रखें</string>
+    <string name="cw_removed">Continue watching से हटाया</string>
+    <string name="fp_dl_empty_title">अभी कोई डाउनलोड नहीं</string>
+    <string name="fp_dl_empty_sub">ऊपर वीडियो लिंक या मैग्नेट पेस्ट करें। ऑफ़लाइन देखने के लिए यहाँ आएगा।</string>
+    <string name="pin_hint_fp">अपना 4 अंकों का PIN डालें या फ़िंगरप्रिंट इस्तेमाल करें</string>
 </resources>

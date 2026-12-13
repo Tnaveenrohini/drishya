@@ -434,6 +434,18 @@ internal object DownloadsLook {
         return box
     }
 
+    /** Nothing here yet (design: Idea 4): a drawing and one line. */
+    fun empty(c: Context, col: LinearLayout) {
+        val box = LinearLayout(c).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_HORIZONTAL; setPadding(0, dp(c, 26), 0, dp(c, 8)) }
+        box.addView(ImageView(c).apply { setImageResource(R.drawable.art_empty_downloads) }, LinearLayout.LayoutParams(dp(c, 200), dp(c, 155)))
+        box.addView(TextView(c).apply {
+            setText(R.string.fp_dl_empty_title); textSize = 20f; typeface = Fonts.heading(c); setTextColor(TEXT); gravity = Gravity.CENTER
+        }, LinearLayout.LayoutParams(-2, -2).apply { topMargin = dp(c, 14) })
+        box.addView(text(c, c.getString(R.string.fp_dl_empty_sub), 14f, MUTED).apply { gravity = Gravity.CENTER; setLineSpacing(0f, 1.3f) },
+            LinearLayout.LayoutParams(-2, -2).apply { topMargin = dp(c, 6) })
+        col.addView(box, LinearLayout.LayoutParams(-1, -2))
+    }
+
     // ---------------------------------------------------------------- storage
 
     fun storage(c: Context, col: LinearLayout, ours: Long) {

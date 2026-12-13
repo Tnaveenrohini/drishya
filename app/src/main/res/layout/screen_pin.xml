@@ -16,17 +16,8 @@
         <ImageButton
             android:id="@+id/pin_back"
             style="@style/PlayerIcon"
-            android:contentDescription="@string/back"
-            android:src="@drawable/ic_back" />
-
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginStart="6dp"
-            android:text="@string/private_folder"
-            android:textColor="?attr/flikkText"
-            android:textSize="17sp"
-            android:textStyle="bold" />
+            android:contentDescription="@string/close"
+            android:src="@drawable/ic_close" />
     </LinearLayout>
 
     <Space
@@ -35,18 +26,18 @@
         android:layout_weight="1" />
 
     <FrameLayout
-        android:layout_width="96dp"
-        android:layout_height="96dp"
-        android:layout_gravity="center_horizontal"
-        android:background="@drawable/bg_pin_dot_on">
+        android:id="@+id/pin_lock_tile"
+        android:layout_width="64dp"
+        android:layout_height="64dp"
+        android:layout_gravity="center_horizontal">
 
         <ImageView
-            android:layout_width="40dp"
-            android:layout_height="40dp"
+            android:id="@+id/pin_lock_icon"
+            android:layout_width="30dp"
+            android:layout_height="30dp"
             android:layout_gravity="center"
             android:contentDescription="@null"
-            android:src="@drawable/ic_lock"
-            android:tint="?attr/flikkOnAccent" />
+            android:src="@drawable/ic_lock" />
     </FrameLayout>
 
     <TextView

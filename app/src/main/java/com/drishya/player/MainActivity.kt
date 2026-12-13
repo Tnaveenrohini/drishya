@@ -403,6 +403,13 @@ class MainActivity : AppCompatActivity() {
         }
 
         recycler.layoutManager = LinearLayoutManager(this)
+        // Remember which card a finger went down on, so the player can grow out of it.
+        recycler.addOnItemTouchListener(object : RecyclerView.SimpleOnItemTouchListener() {
+            override fun onInterceptTouchEvent(rv: RecyclerView, e: android.view.MotionEvent): Boolean {
+                if (e.actionMasked == android.view.MotionEvent.ACTION_DOWN) lastTouched = rv.findChildViewUnder(e.x, e.y)
+                return false
+            }
+        })
         // Smoother scrolling: keep a few more rows ready and skip change animations on full rebuilds.
         recycler.setItemViewCacheSize(12)
         recycler.itemAnimator = null
@@ -471,6 +478,14 @@ class MainActivity : AppCompatActivity() {
 
         bottomNav.isItemActiveIndicatorEnabled = false
         bottomNav.setOnItemSelectedListener { item ->
+            bottomNav.findViewById<View>(item.itemId)?.let { tabView ->
+                val icon = tabView.findViewById<View>(com.google.android.material.R.id.navigation_bar_item_icon_view) ?: tabView
+                if (android.animation.ValueAnimator.areAnimatorsEnabled()) {
+                    icon.scaleX = .7f; icon.scaleY = .7f
+                    icon.animate().scaleX(1f).scaleY(1f).setDuration(420L)
+                        .setInterpolator(android.view.animation.OvershootInterpolator(3f)).start()
+                }
+            }
             section = when (item.itemId) {
                 R.id.nav_music -> Section.MUSIC
                 R.id.nav_network -> Section.NETWORK
@@ -1133,6 +1148,11 @@ class MainActivity : AppCompatActivity() {
         recycler.visibility = View.GONE
         emptyBox.visibility = View.VISIBLE
         emptyText.text = text
+        findViewById<ImageView>(R.id.empty_art)?.setImageResource(when (section) {
+            Section.MUSIC -> R.drawable.art_empty_music
+            Section.NETWORK -> R.drawable.art_empty_downloads
+            else -> R.drawable.art_empty_videos
+        })
         allowBtn.visibility = if (showButton) View.VISIBLE else View.GONE
     }
 
@@ -1145,6 +1165,36 @@ class MainActivity : AppCompatActivity() {
         if (key == Library.FAVOURITES) getString(R.string.favourites) else key
 
     private fun render() {
+        renderNow()
+        slideIfPageChanged()
+    }
+
+    // ------------------------------------------------------------ motion (design: Idea 2)
+
+    private var lastPageKey: String? = null
+    private var lastPageRank = 0
+    private var lastTouched: View? = null
+    private var launchFrom: View? = null
+
+    /** Pages slide in from the side they sit on: tabs left to right, opened folders from the right. */
+    private fun slideIfPageChanged() {
+        val depth = listOf(openFolder, openPlaylist, openAlbum, openArtist, openServer).count { it != null } +
+            (if (nasOpen) 1 else 0) + (if (privateOpen) 1 else 0)
+        val rank = section.ordinal * 100 + localChip() * 10 + depth
+        val key = "$rank|$openFolder|$openPlaylist|$openAlbum|$openArtist|${openServer?.id}|${searchBox.visibility}"
+        val before = lastPageKey
+        lastPageKey = key
+        val dir = if (rank >= lastPageRank) 1 else -1
+        lastPageRank = rank
+        if (before == null || before == key || !android.animation.ValueAnimator.areAnimatorsEnabled()) return
+        recycler.animate().cancel()
+        recycler.translationX = dir * resources.displayMetrics.density * 48f
+        recycler.alpha = 0f
+        recycler.animate().translationX(0f).alpha(1f).setDuration(260L)
+            .setInterpolator(android.view.animation.PathInterpolator(0.2f, 0f, 0f, 1f)).start()
+    }
+
+    private fun renderNow() {
         val server = openServer
         val inside = openFolder != null || openPlaylist != null || server != null ||
             openAlbum != null || openArtist != null || privateOpen || (nasOpen && section == Section.NETWORK)
@@ -1256,7 +1306,11 @@ class MainActivity : AppCompatActivity() {
             showEmpty(getString(R.string.need_permission), showButton = true)
             return
         }
-        if (!loaded) return
+        if (!loaded) {
+            hideEmpty()
+            if (section == Section.LOCAL && recycler.adapter !is ShimmerAdapter) recycler.adapter = ShimmerAdapter()
+            return
+        }
 
         updateMiniBar(commandHome || inside || selecting || searchActive || query.isNotBlank())
         if (allVideos.isEmpty()) {
@@ -1359,22 +1413,27 @@ class MainActivity : AppCompatActivity() {
         hideEmpty()
         val parts = ArrayList<RecyclerView.Adapter<out RecyclerView.ViewHolder>>()
         val ongoingVideo = PlayerHolder.miniVideo && (PlayerHolder.peek()?.mediaItemCount ?: 0) > 0
-        val resume = if (ongoingVideo || !videoFilters.isDefault) null else homeResume()
-        if (resume != null) {
-            val (video, position) = resume
-            val left = if (video.durationMs > 0L) {
-                getString(R.string.time_left, formatTime(video.durationMs - position))
-            } else {
-                getString(R.string.paused_at, formatTime(position))
-            }
-            parts += ContinueAdapter(video, position, "$left · ${video.folder}") { openPlayer(listOf(video), 0) }
+        val resumes = if (ongoingVideo || !videoFilters.isDefault) emptyList() else homeResumes()
+        if (resumes.isNotEmpty()) {
+            parts += ContinueCarouselAdapter(resumes,
+                sub = { video, position ->
+                    val left = if (video.durationMs > 0L) getString(R.string.time_left, formatTime(video.durationMs - position))
+                    else getString(R.string.paused_at, formatTime(position))
+                    "$left · ${video.folder}"
+                },
+                open = { video, from -> openPlayerFrom(listOf(video), 0, from) },
+                remove = { video ->
+                    resumePrefs.edit().remove(video.uri.toString()).apply()
+                    toast(getString(R.string.cw_removed))
+                    render()
+                })
         }
         // Continue playing: a song loaded in the shared player (playing or paused).
         val music = PlayerHolder.peek()?.takeIf {
             it.currentMediaItem?.mediaMetadata?.mediaType == androidx.media3.common.MediaMetadata.MEDIA_TYPE_MUSIC
         }
         if (music != null && videoFilters.isDefault) {
-            parts += SongContinueAdapter(music) { startActivity(Intent(this, MusicActivity::class.java)) }
+            parts += SongRecordAdapter(music) { startActivity(Intent(this, MusicActivity::class.java)) }
         }
         // Filters live on the All videos page; Home keeps to the design's four blocks.
         if (!videoFilters.isDefault) parts += videoFilterBar()
@@ -1443,6 +1502,15 @@ class MainActivity : AppCompatActivity() {
     }
 
     /** Only suggest saved progress from the visible library, never private files. */
+    private fun homeResumes(): List<Pair<Video, Long>> = allVideos.asSequence()
+        .mapNotNull { video ->
+            val position = resumePrefs.getLong(video.uri.toString(), 0L)
+            val hasTimeLeft = video.durationMs <= 0L || position <= video.durationMs - PlayerActivity.RESUME_MIN_MS
+            if (position > PlayerActivity.RESUME_MIN_MS && hasTimeLeft) video to position else null
+        }
+        .sortedByDescending { (video, _) -> Library.lastPlayed(this, video.uri.toString()) }
+        .take(5).toList()
+
     private fun homeResume(): Pair<Video, Long>? = allVideos.asSequence()
         .mapNotNull { video ->
             val position = resumePrefs.getLong(video.uri.toString(), 0L)
@@ -2640,7 +2708,17 @@ class MainActivity : AppCompatActivity() {
         if (sizes != null) {
             intent.putExtra(PlayerActivity.EXTRA_SIZES, sizes.subList(from, to).toLongArray())
         }
-        startActivity(intent)
+        // The tapped card grows into the player (design: Idea 2).
+        val src = (launchFrom ?: lastTouched)?.takeIf { it.isAttachedToWindow && it.width > 0 }
+        launchFrom = null
+        val opts = if (src != null && android.animation.ValueAnimator.areAnimatorsEnabled())
+            android.app.ActivityOptions.makeScaleUpAnimation(src, 0, 0, src.width, src.height).toBundle() else null
+        startActivity(intent, opts)
+    }
+
+    private fun openPlayerFrom(list: List<Video>, index: Int, from: View) {
+        launchFrom = from
+        openPlayer(list, index)
     }
 
     override fun onSaveInstanceState(outState: Bundle) {

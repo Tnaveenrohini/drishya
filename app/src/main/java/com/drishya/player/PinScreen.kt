@@ -48,7 +48,12 @@ class PinScreen(
     private fun dp(v: Int) = (v * d).toInt()
 
     fun show() {
-        title.setText(if (setMode) R.string.private_set_pin else R.string.private_enter_pin)
+        title.setText(if (setMode) R.string.private_set_pin else R.string.private_folder)
+        if (!setMode && canBio) sub.setText(R.string.pin_hint_fp)
+        val accent = UiColors.accent(activity)
+        view.findViewById<View>(R.id.pin_lock_tile).background =
+            Afterlight.shape(activity, androidx.core.graphics.ColorUtils.setAlphaComponent(accent, 0x29), 22)
+        view.findViewById<android.widget.ImageView>(R.id.pin_lock_icon).imageTintList = android.content.res.ColorStateList.valueOf(accent)
         repeat(4) {
             dots.addView(View(activity), LinearLayout.LayoutParams(dp(18), dp(18)).apply {
                 marginStart = dp(9)
@@ -79,7 +84,8 @@ class PinScreen(
             val v: View = when (k) {
                 "fp" -> ImageButton(activity).apply {
                     setImageResource(R.drawable.ic_fingerprint)
-                    background = null
+                    imageTintList = android.content.res.ColorStateList.valueOf(UiColors.accent(activity))
+                    background = Afterlight.shape(activity, androidx.core.graphics.ColorUtils.setAlphaComponent(UiColors.accent(activity), 0x24), 38)
                     contentDescription = activity.getString(R.string.unlock_fingerprint)
                     visibility = if (canBio) View.VISIBLE else View.INVISIBLE
                     setOnClickListener { biometric() }
@@ -107,12 +113,20 @@ class PinScreen(
         }
     }
 
+    private var shownDots = 0
+
     private fun updateDots() {
         for (i in 0 until dots.childCount) {
-            dots.getChildAt(i).setBackgroundResource(
-                if (i < entered.length) R.drawable.bg_pin_dot_on else R.drawable.bg_pin_dot_off
-            )
+            val dot = dots.getChildAt(i)
+            dot.setBackgroundResource(if (i < entered.length) R.drawable.bg_pin_dot_on else R.drawable.bg_pin_dot_off)
+            // the dot that just filled pops (design: Idea 5)
+            if (i == entered.length - 1 && entered.length > shownDots && android.animation.ValueAnimator.areAnimatorsEnabled()) {
+                dot.scaleX = .5f; dot.scaleY = .5f
+                dot.animate().scaleX(1f).scaleY(1f).setDuration(220L)
+                    .setInterpolator(android.view.animation.OvershootInterpolator(3f)).start()
+            }
         }
+        shownDots = entered.length
     }
 
     private fun lockedOut(): Boolean {
