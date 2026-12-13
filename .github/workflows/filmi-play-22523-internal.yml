@@ -53,7 +53,10 @@ jobs:
         run: |
           set -euo pipefail
           tag=filmi-play-v2.25.23-internal
-          gh release delete "$tag" --yes -R "$GITHUB_REPOSITORY" 2>/dev/null || true
+          # Drafts have no real tag yet, so remove earlier draft builds of this version by id.
+          gh api "repos/$GITHUB_REPOSITORY/releases?per_page=50" \
+            --jq '.[] | select(.draft and .name == "Filmi Play 2.25.23 (75) internal") | .id' |
+            while read -r id; do gh api -X DELETE "repos/$GITHUB_REPOSITORY/releases/$id"; done
           gh release create "$tag" "$RUNNER_TEMP/Filmi-Play-2.25.23.aab" --draft --target "$GITHUB_SHA" \
             --title "Filmi Play 2.25.23 (75) internal" \
             --notes "Signed Play bundle for Internal testing. Draft: only repository owners can see it." -R "$GITHUB_REPOSITORY"
