@@ -120,7 +120,7 @@
     <string name="add_to">जोड़ें</string>
     <string name="new_badge">नया</string>
     <string name="about">Filmi Play के बारे में</string>
-    <string name="version">संस्करण %s · मेड इन इंडिया</string>
+    <string name="version">संस्करण %s</string>
     <string name="playback_settings">प्लेबैक सेटिंग्स</string>
     <string name="playback_mode">प्लेबैक मोड</string>
     <string name="speed">गति</string>
@@ -548,4 +548,12 @@
     <string name="pb_reset_done">सामान्य सेटिंग्स वापस</string>
     <string name="resume_saved_at">%1$s पर सेव</string>
     <string name="pb_me_sub">रिज़्यूम, स्पीड, सबटाइटल, जेस्चर</string>
+    <string name="sheet_favourite">पसंद</string>
+    <string name="sheet_favourited">पसंदीदा</string>
+    <string name="sheet_unfav_done">%1$s से हटाया</string>
+    <string name="sheet_wifi">Wi-Fi पर भेजें</string>
+    <string name="sheet_delete_sub">मिटाने से पहले एक बार पूछेगा</string>
+    <string name="tr_n_title">%1$d डाउनलोड</string>
+    <string name="tr_pause_all">रोकें</string>
+    <string name="tr_resume_all">जारी रखें</string>
 </resources>

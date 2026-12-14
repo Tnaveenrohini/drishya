@@ -140,7 +140,7 @@
     <string name="new_badge">New</string>
     <string name="new_count" translatable="false">%d NEW</string>
     <string name="about">About Filmi Play</string>
-    <string name="version">Version %s · Made in India</string>
+    <string name="version">Version %s</string>
     <string name="playback_settings">Playback settings</string>
     <string name="playback_mode">Playback mode</string>
     <string name="speed">Speed</string>
@@ -719,4 +719,12 @@
     <string name="pb_reset_done">Back to the usual settings</string>
     <string name="resume_saved_at">Saved at %1$s</string>
     <string name="pb_me_sub">Resume, speed, subtitles, gestures</string>
+    <string name="sheet_favourite">Favourite</string>
+    <string name="sheet_favourited">Favourited</string>
+    <string name="sheet_unfav_done">Removed from %1$s</string>
+    <string name="sheet_wifi">Send on Wi-Fi</string>
+    <string name="sheet_delete_sub">Asks once more before deleting</string>
+    <string name="tr_n_title">%1$d downloads</string>
+    <string name="tr_pause_all">Pause</string>
+    <string name="tr_resume_all">Resume</string>
 </resources>

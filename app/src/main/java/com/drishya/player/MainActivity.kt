@@ -1243,6 +1243,11 @@ class MainActivity : AppCompatActivity() {
         if (searchActive && showSearch) header.visibility = View.GONE
         findViewById<View>(R.id.search_back).visibility = if (searchActive) View.VISIBLE else View.GONE
         btnSearch.visibility = if (canSearch && !allVideoSearch) View.VISIBLE else View.GONE
+        // Playlist page (design): just back and ⋮ — no search or pencil over the cover
+        if (openPlaylist != null && !selecting && !searchActive) {
+            btnSearch.visibility = View.GONE
+            btnSelect.visibility = View.GONE
+        }
         if (local || music) setupTabs(music)
         if (local && tabsMusic == false) {
             val want = localChip()
@@ -1766,56 +1771,33 @@ class MainActivity : AppCompatActivity() {
         val uri = v.uri.toString()
         val fav = Library.isFavourite(this, uri)
         val inPlaylist = openPlaylist?.takeIf { it != Library.FAVOURITES }
-        val options = mutableListOf(
-            getString(if (fav) R.string.remove_favourite else R.string.add_favourite),
-            getString(R.string.add_to_playlist),
-            getString(R.string.share),
-        )
-        if (inPlaylist != null) options += getString(R.string.remove_from_playlist)
-        options += getString(R.string.shrink_whatsapp)
-        val shrinkIndex = options.lastIndex
         val isPriv = Privacy.isPrivate(this, uri)
-        val wifiIndex = if (!isPriv) {
-            options += getString(R.string.nex_wifi_video_share)
-            options.lastIndex
-        } else -1
-        options += getString(if (isPriv) R.string.remove_private else R.string.move_private)
-        val privIndex = options.size - 1
-        options += getString(R.string.delete_video)
-        val deleteIndex = options.size - 1
-        val icons = HashMap<Int, Int>().apply {
-            put(0, R.drawable.ic_favorite); put(1, R.drawable.ic_playlist_add); put(2, R.drawable.ic_share)
-            if (inPlaylist != null) put(3, R.drawable.ic_remove_circle)
-            put(shrinkIndex, R.drawable.ic_compress); if (wifiIndex >= 0) put(wifiIndex, R.drawable.ic_wifi_arcs)
-            put(privIndex, R.drawable.ic_lock); put(deleteIndex, R.drawable.ic_delete)
-        }
         val meta = listOfNotNull(v.name.substringAfterLast('.', "").takeIf { it.length in 2..4 }?.uppercase(),
-            formatSize(v.sizeBytes).takeIf { v.sizeBytes > 0 }).joinToString(" · ")
-        Afterlight.menu(this, v.title, options.mapIndexed { i, label ->
-            Afterlight.Option(label, if (i == shrinkIndex) getString(R.string.menu_shrink_sub) else if (i == privIndex && !isPriv) getString(R.string.menu_private_sub) else "",
-                icon = icons[i], danger = i == deleteIndex)
-        }, subtitle = meta.ifBlank { null }) { which ->
-                when {
-                    which == deleteIndex -> askDelete(listOf(v))
-                    which == shrinkIndex -> WhatsAppShrink.start(this, v)
-                    which == privIndex -> {
-                        if (isPriv) Privacy.remove(this, uri) else movePrivate(listOf(uri))
-                        afterPrivacyChange()
-                    }
-                    which == 0 -> {
-                        Library.toggleFavourite(this, uri)
-                        if (!fav) toast(getString(R.string.added_to, getString(R.string.favourites)))
-                        render()
-                    }
-                    which == 1 -> choosePlaylist(listOf(uri))
-                    which == 2 -> shareVideos(listOf(v))
-                    which == wifiIndex -> WifiTransferActivity.shareVideo(this, v)
-                    which == 3 && inPlaylist != null -> {
-                        Library.remove(this, inPlaylist, uri)
-                        render()
-                    }
-                }
-            }
+            v.quality?.takeIf { it.isNotBlank() }, formatSize(v.sizeBytes).takeIf { v.sizeBytes > 0 }).joinToString(" · ")
+        val quick = mutableListOf(
+            VideoSheet.Quick(R.drawable.ic_favorite, getString(if (fav) R.string.sheet_favourited else R.string.sheet_favourite), on = fav) {
+                Library.toggleFavourite(this, uri)
+                toast(getString(if (fav) R.string.sheet_unfav_done else R.string.added_to, getString(R.string.favourites)))
+                render()
+            },
+            VideoSheet.Quick(R.drawable.ic_share, getString(R.string.share)) { shareVideos(listOf(v)) },
+        )
+        if (!isPriv) quick += VideoSheet.Quick(R.drawable.ic_wifi_arcs, getString(R.string.sheet_wifi)) { WifiTransferActivity.shareVideo(this, v) }
+        val playlists = Library.userPlaylistNames(this).take(3).joinToString(", ") { playlistLabel(it) }
+        val rows = mutableListOf(
+            VideoSheet.Row(R.drawable.ic_playlist_add, getString(R.string.add_to_playlist), playlists) { choosePlaylist(listOf(uri)) },
+        )
+        if (inPlaylist != null) rows += VideoSheet.Row(R.drawable.ic_remove_circle, getString(R.string.remove_from_playlist), playlistLabel(inPlaylist)) {
+            Library.remove(this, inPlaylist, uri); render()
+        }
+        rows += VideoSheet.Row(R.drawable.ic_compress, getString(R.string.shrink_whatsapp), getString(R.string.menu_shrink_sub)) { WhatsAppShrink.start(this, v) }
+        rows += VideoSheet.Row(R.drawable.ic_lock, getString(if (isPriv) R.string.remove_private else R.string.move_private),
+            if (isPriv) "" else getString(R.string.menu_private_sub)) {
+            if (isPriv) Privacy.remove(this, uri) else movePrivate(listOf(uri))
+            afterPrivacyChange()
+        }
+        rows += VideoSheet.Row(R.drawable.ic_delete, getString(R.string.delete_video), getString(R.string.sheet_delete_sub), danger = true) { askDelete(listOf(v)) }
+        VideoSheet.show(this, v, meta, quick, rows)
     }
 
     private fun choosePlaylist(uris: List<String>, allowPrivate: Boolean = false) {

@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Design: Splash artboard. 128dp icon, 40sp wordmark, MADE IN INDIA, tricolour, version line. -->
+<!-- Design: Splash artboard. 128dp icon, 40sp wordmark, tricolour, version line. -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/splash_root" android:layout_width="match_parent"
     android:layout_height="match_parent" android:background="#0D111C">
@@ -13,11 +13,7 @@
             android:fontFamily="@font/space_grotesk" android:textStyle="bold" android:letterSpacing="-0.04"
             android:includeFontPadding="false" android:text="@string/app_name"
             android:textColor="#F6F1E7" android:textSize="40sp" />
-        <TextView android:id="@+id/splash_tagline" android:layout_width="wrap_content"
-            android:layout_height="wrap_content" android:layout_marginTop="8dp"
-            android:fontFamily="@font/inter" android:textStyle="bold"
-            android:letterSpacing="0.24" android:text="@string/splash_tagline"
-            android:textColor="#FFDA8F" android:textSize="12sp" />
+
         <LinearLayout android:id="@+id/splash_bars" android:layout_width="wrap_content"
             android:layout_height="3dp" android:layout_marginTop="18dp" android:orientation="horizontal">
             <View android:id="@+id/splash_bar1" android:layout_width="32dp" android:layout_height="3dp"

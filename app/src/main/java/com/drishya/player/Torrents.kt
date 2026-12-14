@@ -371,6 +371,19 @@ object TorrentEngine {
         }
     }
 
+    /** Not finished, but paused (by the user or from the notification). */
+    fun pausedOnes(): List<TorrentHandle> = handles.filter { h ->
+        try {
+            val st = h.status()
+            h.isValid && !isReady(h, st) && st.flags().and_(org.libtorrent4j.TorrentFlags.PAUSED).to_int() != 0
+        } catch (_: Throwable) {
+            false
+        }
+    }
+
+    fun pauseAll() = active().forEach { runCatching { it.unsetFlags(org.libtorrent4j.TorrentFlags.AUTO_MANAGED); it.pause() } }
+    fun resumeAll() = pausedOnes().forEach { runCatching { it.setFlags(org.libtorrent4j.TorrentFlags.AUTO_MANAGED); it.resume() } }
+
     private fun scan(h: TorrentHandle) {
         try {
             val ti = h.torrentFile() ?: return
@@ -568,6 +581,8 @@ class TorrentService : Service() {
     companion object {
         private const val CHANNEL = "downloads"
         private const val NOTIF_ID = 4502
+        const val ACTION_PAUSE = "filmi.torrent.pause"
+        const val ACTION_RESUME = "filmi.torrent.resume"
 
         fun start(c: Context) {
             try {
@@ -582,15 +597,18 @@ class TorrentService : Service() {
     private val tick = object : Runnable {
         override fun run() {
             val act = TorrentEngine.active()
-            if (act.isEmpty()) {
+            val held = TorrentEngine.pausedOnes()
+            if (act.isEmpty() && (held.isEmpty() || !pausedHere)) {
                 stopForeground(STOP_FOREGROUND_REMOVE)
                 stopSelf()
                 return
             }
             var done = 0L
             var total = 0L
-            var rate = 0
-            act.forEach {
+            var rate = 0L
+            var peers = 0
+            val lines = ArrayList<String>()
+            (act + held).forEach {
                 try {
                     val st = it.status()
                     val payloadRate = st.downloadPayloadRate()
@@ -602,15 +620,22 @@ class TorrentService : Service() {
                     done += st.totalWantedDone()
                     total += st.totalWanted()
                     rate += payloadRate
+                    peers += st.numPeers()
+                    val p = if (st.totalWanted() > 0) (st.totalWantedDone() * 100 / st.totalWanted()).toInt() else 0
+                    lines += "${TorrentText.clean(st.name())} · $p%"
                 } catch (_: Throwable) {
                 }
             }
             val pct = if (total > 0) (done * 100 / total).toInt() else 0
-            val text = getString(R.string.tr_notif, act.size, pct, formatSize(rate.toLong()))
-            getSystemService(NotificationManager::class.java).notify(NOTIF_ID, build(text, pct))
+            val name = (act + held).firstOrNull()?.let { runCatching { TorrentText.clean(it.status().name()) }.getOrNull() }
+            getSystemService(NotificationManager::class.java).notify(NOTIF_ID,
+                build(name, act.isEmpty(), pct, rate, total - done, peers, act.size + held.size, lines))
             handler.postDelayed(this, 2000)
         }
     }
+
+    /** Paused from the notification: keep the card up (with Resume) instead of going away. */
+    private var pausedHere = false
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -640,18 +665,26 @@ class TorrentService : Service() {
             stopSelf()
             return START_NOT_STICKY
         }
+        when (intent?.action) {
+            ACTION_PAUSE -> { TorrentEngine.pauseAll(); pausedHere = true }
+            ACTION_RESUME -> { TorrentEngine.resumeAll(); pausedHere = false }
+        }
         handler.removeCallbacks(tick)
-        handler.postDelayed(tick, 3000)
+        handler.postDelayed(tick, if (intent?.action != null) 300 else 3000)
         return START_NOT_STICKY
     }
 
-    private fun build(text: String, pct: Int) = NotificationCompat.Builder(this, CHANNEL)
-        .setSmallIcon(R.drawable.ic_n_download)
+    private fun build(text: String, pct: Int) = baseBuilder()
         .setContentTitle(getString(R.string.tr_title))
         .setContentText(text)
+        .setProgress(100, pct, false)
+        .build()
+
+    private fun baseBuilder() = NotificationCompat.Builder(this, CHANNEL)
+        .setSmallIcon(R.drawable.ic_n_download)
+        .setColor(UiColors.accent(this))
         .setOnlyAlertOnce(true)
         .setOngoing(true)
-        .setProgress(100, pct, false)
         .setContentIntent(
             PendingIntent.getActivity(
                 this, 1,
@@ -659,7 +692,27 @@ class TorrentService : Service() {
                 PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
             )
         )
-        .build()
+
+    /** Design: name, percent · speed · time left, peers, a progress bar, Pause or Resume. */
+    private fun build(name: String?, paused: Boolean, pct: Int, rate: Long, left: Long, peers: Int, count: Int, lines: List<String>): android.app.Notification {
+        val title = if (count > 1) getString(R.string.tr_n_title, count) else name ?: getString(R.string.tr_title)
+        val eta = if (!paused && rate > 0 && left > 0) formatTime(left / rate * 1000L) else null
+        val text = listOfNotNull("$pct%",
+            if (paused) getString(R.string.fp_dl_paused) else getString(R.string.fp_dl_speed, formatSize(rate)),
+            eta?.let { getString(R.string.fp_dl_time_left, it) }).joinToString(" · ")
+        val b = baseBuilder()
+            .setContentTitle(title)
+            .setContentText(text)
+            .setSubText(if (paused) null else getString(R.string.fp_dl_peer_count, peers))
+            .setProgress(100, pct, false)
+        if (count > 1) b.setStyle(NotificationCompat.InboxStyle().also { st -> lines.take(5).forEach { st.addLine(it) }; st.setSummaryText(text) })
+        val action = if (paused) ACTION_RESUME else ACTION_PAUSE
+        val pi = PendingIntent.getService(this, if (paused) 3 else 2, Intent(this, TorrentService::class.java).setAction(action),
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+        b.addAction(if (paused) R.drawable.ic_play else R.drawable.ic_pause,
+            getString(if (paused) R.string.tr_resume_all else R.string.tr_pause_all), pi)
+        return b.build()
+    }
 
     override fun onDestroy() {
         handler.removeCallbacksAndMessages(null)

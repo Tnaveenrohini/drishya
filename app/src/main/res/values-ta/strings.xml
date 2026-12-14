@@ -120,7 +120,7 @@
     <string name="add_to">சேர்</string>
     <string name="new_badge">புதியது</string>
     <string name="about">Filmi Play பற்றி</string>
-    <string name="version">பதிப்பு %s · மேட் இன் இந்தியா</string>
+    <string name="version">பதிப்பு %s</string>
     <string name="playback_settings">இயக்க அமைப்புகள்</string>
     <string name="playback_mode">இயக்க முறை</string>
     <string name="speed">வேகம்</string>
@@ -551,4 +551,12 @@
     <string name="pb_reset_done">வழக்கமான அமைப்புகள் திரும்பின</string>
     <string name="resume_saved_at">%1$s இல் சேமிக்கப்பட்டது</string>
     <string name="pb_me_sub">ரெஸ்யூம், வேகம், வசனங்கள், சைகைகள்</string>
+    <string name="sheet_favourite">பிடித்தது</string>
+    <string name="sheet_favourited">பிடித்தவை</string>
+    <string name="sheet_unfav_done">%1$s இலிருந்து நீக்கப்பட்டது</string>
+    <string name="sheet_wifi">Wi-Fi-ல் அனுப்பு</string>
+    <string name="sheet_delete_sub">நீக்கும் முன் ஒருமுறை கேட்கும்</string>
+    <string name="tr_n_title">%1$d பதிவிறக்கங்கள்</string>
+    <string name="tr_pause_all">இடைநிறுத்து</string>
+    <string name="tr_resume_all">தொடர்</string>
 </resources>

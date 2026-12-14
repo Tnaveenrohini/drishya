@@ -134,7 +134,7 @@
     <string name="add_to">జోడించు</string>
     <string name="new_badge">కొత్త</string>
     <string name="about">Filmi Play గురించి</string>
-    <string name="version">వెర్షన్ %s · మేడ్ ఇన్ ఇండియా</string>
+    <string name="version">వెర్షన్ %s</string>
     <string name="playback_settings">ప్లేబ్యాక్ సెట్టింగ్స్</string>
     <string name="playback_mode">ప్లేబ్యాక్ మోడ్</string>
     <string name="speed">వేగం</string>
@@ -576,4 +576,12 @@
     <string name="pb_reset_done">మామూలు సెట్టింగ్స్‌కి వచ్చాయి</string>
     <string name="resume_saved_at">%1$s వద్ద సేవ్ అయింది</string>
     <string name="pb_me_sub">రెజ్యూమ్, వేగం, సబ్‌టైటిల్స్, జెస్చర్స్</string>
+    <string name="sheet_favourite">ఇష్టం</string>
+    <string name="sheet_favourited">ఇష్టమైనది</string>
+    <string name="sheet_unfav_done">%1$s నుంచి తీసేశాం</string>
+    <string name="sheet_wifi">Wi-Fi లో పంపు</string>
+    <string name="sheet_delete_sub">డిలీట్ ముందు ఒకసారి అడుగుతుంది</string>
+    <string name="tr_n_title">%1$d డౌన్‌లోడ్స్</string>
+    <string name="tr_pause_all">ఆపు</string>
+    <string name="tr_resume_all">కొనసాగించు</string>
 </resources>

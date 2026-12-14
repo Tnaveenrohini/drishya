@@ -28,10 +28,6 @@ class SplashActivity : AppCompatActivity() {
             }
         }
 
-        // MADE IN INDIA in the light tint of the app colour (design: accentLight = 35% toward white)
-        val accent = UiColors.accent(this)
-        findViewById<android.widget.TextView>(R.id.splash_tagline)
-            .setTextColor(androidx.core.graphics.ColorUtils.blendARGB(accent, android.graphics.Color.WHITE, 0.35f))
         findViewById<android.widget.TextView>(R.id.splash_version).text =
             getString(R.string.splash_version, runCatching { packageManager.getPackageInfo(packageName, 0).versionName }.getOrNull().orEmpty())
 
@@ -48,7 +44,7 @@ class SplashActivity : AppCompatActivity() {
         icon.animate().alpha(1f).scaleX(1f).scaleY(1f).rotation(0f)
             .setInterpolator(android.view.animation.OvershootInterpolator(1.6f)).setDuration(520L).start()
         val dy = Afterlight.dp(this, 16).toFloat()
-        listOf(R.id.splash_name to 220L, R.id.splash_tagline to 360L, R.id.splash_version to 480L).forEach { (id, delay) ->
+        listOf(R.id.splash_name to 220L, R.id.splash_version to 480L).forEach { (id, delay) ->
             findViewById<View>(id).apply {
                 alpha = 0f; translationY = dy
                 animate().alpha(1f).translationY(0f).setStartDelay(delay).setDuration(420L).setInterpolator(ease).start()

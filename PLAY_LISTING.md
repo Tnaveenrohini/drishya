@@ -13,7 +13,7 @@ Offline HD video & music player. All formats, subtitles, PiP, Telugu & Tamil.
 
 **Full description**
 
-Filmi Play is a fast, private video and music player made in India. It plays the videos already on your phone, with no account and no ads in the way.
+Filmi Play is a fast, private video and music player. It plays the videos already on your phone, with no account and no ads in the way.
 
 PLAYS EVERYTHING
 • MKV, MP4, AVI, WebM, HLS (.m3u8) and DASH streams
