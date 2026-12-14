@@ -29,6 +29,7 @@ class PlaybackService : MediaSessionService() {
     private var session: MediaSession? = null
     private val frames = Executors.newSingleThreadExecutor()
     private val dressed = HashSet<String>()
+    private var dressListener: Player.Listener? = null
 
     private val sleepCmd = SessionCommand(ACTION_SLEEP, Bundle.EMPTY)
     private val stopCmd = SessionCommand(ACTION_STOP, Bundle.EMPTY)
@@ -90,9 +91,12 @@ class PlaybackService : MediaSessionService() {
                 }
             })
             .build()
-        player.addListener(object : Player.Listener {
+        // The player outlives this service, so the listener must be taken off again in onDestroy.
+        val l = object : Player.Listener {
             override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) { dress(player) }
-        })
+        }
+        dressListener = l
+        player.addListener(l)
         dress(player)
     }
 
@@ -112,7 +116,8 @@ class PlaybackService : MediaSessionService() {
         val clean = cleanTitle(raw)
         val needsArt = meta.artworkData == null && meta.artworkUri == null
         if (clean == raw && !needsArt) return
-        frames.execute {
+        if (frames.isShutdown) return
+        try { frames.execute {
             val art = if (needsArt) frameOf(uri) else null
             val main = android.os.Handler(mainLooper)
             main.post {
@@ -123,6 +128,8 @@ class PlaybackService : MediaSessionService() {
                     player.replaceMediaItem(index, item.buildUpon().setMediaMetadata(b.build()).build())
                 }
             }
+        } } catch (_: java.util.concurrent.RejectedExecutionException) {
+            dressed.remove(key)
         }
     }
 
@@ -149,6 +156,8 @@ class PlaybackService : MediaSessionService() {
     }
 
     override fun onDestroy() {
+        dressListener?.let { l -> runCatching { PlayerHolder.peek()?.removeListener(l) } }
+        dressListener = null
         frames.shutdownNow()
         session?.release()
         session = null
