@@ -636,8 +636,8 @@
     <string name="audio_done">Music › Filmi Play में %1$s के नाम से सेव हुआ</string>
     <string name="audio_failed">ऑडियो सेव नहीं हुआ %1$s</string>
     <string name="tr_tile">अनुवाद</string>
-    <string name="tr_title">सबटाइटल अनुवाद</string>
-    <string name="tr_note">अंग्रेज़ी से, फ़ोन पर ही। भाषा एक बार डाउनलोड होती है (लगभग 30 MB)।</string>
+    <string name="sub_tr_title">सबटाइटल अनुवाद</string>
+    <string name="sub_tr_note">अंग्रेज़ी से, फ़ोन पर ही। भाषा एक बार डाउनलोड होती है (लगभग 30 MB)।</string>
     <string name="tr_pick">अंग्रेज़ी सबटाइटल फ़ाइल (.srt या .vtt) चुनें</string>
     <string name="tr_download">%1$s पहली बार ला रहे हैं (लगभग 30 MB)…</string>
     <string name="tr_progress">%2$d में से %1$d लाइनें अनुवाद हो रही हैं…</string>

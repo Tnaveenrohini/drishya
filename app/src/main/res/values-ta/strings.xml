@@ -639,8 +639,8 @@
     <string name="audio_done">Music › Filmi Play இல் %1$s ஆக சேமிக்கப்பட்டது</string>
     <string name="audio_failed">ஆடியோ சேமிக்க முடியவில்லை %1$s</string>
     <string name="tr_tile">மொழிபெயர்</string>
-    <string name="tr_title">வசன மொழிபெயர்ப்பு</string>
-    <string name="tr_note">ஆங்கிலத்திலிருந்து, போனிலேயே. மொழி ஒருமுறை பதிவிறக்கப்படும் (சுமார் 30 MB).</string>
+    <string name="sub_tr_title">வசன மொழிபெயர்ப்பு</string>
+    <string name="sub_tr_note">ஆங்கிலத்திலிருந்து, போனிலேயே. மொழி ஒருமுறை பதிவிறக்கப்படும் (சுமார் 30 MB).</string>
     <string name="tr_pick">ஆங்கில வசனக் கோப்பை (.srt அல்லது .vtt) தேர்வு செய்யவும்</string>
     <string name="tr_download">%1$s முதல் முறை பெறப்படுகிறது (சுமார் 30 MB)…</string>
     <string name="tr_progress">%2$d இல் %1$d வரிகள் மொழிபெயர்க்கப்படுகின்றன…</string>

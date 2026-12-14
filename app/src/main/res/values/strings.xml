@@ -807,8 +807,8 @@
     <string name="audio_done">Saved to Music › Filmi Play as %1$s</string>
     <string name="audio_failed">Couldn\'t save the audio %1$s</string>
     <string name="tr_tile">Translate</string>
-    <string name="tr_title">Translate subtitles</string>
-    <string name="tr_note">From English, on the phone. The language downloads once (about 30 MB).</string>
+    <string name="sub_tr_title">Translate subtitles</string>
+    <string name="sub_tr_note">From English, on the phone. The language downloads once (about 30 MB).</string>
     <string name="tr_pick">Choose an English subtitle file (.srt or .vtt)</string>
     <string name="tr_download">Getting %1$s for the first time (about 30 MB)…</string>
     <string name="tr_progress">Translating %1$d of %2$d lines…</string>

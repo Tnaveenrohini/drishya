@@ -36,8 +36,8 @@ internal object SubTranslate {
             Toast.makeText(a, R.string.tr_ass, Toast.LENGTH_LONG).show()
             return
         }
-        Afterlight.choose(a, a.getString(R.string.tr_title), targets.map { Afterlight.Option(a.getString(it.label)) }, -1,
-            subtitle = a.getString(R.string.tr_note)) { i -> run(a, src, srcName, targets[i], onDone) }
+        Afterlight.choose(a, a.getString(R.string.sub_tr_title), targets.map { Afterlight.Option(a.getString(it.label)) }, -1,
+            subtitle = a.getString(R.string.sub_tr_note)) { i -> run(a, src, srcName, targets[i], onDone) }
     }
 
     private fun run(a: AppCompatActivity, src: Uri, srcName: String, target: Target, onDone: (Uri, String) -> Unit) {
@@ -58,7 +58,7 @@ internal object SubTranslate {
         }
         val cancelled = AtomicBoolean(false)
         val dialog = MaterialAlertDialogBuilder(a)
-            .setTitle(R.string.tr_title)
+            .setTitle(R.string.sub_tr_title)
             .setView(col)
             .setCancelable(false)
             .setNegativeButton(R.string.cancel) { _, _ -> cancelled.set(true) }

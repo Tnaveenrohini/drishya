@@ -664,8 +664,8 @@
     <string name="audio_done">Music › Filmi Play లో %1$s గా సేవ్ అయింది</string>
     <string name="audio_failed">ఆడియో సేవ్ కాలేదు %1$s</string>
     <string name="tr_tile">అనువాదం</string>
-    <string name="tr_title">సబ్‌టైటిల్స్ అనువాదం</string>
-    <string name="tr_note">ఇంగ్లీష్ నుంచి, ఫోన్‌లోనే. భాష ఒక్కసారి డౌన్‌లోడ్ అవుతుంది (సుమారు 30 MB).</string>
+    <string name="sub_tr_title">సబ్‌టైటిల్స్ అనువాదం</string>
+    <string name="sub_tr_note">ఇంగ్లీష్ నుంచి, ఫోన్‌లోనే. భాష ఒక్కసారి డౌన్‌లోడ్ అవుతుంది (సుమారు 30 MB).</string>
     <string name="tr_pick">ఇంగ్లీష్ సబ్‌టైటిల్ ఫైల్ (.srt లేదా .vtt) ఎంచుకోండి</string>
     <string name="tr_download">%1$s మొదటిసారి తెస్తోంది (సుమారు 30 MB)…</string>
     <string name="tr_progress">%2$d లో %1$d లైన్లు అనువదిస్తోంది…</string>
