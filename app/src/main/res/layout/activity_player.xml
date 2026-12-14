@@ -381,8 +381,9 @@
             android:id="@+id/seek_preview_img"
             android:layout_width="200dp"
             android:layout_height="112dp"
-            android:background="@drawable/glass_preview_ring"
-            android:padding="2dp"
+            android:background="@drawable/glass_preview_clip"
+            android:foreground="@drawable/glass_preview_ring"
+            android:outlineProvider="background"
             android:contentDescription="@null"
             android:scaleType="centerCrop" />
 

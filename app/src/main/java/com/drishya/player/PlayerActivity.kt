@@ -364,6 +364,7 @@ class PlayerActivity : AppCompatActivity() {
         queueList = findViewById(R.id.queue_list)
         seekPreview = findViewById(R.id.seek_preview)
         seekPreviewImg = findViewById(R.id.seek_preview_img)
+        seekPreviewImg.clipToOutline = true
         seekPreviewTime = findViewById(R.id.seek_preview_time)
         queueList.layoutManager = LinearLayoutManager(this)
         audio = getSystemService(AUDIO_SERVICE) as AudioManager
@@ -2089,7 +2090,16 @@ class PlayerActivity : AppCompatActivity() {
     }
 
     /** Swipe-to-seek: the landing frame in the middle of the screen, with a white ring. */
+    private var controlsHiddenForSwipe = false
+
     private fun swipePreview(position: Long, label: String) {
+        // The play / ±10 buttons sat behind the preview and showed through; hide the controls while swiping.
+        if (controls.visibility == View.VISIBLE) {
+            controlsHiddenForSwipe = true
+            handler.removeCallbacks(autoHide)
+            controls.visibility = View.GONE
+        }
+        seekPreview.setBackgroundResource(R.drawable.glass_preview_box)
         seekPreviewImg.visibility = View.VISIBLE
         seekPreview.visibility = View.VISIBLE
         seekPreviewTime.text = label
@@ -3266,7 +3276,12 @@ class PlayerActivity : AppCompatActivity() {
             if (!zooming) detector.onTouchEvent(ev)
             if (ev.actionMasked == MotionEvent.ACTION_UP || ev.actionMasked == MotionEvent.ACTION_CANCEL) {
                 if (fastHold) endFastHold()
-                if (mode == Mode.SEEK) { player?.seekTo(seekTarget); stopPreview() }
+                if (mode == Mode.SEEK) {
+                    player?.seekTo(seekTarget)
+                    stopPreview()
+                    seekPreview.setBackgroundResource(R.drawable.glass_hud)
+                    if (controlsHiddenForSwipe) { controlsHiddenForSwipe = false; showControls() }
+                }
                 mode = Mode.NONE
                 zooming = false
             }
