@@ -461,6 +461,8 @@ object TorrentEngine {
                 // Only private copies are removed; a legacy folder the user can see is left alone.
                 val private = root.canonicalPath.startsWith(app.filesDir.canonicalPath + File.separator)
                 remove(app, h, deleteFiles = private)
+                Widgets.ready(app)
+                Widgets.downloads(app, force = true)
             } catch (_: Throwable) {
             } finally {
                 publishing.remove(hex)
@@ -598,6 +600,7 @@ class TorrentService : Service() {
         override fun run() {
             val act = TorrentEngine.active()
             val held = TorrentEngine.pausedOnes()
+            Widgets.downloads(this@TorrentService, force = act.isEmpty())
             if (act.isEmpty() && (held.isEmpty() || !pausedHere)) {
                 stopForeground(STOP_FOREGROUND_REMOVE)
                 stopSelf()

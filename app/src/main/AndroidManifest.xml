@@ -169,5 +169,60 @@
                 android:name="android.appwidget.provider"
                 android:resource="@xml/nex_widget_info" />
         </receiver>
+        <receiver
+            android:name=".ContinueWidget"
+            android:exported="true"
+            android:label="@string/wg_name_continue">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/wg_continue_info" />
+        </receiver>
+        <receiver
+            android:name=".DownloadsWidget"
+            android:exported="true"
+            android:label="@string/wg_name_downloads">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/wg_downloads_info" />
+        </receiver>
+        <receiver
+            android:name=".PasteWidget"
+            android:exported="true"
+            android:label="@string/wg_name_paste">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/wg_paste_info" />
+        </receiver>
+        <receiver
+            android:name=".RemoteWidget"
+            android:exported="true"
+            android:label="@string/wg_name_remote">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/wg_remote_info" />
+        </receiver>
+        <receiver
+            android:name=".ReadyWidget"
+            android:exported="true"
+            android:label="@string/wg_name_ready">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/wg_ready_info" />
+        </receiver>
     </application>
 </manifest>

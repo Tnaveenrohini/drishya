@@ -532,6 +532,36 @@ class MainActivity : AppCompatActivity() {
      * Debug builds only: `--es debug_screen folders|playlists|music|downloads|me|search:<text>|colour|theme`
      * opens a page directly so CI can screenshot it. Release builds ignore the extra.
      */
+    /** Debug only: every home-screen widget drawn in a sheet, so CI screenshots can show them. */
+    private fun previewWidgets() {
+        Thread {
+            val c = applicationContext
+            val list = listOf(Widgets.buildContinue(c), NexWidget.build(c), Widgets.buildDownloads(c),
+                Widgets.buildPaste(c), Widgets.buildReady(c))
+            runOnUiThread {
+                if (isDestroyed) return@runOnUiThread
+                val d = resources.displayMetrics.density
+                val box = LinearLayout(this).apply {
+                    orientation = LinearLayout.VERTICAL
+                    setPadding((16 * d).toInt(), (16 * d).toInt(), (16 * d).toInt(), (16 * d).toInt())
+                    setBackgroundColor(0xFF2A2236.toInt())
+                }
+                val sizes = listOf(2 to 4, 1 to 4, 2 to 2, 1 to 4, 2 to 4)
+                (list + Widgets.buildRemote(c)).forEachIndexed { i, rv ->
+                    val (rows, cols) = sizes.getOrElse(i) { 2 to 2 }
+                    val v = rv.apply(this, box)
+                    box.addView(v, LinearLayout.LayoutParams((cols * 84 * d).toInt() - (8 * d).toInt(), (rows * 84 * d).toInt() - (8 * d).toInt())
+                        .apply { topMargin = (8 * d).toInt() })
+                }
+                val scroll = android.widget.ScrollView(this).apply { addView(box) }
+                android.app.Dialog(this, android.R.style.Theme_DeviceDefault_NoActionBar_Fullscreen).apply {
+                    setContentView(scroll)
+                    show()
+                }
+            }
+        }.start()
+    }
+
     private fun openDebugScreen() {
         if (applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE == 0) return
         val screen = intent.getStringExtra("debug_screen") ?: return
@@ -558,6 +588,7 @@ class MainActivity : AppCompatActivity() {
                 screen == "newpl" -> askPlaylistName(allVideos.take(2).map { it.uri.toString() }) {}
                 screen == "vmenu" -> allVideos.firstOrNull()?.let { videoMenu(it) }
                 screen == "hmenu" -> showHomeMenu(btnMenu)
+                screen == "widgets" -> previewWidgets()
                 screen == "playlist" -> {
                     if (Library.userPlaylistNames(this).isEmpty()) {
                         Library.create(this, "Family")
@@ -725,6 +756,7 @@ class MainActivity : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
+        Widgets.refreshAll(this)
         // A header button can come back from a menu or another screen still lit; settle it.
         listOf<View>(btnSearch, btnSelect, btnMenu).forEach { it.isPressed = false; it.jumpDrawablesToCurrentState() }
         CrashLog.take(this)?.let { report ->

@@ -412,9 +412,12 @@ class FetchService : Service() {
     private fun notifyProgress(job: Job) {
         getSystemService(NotificationManager::class.java)
             .notify(NOTIF_ID, notification("${job.name} · ${job.progress}%", job.progress, false))
+        Widgets.downloads(this)
     }
 
     private fun finishNotice(job: Job) {
+        Widgets.downloads(this, force = true)
+        if (job.state == DONE) Widgets.ready(this)
         val n = NotificationCompat.Builder(this, CHANNEL)
             .setSmallIcon(R.drawable.ic_n_download)
             .setContentTitle(job.name)

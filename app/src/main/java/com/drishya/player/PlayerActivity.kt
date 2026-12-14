@@ -161,9 +161,9 @@ class PlayerActivity : AppCompatActivity() {
     private var castSession: CastSession? = null
     private lateinit var btnCast: ImageButton
     private val castListener = object : SessionManagerListener<CastSession> {
-        override fun onSessionStarted(session: CastSession, sessionId: String) = startCasting(session)
-        override fun onSessionResumed(session: CastSession, wasSuspended: Boolean) = startCasting(session)
-        override fun onSessionEnded(session: CastSession, error: Int) = stopCasting()
+        override fun onSessionStarted(session: CastSession, sessionId: String) { startCasting(session); Widgets.remote(this@PlayerActivity) }
+        override fun onSessionResumed(session: CastSession, wasSuspended: Boolean) { startCasting(session); Widgets.remote(this@PlayerActivity) }
+        override fun onSessionEnded(session: CastSession, error: Int) { stopCasting(); Widgets.remote(this@PlayerActivity) }
         override fun onSessionStartFailed(session: CastSession, error: Int) {
             showHud(getString(R.string.fp_cast_failed), 2000)
         }
@@ -718,9 +718,12 @@ class PlayerActivity : AppCompatActivity() {
         val pos = p.currentPosition
         val dur = p.duration
         val edit = resumePrefs.edit()
-        if (dur != C.TIME_UNSET && dur > 0 && pos > dur - RESUME_MIN_MS) edit.remove(item.mediaId)
+        val finished = dur != C.TIME_UNSET && dur > 0 && pos > dur - RESUME_MIN_MS
+        if (finished) edit.remove(item.mediaId)
         else if (pos > RESUME_MIN_MS) edit.putLong(item.mediaId, pos)
         edit.apply()
+        if (!playingAudio() && (finished || pos > RESUME_MIN_MS)) Widgets.rememberLast(this, item.mediaId,
+            item.mediaMetadata.title?.toString() ?: "", pos, if (dur == C.TIME_UNSET) 0L else dur, finished)
     }
 
     // ================================================================ subtitle style

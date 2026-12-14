@@ -38,6 +38,8 @@ class DownloaderActivity : AppCompatActivity() {
 
     companion object {
         const val EXTRA_TAB = "tab"
+        /** From the Paste-a-link widget: read the clipboard once the window has focus (Android allows it only then). */
+        const val EXTRA_PASTE = "paste"
         const val TAB_LINK = 0
         // Keep the legacy ID used by existing torrent notifications.
         const val TAB_TORRENT = 2
@@ -198,8 +200,41 @@ class DownloaderActivity : AppCompatActivity() {
     private fun toast(s: String) = Toast.makeText(this, s, Toast.LENGTH_SHORT).show()
 
     /** Vere app nunchi "Share → Lotus Play" chesina link, magnet, .torrent file. */
+    private var pastePending = false
+
+    /** Copied magnet → Torrent tab with it filled in; copied link → Link tab, checked straight away. */
+    private fun pasteFromClipboard() {
+        val text = try {
+            val cm = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+            cm.primaryClip?.getItemAt(0)?.coerceToText(this)?.toString().orEmpty()
+        } catch (_: Throwable) {
+            ""
+        }
+        val magnet = Regex("magnet:\\?\\S+").find(text)?.value
+        val url = URL_RE.find(text)?.value
+        when {
+            magnet != null && RemoteSwitches.torrent() -> {
+                selectTab(TAB_TORRENT)
+                trMagnet.setText(magnet)
+            }
+            url != null && RemoteSwitches.linkDownloader() -> {
+                selectTab(TAB_LINK)
+                urlBox.setText(url)
+                urlBox.setSelection(urlBox.text.length)
+                probe()
+            }
+            else -> android.widget.Toast.makeText(this, R.string.wg_paste_empty, android.widget.Toast.LENGTH_LONG).show()
+        }
+    }
+
     private fun handleShare(i: Intent?) {
         if (i == null) return
+        if (i.getBooleanExtra(EXTRA_PASTE, false)) {
+            i.removeExtra(EXTRA_PASTE)
+            pastePending = true
+            if (hasWindowFocus()) { pastePending = false; pasteFromClipboard() }
+            return
+        }
         i.getStringExtra(TorrentEngine.EXTRA_PLAY_HASH)?.let {
             i.removeExtra(TorrentEngine.EXTRA_PLAY_HASH)
             selectTab(TAB_TORRENT)
@@ -433,6 +468,7 @@ class DownloaderActivity : AppCompatActivity() {
 
     override fun onWindowFocusChanged(hasFocus: Boolean) {
         super.onWindowFocusChanged(hasFocus)
+        if (hasFocus && pastePending) { pastePending = false; pasteFromClipboard() }
         if (hasFocus && pageTorrent.visibility == View.VISIBLE) checkClip()
     }
 
