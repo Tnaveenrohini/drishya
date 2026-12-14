@@ -188,8 +188,11 @@ internal object DownloadsLook {
             field.isEnabled = kind != 2
             go.text = c.getString(if (kind == 2) R.string.fp_dl_choose_file else R.string.fp_dl_go)
         }
+        if (!RemoteSwitches.linkDownloader() && kind == 0) kind = 1
+        if (!RemoteSwitches.torrent() && kind != 0) kind = 0
         listOf(R.string.fp_dl_link to R.drawable.ic_link, R.string.fp_dl_kind_magnet to R.drawable.ic_magnet,
             R.string.fp_dl_kind_file to R.drawable.ic_file_add).forEachIndexed { i, (label, icon) ->
+            val allowed = if (i == 0) RemoteSwitches.linkDownloader() else RemoteSwitches.torrent()
             chips.addView(text(c, c.getString(label), 12f, TEXT, 600).apply {
                 gravity = Gravity.CENTER; maxLines = 1; ellipsize = TextUtils.TruncateAt.END
                 setCompoundDrawablesRelative(c.getDrawable(icon)?.mutate()?.apply {
@@ -198,6 +201,7 @@ internal object DownloadsLook {
                 compoundDrawablePadding = dp(c, 5)
                 setPadding(dp(c, 8), 0, dp(c, 8), 0)
                 isFocusable = true
+                visibility = if (allowed) View.VISIBLE else View.GONE
                 setOnClickListener { kind = i; paint() }
             }, LinearLayout.LayoutParams(0, dp(c, 36), 1f).apply { if (i > 0) marginStart = dp(c, 6) })
         }

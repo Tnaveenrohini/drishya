@@ -10,6 +10,7 @@ class FlikkApp : Application() {
         super.onCreate()
         androidx.appcompat.app.AppCompatDelegate.setDefaultNightMode(AppAppearance.current(this).nightMode)
         AccentColour.load(this)
+        RemoteSwitches.init(this)
         val previous = Thread.getDefaultUncaughtExceptionHandler()
         Thread.setDefaultUncaughtExceptionHandler { t, e ->
             try {

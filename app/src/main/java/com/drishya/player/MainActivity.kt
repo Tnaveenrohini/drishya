@@ -518,6 +518,7 @@ class MainActivity : AppCompatActivity() {
             bottomNav.selectedItemId = R.id.nav_me
         }
 
+        window.decorView.postDelayed({ if (!isFinishing) RemoteSwitches.checkOnHome(this) }, 4000)
         if (!hasPermission()) PermissionIntro.show(this,
             allow = { requestPermission(withAudio = true) },
             choose = { requestPermission() })

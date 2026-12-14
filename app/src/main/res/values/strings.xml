@@ -727,4 +727,9 @@
     <string name="tr_n_title">%1$d downloads</string>
     <string name="tr_pause_all">Pause</string>
     <string name="tr_resume_all">Resume</string>
+    <string name="rc_update_title">New version available</string>
+    <string name="rc_update_now">Update now</string>
+    <string name="rc_update_sub">Opens Filmi Play on the Play Store</string>
+    <string name="rc_later">Later</string>
+    <string name="rc_dl_off">Downloads are switched off for now</string>
 </resources>

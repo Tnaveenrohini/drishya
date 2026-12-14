@@ -559,4 +559,9 @@
     <string name="tr_n_title">%1$d பதிவிறக்கங்கள்</string>
     <string name="tr_pause_all">இடைநிறுத்து</string>
     <string name="tr_resume_all">தொடர்</string>
+    <string name="rc_update_title">புதிய பதிப்பு வந்துள்ளது</string>
+    <string name="rc_update_now">இப்போதே புதுப்பி</string>
+    <string name="rc_update_sub">Play Store-ல் Filmi Play திறக்கும்</string>
+    <string name="rc_later">பிறகு</string>
+    <string name="rc_dl_off">பதிவிறக்கம் தற்போது நிறுத்தப்பட்டுள்ளது</string>
 </resources>

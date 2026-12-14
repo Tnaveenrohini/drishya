@@ -114,8 +114,17 @@ class DownloaderActivity : AppCompatActivity() {
         findViewById<View>(R.id.dl_thumb_box).clipToOutline = true
 
         val tabs = findViewById<TabLayout>(R.id.dl_tabs)
-        tabs.addTab(tabs.newTab().setText(R.string.dl_tab_link).setTag(TAB_LINK))
-        tabs.addTab(tabs.newTab().setText(R.string.dl_tab_torrent).setTag(TAB_TORRENT))
+        // Remote Config can switch either kind off without an app update.
+        val linkOn = RemoteSwitches.linkDownloader()
+        val torrentOn = RemoteSwitches.torrent()
+        if (!linkOn && !torrentOn) {
+            android.widget.Toast.makeText(this, R.string.rc_dl_off, android.widget.Toast.LENGTH_LONG).show()
+            finish()
+            return
+        }
+        if (linkOn) tabs.addTab(tabs.newTab().setText(R.string.dl_tab_link).setTag(TAB_LINK))
+        if (torrentOn) tabs.addTab(tabs.newTab().setText(R.string.dl_tab_torrent).setTag(TAB_TORRENT))
+        if (tabs.tabCount < 2) tabs.visibility = View.GONE
         tabs.addOnTabSelectedListener(object : TabLayout.OnTabSelectedListener {
             override fun onTabSelected(t: TabLayout.Tab) = showTab(t.tag as? Int ?: TAB_LINK)
             override fun onTabUnselected(t: TabLayout.Tab) {}

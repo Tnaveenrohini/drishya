@@ -21,9 +21,22 @@ jobs:
         env:
           KEYSTORE_B64: ${{ secrets.FLIKK_KEYSTORE }}
           FLIKK_KEY_PASSWORD: ${{ secrets.FLIKK_KEY_PASSWORD }}
+          FIREBASE_GOOGLE_SERVICES: ${{ secrets.FIREBASE_GOOGLE_SERVICES }}
         run: |
           set -euo pipefail
           umask 077
+          # Firebase turns on only when the google-services.json secret is set (raw JSON or base64)
+          if [ -n "${FIREBASE_GOOGLE_SERVICES:-}" ]; then
+            if printf '%s' "$FIREBASE_GOOGLE_SERVICES" | head -c1 | grep -q '{'; then
+              printf '%s' "$FIREBASE_GOOGLE_SERVICES" > app/google-services.json
+            else
+              printf '%s' "$FIREBASE_GOOGLE_SERVICES" | base64 -d > app/google-services.json
+            fi
+            echo "Firebase: on"
+          else
+            echo "Firebase: off (no FIREBASE_GOOGLE_SERVICES secret)"
+          fi
+          unset FIREBASE_GOOGLE_SERVICES
           test -n "$KEYSTORE_B64" && test -n "$FLIKK_KEY_PASSWORD"
           export FLIKK_KEYSTORE_FILE="$RUNNER_TEMP/nexplay-upload.p12"
           trap 'rm -f "$FLIKK_KEYSTORE_FILE"' EXIT
@@ -47,6 +60,8 @@ jobs:
           grep -F 'android:versionName="2.25.38"' "$RUNNER_TEMP/manifest.txt"
           sha256sum "$aab"
           cp "$aab" "$RUNNER_TEMP/Filmi-Play-2.25.38.aab"
+          # R8 renames the code; this map turns crash reports back into readable names.
+          cp app/build/outputs/mapping/release/mapping.txt "$RUNNER_TEMP/Filmi-Play-2.25.38-mapping.txt"
       - name: Attach the bundle to a private draft release (visible only to repo owners)
         env:
           GH_TOKEN: ${{ github.token }}
@@ -57,6 +72,6 @@ jobs:
           gh api "repos/$GITHUB_REPOSITORY/releases?per_page=50" \
             --jq '.[] | select(.draft and (.name | startswith("Filmi Play 2.25."))) | .id' |
             while read -r id; do gh api -X DELETE "repos/$GITHUB_REPOSITORY/releases/$id"; done
-          gh release create "$tag" "$RUNNER_TEMP/Filmi-Play-2.25.38.aab" --draft --target "$GITHUB_SHA" \
+          gh release create "$tag" "$RUNNER_TEMP/Filmi-Play-2.25.38.aab" "$RUNNER_TEMP/Filmi-Play-2.25.38-mapping.txt" --draft --target "$GITHUB_SHA" \
             --title "Filmi Play 2.25.38 (90) internal" \
             --notes "Signed Play bundle for Internal testing. Draft: only repository owners can see it." -R "$GITHUB_REPOSITORY"

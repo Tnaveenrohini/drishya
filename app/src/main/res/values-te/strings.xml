@@ -584,4 +584,9 @@
     <string name="tr_n_title">%1$d డౌన్‌లోడ్స్</string>
     <string name="tr_pause_all">ఆపు</string>
     <string name="tr_resume_all">కొనసాగించు</string>
+    <string name="rc_update_title">కొత్త వెర్షన్ వచ్చింది</string>
+    <string name="rc_update_now">ఇప్పుడే అప్‌డేట్</string>
+    <string name="rc_update_sub">Play Store లో Filmi Play ఓపెన్ అవుతుంది</string>
+    <string name="rc_later">తర్వాత</string>
+    <string name="rc_dl_off">డౌన్‌లోడ్స్ ప్రస్తుతం ఆపేశాం</string>
 </resources>
