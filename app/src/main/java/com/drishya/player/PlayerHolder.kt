@@ -136,7 +136,26 @@ object PlayerHolder {
         delaySink?.offsetUs = ms * 1000
     }
 
+    /**
+     * Remember where the current video is, so it opens there next time. Watched to the end (or into the
+     * last 5 % / credits, up to 3 min) clears it, so a finished video starts from the beginning. Songs are skipped.
+     */
+    fun savePosition(c: Context, p: Player? = player, songsToo: Boolean = false) {
+        val pl = p ?: return
+        val item = pl.currentMediaItem ?: return
+        if (!songsToo && item.mediaMetadata.mediaType == androidx.media3.common.MediaMetadata.MEDIA_TYPE_MUSIC) return
+        val pos = pl.currentPosition
+        val dur = pl.duration
+        val min = 5_000L
+        val tail = if (dur > 0) (dur / 20).coerceIn(min, 180_000L) else min
+        val finished = dur != androidx.media3.common.C.TIME_UNSET && dur > 0 && pos > dur - tail
+        val e = c.getSharedPreferences(Prefs.RESUME, Context.MODE_PRIVATE).edit()
+        if (finished) e.remove(item.mediaId) else if (pos > min) e.putLong(item.mediaId, pos)
+        e.apply()
+    }
+
     fun release() {
+        appCtx?.let { savePosition(it) }
         cancelSleep()
         delaySink = null
         audioDelayMs = 0L

@@ -85,7 +85,7 @@ class PlaybackService : MediaSessionService() {
                 ): ListenableFuture<SessionResult> {
                     when (command.customAction) {
                         ACTION_SLEEP -> PlayerHolder.setSleep(30)
-                        ACTION_STOP -> { s.player.pause(); s.player.stop(); stopSelf() }
+                        ACTION_STOP -> { PlayerHolder.savePosition(this@PlaybackService, s.player); s.player.pause(); s.player.stop(); stopSelf() }
                     }
                     return Futures.immediateFuture(SessionResult(SessionResult.RESULT_SUCCESS))
                 }
@@ -157,7 +157,23 @@ class PlaybackService : MediaSessionService() {
 
     override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaSession? = session
 
+    /** While playing in the background (no player screen), keep the resume point fresh every 10 s. */
+    private val saver = android.os.Handler(android.os.Looper.getMainLooper())
+    private val saveLoop = object : Runnable {
+        override fun run() {
+            PlayerHolder.peek()?.takeIf { it.isPlaying }?.let { PlayerHolder.savePosition(this@PlaybackService, it) }
+            saver.postDelayed(this, 10_000)
+        }
+    }
+
+    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        saver.removeCallbacks(saveLoop)
+        saver.postDelayed(saveLoop, 10_000)
+        return super.onStartCommand(intent, flags, startId)
+    }
+
     override fun onTaskRemoved(rootIntent: Intent?) {
+        PlayerHolder.peek()?.let { PlayerHolder.savePosition(this, it) }
         val p = session?.player
         if (p == null || !p.playWhenReady || p.mediaItemCount == 0) {
             stopSelf()
@@ -165,6 +181,8 @@ class PlaybackService : MediaSessionService() {
     }
 
     override fun onDestroy() {
+        saver.removeCallbacks(saveLoop)
+        PlayerHolder.peek()?.let { PlayerHolder.savePosition(this, it) }
         dressListener?.let { l -> runCatching { PlayerHolder.peek()?.removeListener(l) } }
         dressListener = null
         frames.shutdownNow()

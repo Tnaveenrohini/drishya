@@ -70,12 +70,23 @@ adb shell cmd statusbar expand-notifications; sleep 3
 shot notif 1
 adb shell cmd statusbar collapse; sleep 1
 adb shell input keyevent KEYCODE_BACK; sleep 2
+
+# Resume check: watch, leave, kill the app, open the same video again; it must continue, not restart.
+echo "RESUME_CHECK saved before kill:"; adb shell run-as $PKG cat shared_prefs/resume.xml || true
+adb shell am force-stop $PKG; sleep 2
+adb shell am start -n "$PLAYER" -a android.intent.action.VIEW -d "content://media/external/video/media/$ID" -t video/mp4 >/dev/null
+sleep 9
+echo "RESUME_CHECK session after reopen:"; adb shell dumpsys media_session | grep -iE "state=PlaybackState|position=" | head -4 || true
+shot resume_check 0.5
+# And from Home's Continue watching card after another kill
+adb shell am force-stop $PKG; sleep 2
+
 adb shell input keyevent KEYCODE_HOME; sleep 2
 
 open_screen song; shot song 7
 adb shell input keyevent KEYCODE_BACK; shot home_song 4
 
-for s in folders "folder:Camera" playlists "search:araku" music downloads me colour theme pin wifi compare kids kidsoff nas playlist vmenu hmenu playback newpl widgets; do
+for s in folders "folder:Camera" playlists "search:araku" music downloads me colour theme pin compare kids kidsoff nas playlist vmenu hmenu playback newpl widgets; do
   open_screen "$s"
   shot "$(echo "$s" | tr ':' '_')" 6
 done

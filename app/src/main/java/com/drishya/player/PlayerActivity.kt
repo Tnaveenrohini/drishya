@@ -747,11 +747,9 @@ class PlayerActivity : AppCompatActivity() {
         val item = p.currentMediaItem ?: return
         val pos = p.currentPosition
         val dur = p.duration
-        val edit = resumePrefs.edit()
-        val finished = dur != C.TIME_UNSET && dur > 0 && pos > dur - RESUME_MIN_MS
-        if (finished) edit.remove(item.mediaId)
-        else if (pos > RESUME_MIN_MS) edit.putLong(item.mediaId, pos)
-        edit.apply()
+        PlayerHolder.savePosition(this, p, songsToo = true)
+        val tail = if (dur > 0) (dur / 20).coerceIn(RESUME_MIN_MS, 180_000L) else RESUME_MIN_MS
+        val finished = dur != C.TIME_UNSET && dur > 0 && pos > dur - tail
         if (!playingAudio() && (finished || pos > RESUME_MIN_MS)) Widgets.rememberLast(this, item.mediaId,
             item.mediaMetadata.title?.toString() ?: "", pos, if (dur == C.TIME_UNSET) 0L else dur, finished)
     }

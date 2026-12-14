@@ -603,7 +603,6 @@ class MainActivity : AppCompatActivity() {
                     }
                     openPlaylist = Library.userPlaylistNames(this).first(); tab = 2; render()
                 }
-                screen == "wifi" -> startActivity(Intent(this, WifiTransferActivity::class.java))
                 screen == "compare" -> startActivity(Intent(this, CompareVideoActivity::class.java))
                 screen.startsWith("folder:") -> { foldersOpen = true; openFolder = screen.substringAfter(':'); render() }
                 screen.startsWith("search:") -> { toggleSearch(); searchBox.setText(screen.substringAfter(':')) }
@@ -1837,7 +1836,6 @@ class MainActivity : AppCompatActivity() {
             },
             VideoSheet.Quick(R.drawable.ic_share, getString(R.string.share)) { shareVideos(listOf(v)) },
         )
-        if (!isPriv) quick += VideoSheet.Quick(R.drawable.ic_wifi_arcs, getString(R.string.sheet_wifi)) { WifiTransferActivity.shareVideo(this, v) }
         val playlists = Library.userPlaylistNames(this).take(3).joinToString(", ") { playlistLabel(it) }
         val rows = mutableListOf(
             VideoSheet.Row(R.drawable.ic_playlist_add, getString(R.string.add_to_playlist), playlists) { choosePlaylist(listOf(uri)) },
@@ -2244,9 +2242,6 @@ class MainActivity : AppCompatActivity() {
                     MeRow(getString(R.string.bin_title), R.drawable.ic_delete, getString(R.string.bin_sub)) { openRecycleBin() },
                 )),
                 MeGroup(getString(R.string.me_tools), listOf(
-                    MeRow(getString(R.string.wifi_title), R.drawable.ic_share, getString(R.string.wifi_row_sub)) {
-                        startActivity(Intent(this, WifiTransferActivity::class.java))
-                    },
                     MeRow(getString(R.string.nas_title), R.drawable.ic_computer, getString(R.string.nas_sub)) { openNas() },
                 )),
                 MeGroup(getString(R.string.about), listOf(
@@ -2626,8 +2621,6 @@ class MainActivity : AppCompatActivity() {
             val tools = listOf(
                 Row(getString(R.string.add_server), getString(R.string.add_server_sub), R.drawable.ic_computer,
                     onClick = { addServerDialog() }),
-                Row(getString(R.string.wifi_title), getString(R.string.wifi_row_sub), R.drawable.ic_share,
-                    onClick = { startActivity(Intent(this, WifiTransferActivity::class.java)) }),
             )
             recycler.adapter = AfterlightDownloads(
                 openQueue = { openDownloader(DownloaderActivity.TAB_TORRENT) },
