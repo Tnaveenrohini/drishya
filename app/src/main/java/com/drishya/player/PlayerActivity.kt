@@ -224,8 +224,31 @@ class PlayerActivity : AppCompatActivity() {
 
     private val pickSubtitle =
         registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-            if (uri != null) attachSubtitle(uri)
+            if (uri != null) {
+                attachSubtitle(uri)
+                if (translateAfterPick) translateSubtitles()
+            }
+            translateAfterPick = false
         }
+    private var translateAfterPick = false
+
+    /** Subtitles → Translate: the loaded English file into Telugu / Hindi / Tamil, on the phone. */
+    private fun translateSubtitles() {
+        val src = subOriginal
+        if (src == null) {
+            translateAfterPick = true
+            showHud(getString(R.string.tr_pick), 1800)
+            pickSubtitle.launch(arrayOf("*/*"))
+            return
+        }
+        closePanels()
+        SubTranslate.start(this, src, subName.ifBlank { "subtitles.srt" }) { uri, name ->
+            subOriginal = uri
+            subName = name
+            subDelayMs = 0L
+            applySubtitle(uri, name)
+        }
+    }
     private var scenePickerMediaId: String? = null
     private val pickSceneSubtitle =
         registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
@@ -1820,6 +1843,7 @@ class PlayerActivity : AppCompatActivity() {
             psTile(R.drawable.ic_ai, getString(R.string.ai_subs),
                 active = SubtitleService.state == SubtitleService.RUNNING) { aiSubtitlesDialog() },
             psTile(R.drawable.ic_timer, getString(R.string.subtitle_delay)) { subtitleDelayDialog() },
+            psTile(R.drawable.ic_language, getString(R.string.tr_tile)) { translateSubtitles() },
         )))
         c.addView(smallLabel(getString(R.string.sub_style)))
         val sz = settings.getInt(PREF_SUB_SIZE, 1)
@@ -2062,6 +2086,17 @@ class PlayerActivity : AppCompatActivity() {
                 if (scrubbing && thumbWanted != pos && thumbWanted >= 0) requestThumb(thumbWanted)
             }
         }
+    }
+
+    /** Swipe-to-seek: the landing frame in the middle of the screen, with a white ring. */
+    private fun swipePreview(position: Long, label: String) {
+        seekPreviewImg.visibility = View.VISIBLE
+        seekPreview.visibility = View.VISIBLE
+        seekPreviewTime.text = label
+        val w = if (seekPreview.width > 0) seekPreview.width else dp(208)
+        seekPreview.translationX = (root.width - w) / 2f
+        seekPreview.translationY = root.height * 0.2f
+        requestThumb(position)
     }
 
     private fun stopPreview() {
@@ -3085,6 +3120,9 @@ class PlayerActivity : AppCompatActivity() {
             height = (inner * fraction.coerceIn(0f, 1f)).toInt().coerceAtLeast(1)
         }
         text.text = "${(fraction * 100).roundToInt()}%"
+        // The fill is white: once it reaches the number, the number turns dark.
+        text.setTextColor(if (fraction > 0.86f) 0xFF1A1820.toInt() else 0xFFFFFFFF.toInt())
+        text.setShadowLayer(if (fraction > 0.86f) 0f else 3f, 0f, 0f, 0x99000000.toInt())
         handler.removeCallbacks(hideLevels)
         handler.postDelayed(hideLevels, 900)
     }
@@ -3186,7 +3224,8 @@ class PlayerActivity : AppCompatActivity() {
                         val big = "$sign${formatTime(diff)}"
                         val span = SpannableString("$big\n${formatTime(seekTarget)} / ${formatTime(dur)}")
                         span.setSpan(RelativeSizeSpan(2f), 0, big.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-                        showHud(span)
+                        // With a picture: the frame you will land on, "+0:20 · 38:32" under it. Without (streams): the text HUD.
+                        if (previewUri() != null && !is360) swipePreview(seekTarget, "$big  ·  ${formatTime(seekTarget)}") else showHud(span)
                     }
                     Mode.NONE, Mode.ZOOM -> Unit
                 }
@@ -3227,7 +3266,7 @@ class PlayerActivity : AppCompatActivity() {
             if (!zooming) detector.onTouchEvent(ev)
             if (ev.actionMasked == MotionEvent.ACTION_UP || ev.actionMasked == MotionEvent.ACTION_CANCEL) {
                 if (fastHold) endFastHold()
-                if (mode == Mode.SEEK) player?.seekTo(seekTarget)
+                if (mode == Mode.SEEK) { player?.seekTo(seekTarget); stopPreview() }
                 mode = Mode.NONE
                 zooming = false
             }

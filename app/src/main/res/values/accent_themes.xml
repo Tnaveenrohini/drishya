@@ -497,4 +497,7 @@
         <item name="flikkOnAccent">@color/acc_hue23_bright_on</item>
         <item name="colorOnPrimary">@color/acc_hue23_bright_on</item>
     </style>
+    <!-- Wallpaper colours: real values come from values-v31; these only keep older phones building. -->
+    <style name="FilmiAccent_wallpaper" />
+    <style name="FilmiAccentPlayer_wallpaper" />
 </resources>

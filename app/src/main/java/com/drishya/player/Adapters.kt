@@ -64,6 +64,12 @@ class VideoRowAdapter(
         }
         val vh = VH(row)
         vh.thumb.clipToOutline = true
+        // Hold the thumbnail for a short moving preview; a tap still opens the video.
+        vh.thumb.setOnClickListener { vh.itemView.performClick() }
+        PreviewPeek.attach(vh.thumb) {
+            if (selecting()) { vh.itemView.performLongClick(); null }
+            else videos.getOrNull(vh.bindingAdapterPosition)
+        }
         if (homeCard) {
             (vh.thumb.parent as View).layoutParams = (vh.thumb.parent as View).layoutParams.apply {
                 val scale = row.resources.displayMetrics.density
@@ -76,7 +82,10 @@ class VideoRowAdapter(
 
     override fun getItemCount() = videos.size
 
+    fun videoAt(i: Int): Video? = videos.getOrNull(i)
+
     override fun onBindViewHolder(h: VH, position: Int) {
+        h.itemView.translationX = 0f
         val v = videos[position]
         val key = v.uri.toString()
         h.name.text = v.title

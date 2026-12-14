@@ -11,6 +11,15 @@ import android.content.Context
 internal object AccentColour {
     const val PREF = "app_accent_v1"
     const val GOLD = "gold"
+    const val WALLPAPER = "wallpaper"
+
+    /** Android 12+: the accent the phone picked from its wallpaper (Material You). Null on older phones. */
+    fun wallpaper(context: Context): Choice? {
+        if (android.os.Build.VERSION.SDK_INT < 31) return null
+        val c = context.getColor(android.R.color.system_accent1_200)
+        val on = context.getColor(android.R.color.system_accent1_900)
+        return Choice(WALLPAPER, c, c, on, R.style.FilmiAccent_wallpaper, R.style.FilmiAccentPlayer_wallpaper)
+    }
 
     data class Choice(val key: String, val swatch: Int, val bright: Int, val onBright: Int, val overlay: Int, val playerOverlay: Int)
 
@@ -63,7 +72,7 @@ internal object AccentColour {
 
     fun load(context: Context) {
         val key = context.getSharedPreferences(Prefs.SETTINGS, Context.MODE_PRIVATE).getString(PREF, GOLD)
-        current = choices.firstOrNull { it.key == key } ?: gold
+        current = (if (key == WALLPAPER) wallpaper(context) else null) ?: choices.firstOrNull { it.key == key } ?: gold
     }
 
     fun save(context: Context, choice: Choice) {

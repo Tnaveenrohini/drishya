@@ -1,3 +1,3 @@
 <?xml version="1.0" encoding="utf-8"?>
-<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android" android:description="@string/wg_desc_ready" android:initialLayout="@layout/widget_ready" android:previewLayout="@layout/widget_ready" android:previewImage="@drawable/ic_logo"
+<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android" android:description="@string/wg_desc_ready" android:initialLayout="@layout/widget_ready" android:previewImage="@drawable/wg_preview_ready"
  android:minWidth="250dp" android:minHeight="110dp" android:targetCellWidth="4" android:targetCellHeight="2" android:resizeMode="horizontal|vertical" android:updatePeriodMillis="0" android:widgetCategory="home_screen"/>

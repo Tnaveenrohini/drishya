@@ -386,6 +386,13 @@ class MainActivity : AppCompatActivity() {
         miniSub = findViewById(R.id.mini_sub)
         selectBar = findViewById(R.id.select_bar)
         bottomNav = findViewById(R.id.bottom_nav)
+        SwipeRows(recycler, enabled = { !selecting && !KidsMode.on(this) }) { video, action ->
+            when (action) {
+                SwipeRows.PLAYLIST -> choosePlaylist(listOf(video.uri.toString()))
+                SwipeRows.SHARE -> shareVideos(listOf(video))
+                else -> askDelete(listOf(video))
+            }
+        }
         miniThumb.clipToOutline = true
         searchBox.setOnFocusChangeListener { _, hasFocus ->
             if (hasFocus) {
@@ -627,13 +634,20 @@ class MainActivity : AppCompatActivity() {
         val context = dock.context
         val surface = UiColors.surface(context)
         val stroke = androidx.core.graphics.ColorUtils.setAlphaComponent(UiColors.line(context), 228)
-        // Full-width bar with a hairline on top; the active tab gets a soft pill behind its icon.
-        val bar = android.graphics.drawable.LayerDrawable(arrayOf(
-            android.graphics.drawable.ColorDrawable(UiColors.line(context)),
-            android.graphics.drawable.ColorDrawable(surface),
-            dockIndicator,
-        )).apply { setLayerInset(1, 0, dockDp(1).coerceAtLeast(1), 0, 0) }
+        // Floating see-through bar: the list scrolls under it; the active tab gets a soft pill behind its icon.
+        val glass = android.graphics.drawable.GradientDrawable().apply {
+            setColor(androidx.core.graphics.ColorUtils.setAlphaComponent(surface, 214))
+            cornerRadius = dockDp(26).toFloat()
+            setStroke(dockDp(1).coerceAtLeast(1), androidx.core.graphics.ColorUtils.setAlphaComponent(UiColors.line(context), 150))
+        }
+        val bar = android.graphics.drawable.LayerDrawable(arrayOf(glass, dockIndicator))
         dock.background = bar
+        dock.clipToOutline = true
+        dock.elevation = dockDp(6).toFloat()
+        (dock.layoutParams as? ViewGroup.MarginLayoutParams)?.let {
+            it.setMargins(dockDp(12), dockDp(2), dockDp(12), dockDp(10))
+            dock.layoutParams = it
+        }
         val tintRipple = android.content.res.ColorStateList.valueOf(
             androidx.core.graphics.ColorUtils.setAlphaComponent(UiColors.text(context), 36)
         )
@@ -1472,6 +1486,7 @@ class MainActivity : AppCompatActivity() {
     private fun showHome() {
         hideEmpty()
         val parts = ArrayList<RecyclerView.Adapter<out RecyclerView.ViewHolder>>()
+        if (videoFilters.isDefault) parts += GreetingAdapter(Festival.today(this))
         val ongoingVideo = PlayerHolder.miniVideo && (PlayerHolder.peek()?.mediaItemCount ?: 0) > 0
         val resumes = if (ongoingVideo || !videoFilters.isDefault) emptyList() else homeResumes()
         if (resumes.isNotEmpty()) {
@@ -1629,6 +1644,13 @@ class MainActivity : AppCompatActivity() {
         val folderHits = if (q.isNotEmpty() && !selecting && openFolder == null && openPlaylist == null) {
             folderRows(allVideos.filter { it.folder.contains(q, ignoreCase = true) })
         } else emptyList()
+        val folderName = openFolder
+        if (folderName != null && q.isEmpty() && !exposeFilters && list.isNotEmpty()) {
+            recycler.adapter = androidx.recyclerview.widget.ConcatAdapter(
+                FolderPosterAdapter(folderName, list, playAll = { openPlayer(list, 0) }, shuffle = { openPlayer(list.shuffled(), 0) }),
+                rows)
+            return
+        }
         recycler.adapter = if (exposeFilters || folderHits.isNotEmpty() || q.isNotEmpty()) {
             val parts = ArrayList<RecyclerView.Adapter<out RecyclerView.ViewHolder>>()
             if (exposeFilters) parts += videoFilterBar()
@@ -1824,6 +1846,7 @@ class MainActivity : AppCompatActivity() {
             Library.remove(this, inPlaylist, uri); render()
         }
         rows += VideoSheet.Row(R.drawable.ic_compress, getString(R.string.shrink_whatsapp), getString(R.string.menu_shrink_sub)) { WhatsAppShrink.start(this, v) }
+        rows += VideoSheet.Row(R.drawable.ic_music, getString(R.string.audio_menu), getString(R.string.audio_menu_sub)) { SaveAudio.start(this, v) }
         rows += VideoSheet.Row(R.drawable.ic_lock, getString(if (isPriv) R.string.remove_private else R.string.move_private),
             if (isPriv) "" else getString(R.string.menu_private_sub)) {
             if (isPriv) Privacy.remove(this, uri) else movePrivate(listOf(uri))
@@ -2192,6 +2215,13 @@ class MainActivity : AppCompatActivity() {
                     MeRow(getString(R.string.app_icon_colour), R.drawable.ic_tune, getString(currentIconColour().label)) {
                         chooseIconColour()
                     },
+                    MeRow(getString(R.string.launcher_icon), R.drawable.ic_tune, getString(IconPack.current(this).label)) {
+                        chooseIconPack()
+                    },
+                    MeRow(getString(R.string.festival_looks), R.drawable.ic_tune, toggle = Festival.enabled(this)) {
+                        settings.edit().putBoolean(Festival.PREF, !Festival.enabled(this)).apply()
+                        render()
+                    },
                     MeRow(getString(R.string.dock_colour_title), R.drawable.ic_tune, getString(dockAccent().label)) {
                         chooseDockAccent()
                     },
@@ -2209,6 +2239,7 @@ class MainActivity : AppCompatActivity() {
                     MeRow(getString(R.string.private_folder), R.drawable.ic_lock, getString(R.string.count_videos, Privacy.all(this).size)) { unlockPrivate() },
                     MeRow(getString(R.string.tab_recent), R.drawable.ic_timer) { openLocalTab(3) },
                     MeRow(getString(R.string.scan_videos), R.drawable.ic_refresh) { scanForVideos() },
+                    MeRow(getString(R.string.dup_title), R.drawable.ic_library, getString(R.string.dup_row_sub)) { findDuplicates() },
                     MeRow(getString(R.string.bin_title), R.drawable.ic_delete, getString(R.string.bin_sub)) { openRecycleBin() },
                 )),
                 MeGroup(getString(R.string.me_tools), listOf(
@@ -2386,6 +2417,7 @@ class MainActivity : AppCompatActivity() {
     )
 
     private fun appColourLabel(): String {
+        if (AccentColour.current.key == AccentColour.WALLPAPER) return getString(R.string.accent_wallpaper)
         val i = AccentColour.presets.indexOf(AccentColour.current)
         return if (i >= 0) getString(presetNames[i]) else getString(R.string.accent_custom)
     }
@@ -2393,13 +2425,60 @@ class MainActivity : AppCompatActivity() {
     /** App colour: eight presets plus a custom shade; the whole app follows it. */
     private fun chooseAppColour() {
         val presets = AccentColour.presets
-        val custom = AccentColour.current.takeIf { it !in presets }
-        val options = presets.mapIndexed { i, c -> Afterlight.Option(getString(presetNames[i]), "", c.swatch) } +
+        val wall = AccentColour.wallpaper(this)
+        val onWall = AccentColour.current.key == AccentColour.WALLPAPER
+        val custom = AccentColour.current.takeIf { it !in presets && !onWall }
+        val head = if (wall != null) listOf(Afterlight.Option(getString(R.string.accent_wallpaper), getString(R.string.accent_wallpaper_detail), wall.swatch)) else emptyList()
+        val options = head + presets.mapIndexed { i, c -> Afterlight.Option(getString(presetNames[i]), "", c.swatch) } +
             Afterlight.Option(getString(R.string.accent_custom), getString(R.string.accent_custom_detail), custom?.swatch)
-        val selected = if (custom != null) presets.size else presets.indexOf(AccentColour.current)
+        val shift = head.size
+        val selected = when {
+            onWall && wall != null -> 0
+            custom != null -> shift + presets.size
+            else -> shift + presets.indexOf(AccentColour.current)
+        }
         Afterlight.choose(this, getString(R.string.app_colour), options, selected,
             subtitle = getString(R.string.app_colour_detail)) { index ->
-            if (index < presets.size) useAppColour(presets[index]) else chooseCustomShade()
+            when {
+                index < shift -> wall?.let { useAppColour(it) }
+                index - shift < presets.size -> useAppColour(presets[index - shift])
+                else -> chooseCustomShade()
+            }
+        }
+    }
+
+    private fun chooseIconPack() {
+        val packs = IconPack.entries
+        val options = packs.map { Afterlight.Option(getString(it.label), "", it.swatch) }
+        Afterlight.choose(this, getString(R.string.launcher_icon), options, packs.indexOf(IconPack.current(this)),
+            subtitle = getString(R.string.launcher_icon_detail)) { index ->
+            if (packs[index] != IconPack.current(this)) {
+                IconPack.use(this, packs[index])
+                toast(getString(R.string.launcher_icon_done))
+                render()
+            }
+        }
+    }
+
+    /** Same video in two places: same size and length (to the second). Keeps the newest copy, offers the rest for deleting. */
+    private fun findDuplicates() {
+        val groups = allVideos.filter { it.sizeBytes > 0 }
+            .groupBy { it.sizeBytes to it.durationMs / 1000 }
+            .values.filter { it.size > 1 }
+            .sortedByDescending { g -> g.drop(1).sumOf { it.sizeBytes } }
+        if (groups.isEmpty()) {
+            toast(getString(R.string.dup_none))
+            return
+        }
+        val spare = groups.sumOf { g -> g.drop(1).sumOf { it.sizeBytes } }
+        val options = groups.map { g ->
+            Afterlight.Option(g.first().title,
+                getString(R.string.dup_group, g.size, formatSize(g.first().sizeBytes)) + "\n" + g.joinToString(" · ") { it.folder }, null)
+        }
+        Afterlight.choose(this, getString(R.string.dup_found, groups.size, formatSize(spare)), options, -1,
+            subtitle = getString(R.string.dup_pick)) { index ->
+            val keep = groups[index].maxBy { it.dateAdded }
+            askDelete(groups[index].filter { it != keep })
         }
     }
 
@@ -2463,10 +2542,10 @@ class MainActivity : AppCompatActivity() {
 
     /** Save a manual palette independently of the floating dock colour. */
     private fun chooseTheme() {
-        val choices = listOf(AppAppearance.MIDNIGHT_VIOLET, AppAppearance.PEARL_GLASS, AppAppearance.OCEAN_BLUE)
+        val choices = listOf(AppAppearance.MIDNIGHT_VIOLET, AppAppearance.PURE_BLACK, AppAppearance.PEARL_GLASS, AppAppearance.OCEAN_BLUE)
         val previous = AppAppearance.current(this)
-        val detail = listOf(R.string.afterlight_dark_detail, R.string.afterlight_white_detail, R.string.afterlight_clear_detail)
-        val swatches = listOf(0xFF201E2B.toInt(), 0xFFEDEAF0.toInt(), 0xFF35334C.toInt())
+        val detail = listOf(R.string.afterlight_dark_detail, R.string.theme_black_detail, R.string.afterlight_white_detail, R.string.afterlight_clear_detail)
+        val swatches = listOf(0xFF201E2B.toInt(), 0xFF000000.toInt(), 0xFFEDEAF0.toInt(), 0xFF35334C.toInt())
         val options = choices.mapIndexed { i, choice ->
             Afterlight.Option(getString(choice.label), getString(detail[i]), swatches[i])
         }
