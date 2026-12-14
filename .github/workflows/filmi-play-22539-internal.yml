@@ -21,7 +21,8 @@ jobs:
         env:
           KEYSTORE_B64: ${{ secrets.FLIKK_KEYSTORE }}
           FLIKK_KEY_PASSWORD: ${{ secrets.FLIKK_KEY_PASSWORD }}
-          FIREBASE_GOOGLE_SERVICES: ${{ secrets.FIREBASE_GOOGLE_SERVICES }}
+          # Either secret name works (FIREBASE_GOOGLE_SERVICES or GOOGLE_SERVICES_JSON)
+          FIREBASE_GOOGLE_SERVICES: ${{ secrets.FIREBASE_GOOGLE_SERVICES || secrets.GOOGLE_SERVICES_JSON }}
         run: |
           set -euo pipefail
           umask 077
