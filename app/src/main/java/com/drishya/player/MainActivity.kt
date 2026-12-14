@@ -549,7 +549,7 @@ class MainActivity : AppCompatActivity() {
                 val sizes = listOf(2 to 4, 1 to 4, 2 to 2, 1 to 4, 2 to 4)
                 (list + Widgets.buildRemote(c)).forEachIndexed { i, rv ->
                     val (rows, cols) = sizes.getOrElse(i) { 2 to 2 }
-                    val v = rv.apply(this, box)
+                    val v = rv.apply(c, box)
                     box.addView(v, LinearLayout.LayoutParams((cols * 84 * d).toInt() - (8 * d).toInt(), (rows * 84 * d).toInt() - (8 * d).toInt())
                         .apply { topMargin = (8 * d).toInt() })
                 }
