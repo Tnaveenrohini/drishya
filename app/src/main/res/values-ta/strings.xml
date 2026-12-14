@@ -564,4 +564,7 @@
     <string name="rc_update_sub">Play Store-ல் Filmi Play திறக்கும்</string>
     <string name="rc_later">பிறகு</string>
     <string name="rc_dl_off">பதிவிறக்கம் தற்போது நிறுத்தப்பட்டுள்ளது</string>
+    <string name="ps_tab_tools">கருவிகள்</string>
+    <string name="ps_audio">ஆடியோ</string>
+    <string name="ps_play_order">இயக்க வரிசை</string>
 </resources>

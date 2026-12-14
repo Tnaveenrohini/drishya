@@ -429,6 +429,8 @@ class PlayerActivity : AppCompatActivity() {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
+        if (BuildConfig.DEBUG && intent.hasExtra("debug_panel") && intent.data == null &&
+            intent.getStringArrayListExtra(EXTRA_URIS) == null) { debugPanel(intent); return }
         setIntent(intent)
         savePosition()
         handleIntent(intent)
@@ -517,7 +519,17 @@ class PlayerActivity : AppCompatActivity() {
 
     // ================================================================ media
 
+    /** Debug builds only: open the settings panel on a tab (0-3), or 9 for the Info dialog, for screenshots. */
+    private fun debugPanel(i: Intent) {
+        if (!BuildConfig.DEBUG || !i.hasExtra("debug_panel")) return
+        val tab = i.getIntExtra("debug_panel", 0)
+        handler.postDelayed({
+            if (tab == 9) showInfo() else { settingsTab = tab; openSettings() }
+        }, 1500)
+    }
+
     private fun handleIntent(i: Intent) {
+        debugPanel(i)
         val uris = i.getStringArrayListExtra(EXTRA_URIS)
         val data = i.data
         when {
@@ -1310,9 +1322,9 @@ class PlayerActivity : AppCompatActivity() {
             (panel.layoutParams as FrameLayout.LayoutParams).let { lp ->
                 val land = resources.configuration.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE
                 lp.gravity = if (land) Gravity.END else Gravity.BOTTOM
-                lp.width = if (land) dp(300) else ViewGroup.LayoutParams.MATCH_PARENT
-                lp.height = if (land) ViewGroup.LayoutParams.MATCH_PARENT else (resources.displayMetrics.heightPixels * 0.55f).toInt()
-                lp.setMargins(dp(12), dp(12), dp(12) + cutout.right, dp(12) + cutout.bottom)
+                lp.width = if (land) min(dp(340), (resources.displayMetrics.widthPixels * 0.6f).toInt()) else ViewGroup.LayoutParams.MATCH_PARENT
+                lp.height = if (land) ViewGroup.LayoutParams.MATCH_PARENT else (resources.displayMetrics.heightPixels * 0.62f).toInt()
+                lp.setMargins(dp(10), dp(10), dp(10) + cutout.right, dp(10) + cutout.bottom)
                 panel.layoutParams = lp
             }
             panel.alpha = 0f; panel.scaleX = 1f; panel.scaleY = 1f
@@ -1336,7 +1348,7 @@ class PlayerActivity : AppCompatActivity() {
     private fun paintGlass() {
         val fill = intArrayOf(0x2E0E0D12, 0x660E0D12, 0xA60E0D12.toInt())[glassLevel()]
         panelSettings.background = android.graphics.drawable.GradientDrawable().apply {
-            setColor(fill); cornerRadius = dp(24).toFloat(); setStroke(dp(1), 0x38FFFFFF)
+            setColor(fill); cornerRadius = dp(22).toFloat(); setStroke(dp(1), 0x38FFFFFF)
         }
     }
 
@@ -1528,187 +1540,285 @@ class PlayerActivity : AppCompatActivity() {
         showHud(getString(R.string.phone_effects_none), 1800)
     }
 
+    /** Which tab of the settings panel is open: 0 Sound, 1 Subtitles, 2 Video, 3 Tools. */
+    private var settingsTab = 0
+
+    private fun landscapeNow() =
+        resources.configuration.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE
+
+    private fun roundFill(color: Int, radiusDp: Int) = android.graphics.drawable.GradientDrawable().apply {
+        setColor(color); cornerRadius = dp(radiusDp).toFloat()
+    }
+
+    /** Small pill used for speed, surround modes and subtitle look: one line, never wraps. */
+    private fun pill(label: String, on: Boolean, onClick: () -> Unit) = TextView(this).apply {
+        text = label
+        textSize = 12f
+        maxLines = 1
+        isSingleLine = true
+        ellipsize = android.text.TextUtils.TruncateAt.END
+        gravity = Gravity.CENTER
+        setPadding(dp(2), 0, dp(2), 0)
+        setTypeface(typeface, Typeface.BOLD)
+        setTextColor(if (on) UiColors.onAccent(this@PlayerActivity) else 0xFFFFFFFF.toInt())
+        background = android.graphics.drawable.GradientDrawable().apply {
+            cornerRadius = dp(15).toFloat()
+            if (on) setColor(UiColors.accent(this@PlayerActivity)) else { setColor(0x14FFFFFF); setStroke(dp(1), 0x38FFFFFF) }
+        }
+        isClickable = true
+        setOnClickListener { onClick() }
+    }
+
+    /** One row of equal pills. */
+    private fun pillRow(pills: List<View>, gapDp: Int = 4, topDp: Int = 0) = LinearLayout(this).apply {
+        orientation = LinearLayout.HORIZONTAL
+        pills.forEachIndexed { i, v ->
+            addView(v, LinearLayout.LayoutParams(0, dp(30), 1f).apply { if (i > 0) marginStart = dp(gapDp) })
+        }
+        layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(topDp) }
+    }
+
+    private fun smallLabel(text: String) = TextView(this).apply {
+        this.text = text.uppercase()
+        setTextColor(0xB3FFFFFF.toInt())
+        textSize = 10.5f
+        letterSpacing = 0.1f
+        setTypeface(typeface, Typeface.BOLD)
+        setPadding(dp(2), dp(14), 0, dp(6))
+    }
+
+    /** Settings button: round icon on top, label (and current value) underneath, all the same size. */
+    private fun psTile(icon: Int, label: String, value: String? = null, active: Boolean = false, onClick: () -> Unit): View {
+        val tile = LinearLayout(this)
+        tile.orientation = LinearLayout.VERTICAL
+        tile.gravity = Gravity.CENTER_HORIZONTAL
+        tile.setPadding(dp(2), dp(10), dp(2), dp(9))
+        tile.background = roundFill(0x12FFFFFF, 16)
+        tile.isClickable = true
+        tile.setOnClickListener { onClick() }
+        tile.contentDescription = label
+        val img = ImageView(this)
+        img.setImageResource(icon)
+        img.imageTintList = ColorStateList.valueOf(if (active) UiColors.onAccent(this) else 0xFFFFFFFF.toInt())
+        img.background = roundFill(if (active) UiColors.accent(this) else 0x1FFFFFFF, 20)
+        img.setPadding(dp(10), dp(10), dp(10), dp(10))
+        tile.addView(img, LinearLayout.LayoutParams(dp(40), dp(40)))
+        tile.addView(TextView(this).apply {
+            text = label
+            setTextColor(0xFFFFFFFF.toInt())
+            textSize = 11f
+            setTypeface(typeface, Typeface.BOLD)
+            gravity = Gravity.CENTER
+            maxLines = 2
+            ellipsize = android.text.TextUtils.TruncateAt.END
+            setPadding(0, dp(6), 0, 0)
+        })
+        if (!value.isNullOrBlank()) tile.addView(TextView(this).apply {
+            text = value
+            setTextColor(0xB3FFFFFF.toInt())
+            textSize = 10f
+            gravity = Gravity.CENTER
+            maxLines = 1
+            ellipsize = android.text.TextUtils.TruncateAt.END
+        })
+        return tile
+    }
+
+    /** Tiles in a grid: 3 a row in landscape, 4 in portrait; the last row keeps the same tile width. */
+    private fun psGrid(tiles: List<View>): LinearLayout {
+        val cols = if (landscapeNow()) 3 else 4
+        val box = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        tiles.chunked(cols).forEachIndexed { r, chunk ->
+            val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+            chunk.forEachIndexed { i, v ->
+                row.addView(v, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f).apply { if (i > 0) marginStart = dp(8) })
+            }
+            repeat(cols - chunk.size) {
+                row.addView(View(this), LinearLayout.LayoutParams(0, 1, 1f).apply { marginStart = dp(8) })
+            }
+            box.addView(row, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+                if (r > 0) topMargin = dp(8)
+            })
+        }
+        return box
+    }
+
+    private fun onOff(on: Boolean) = getString(if (on) R.string.on else R.string.off)
+
     private fun buildSettings() {
         val c = panelSettingsContent
         c.removeAllViews()
-        c.addView(TextView(this).apply {
+        c.setPadding(dp(14), dp(12), dp(14), dp(20))
+        val accent = UiColors.accent(this)
+        val onAccent = UiColors.onAccent(this)
+
+        // Header: title · see-through · close
+        val head = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+        head.addView(TextView(this).apply {
             text = getString(R.string.playback_settings)
             setTextColor(0xFFFFFFFF.toInt())
-            textSize = 22f
-            setTypeface(typeface, Typeface.BOLD)
-            setPadding(dp(4), dp(4), 0, 0)
-        })
-        c.addView(TextView(this).apply {
-            text = player?.currentMediaItem?.mediaMetadata?.title ?: ""
-            setTextColor(0xFF8A8A8A.toInt())
-            textSize = 13f
+            textSize = 17f
             maxLines = 1
             ellipsize = android.text.TextUtils.TruncateAt.END
-            setPadding(dp(4), dp(2), 0, 0)
-        })
-
-        // SEE-THROUGH: how much video shows behind this panel
-        c.addView(sectionLabel(getString(R.string.glass_title)))
-        val glassCard = card()
-        chipGrid(listOf(R.string.glass_clear, R.string.glass_light, R.string.glass_dim).mapIndexed { i, label ->
-            chip(getString(label), glassLevel() == i) {
+            typeface = Fonts.heading(this@PlayerActivity)
+        }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        listOf("◌" to R.string.glass_clear, "◐" to R.string.glass_light, "●" to R.string.glass_dim).forEachIndexed { i, (sym, name) ->
+            head.addView(pill(sym, glassLevel() == i) {
                 settings.edit().putInt("panel_glass", i).apply()
                 paintGlass()
                 buildSettings()
-            }
-        }, 3).forEach { glassCard.addView(it) }
-        c.addView(glassCard)
-
-        // 1 · SPEED
-        c.addView(sectionLabel(getString(R.string.speed)))
-        val speedCard = card()
-        val current = player?.playbackParameters?.speed ?: 1f
-        chipGrid(SPEEDS.map { sp ->
-            val label = if (sp == sp.toInt().toFloat()) "${sp.toInt()}x" else "${sp}x"
-            chip(label, abs(sp - current) < 0.01f) {
-                player?.playbackParameters = PlaybackParameters(sp)
-                showHud(label)
-                buildSettings()
-            }
-        }, 4).forEach { speedCard.addView(it) }
-        c.addView(speedCard)
-
-        // SKIP INTRO — remembered for every video in this folder
-        currentKey()?.let { key ->
-            c.addView(sectionLabel(getString(R.string.skip_section)))
-            val skipCard = card()
-            chipGrid(listOf(
-                chip(getString(R.string.skip_set_intro), Episodes.intro(this, key) > 0) {
-                    val pos = player?.currentPosition ?: 0L
-                    Episodes.setIntro(this, key, pos)
-                    showHud(getString(R.string.skip_intro_saved, formatTime(pos)))
-                    buildSettings()
-                },
-                chip(getString(R.string.skip_set_credits), Episodes.credits(this, key) > 0) {
-                    val p = player ?: return@chip
-                    val d = p.duration
-                    if (d == C.TIME_UNSET || d <= 0) return@chip
-                    val before = (d - p.currentPosition).coerceAtLeast(0L)
-                    Episodes.setCredits(this, key, before)
-                    showHud(getString(R.string.skip_credits_saved, formatTime(before)))
-                    buildSettings()
-                },
-                chip(getString(R.string.skip_clear), false) {
-                    Episodes.clear(this, key)
-                    showHud(getString(R.string.skip_cleared))
-                    buildSettings()
-                },
-            ), 2).forEach { skipCard.addView(it) }
-            c.addView(skipCard)
-        }
-
-        // 2 · SOUND — Flikk Surround hero + audio tools
-        c.addView(sectionLabel(getString(R.string.section_sound)))
-        val sound = card()
-        val sm = PlayerHolder.surround
-        val head = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-            setPadding(dp(6), dp(4), dp(4), dp(10))
+            }.apply {
+                contentDescription = getString(R.string.glass_title) + ": " + getString(name)
+                textSize = 11f
+            }, LinearLayout.LayoutParams(dp(26), dp(26)).apply { marginStart = dp(4) })
         }
         head.addView(ImageView(this).apply {
-            setImageResource(R.drawable.ic_surround)
-            imageTintList = ColorStateList.valueOf(if (sm > 0) UiColors.onAccent(this@PlayerActivity) else 0xFFFFFFFF.toInt())
-            background = ContextCompat.getDrawable(this@PlayerActivity, if (sm > 0) R.drawable.glass_mode_on else R.drawable.glass_chip_off)
-            setPadding(dp(9), dp(9), dp(9), dp(9))
-        }, LinearLayout.LayoutParams(dp(44), dp(44)))
-        val headText = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(12), 0, 0, 0) }
-        headText.addView(TextView(this).apply {
-            text = getString(R.string.surround_title)
-            setTextColor(0xFFFFFFFF.toInt())
-            textSize = 16f
-            setTypeface(typeface, Typeface.BOLD)
-        })
-        headText.addView(TextView(this).apply {
-            text = if (sm > 0) getString(R.string.surround_on, surroundName(sm)) else getString(R.string.surround_desc_off)
-            setTextColor(0xFFA3A3A3.toInt())
-            textSize = 12.5f
-        })
-        head.addView(headText, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
-        head.addView(TextView(this).apply {
-            text = if (sm > 0) "ON" else "OFF"
-            setTextColor(if (sm > 0) UiColors.onAccent(this@PlayerActivity) else 0xFFFFFFFF.toInt())
-            textSize = 12f
-            setTypeface(typeface, Typeface.BOLD)
-            gravity = Gravity.CENTER
-            background = ContextCompat.getDrawable(this@PlayerActivity, if (sm > 0) R.drawable.glass_chip_on else R.drawable.glass_chip_off)
+            setImageResource(R.drawable.ic_close)
+            imageTintList = ColorStateList.valueOf(0xFFFFFFFF.toInt())
+            background = roundFill(0x24FFFFFF, 15)
+            setPadding(dp(8), dp(8), dp(8), dp(8))
+            contentDescription = getString(R.string.close)
             isClickable = true
-            setOnClickListener {
-                applySurround(if (sm > 0) PlayerHolder.SURROUND_OFF else PlayerHolder.SURROUND_MOVIE)
+            setOnClickListener { closePanels() }
+        }, LinearLayout.LayoutParams(dp(30), dp(30)).apply { marginStart = dp(10) })
+        c.addView(head)
+
+        // Speed
+        c.addView(smallLabel(getString(R.string.speed)))
+        val current = player?.playbackParameters?.speed ?: 1f
+        c.addView(pillRow(SPEEDS.map { sp ->
+            val label = if (sp == sp.toInt().toFloat()) "${sp.toInt()}x" else "$sp"
+            pill(label, abs(sp - current) < 0.01f) {
+                player?.playbackParameters = PlaybackParameters(sp)
+                showHud("${sp}x")
                 buildSettings()
             }
-        }, LinearLayout.LayoutParams(dp(56), dp(32)))
-        sound.addView(head)
+        }))
+
+        // Tabs
+        val tabs = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            setPadding(dp(4), dp(4), dp(4), dp(4))
+            background = roundFill(0x40000000, 14)
+        }
+        listOf(R.string.section_sound, R.string.section_subtitles, R.string.section_video, R.string.ps_tab_tools).forEachIndexed { i, s ->
+            val on = settingsTab == i
+            tabs.addView(TextView(this).apply {
+                text = getString(s)
+                textSize = 12f
+                maxLines = 1
+                ellipsize = android.text.TextUtils.TruncateAt.END
+                gravity = Gravity.CENTER
+                setTypeface(typeface, Typeface.BOLD)
+                setTextColor(if (on) onAccent else 0xFFFFFFFF.toInt())
+                background = if (on) roundFill(accent, 10) else null
+                isClickable = true
+                setOnClickListener { settingsTab = i; buildSettings() }
+            }, LinearLayout.LayoutParams(0, dp(32), 1f))
+        }
+        c.addView(tabs, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(12); bottomMargin = dp(8) })
+
+        when (settingsTab) {
+            0 -> settingsSound(c)
+            1 -> settingsSubtitles(c)
+            2 -> settingsVideo(c)
+            else -> settingsTools(c)
+        }
+        shadeText(c)
+    }
+
+    private fun settingsSound(c: LinearLayout) {
+        val sm = PlayerHolder.surround
+        val on = sm > 0
+        val card = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(10), dp(10), dp(10), dp(10))
+            background = roundFill(0x12FFFFFF, 16)
+        }
+        card.addView(ImageView(this).apply {
+            setImageResource(R.drawable.ic_surround)
+            imageTintList = ColorStateList.valueOf(if (on) UiColors.onAccent(this@PlayerActivity) else 0xFFFFFFFF.toInt())
+            background = roundFill(if (on) UiColors.accent(this@PlayerActivity) else 0x24FFFFFF, 19)
+            setPadding(dp(9), dp(9), dp(9), dp(9))
+        }, LinearLayout.LayoutParams(dp(38), dp(38)))
+        val words = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(10), 0, dp(8), 0) }
+        words.addView(TextView(this).apply {
+            text = getString(R.string.surround_title)
+            setTextColor(0xFFFFFFFF.toInt()); textSize = 13f; setTypeface(typeface, Typeface.BOLD)
+        })
+        words.addView(TextView(this).apply {
+            text = if (on) getString(R.string.surround_on, surroundName(sm)) else getString(R.string.surround_desc_off)
+            setTextColor(0xBFFFFFFF.toInt()); textSize = 11f; maxLines = 2
+        })
+        card.addView(words, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        card.addView(android.widget.FrameLayout(this).apply {
+            background = roundFill(if (on) UiColors.accent(this@PlayerActivity) else 0x47FFFFFF, 12)
+            contentDescription = getString(R.string.surround_title)
+            isClickable = true
+            setOnClickListener {
+                applySurround(if (on) PlayerHolder.SURROUND_OFF else PlayerHolder.SURROUND_MOVIE)
+                buildSettings()
+            }
+            addView(View(this@PlayerActivity).apply {
+                background = roundFill(if (on) UiColors.onAccent(this@PlayerActivity) else 0xFFFFFFFF.toInt(), 9)
+            }, android.widget.FrameLayout.LayoutParams(dp(18), dp(18)).apply {
+                gravity = Gravity.CENTER_VERTICAL or (if (on) Gravity.END else Gravity.START)
+                setMargins(dp(3), 0, dp(3), 0)
+            })
+        }, LinearLayout.LayoutParams(dp(42), dp(24)))
+        c.addView(card)
         val modes = listOf(PlayerHolder.SURROUND_MOVIE, PlayerHolder.SURROUND_MUSIC, PlayerHolder.SURROUND_VOICE,
             PlayerHolder.SURROUND_NIGHT, PlayerHolder.SURROUND_3D)
-        chipGrid(modes.map { m ->
-            chip(surroundName(m), m == sm) {
+        c.addView(pillRow(modes.map { m ->
+            pill(surroundName(m), m == sm) {
                 applySurround(if (m == sm) PlayerHolder.SURROUND_OFF else m)
                 buildSettings()
             }
-        }, 5).forEach { sound.addView(it) }
-        sound.addView(View(this).apply { setBackgroundColor(0xFF1E1E1E.toInt()) },
-            LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(1)).apply { topMargin = dp(12); bottomMargin = dp(4) })
-        tileRows(listOf(
-            iconTile(R.drawable.ic_music, getString(R.string.audio_track)) {
-                trackDialog(C.TRACK_TYPE_AUDIO, R.string.audio_track)
-            },
-            iconTile(R.drawable.ic_equalizer, getString(R.string.equalizer), active = PlayerHolder.eqPreset >= 0) { equalizerDialog() },
-            iconTile(R.drawable.ic_volume, getString(R.string.volume_boost), active = PlayerHolder.boostLevel > 0) { boostDialog() },
-            iconTile(R.drawable.ic_timer, getString(R.string.audio_delay)) { audioDelayDialog() },
-        )).forEach { sound.addView(it) }
-        // Phone Dolby Atmos / sound effects
-        val phoneRow = LinearLayout(this).apply {
+        }, topDp = 8))
+        c.addView(smallLabel(getString(R.string.ps_audio)))
+        c.addView(psGrid(listOf(
+            psTile(R.drawable.ic_music, getString(R.string.audio_track)) { trackDialog(C.TRACK_TYPE_AUDIO, R.string.audio_track) },
+            psTile(R.drawable.ic_equalizer, getString(R.string.equalizer), onOff(PlayerHolder.eqPreset >= 0),
+                active = PlayerHolder.eqPreset >= 0) { equalizerDialog() },
+            psTile(R.drawable.ic_volume, getString(R.string.volume_boost), onOff(PlayerHolder.boostLevel > 0),
+                active = PlayerHolder.boostLevel > 0) { boostDialog() },
+            psTile(R.drawable.ic_timer, getString(R.string.audio_delay)) { audioDelayDialog() },
+        )))
+        val phone = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(dp(8), dp(12), dp(8), dp(6))
+            setPadding(dp(12), dp(10), dp(10), dp(10))
+            background = roundFill(0x12FFFFFF, 14)
             isClickable = true
-            background = ContextCompat.getDrawable(this@PlayerActivity, R.drawable.glass_chip_off)
             setOnClickListener { openPhoneEffects() }
         }
-        phoneRow.addView(ImageView(this).apply {
-            setImageResource(R.drawable.ic_tune)
-            imageTintList = ColorStateList.valueOf(0xFFFFFFFF.toInt())
-        }, LinearLayout.LayoutParams(dp(22), dp(22)).apply { marginStart = dp(6) })
-        val pt = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(12), 0, 0, dp(6)) }
+        phone.addView(ImageView(this).apply {
+            setImageResource(R.drawable.ic_tune); imageTintList = ColorStateList.valueOf(0xFFFFFFFF.toInt())
+        }, LinearLayout.LayoutParams(dp(20), dp(20)))
+        val pt = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(10), 0, dp(6), 0) }
         pt.addView(TextView(this).apply {
-            text = getString(R.string.phone_effects)
-            setTextColor(0xFFFFFFFF.toInt())
-            textSize = 14f
+            text = getString(R.string.phone_effects); setTextColor(0xFFFFFFFF.toInt()); textSize = 12.5f; setTypeface(typeface, Typeface.BOLD)
         })
         pt.addView(TextView(this).apply {
-            text = getString(R.string.phone_effects_sub)
-            setTextColor(0xFF8A8A8A.toInt())
-            textSize = 11.5f
+            text = getString(R.string.phone_effects_sub); setTextColor(0xB3FFFFFF.toInt()); textSize = 10.5f
         })
-        phoneRow.addView(pt, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
-        phoneRow.addView(TextView(this).apply { text = "›"; setTextColor(0xFFFFFFFF.toInt()); textSize = 22f },
-            LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { marginEnd = dp(8) })
-        sound.addView(phoneRow, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(8) })
-        c.addView(sound)
+        phone.addView(pt, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        phone.addView(ImageView(this).apply {
+            setImageResource(R.drawable.ic_chev_right); imageTintList = ColorStateList.valueOf(0xFFFFFFFF.toInt())
+        }, LinearLayout.LayoutParams(dp(16), dp(16)))
+        c.addView(phone, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(8) })
+    }
 
-        // 3 · SUBTITLES
-        c.addView(sectionLabel(getString(R.string.section_subtitles)))
-        val subs = card()
-        tileRows(listOf(
-            iconTile(R.drawable.ic_subtitle, getString(R.string.subtitle_track)) {
-                trackDialog(C.TRACK_TYPE_TEXT, R.string.subtitle_track)
-            },
-            iconTile(R.drawable.ic_add, getString(R.string.load_subtitles)) { pickSubtitle.launch(arrayOf("*/*")) },
-            iconTile(R.drawable.ic_ai, getString(R.string.ai_subs),
+    private fun settingsSubtitles(c: LinearLayout) {
+        c.addView(psGrid(listOf(
+            psTile(R.drawable.ic_subtitle, getString(R.string.subtitle_track)) { trackDialog(C.TRACK_TYPE_TEXT, R.string.subtitle_track) },
+            psTile(R.drawable.ic_add, getString(R.string.load_subtitles)) { pickSubtitle.launch(arrayOf("*/*")) },
+            psTile(R.drawable.ic_ai, getString(R.string.ai_subs),
                 active = SubtitleService.state == SubtitleService.RUNNING) { aiSubtitlesDialog() },
-            iconTile(R.drawable.ic_timer, getString(R.string.subtitle_delay)) { subtitleDelayDialog() },
-        )).forEach { subs.addView(it) }
-        c.addView(subs)
-
-        // Subtitle style: size · colour · background (saved for every video)
-        c.addView(sectionLabel(getString(R.string.sub_style)))
-        val styleCard = card()
+            psTile(R.drawable.ic_timer, getString(R.string.subtitle_delay)) { subtitleDelayDialog() },
+        )))
+        c.addView(smallLabel(getString(R.string.sub_style)))
         val sz = settings.getInt(PREF_SUB_SIZE, 1)
         val col = settings.getInt(PREF_SUB_COLOR, 0)
         val bgx = settings.getInt(PREF_SUB_BG, 0)
@@ -1717,93 +1827,86 @@ class PlayerActivity : AppCompatActivity() {
             applySubtitleStyle()
             buildSettings()
         }
-        chipGrid(listOf(R.string.sub_small, R.string.sub_medium, R.string.sub_large, R.string.sub_huge).mapIndexed { i, l ->
-            chip(getString(l), sz == i) { pick(PREF_SUB_SIZE, i) }
-        }, 4).forEach { styleCard.addView(it) }
-        chipGrid(listOf(R.string.sub_white, R.string.sub_yellow, R.string.sub_violet).mapIndexed { i, l ->
-            chip(getString(l), col == i) { pick(PREF_SUB_COLOR, i) }
-        }, 3).forEach { row -> (row.layoutParams as? LinearLayout.LayoutParams)?.topMargin = dp(8); styleCard.addView(row, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(8) }) }
-        chipGrid(listOf(R.string.sub_outline, R.string.sub_box, R.string.sub_shadow).mapIndexed { i, l ->
-            chip(getString(l), bgx == i) { pick(PREF_SUB_BG, i) }
-        }, 3).forEach { row -> styleCard.addView(row, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(8) }) }
-        c.addView(styleCard)
+        c.addView(pillRow(listOf(R.string.sub_small, R.string.sub_medium, R.string.sub_large, R.string.sub_huge).mapIndexed { i, l ->
+            pill(getString(l), sz == i) { pick(PREF_SUB_SIZE, i) }
+        }))
+        c.addView(pillRow(listOf(R.string.sub_white, R.string.sub_yellow, R.string.sub_violet).mapIndexed { i, l ->
+            pill(getString(l), col == i) { pick(PREF_SUB_COLOR, i) }
+        }, topDp = 8))
+        c.addView(pillRow(listOf(R.string.sub_outline, R.string.sub_box, R.string.sub_shadow).mapIndexed { i, l ->
+            pill(getString(l), bgx == i) { pick(PREF_SUB_BG, i) }
+        }, topDp = 8))
+    }
 
-        c.addView(sectionLabel(getString(R.string.nex_scene_tools)))
-        val scenes = card()
-        tileRows(listOf(
-            iconTile(R.drawable.ic_subtitle, getString(R.string.nex_scene_search)) { startSceneSearch() },
-            iconTile(R.drawable.ic_library, getString(R.string.nex_scene_grid)) { startSceneGrid() },
-        )).forEach { scenes.addView(it) }
-        c.addView(scenes)
+    private fun settingsVideo(c: LinearLayout) {
+        c.addView(psGrid(listOf(
+            psTile(R.drawable.ic_resize, getString(R.string.resize)) { cycleResize() },
+            psTile(R.drawable.ic_lock, getString(R.string.lock)) { closePanels(); lock() },
+            psTile(R.drawable.ic_360, getString(R.string.mode_360), onOff(is360), active = is360) { toggle360(); buildSettings() },
+            psTile(R.drawable.ic_info, getString(R.string.info)) { showInfo() },
+            psTile(R.drawable.ic_diagnostics, getString(R.string.playback_doctor)) { openPlaybackDoctor() },
+            psTile(R.drawable.ic_music, getString(R.string.audio_only), onOff(audioOnly), active = audioOnly) { toggleAudioOnly(); buildSettings() },
+        )))
+    }
 
-        // 4 · PLAYBACK
-        c.addView(sectionLabel(getString(R.string.playback_mode)))
-        val play = card()
+    private fun settingsTools(c: LinearLayout) {
+        val marks = currentId()?.let { Bookmarks.list(this, it).size } ?: 0
+        c.addView(psGrid(listOf(
+            psTile(R.drawable.ic_moon, getString(R.string.sleep_timer), onOff(PlayerHolder.sleepActive()),
+                active = PlayerHolder.sleepActive()) { sleepDialog() },
+            psTile(R.drawable.ic_headphones, getString(R.string.background_play), onOff(bgPlay), active = bgPlay) {
+                toggleBackground(); buildSettings()
+            },
+            psTile(R.drawable.ic_ab, getString(R.string.ab_repeat), active = abA != C.TIME_UNSET) { abStep(); buildSettings() },
+            psTile(R.drawable.ic_bookmark, getString(R.string.add_bookmark)) { addBookmark(); buildSettings() },
+            psTile(R.drawable.ic_bookmarks, getString(R.string.bookmarks), if (marks > 0) marks.toString() else null) { bookmarksDialog() },
+            psTile(R.drawable.ic_cut, getString(R.string.trim)) { trimDialog() },
+            psTile(R.drawable.ic_share, getString(R.string.share)) { shareCurrent() },
+            psTile(R.drawable.ic_subtitle, getString(R.string.nex_scene_search)) { startSceneSearch() },
+            psTile(R.drawable.ic_library, getString(R.string.nex_scene_grid)) { startSceneGrid() },
+        )))
+
+        c.addView(smallLabel(getString(R.string.ps_play_order)))
         val mode = PlayerHolder.playMode
-        val playModes = listOf(
+        c.addView(psGrid(listOf(
             Triple(PlayerHolder.MODE_ALL, R.drawable.ic_repeat, R.string.mode_all),
             Triple(PlayerHolder.MODE_ONE, R.drawable.ic_repeat_one, R.string.mode_one),
             Triple(PlayerHolder.MODE_ONCE, R.drawable.ic_play_once, R.string.mode_once),
             Triple(PlayerHolder.MODE_SHUFFLE, R.drawable.ic_shuffle, R.string.mode_shuffle),
-        )
-        tileRows(playModes.map { (m, icon, label) ->
-            iconTile(icon, getString(label), active = m == mode) {
+        ).map { (m, icon, label) ->
+            psTile(icon, getString(label), active = m == mode) {
                 PlayerHolder.applyPlayMode(m)
                 settings.edit().putInt("play_mode", m).apply()
                 showHud(getString(label))
                 buildSettings()
             }
-        } + listOf(
-            iconTile(R.drawable.ic_moon, getString(R.string.sleep_timer), active = PlayerHolder.sleepActive()) {
-                sleepDialog()
-            },
-            iconTile(R.drawable.ic_headphones, getString(R.string.background_play), active = bgPlay) {
-                toggleBackground()
-                buildSettings()
-            },
-            iconTile(R.drawable.ic_music, getString(R.string.audio_only), active = audioOnly) {
-                toggleAudioOnly()
-                buildSettings()
-            },
-        )).forEach { play.addView(it) }
-        c.addView(play)
+        }))
 
-        // 5 · VIDEO
-        c.addView(sectionLabel(getString(R.string.section_video)))
-        val video = card()
-        tileRows(listOf(
-            iconTile(R.drawable.ic_resize, getString(R.string.resize)) { cycleResize() },
-            iconTile(R.drawable.ic_360, getString(R.string.mode_360), active = is360) {
-                toggle360()
-                buildSettings()
-            },
-            iconTile(R.drawable.ic_lock, getString(R.string.lock)) {
-                closePanels()
-                lock()
-            },
-            iconTile(R.drawable.ic_info, getString(R.string.info)) { showInfo() },
-            iconTile(R.drawable.ic_diagnostics, getString(R.string.playback_doctor)) {
-                openPlaybackDoctor()
-            },
-        )).forEach { video.addView(it) }
-        c.addView(video)
-
-        // 6 · TOOLS
-        c.addView(sectionLabel(getString(R.string.tools)))
-        val tools = card()
-        tileRows(listOf(
-            iconTile(R.drawable.ic_ab, getString(R.string.ab_repeat), active = abA != C.TIME_UNSET) {
-                abStep()
-                buildSettings()
-            },
-            iconTile(R.drawable.ic_bookmark, getString(R.string.add_bookmark)) { addBookmark() },
-            iconTile(R.drawable.ic_bookmarks, getString(R.string.bookmarks)) { bookmarksDialog() },
-            iconTile(R.drawable.ic_cut, getString(R.string.trim)) { trimDialog() },
-            iconTile(R.drawable.ic_share, getString(R.string.share)) { shareCurrent() },
-        )).forEach { tools.addView(it) }
-        c.addView(tools)
-        c.addView(View(this), LinearLayout.LayoutParams(1, dp(24)))
-        shadeText(c)
+        currentKey()?.let { key ->
+            c.addView(smallLabel(getString(R.string.skip_section)))
+            c.addView(pillRow(listOf(
+                pill(getString(R.string.skip_set_intro), Episodes.intro(this, key) > 0) {
+                    val pos = player?.currentPosition ?: 0L
+                    Episodes.setIntro(this, key, pos)
+                    showHud(getString(R.string.skip_intro_saved, formatTime(pos)))
+                    buildSettings()
+                },
+                pill(getString(R.string.skip_set_credits), Episodes.credits(this, key) > 0) {
+                    val p = player ?: return@pill
+                    val d = p.duration
+                    if (d == C.TIME_UNSET || d <= 0) return@pill
+                    val before = (d - p.currentPosition).coerceAtLeast(0L)
+                    Episodes.setCredits(this, key, before)
+                    showHud(getString(R.string.skip_credits_saved, formatTime(before)))
+                    buildSettings()
+                },
+                pill(getString(R.string.skip_clear), false) {
+                    Episodes.clear(this, key)
+                    showHud(getString(R.string.skip_cleared))
+                    buildSettings()
+                },
+            )))
+        }
     }
 
     // ================================================================ A-B repeat + bookmarks
@@ -2024,8 +2127,16 @@ class PlayerActivity : AppCompatActivity() {
             rows += R.string.info_audio to "${f.sampleMimeType?.substringAfter('/') ?: "?"}$ch$hz"
         }
         rows += R.string.info_location to Uri.decode(uri.toString())
-        val title = rows.firstOrNull()?.second ?: getString(R.string.info)
-        val view = UiKit.infoView(this, title, rows.drop(1).map { (k, v) -> getString(k) to v })
+        val raw = rows.firstOrNull()?.second.orEmpty()
+        val title = if (raw.isBlank()) getString(R.string.info) else PlaybackService.cleanTitle(raw)
+        val name = Uri.decode(uri.lastPathSegment ?: "").substringAfterLast('/')
+        val shown = rows.drop(1).map { (k, v) -> getString(k) to v }
+            .let { if (name.isNotBlank() && name != title) listOf(getString(R.string.info_file) to name) + it else it }
+        closePanels()
+        val view = android.widget.ScrollView(this).apply {
+            isFillViewport = false
+            addView(UiKit.infoView(this@PlayerActivity, title, shown))
+        }
         MaterialAlertDialogBuilder(this)
             .setView(view)
             .setPositiveButton(R.string.ok, null)

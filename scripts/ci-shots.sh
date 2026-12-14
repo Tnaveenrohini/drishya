@@ -61,6 +61,11 @@ adb shell am start -n "$PLAYER" -a android.intent.action.VIEW -d "content://medi
 sleep 18
 adb shell input keyevent KEYCODE_MEDIA_PAUSE
 shot player 1.5
+for t in 0 1 2 3 9; do adb shell am start -n "$PLAYER" --ei debug_panel $t >/dev/null; shot "panel_p$t" 3; adb shell input keyevent KEYCODE_BACK; sleep 1; done
+adb shell settings put system accelerometer_rotation 0; adb shell settings put system user_rotation 1; sleep 3
+shot player_land 1.5
+for t in 0 1 2 3 9; do adb shell am start -n "$PLAYER" --ei debug_panel $t >/dev/null; shot "panel_l$t" 3; adb shell input keyevent KEYCODE_BACK; sleep 1; done
+adb shell settings put system user_rotation 0; sleep 2
 adb shell cmd statusbar expand-notifications; sleep 3
 shot notif 1
 adb shell cmd statusbar collapse; sleep 1
