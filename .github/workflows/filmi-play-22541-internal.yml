@@ -57,7 +57,7 @@ jobs:
           java -cp "$bt:$libs" com.android.tools.build.bundletool.BundleToolMain validate --bundle="$aab"
           java -cp "$bt:$libs" com.android.tools.build.bundletool.BundleToolMain dump manifest --bundle="$aab" > "$RUNNER_TEMP/manifest.txt"
           grep -F 'package="com.nexwavestudio.nexplay"' "$RUNNER_TEMP/manifest.txt"
-          grep -F 'android:versionCode="92"' "$RUNNER_TEMP/manifest.txt"
+          grep -F 'android:versionCode="93"' "$RUNNER_TEMP/manifest.txt"
           grep -F 'android:versionName="2.25.41"' "$RUNNER_TEMP/manifest.txt"
           sha256sum "$aab"
           cp "$aab" "$RUNNER_TEMP/Filmi-Play-2.25.41.aab"
