@@ -20,8 +20,8 @@ android {
                 arguments += listOf("-DCMAKE_BUILD_TYPE=Release", "-DANDROID_STL=c++_static")
             }
         }
-        versionCode = 89
-        versionName = "2.25.37"
+        versionCode = 90
+        versionName = "2.25.38"
     }
 
     // Signing: GitHub Secrets lo unna private release key matrame (repo lo key ledu).
