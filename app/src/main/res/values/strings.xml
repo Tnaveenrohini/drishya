@@ -815,4 +815,5 @@
     <string name="tr_done">Subtitles in %1$s</string>
     <string name="tr_failed">Couldn\'t translate (%1$s)</string>
     <string name="tr_ass">Only .srt and .vtt subtitles can be translated</string>
+    <string name="theme_black_short">Black</string>
 </resources>

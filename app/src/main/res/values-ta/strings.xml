@@ -647,4 +647,5 @@
     <string name="tr_done">%1$s இல் வசனங்கள்</string>
     <string name="tr_failed">மொழிபெயர்க்க முடியவில்லை (%1$s)</string>
     <string name="tr_ass">.srt, .vtt வசனங்கள் மட்டுமே மொழிபெயர்க்க முடியும்</string>
+    <string name="theme_black_short">கருப்பு</string>
 </resources>

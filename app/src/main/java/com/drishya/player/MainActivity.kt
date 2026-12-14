@@ -2200,13 +2200,14 @@ class MainActivity : AppCompatActivity() {
             groups = listOf(
                 MeGroup(getString(R.string.appearance), listOf(
                     MeRow(getString(R.string.afterlight_theme), R.drawable.ic_sun,
-                        segments = listOf(getString(R.string.theme_dark_short), getString(R.string.theme_light_short), getString(R.string.theme_system_short)),
+                        segments = listOf(getString(R.string.theme_dark_short), getString(R.string.theme_black_short), getString(R.string.theme_light_short), getString(R.string.theme_system_short)),
                         segIndex = when (AppAppearance.current(this)) {
-                            AppAppearance.PEARL_GLASS -> 1
-                            AppAppearance.FOLLOW_PHONE -> 2
+                            AppAppearance.PURE_BLACK -> 1
+                            AppAppearance.PEARL_GLASS -> 2
+                            AppAppearance.FOLLOW_PHONE -> 3
                             else -> 0
                         },
-                        onSegment = { k -> setAppearance(listOf(AppAppearance.MIDNIGHT_VIOLET, AppAppearance.PEARL_GLASS, AppAppearance.FOLLOW_PHONE)[k]) },
+                        onSegment = { k -> setAppearance(listOf(AppAppearance.MIDNIGHT_VIOLET, AppAppearance.PURE_BLACK, AppAppearance.PEARL_GLASS, AppAppearance.FOLLOW_PHONE)[k]) },
                     ),
                     MeRow(getString(R.string.app_colour), R.drawable.ic_tune, appColourLabel()) { chooseAppColour() },
                     MeRow(getString(R.string.app_backdrop), R.drawable.ic_library, getString(currentBackdrop().label)) {

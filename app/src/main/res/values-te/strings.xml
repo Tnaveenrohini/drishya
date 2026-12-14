@@ -672,4 +672,5 @@
     <string name="tr_done">%1$s లో సబ్‌టైటిల్స్</string>
     <string name="tr_failed">అనువదించలేకపోయింది (%1$s)</string>
     <string name="tr_ass">.srt, .vtt సబ్‌టైటిల్స్ మాత్రమే అనువదించవచ్చు</string>
+    <string name="theme_black_short">నలుపు</string>
 </resources>

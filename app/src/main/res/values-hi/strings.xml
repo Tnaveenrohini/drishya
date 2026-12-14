@@ -644,4 +644,5 @@
     <string name="tr_done">%1$s में सबटाइटल</string>
     <string name="tr_failed">अनुवाद नहीं हुआ (%1$s)</string>
     <string name="tr_ass">सिर्फ़ .srt और .vtt सबटाइटल अनुवाद हो सकते हैं</string>
+    <string name="theme_black_short">काला</string>
 </resources>
