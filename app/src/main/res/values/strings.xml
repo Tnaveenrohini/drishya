@@ -816,4 +816,15 @@
     <string name="tr_failed">Couldn\'t translate (%1$s)</string>
     <string name="tr_ass">Only .srt and .vtt subtitles can be translated</string>
     <string name="theme_black_short">Black</string>
+    <string name="dlq_original">Original</string>
+    <string name="dlq_4k">4K</string>
+    <string name="dlq_full_hd">Full HD</string>
+    <string name="dlq_hd">HD</string>
+    <string name="dlq_sd">SD</string>
+    <string name="dlq_saver">Data saver</string>
+    <string name="dlq_download">Download %1$s</string>
+    <string name="dlq_title">QUALITY</string>
+    <string name="dlq_best">BEST</string>
+    <string name="dlq_note">Highest quality is picked for you. Change it once and the app remembers.</string>
+    <string name="dlq_from">from %1$s</string>
 </resources>

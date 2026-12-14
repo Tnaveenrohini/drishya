@@ -648,4 +648,15 @@
     <string name="tr_failed">மொழிபெயர்க்க முடியவில்லை (%1$s)</string>
     <string name="tr_ass">.srt, .vtt வசனங்கள் மட்டுமே மொழிபெயர்க்க முடியும்</string>
     <string name="theme_black_short">கருப்பு</string>
+    <string name="dlq_original">அசல்</string>
+    <string name="dlq_4k">4K</string>
+    <string name="dlq_full_hd">ஃபுல் HD</string>
+    <string name="dlq_hd">HD</string>
+    <string name="dlq_sd">SD</string>
+    <string name="dlq_saver">டேட்டா சேவர்</string>
+    <string name="dlq_download">%1$s பதிவிறக்கு</string>
+    <string name="dlq_title">தரம்</string>
+    <string name="dlq_best">சிறந்தது</string>
+    <string name="dlq_note">அதிக தரம் முன்பே தேர்வாகும். ஒருமுறை மாற்றினால் ஆப் நினைவில் வைக்கும்.</string>
+    <string name="dlq_from">%1$s இலிருந்து</string>
 </resources>

@@ -645,4 +645,15 @@
     <string name="tr_failed">अनुवाद नहीं हुआ (%1$s)</string>
     <string name="tr_ass">सिर्फ़ .srt और .vtt सबटाइटल अनुवाद हो सकते हैं</string>
     <string name="theme_black_short">काला</string>
+    <string name="dlq_original">ओरिजिनल</string>
+    <string name="dlq_4k">4K</string>
+    <string name="dlq_full_hd">फुल HD</string>
+    <string name="dlq_hd">HD</string>
+    <string name="dlq_sd">SD</string>
+    <string name="dlq_saver">डेटा सेवर</string>
+    <string name="dlq_download">%1$s डाउनलोड करें</string>
+    <string name="dlq_title">क्वालिटी</string>
+    <string name="dlq_best">बेस्ट</string>
+    <string name="dlq_note">सबसे अच्छी क्वालिटी पहले से चुनी है। एक बार बदलें, ऐप याद रखेगा।</string>
+    <string name="dlq_from">%1$s से</string>
 </resources>

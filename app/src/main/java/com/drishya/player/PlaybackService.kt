@@ -125,7 +125,16 @@ class PlaybackService : MediaSessionService() {
                     if (player.mediaItemCount <= index || player.getMediaItemAt(index).mediaId != item.mediaId) return@runCatching
                     val b = meta.buildUpon().setTitle(clean).setDisplayTitle(clean)
                     if (art != null) b.setArtworkData(art, MediaMetadata.PICTURE_TYPE_FRONT_COVER)
-                    player.replaceMediaItem(index, item.buildUpon().setMediaMetadata(b.build()).build())
+                    // Resume bug: if this lands after "Resume" was tapped and the source can't be updated in place,
+                    // the player reloads the item from the start. Keep the place, and keep the current item
+                    // (it may have subtitles added since) — only its title and picture change.
+                    val now = player.getMediaItemAt(index)
+                    val wasCurrent = player.currentMediaItemIndex == index
+                    val pos = player.currentPosition
+                    player.replaceMediaItem(index, now.buildUpon().setMediaMetadata(b.build()).build())
+                    if (wasCurrent && player.currentMediaItemIndex == index && kotlin.math.abs(player.currentPosition - pos) > 1500) {
+                        player.seekTo(index, pos)
+                    }
                 }
             }
         } } catch (_: java.util.concurrent.RejectedExecutionException) {

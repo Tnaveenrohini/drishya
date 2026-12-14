@@ -185,6 +185,41 @@ private fun stillReadable(c: Context, uri: Uri?): Boolean = uri != null &&
 enum class DownloadStart { STARTED, QUEUED, SAVED }
 
 /** Mana downloads list (system DownloadManager ids + HLS jobs). */
+/** Where a link download came from (Instagram, Facebook, X, Threads or a plain web link) and its quality, by file name. */
+object DownloadTags {
+    private fun prefs(c: Context) = c.getSharedPreferences("download_tags", Context.MODE_PRIVATE)
+
+    fun site(url: String): String {
+        val host = runCatching { Uri.parse(url).host?.lowercase().orEmpty() }.getOrDefault("").removePrefix("www.").removePrefix("m.")
+        return when {
+            host.endsWith("instagram.com") || host.endsWith("cdninstagram.com") -> "Instagram"
+            host.endsWith("facebook.com") || host == "fb.watch" || host.endsWith("fbcdn.net") -> "Facebook"
+            host.endsWith("threads.net") || host.endsWith("threads.com") -> "Threads"
+            host == "x.com" || host.endsWith(".x.com") || host.endsWith("twitter.com") || host.endsWith("twimg.com") -> "X"
+            else -> "Web link"
+        }
+    }
+
+    /** Dot colour for each site, next to its name (no logos). */
+    fun colour(site: String): Int = when (site) {
+        "Instagram" -> 0xFFE1306C.toInt()
+        "Facebook" -> 0xFF1877F2.toInt()
+        "X" -> 0xFFE7E9EA.toInt()
+        "Threads" -> 0xFFB9B9B9.toInt()
+        else -> 0xFF4ADE80.toInt()
+    }
+
+    fun put(c: Context, name: String, site: String, quality: String) {
+        prefs(c).edit().putString(name, "$site|$quality").apply()
+    }
+
+    /** Site and quality ("1080p", "Original"…) saved for this file name, or null. */
+    fun get(c: Context, name: String): Pair<String, String>? =
+        prefs(c).getString(name, null)?.split('|')?.takeIf { it.size == 2 }?.let { it[0] to it[1] }
+
+    fun line(c: Context, name: String): String? = get(c, name)?.let { (s, q) -> "$s · $q" }
+}
+
 object DownloadStore {
     private fun prefs(c: Context) = c.getSharedPreferences("downloads", Context.MODE_PRIVATE)
 
@@ -227,7 +262,7 @@ object DownloadStore {
         }
         val req = DownloadManager.Request(Uri.parse(info.url))
             .setTitle(info.name)
-            .setDescription("Filmi Play")
+            .setDescription(DownloadTags.line(c, info.name)?.let { "Filmi Play · $it" } ?: "Filmi Play")
             .setMimeType(info.mime)
             .addRequestHeader("User-Agent", "LotusPlay/2 (Android)")
             .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
@@ -411,7 +446,7 @@ class FetchService : Service() {
 
     private fun notifyProgress(job: Job) {
         getSystemService(NotificationManager::class.java)
-            .notify(NOTIF_ID, notification("${job.name} · ${job.progress}%", job.progress, false))
+            .notify(NOTIF_ID, notification(listOfNotNull(job.name, DownloadTags.line(this, job.name), "${job.progress}%").joinToString(" · "), job.progress, false))
         Widgets.downloads(this)
     }
 

@@ -673,4 +673,15 @@
     <string name="tr_failed">అనువదించలేకపోయింది (%1$s)</string>
     <string name="tr_ass">.srt, .vtt సబ్‌టైటిల్స్ మాత్రమే అనువదించవచ్చు</string>
     <string name="theme_black_short">నలుపు</string>
+    <string name="dlq_original">ఒరిజినల్</string>
+    <string name="dlq_4k">4K</string>
+    <string name="dlq_full_hd">ఫుల్ HD</string>
+    <string name="dlq_hd">HD</string>
+    <string name="dlq_sd">SD</string>
+    <string name="dlq_saver">డేటా సేవర్</string>
+    <string name="dlq_download">%1$s డౌన్‌లోడ్</string>
+    <string name="dlq_title">క్వాలిటీ</string>
+    <string name="dlq_best">బెస్ట్</string>
+    <string name="dlq_note">అత్యధిక క్వాలిటీ ముందే ఎంచుకుంటుంది. ఒక్కసారి మారిస్తే యాప్ గుర్తుపెట్టుకుంటుంది.</string>
+    <string name="dlq_from">%1$s నుంచి</string>
 </resources>

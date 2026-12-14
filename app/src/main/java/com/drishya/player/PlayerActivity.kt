@@ -725,7 +725,13 @@ class PlayerActivity : AppCompatActivity() {
             background = Afterlight.shape(this@PlayerActivity, AccentColour.bright, 20)
             isFocusable = true
             setOnClickListener {
-                player?.seekTo(if (ask) saved else 0L)
+                val target = if (ask) saved else 0L
+                player?.seekTo(target)
+                // Make sure it sticks: check again shortly after (a late reload would start from 0).
+                handler.postDelayed({
+                    val p = player ?: return@postDelayed
+                    if (ask && p.currentPosition < target - 3000) p.seekTo(target)
+                }, 2500)
                 handler.post(hideResumePill)
             }
         }, LinearLayout.LayoutParams(-2, dp(40)).apply { marginStart = dp(12) })
@@ -2049,11 +2055,11 @@ class PlayerActivity : AppCompatActivity() {
         root.getLocationInWindow(rootLoc)
         val dur = player?.duration?.takeIf { it > 0 && it != C.TIME_UNSET } ?: 1L
         val frac = (position.toFloat() / dur).coerceIn(0f, 1f)
-        val w = if (seekPreview.width > 0) seekPreview.width else dp(168)
-        val h = if (seekPreview.height > 0) seekPreview.height else dp(120)
+        val w = if (seekPreview.width > 0) seekPreview.width else dp(212)
+        val h = if (seekPreview.height > 0) seekPreview.height else dp(170)
         val x = bar[0] - rootLoc[0] + frac * timeBar.width - w / 2f
         seekPreview.translationX = x.coerceIn(dp(8).toFloat(), (root.width - w - dp(8)).toFloat().coerceAtLeast(0f))
-        seekPreview.translationY = (bar[1] - rootLoc[1] - h - dp(10)).toFloat()
+        seekPreview.translationY = (bar[1] - rootLoc[1] - h - dp(2)).toFloat()
         if (seekPreviewImg.visibility == View.VISIBLE) requestThumb(position)
     }
 
@@ -2099,11 +2105,10 @@ class PlayerActivity : AppCompatActivity() {
             handler.removeCallbacks(autoHide)
             controls.visibility = View.GONE
         }
-        seekPreview.setBackgroundResource(R.drawable.glass_preview_box)
         seekPreviewImg.visibility = View.VISIBLE
         seekPreview.visibility = View.VISIBLE
         seekPreviewTime.text = label
-        val w = if (seekPreview.width > 0) seekPreview.width else dp(208)
+        val w = if (seekPreview.width > 0) seekPreview.width else dp(212)
         seekPreview.translationX = (root.width - w) / 2f
         seekPreview.translationY = root.height * 0.2f
         requestThumb(position)
@@ -3279,7 +3284,6 @@ class PlayerActivity : AppCompatActivity() {
                 if (mode == Mode.SEEK) {
                     player?.seekTo(seekTarget)
                     stopPreview()
-                    seekPreview.setBackgroundResource(R.drawable.glass_hud)
                     if (controlsHiddenForSwipe) { controlsHiddenForSwipe = false; showControls() }
                 }
                 mode = Mode.NONE

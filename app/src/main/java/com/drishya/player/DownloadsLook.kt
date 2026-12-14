@@ -53,6 +53,7 @@ internal object DownloadsLook {
 
     private fun dp(c: Context, n: Int) = Afterlight.dp(c, n)
     private fun accent(c: Context) = UiColors.accent(c)
+    private fun on(c: Context) = UiColors.onAccent(c)
     private fun onAccent(c: Context): Int {
         val a = accent(c)
         return if (ColorUtils.calculateContrast(0xFF1A1306.toInt(), a) >= ColorUtils.calculateContrast(Color.WHITE, a)) 0xFF1A1306.toInt() else Color.WHITE
@@ -294,11 +295,13 @@ internal object DownloadsLook {
                 clipToOutline = true
             }
             thumb.addView(Hills(c, listOf(0xFF231A2E, 0xFF122525, 0xFF2A1710, 0xFF171C28)[i % 4].toInt()), FrameLayout.LayoutParams(-1, -1))
-            quality(item.name)?.let { q ->
-                thumb.addView(text(c, q, 10f, TEXT, 700).apply {
-                    setPadding(dp(c, 5), dp(c, 1), dp(c, 5), dp(c, 1))
-                    background = Afterlight.shape(c, 0xC70E0D12.toInt(), 5)
-                }, FrameLayout.LayoutParams(-2, -2, Gravity.TOP or Gravity.START).apply { setMargins(dp(c, 5), dp(c, 5), 0, 0) })
+            val tag = if (item.torrent) null else DownloadTags.get(c, item.name)
+            (tag?.second ?: quality(item.name))?.let { q ->
+                // Quality on the thumbnail, in the app colour (design: "1080p" chip, bottom left).
+                thumb.addView(text(c, q, 10f, on(c), 800).apply {
+                    setPadding(dp(c, 6), dp(c, 1), dp(c, 6), dp(c, 1))
+                    background = Afterlight.shape(c, accent(c), 6)
+                }, FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM or Gravity.START).apply { setMargins(dp(c, 5), 0, 0, dp(c, 5)) })
             }
             thumb.addView(ImageView(c).apply {
                 setImageResource(R.drawable.ic_down_small); imageTintList = ColorStateList.valueOf(TEXT)
@@ -311,7 +314,18 @@ internal object DownloadsLook {
                 maxLines = 2; ellipsize = TextUtils.TruncateAt.END; setLineSpacing(0f, 1.1f)
             })
             val meta = LinearLayout(c).apply { gravity = Gravity.CENTER_VERTICAL }
-            meta.addView(text(c, c.getString(if (item.torrent) R.string.afterlight_torrent else R.string.fp_dl_link), 11f, accent(c), 700).apply {
+            if (tag != null) {
+                // Where it came from: "● Instagram"
+                meta.addView(LinearLayout(c).apply {
+                    gravity = Gravity.CENTER_VERTICAL
+                    setPadding(dp(c, 8), dp(c, 2), dp(c, 8), dp(c, 2))
+                    background = Afterlight.shape(c, 0x14FFFFFF, 10, 0x1FFFFFFF)
+                    addView(android.view.View(c).apply {
+                        background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(DownloadTags.colour(tag.first)) }
+                    }, LinearLayout.LayoutParams(dp(c, 7), dp(c, 7)))
+                    addView(text(c, tag.first, 10f, TEXT, 700).apply { setPadding(dp(c, 5), 0, 0, 0) })
+                })
+            } else meta.addView(text(c, c.getString(if (item.torrent) R.string.afterlight_torrent else R.string.fp_dl_link), 11f, accent(c), 700).apply {
                 setPadding(dp(c, 6), dp(c, 1), dp(c, 6), dp(c, 1))
                 background = Afterlight.shape(c, tint(c, 0x24), 6)
             })
