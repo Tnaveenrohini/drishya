@@ -99,6 +99,6 @@ Filmi Play భారత్‌లో తయారైన వేగవంతమై�
 ## Before submitting
 
 • Category: Video Players & Editors. Content rating questionnaire: no user-generated content.
-• Data safety: no data collected or shared; mention optional subtitle model download (Hugging Face) and torrent peers in the privacy policy (already covered in PRIVACY_POLICY.md).
+• Data safety: Crash logs + diagnostics + device or other IDs are COLLECTED (Firebase Crashlytics, Remote Config, App Check), sent to Google, not shared for ads, encrypted in transit, required for app function (crash reporting can't be turned off in-app). Mention torrent peers, WaveRise and model downloads (Hugging Face, ML Kit) — covered in PRIVACY_POLICY.md.
 • Privacy policy URL: host PRIVACY_POLICY.md (for example on GitHub Pages) and paste the link.
 • Policy risk: features that save videos from Instagram or X can be rejected under Play's policies on downloading from other platforms without permission. Consider hiding them in the Play build.

@@ -319,6 +319,7 @@ class DownloaderActivity : AppCompatActivity() {
     }
 
     private fun addMagnet(m: String) {
+        if (!Legal.agreed(this, Legal.TORRENT)) { Legal.agree(this, Legal.TORRENT) { addMagnet(m) }; return }
         if (!m.startsWith("magnet:?")) {
             toast(getString(R.string.tr_bad))
             return
@@ -349,6 +350,7 @@ class DownloaderActivity : AppCompatActivity() {
     }
 
     private fun addTorrentUri(uri: Uri) {
+        if (!Legal.agreed(this, Legal.TORRENT)) { Legal.agree(this, Legal.TORRENT) { addTorrentUri(uri) }; return }
         io.execute {
             val ok = try {
                 TorrentEngine.addTorrentFile(applicationContext, uri)
@@ -1086,8 +1088,20 @@ class DownloaderActivity : AppCompatActivity() {
         val url = urlBox.text.toString().trim()
         if (url.isEmpty()) return
         (getSystemService(INPUT_METHOD_SERVICE) as InputMethodManager).hideSoftInputFromWindow(urlBox.windowToken, 0)
-        val serial = ++probeSerial
         val waveRise = WaveRiseLinks.supports(url)
+        if (waveRise) {
+            // Social-media links: off unless switched on remotely, and only after the user agrees to the terms.
+            if (!RemoteSwitches.socialDownloads()) {
+                MaterialAlertDialogBuilder(this)
+                    .setTitle("Not available")
+                    .setMessage("Downloading from Instagram, Facebook, X and Threads is turned off in this version. Direct video links (for example .mp4) still work.")
+                    .setPositiveButton(android.R.string.ok, null)
+                    .show()
+                return
+            }
+            if (!Legal.agreed(this, Legal.SOCIAL)) { Legal.agree(this, Legal.SOCIAL) { probe() }; return }
+        }
+        val serial = ++probeSerial
         info = null
         result.visibility = View.GONE
         probeBar.visibility = View.VISIBLE

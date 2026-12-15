@@ -2248,6 +2248,7 @@ class MainActivity : AppCompatActivity() {
                     MeRow(getString(R.string.about), R.drawable.ic_info, getString(R.string.version, version)),
                     MeRow(getString(R.string.privacy_policy_title), R.drawable.ic_lock) { showPrivacyPolicy() },
                     MeRow(getString(R.string.crash_report_title), R.drawable.ic_info) { showCrashReport() },
+                    MeRow("Open-source licences", R.drawable.ic_info) { Legal.showLicences(this) },
                 )),
             ),
         )

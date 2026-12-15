@@ -17,6 +17,7 @@ import com.google.firebase.remoteconfig.FirebaseRemoteConfigSettings
  * Switches you change from the Firebase website (Remote Config), no app update needed:
  *   torrent_enabled          true   Torrents in Downloads / Downloader
  *   link_downloader_enabled  true   Video links in Downloads / Downloader
+ *   social_downloads_enabled false  Instagram / Facebook / X / Threads links (via WaveRise); off for Play safety
  *   ads_enabled              false  For later, when ads are added
  *   min_version_code         0      Older versions are asked to update
  *   force_update             false  …and cannot skip it
@@ -28,6 +29,7 @@ object RemoteSwitches {
     private val defaults: Map<String, Any> = mapOf(
         "torrent_enabled" to true,
         "link_downloader_enabled" to true,
+        "social_downloads_enabled" to false,
         "ads_enabled" to false,
         "min_version_code" to 0L,
         "force_update" to false,
@@ -68,6 +70,7 @@ object RemoteSwitches {
 
     fun torrent() = rc()?.getBoolean("torrent_enabled") ?: true
     fun linkDownloader() = rc()?.getBoolean("link_downloader_enabled") ?: true
+    fun socialDownloads() = rc()?.getBoolean("social_downloads_enabled") ?: false
     fun ads() = rc()?.getBoolean("ads_enabled") ?: false
 
     /** Log a handled problem to Crashlytics (no-op without Firebase). */
