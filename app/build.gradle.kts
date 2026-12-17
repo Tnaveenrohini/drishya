@@ -50,9 +50,6 @@ android {
 
     buildTypes {
         debug {
-            // Phones are ARM: leave out x86 / x86_64 (emulators, Chromebooks) to keep the app small.
-            // (Split APK builds already pick these two types; both settings at once are not allowed.)
-            if (!project.hasProperty("splitApks")) ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a") }
             if (hasKey) signingConfig = signingConfigs.getByName("flikk")
             // Screenshot run can test the shrunk code: ./gradlew assembleDebug -PminifyTest
             if (project.hasProperty("minifyTest")) {
