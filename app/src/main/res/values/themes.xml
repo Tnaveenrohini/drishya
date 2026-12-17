@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <style name="Theme.Flikk" parent="Theme.Material3.DayNight.NoActionBar">
+        <item name="android:fontFamily">@font/inter</item>
+        <item name="fontFamily">@font/inter</item>
         <item name="colorPrimary">@color/accent</item>
         <item name="colorOnPrimary">@color/on_accent</item>
         <item name="colorSecondary">@color/accent</item>
@@ -38,6 +40,8 @@
 
     <!-- Video player stays dark over the video, Candy violet accent -->
     <style name="Theme.Flikk.Player" parent="Theme.Material3.Dark.NoActionBar">
+        <item name="android:fontFamily">@font/inter</item>
+        <item name="fontFamily">@font/inter</item>
         <item name="colorPrimary">@color/p_accent</item>
         <item name="colorOnPrimary">@color/p_on_accent</item>
         <item name="colorSecondary">@color/p_accent</item>
@@ -155,7 +159,7 @@
     <style name="PlayerIcon">
         <item name="android:layout_width">44dp</item>
         <item name="android:layout_height">44dp</item>
-        <item name="android:background">?attr/selectableItemBackgroundBorderless</item>
+        <item name="android:background">@drawable/bg_icon_ripple</item>
         <item name="android:padding">10dp</item>
         <item name="android:scaleType">fitCenter</item>
         <item name="android:tint">?attr/flikkIcon</item>
@@ -211,9 +215,9 @@
     </style>
 
     <style name="Theme.Flikk.Splash">
-        <item name="android:windowBackground">@color/bg</item>
-        <item name="android:statusBarColor">@color/bg</item>
-        <item name="android:navigationBarColor">@color/bg</item>
+        <item name="android:windowBackground">@drawable/afterlight_splash</item>
+        <item name="android:statusBarColor">#0E0D12</item>
+        <item name="android:navigationBarColor">#0E0D12</item>
     </style>
 
     <!-- Full-screen PIN dialog -->
@@ -258,7 +262,7 @@
 
     <style name="GlassChip">
         <item name="android:layout_width">wrap_content</item>
-        <item name="android:layout_height">36dp</item>
+        <item name="android:layout_height">40dp</item>
         <item name="android:layout_marginStart">8dp</item>
         <item name="android:background">@drawable/glass_chip_off</item>
         <item name="android:gravity">center</item>
@@ -271,7 +275,7 @@
 
     <style name="GlassQuick">
         <item name="android:layout_width">wrap_content</item>
-        <item name="android:layout_height">36dp</item>
+        <item name="android:layout_height">40dp</item>
         <item name="android:layout_marginEnd">8dp</item>
         <item name="android:background">@drawable/glass_chip_off</item>
         <item name="android:drawablePadding">6dp</item>
@@ -280,6 +284,22 @@
         <item name="android:paddingHorizontal">12dp</item>
         <item name="android:textColor">@android:color/white</item>
         <item name="android:textSize">12sp</item>
+        <item name="android:textStyle">bold</item>
+    </style>
+    <!-- Music player tools row (Equalizer, Sleep, Queue, Share) -->
+    <style name="MusicTool">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_height">match_parent</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:layout_marginHorizontal">4dp</item>
+        <item name="android:background">@drawable/bg_tool_tile</item>
+        <item name="android:drawablePadding">2dp</item>
+        <item name="android:drawableTint">?attr/flikkText</item>
+        <item name="android:focusable">true</item>
+        <item name="android:gravity">center</item>
+        <item name="android:paddingTop">7dp</item>
+        <item name="android:textColor">?attr/flikkText</item>
+        <item name="android:textSize">11sp</item>
         <item name="android:textStyle">bold</item>
     </style>
 </resources>

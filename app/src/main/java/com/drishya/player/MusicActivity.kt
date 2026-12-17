@@ -185,6 +185,22 @@ class MusicActivity : AppCompatActivity() {
             lyricsOpen = false
             refreshPanels()
         }
+        // Design tools row: Equalizer, Sleep, Queue, Share; plus the Up next card
+        findViewById<View>(R.id.m_tool_eq).setOnClickListener { eqDialog() }
+        findViewById<View>(R.id.m_tool_sleep).setOnClickListener { sleepDialog() }
+        findViewById<View>(R.id.m_tool_queue).setOnClickListener {
+            showQueue = !showQueue
+            lyricsOpen = false
+            refreshPanels()
+        }
+        findViewById<View>(R.id.m_tool_share).setOnClickListener {
+            player?.currentMediaItem?.let { m -> share(Uri.parse(m.mediaId)) }
+        }
+        findViewById<View>(R.id.m_upnext).setOnClickListener {
+            showQueue = true
+            lyricsOpen = false
+            refreshPanels()
+        }
         favBtn = findViewById(R.id.m_fav)
         favBtn.setOnClickListener {
             val id = player?.currentMediaItem?.mediaId ?: return@setOnClickListener
@@ -370,6 +386,12 @@ class MusicActivity : AppCompatActivity() {
             if (showQueue) UiColors.accent(this@MusicActivity) else UiColors.muted(this@MusicActivity)
         )
         if (showQueue) fillQueue()
+        findViewById<TextView>(R.id.m_tool_queue)?.let { q ->
+            q.background = Afterlight.shape(this, if (showQueue) UiColors.accent(this) else UiColors.surface(this), 16,
+                if (showQueue) null else UiColors.line(this))
+            val fg = if (showQueue) UiColors.onAccent(this) else UiColors.text(this)
+            q.setTextColor(fg); q.compoundDrawableTintList = android.content.res.ColorStateList.valueOf(fg)
+        }
         listOf(segTrack to (!showQueue && !lyricsOpen), segLyrics to lyricsOpen, segQueue to showQueue)
             .forEach { (view, picked) ->
                 view.isSelected = picked
@@ -377,6 +399,16 @@ class MusicActivity : AppCompatActivity() {
                     22, if (picked) null else UiColors.line(this))
                 view.setTextColor(if (picked) UiColors.onAccent(this) else UiColors.text(this))
             }
+    }
+
+    private fun updateUpNext(p: Player) {
+        val card = findViewById<View>(R.id.m_upnext) ?: return
+        val i = p.nextMediaItemIndex
+        if (i == C.INDEX_UNSET || i == p.currentMediaItemIndex) { card.visibility = View.GONE; return }
+        val m = p.getMediaItemAt(i).mediaMetadata
+        val words = listOfNotNull(m.title?.toString(), m.artist?.toString()?.takeIf { it.isNotBlank() })
+        card.visibility = View.VISIBLE
+        findViewById<TextView>(R.id.m_upnext_title).text = words.joinToString(" · ")
     }
 
     private fun refreshNowPlaying() {
@@ -391,6 +423,7 @@ class MusicActivity : AppCompatActivity() {
         if (bigTitle.text.toString() != t) bigTitle.text = t
         bigTitle.isSelected = true
         bigArtist.text = a
+        updateUpNext(p)
         updateFav()
         val bytes = m.artworkData
         val bmp = bytes?.let {
@@ -620,7 +653,7 @@ class MusicActivity : AppCompatActivity() {
                 PopupMenu(this@MusicActivity, v).apply {
                     menuInflater.inflate(R.menu.track_more, menu)
                     setForceShowIcon(true)
-                    setOnMenuItemClickListener {
+                    val onItem: (android.view.MenuItem) -> Boolean = {
                         when (it.itemId) {
                             R.id.t_play -> { p.seekTo(r.index, 0); p.play() }
                             R.id.t_share -> share(Uri.parse(r.item.mediaId))
@@ -628,7 +661,7 @@ class MusicActivity : AppCompatActivity() {
                         }
                         true
                     }
-                    show()
+                    Afterlight.popup(this@MusicActivity, r.item.mediaMetadata.title?.toString() ?: getString(R.string.more), menu, onItem)
                 }
             }
         }
@@ -685,7 +718,7 @@ class MusicActivity : AppCompatActivity() {
             if (curId != null && Library.isFavourite(this@MusicActivity, curId)) {
                 menu.findItem(R.id.mm_fav)?.setTitle(R.string.remove_favourite)
             }
-            setOnMenuItemClickListener {
+            val onItem: (android.view.MenuItem) -> Boolean = {
                 when (it.itemId) {
                     R.id.mm_vinyl -> {
                         vinylPrefs.edit().putBoolean("vinyl", !vinylOn()).apply()
@@ -697,6 +730,7 @@ class MusicActivity : AppCompatActivity() {
                         updateFav()
                     }
                     R.id.mm_search -> findViewById<View>(R.id.m_search).performClick()
+                    R.id.mm_lyrics -> segLyrics.performClick()
                     R.id.mm_sleep -> sleepDialog()
                     R.id.mm_eq -> eqDialog()
                     R.id.mm_boost -> boostDialog()
@@ -705,7 +739,7 @@ class MusicActivity : AppCompatActivity() {
                 }
                 true
             }
-            show()
+            Afterlight.popup(this@MusicActivity, getString(R.string.more), menu, onItem)
         }
     }
 
@@ -729,9 +763,8 @@ class MusicActivity : AppCompatActivity() {
         val labels = arrayOf(getString(R.string.sleep_off)) +
             minutes.map { getString(R.string.sleep_minutes, it) } +
             getString(R.string.sleep_end)
-        MaterialAlertDialogBuilder(this)
-            .setTitle(R.string.sleep_timer)
-            .setItems(labels) { _, which ->
+        Afterlight.choose(this, getString(R.string.sleep_timer), labels.map { Afterlight.Option(it) },
+            -1) { which ->
                 when (which) {
                     0 -> { PlayerHolder.cancelSleep(); toast(getString(R.string.sleep_cancelled)) }
                     labels.size - 1 -> { PlayerHolder.setSleepAtEnd(); toast(getString(R.string.sleep_set_end)) }
@@ -742,7 +775,6 @@ class MusicActivity : AppCompatActivity() {
                     }
                 }
             }
-            .show()
     }
 
     private fun eqDialog() {
@@ -752,26 +784,18 @@ class MusicActivity : AppCompatActivity() {
             return
         }
         val labels = (listOf(getString(R.string.eq_off)) + names).toTypedArray()
-        MaterialAlertDialogBuilder(this)
-            .setTitle(R.string.equalizer)
-            .setSingleChoiceItems(labels, PlayerHolder.eqPreset + 1) { d, which ->
-                d.dismiss()
-                if (!PlayerHolder.setPreset(which - 1)) toast(getString(R.string.eq_unavailable))
-            }
-            .show()
+        Afterlight.choose(this, getString(R.string.equalizer), labels.map { Afterlight.Option(it.toString()) }, PlayerHolder.eqPreset + 1) { which ->
+            if (!PlayerHolder.setPreset(which - 1)) toast(getString(R.string.eq_unavailable))
+        }
     }
 
     private fun boostDialog() {
         val labels = arrayOf(
             getString(R.string.boost_normal), getString(R.string.boost_mid), getString(R.string.boost_high),
         )
-        MaterialAlertDialogBuilder(this)
-            .setTitle(R.string.volume_boost)
-            .setSingleChoiceItems(labels, PlayerHolder.boostLevel) { d, which ->
-                d.dismiss()
-                if (!PlayerHolder.setBoost(which)) toast(getString(R.string.eq_unavailable))
-            }
-            .show()
+        Afterlight.choose(this, getString(R.string.volume_boost), labels.map { Afterlight.Option(it.toString()) }, PlayerHolder.boostLevel) { which ->
+            if (!PlayerHolder.setBoost(which)) toast(getString(R.string.eq_unavailable))
+        }
     }
 
     private fun speedDialog() {
@@ -779,13 +803,9 @@ class MusicActivity : AppCompatActivity() {
         val labels = speeds.map { "${it}x" }.toTypedArray()
         val cur = player?.playbackParameters?.speed ?: 1f
         val checked = speeds.indexOfFirst { kotlin.math.abs(it - cur) < 0.01f }
-        MaterialAlertDialogBuilder(this)
-            .setTitle(R.string.playback_speed)
-            .setSingleChoiceItems(labels, checked) { d, which ->
-                d.dismiss()
-                player?.playbackParameters = PlaybackParameters(speeds[which])
-            }
-            .show()
+        Afterlight.choose(this, getString(R.string.playback_speed), labels.map { Afterlight.Option(it.toString()) }, checked) { which ->
+            player?.playbackParameters = PlaybackParameters(speeds[which])
+        }
     }
 }
 

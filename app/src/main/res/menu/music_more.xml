@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <menu xmlns:android="http://schemas.android.com/apk/res/android">
     <item android:id="@+id/mm_fav" android:icon="@drawable/ic_favorite_border" android:title="@string/add_favourite" />
+    <item android:id="@+id/mm_lyrics" android:icon="@drawable/ic_music" android:title="@string/lyrics_menu" />
     <item android:id="@+id/mm_search" android:icon="@drawable/ic_search" android:title="@string/search" />
     <item android:id="@+id/mm_sleep" android:icon="@drawable/ic_timer" android:title="@string/sleep_timer" />
     <item android:id="@+id/mm_eq" android:icon="@drawable/ic_equalizer" android:title="@string/equalizer" />

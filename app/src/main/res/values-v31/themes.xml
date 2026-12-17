@@ -1,11 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Android 12+: system splash black ga, icon lekunda — mana animation ye kanipistundi -->
+    <!-- Android 12+: the system splash is plain cinema ink so it flows straight into our own splash. -->
     <style name="Theme.Flikk.Splash">
-        <item name="android:windowBackground">@color/bg</item>
-        <item name="android:statusBarColor">@color/bg</item>
-        <item name="android:navigationBarColor">@color/bg</item>
-        <item name="android:windowSplashScreenBackground">@color/bg</item>
+        <item name="android:windowBackground">@drawable/afterlight_splash</item>
+        <item name="android:statusBarColor">#0D111C</item>
+        <item name="android:navigationBarColor">#0D111C</item>
+        <item name="android:windowSplashScreenBackground">#0D111C</item>
         <item name="android:windowSplashScreenAnimatedIcon">@android:color/transparent</item>
     </style>
 </resources>

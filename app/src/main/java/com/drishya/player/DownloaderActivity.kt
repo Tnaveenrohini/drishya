@@ -38,6 +38,8 @@ class DownloaderActivity : AppCompatActivity() {
 
     companion object {
         const val EXTRA_TAB = "tab"
+        /** From the Paste-a-link widget: read the clipboard once the window has focus (Android allows it only then). */
+        const val EXTRA_PASTE = "paste"
         const val TAB_LINK = 0
         // Keep the legacy ID used by existing torrent notifications.
         const val TAB_TORRENT = 2
@@ -79,7 +81,10 @@ class DownloaderActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_downloader)
         UiKit.fitSystemBars(findViewById<ViewGroup>(android.R.id.content).getChildAt(0))
-        findViewById<View>(R.id.dl_back).setOnClickListener { finish() }
+        findViewById<View>(R.id.dl_back).setOnClickListener { leave() }
+        onBackPressedDispatcher.addCallback(this, object : androidx.activity.OnBackPressedCallback(true) {
+            override fun handleOnBackPressed() = leave()
+        })
         urlBox = findViewById(R.id.dl_url)
         probeBar = findViewById(R.id.dl_probe)
         result = findViewById(R.id.dl_result)
@@ -111,8 +116,17 @@ class DownloaderActivity : AppCompatActivity() {
         findViewById<View>(R.id.dl_thumb_box).clipToOutline = true
 
         val tabs = findViewById<TabLayout>(R.id.dl_tabs)
-        tabs.addTab(tabs.newTab().setText(R.string.dl_tab_link).setTag(TAB_LINK))
-        tabs.addTab(tabs.newTab().setText(R.string.dl_tab_torrent).setTag(TAB_TORRENT))
+        // Remote Config can switch either kind off without an app update.
+        val linkOn = RemoteSwitches.linkDownloader()
+        val torrentOn = RemoteSwitches.torrent()
+        if (!linkOn && !torrentOn) {
+            android.widget.Toast.makeText(this, R.string.rc_dl_off, android.widget.Toast.LENGTH_LONG).show()
+            finish()
+            return
+        }
+        if (linkOn) tabs.addTab(tabs.newTab().setText(R.string.dl_tab_link).setTag(TAB_LINK))
+        if (torrentOn) tabs.addTab(tabs.newTab().setText(R.string.dl_tab_torrent).setTag(TAB_TORRENT))
+        if (tabs.tabCount < 2) tabs.visibility = View.GONE
         tabs.addOnTabSelectedListener(object : TabLayout.OnTabSelectedListener {
             override fun onTabSelected(t: TabLayout.Tab) = showTab(t.tag as? Int ?: TAB_LINK)
             override fun onTabUnselected(t: TabLayout.Tab) {}
@@ -148,6 +162,16 @@ class DownloaderActivity : AppCompatActivity() {
         if (savedInstanceState == null) handleShare(intent)
     }
 
+    /** Opened from a notification or a share, the Downloader is alone in its task: go to the app, not out of it. */
+    private fun leave() {
+        if (isTaskRoot) {
+            startActivity(Intent(this, MainActivity::class.java)
+                .putExtra(MainActivity.EXTRA_OPEN_DOWNLOADS, true)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP))
+        }
+        finish()
+    }
+
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         handleShare(intent)
@@ -176,8 +200,41 @@ class DownloaderActivity : AppCompatActivity() {
     private fun toast(s: String) = Toast.makeText(this, s, Toast.LENGTH_SHORT).show()
 
     /** Vere app nunchi "Share → Lotus Play" chesina link, magnet, .torrent file. */
+    private var pastePending = false
+
+    /** Copied magnet → Torrent tab with it filled in; copied link → Link tab, checked straight away. */
+    private fun pasteFromClipboard() {
+        val text = try {
+            val cm = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+            cm.primaryClip?.getItemAt(0)?.coerceToText(this)?.toString().orEmpty()
+        } catch (_: Throwable) {
+            ""
+        }
+        val magnet = Regex("magnet:\\?\\S+").find(text)?.value
+        val url = URL_RE.find(text)?.value
+        when {
+            magnet != null && RemoteSwitches.torrent() -> {
+                selectTab(TAB_TORRENT)
+                trMagnet.setText(magnet)
+            }
+            url != null && RemoteSwitches.linkDownloader() -> {
+                selectTab(TAB_LINK)
+                urlBox.setText(url)
+                urlBox.setSelection(urlBox.text.length)
+                probe()
+            }
+            else -> android.widget.Toast.makeText(this, R.string.wg_paste_empty, android.widget.Toast.LENGTH_LONG).show()
+        }
+    }
+
     private fun handleShare(i: Intent?) {
         if (i == null) return
+        if (i.getBooleanExtra(EXTRA_PASTE, false)) {
+            i.removeExtra(EXTRA_PASTE)
+            pastePending = true
+            if (hasWindowFocus()) { pastePending = false; pasteFromClipboard() }
+            return
+        }
         i.getStringExtra(TorrentEngine.EXTRA_PLAY_HASH)?.let {
             i.removeExtra(TorrentEngine.EXTRA_PLAY_HASH)
             selectTab(TAB_TORRENT)
@@ -262,6 +319,7 @@ class DownloaderActivity : AppCompatActivity() {
     }
 
     private fun addMagnet(m: String) {
+        if (!Legal.agreed(this, Legal.TORRENT)) { Legal.agree(this, Legal.TORRENT) { addMagnet(m) }; return }
         if (!m.startsWith("magnet:?")) {
             toast(getString(R.string.tr_bad))
             return
@@ -292,6 +350,7 @@ class DownloaderActivity : AppCompatActivity() {
     }
 
     private fun addTorrentUri(uri: Uri) {
+        if (!Legal.agreed(this, Legal.TORRENT)) { Legal.agree(this, Legal.TORRENT) { addTorrentUri(uri) }; return }
         io.execute {
             val ok = try {
                 TorrentEngine.addTorrentFile(applicationContext, uri)
@@ -411,6 +470,7 @@ class DownloaderActivity : AppCompatActivity() {
 
     override fun onWindowFocusChanged(hasFocus: Boolean) {
         super.onWindowFocusChanged(hasFocus)
+        if (hasFocus && pastePending) { pastePending = false; pasteFromClipboard() }
         if (hasFocus && pageTorrent.visibility == View.VISIBLE) checkClip()
     }
 
@@ -1028,8 +1088,20 @@ class DownloaderActivity : AppCompatActivity() {
         val url = urlBox.text.toString().trim()
         if (url.isEmpty()) return
         (getSystemService(INPUT_METHOD_SERVICE) as InputMethodManager).hideSoftInputFromWindow(urlBox.windowToken, 0)
-        val serial = ++probeSerial
         val waveRise = WaveRiseLinks.supports(url)
+        if (waveRise) {
+            // Social-media links: off unless switched on remotely, and only after the user agrees to the terms.
+            if (!RemoteSwitches.socialDownloads()) {
+                MaterialAlertDialogBuilder(this)
+                    .setTitle("Not available")
+                    .setMessage("Downloading from Instagram, Facebook, X and Threads is turned off in this version. Direct video links (for example .mp4) still work.")
+                    .setPositiveButton(android.R.string.ok, null)
+                    .show()
+                return
+            }
+            if (!Legal.agreed(this, Legal.SOCIAL)) { Legal.agree(this, Legal.SOCIAL) { probe() }; return }
+        }
+        val serial = ++probeSerial
         info = null
         result.visibility = View.GONE
         probeBar.visibility = View.VISIBLE
@@ -1048,7 +1120,6 @@ class DownloaderActivity : AppCompatActivity() {
                         .show()
                 } else {
                     info = found
-                    quality = 0
                     showResult(found)
                 }
             }
@@ -1079,35 +1150,127 @@ class DownloaderActivity : AppCompatActivity() {
         thumbnail.setImageDrawable(null)
         i.thumbnailUrl?.let { Glide.with(this).load(it).centerCrop().into(thumbnail) }
         findViewById<TextView>(R.id.dl_name).text = i.name
+        val site = DownloadTags.site(urlBox.text.toString().trim().ifBlank { i.url })
+        showSiteBadge(site)
         findViewById<TextView>(R.id.dl_meta).text = listOfNotNull(
-            if (i.playUrl != null) "WaveRise" else if (i.hls) getString(R.string.dl_stream) else null,
+            getString(R.string.dlq_from, site),
+            if (i.hls) getString(R.string.dl_stream) else null,
             if (i.size > 0) formatSize(i.size) else null,
-        ).joinToString(" · ").ifBlank { getString(R.string.dl_ready) }
+        ).joinToString(" · ")
+        quality = defaultQuality(i.qualities)
         renderQualities()
     }
+
+    private fun qualityName(label: String): String {
+        val p = Regex("(\\d{3,4})[pP]").find(label)?.groupValues?.get(1)?.toIntOrNull()
+        return getString(when {
+            p == null -> R.string.dlq_original
+            p >= 2160 -> R.string.dlq_4k
+            p >= 1080 -> R.string.dlq_full_hd
+            p >= 720 -> R.string.dlq_hd
+            p >= 480 -> R.string.dlq_sd
+            else -> R.string.dlq_saver
+        })
+    }
+
+    private fun qualityValue(label: String) = Regex("(\\d{3,4})[pP]").find(label)?.groupValues?.get(1)?.toIntOrNull() ?: 100_000
+
+    /** Highest quality first; a quality you chose before is picked again when the link has it. */
+    private fun defaultQuality(q: List<Pair<String, String>>): Int {
+        val remembered = settings().getString("dl_quality_pref", null)
+        q.indexOfFirst { it.first == remembered }.takeIf { it >= 0 }?.let { return it }
+        return q.indices.maxByOrNull { qualityValue(q[it].first) } ?: 0
+    }
+
+    private fun settings() = getSharedPreferences(Prefs.SETTINGS, MODE_PRIVATE)
 
     private fun renderQualities() {
         val box = findViewById<LinearLayout>(R.id.dl_quality)
         box.removeAllViews()
         val q = info?.qualities ?: return
-        val explicitSocialQuality = info?.playUrl != null && q.firstOrNull()?.first != "Original"
-        box.visibility = if (q.size > 1 || info?.hls == true || explicitSocialQuality) View.VISIBLE else View.GONE
-        q.take(4).forEachIndexed { idx, (label, _) ->
+        val go = findViewById<TextView>(R.id.dl_go)
+        val chosen = q.getOrNull(quality)?.first
+        go.text = if (chosen != null && q.size > 1 || chosen?.matches(Regex("\\d{3,4}[pP]")) == true)
+            getString(R.string.dlq_download, chosen) else getString(R.string.dl_download)
+        if (q.size <= 1) { box.visibility = View.GONE; return }
+        box.visibility = View.VISIBLE
+        val accent = UiColors.accent(this)
+        val best = q.indices.maxByOrNull { qualityValue(q[it].first) }
+        box.addView(TextView(this).apply {
+            setText(R.string.dlq_title); textSize = 11f; letterSpacing = 0.08f
+            setTypeface(typeface, Typeface.BOLD); setTextColor(UiColors.muted(this@DownloaderActivity))
+        }, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(8) })
+        q.take(5).forEachIndexed { idx, (label, _) ->
             val on = idx == quality
-            box.addView(TextView(this).apply {
-                text = label
-                gravity = Gravity.CENTER
-                textSize = 16f
-                setTypeface(typeface, if (on) Typeface.BOLD else Typeface.NORMAL)
-                setTextColor(if (on) UiColors.onAccent(this@DownloaderActivity) else UiColors.text(this@DownloaderActivity))
-                background = ContextCompat.getDrawable(this@DownloaderActivity,
-                    if (on) R.drawable.bg_chip_on else R.drawable.bg_chip_off)
+            val row = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                setPadding(dp(12), 0, dp(12), 0)
+                background = Afterlight.shape(this@DownloaderActivity,
+                    if (on) androidx.core.graphics.ColorUtils.setAlphaComponent(accent, 36) else android.graphics.Color.TRANSPARENT, 14,
+                    if (on) accent else UiColors.line(this@DownloaderActivity))
+                isFocusable = true
                 setOnClickListener {
                     quality = idx
+                    settings().edit().putString("dl_quality_pref", label).apply()
                     renderQualities()
                 }
-            }, LinearLayout.LayoutParams(0, dp(48), 1f).apply { if (idx > 0) marginStart = dp(8) })
+            }
+            row.addView(android.widget.FrameLayout(this).apply {
+                background = android.graphics.drawable.GradientDrawable().apply {
+                    shape = android.graphics.drawable.GradientDrawable.OVAL
+                    setStroke(dp(2), if (on) accent else androidx.core.graphics.ColorUtils.setAlphaComponent(UiColors.text(this@DownloaderActivity), 90))
+                }
+                if (on) addView(View(this@DownloaderActivity).apply {
+                    background = android.graphics.drawable.GradientDrawable().apply { shape = android.graphics.drawable.GradientDrawable.OVAL; setColor(accent) }
+                }, android.widget.FrameLayout.LayoutParams(dp(10), dp(10), Gravity.CENTER))
+            }, LinearLayout.LayoutParams(dp(20), dp(20)))
+            row.addView(TextView(this).apply {
+                text = android.text.SpannableStringBuilder(label).apply {
+                    setSpan(android.text.style.StyleSpan(Typeface.BOLD), 0, length, 0)
+                    setSpan(android.text.style.AbsoluteSizeSpan(15, true), 0, length, 0)
+                    val start = length
+                    append("  " + qualityName(label))
+                    setSpan(android.text.style.ForegroundColorSpan(UiColors.muted(this@DownloaderActivity)), start, length, 0)
+                    setSpan(android.text.style.AbsoluteSizeSpan(12, true), start, length, 0)
+                }
+                setTextColor(UiColors.text(this@DownloaderActivity))
+                setPadding(dp(12), 0, 0, 0)
+            }, LinearLayout.LayoutParams(0, -2, 1f))
+            if (idx == best && q.size > 1 && label != "Original") row.addView(TextView(this).apply {
+                setText(R.string.dlq_best); textSize = 10f; setTypeface(typeface, Typeface.BOLD)
+                setTextColor(0xFF4ADE80.toInt())
+                setPadding(dp(7), dp(2), dp(7), dp(2))
+                background = Afterlight.shape(this@DownloaderActivity, 0x294ADE80, 7)
+            })
+            box.addView(row, LinearLayout.LayoutParams(-1, dp(50)).apply { if (idx > 0) topMargin = dp(6) })
         }
+        box.addView(TextView(this).apply {
+            setText(R.string.dlq_note); textSize = 11f; gravity = Gravity.CENTER
+            setTextColor(UiColors.muted(this@DownloaderActivity))
+        }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(8) })
+    }
+
+    /** "● Instagram" on the thumbnail: where this video comes from. */
+    private fun showSiteBadge(site: String) {
+        val boxView = findViewById<android.widget.FrameLayout>(R.id.dl_thumb_box)
+        boxView.findViewWithTag<View>("site_badge")?.let { boxView.removeView(it) }
+        val badge = LinearLayout(this).apply {
+            tag = "site_badge"
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(10), dp(4), dp(10), dp(4))
+            background = Afterlight.shape(this@DownloaderActivity, 0xB30E0D12.toInt(), 12, 0x33FFFFFF)
+        }
+        badge.addView(View(this).apply {
+            background = android.graphics.drawable.GradientDrawable().apply {
+                shape = android.graphics.drawable.GradientDrawable.OVAL; setColor(DownloadTags.colour(site))
+            }
+        }, LinearLayout.LayoutParams(dp(8), dp(8)))
+        badge.addView(TextView(this).apply {
+            text = site; textSize = 11f; setTypeface(typeface, Typeface.BOLD); setTextColor(0xFFF6F1E7.toInt())
+            setPadding(dp(6), 0, 0, 0)
+        })
+        boxView.addView(badge, android.widget.FrameLayout.LayoutParams(-2, -2, Gravity.TOP or Gravity.START).apply { setMargins(dp(12), dp(12), 0, 0) })
     }
 
     private fun playResult() {
@@ -1130,10 +1293,13 @@ class DownloaderActivity : AppCompatActivity() {
         val button = findViewById<View>(R.id.dl_go)
         if (!button.isEnabled) return
         button.isEnabled = false
+        val site = DownloadTags.site(urlBox.text.toString().trim().ifBlank { i.url })
+        val tagQuality = if (label.matches(Regex("\\d{3,4}[pP]"))) label.lowercase() else getString(R.string.dlq_original)
         io.execute {
             val resultStatus = runCatching {
                 if (i.hls) {
                     val name = i.name.substringBeforeLast('.') + (if (label.endsWith("P")) "_$label" else "") + ".mp4"
+                    DownloadTags.put(applicationContext, name, site, tagQuality)
                     FetchService.existing(applicationContext, url) ?: run {
                         ContextCompat.startForegroundService(applicationContext, Intent(this, FetchService::class.java)
                             .putExtra(FetchService.EXTRA_URL, url)
@@ -1141,7 +1307,9 @@ class DownloaderActivity : AppCompatActivity() {
                         DownloadStart.STARTED
                     }
                 } else {
-                    DownloadStore.startDirect(applicationContext, i.copy(url = url, name = WaveRiseLinks.downloadName(i, label)))
+                    val name = WaveRiseLinks.downloadName(i, label)
+                    DownloadTags.put(applicationContext, name, site, tagQuality)
+                    DownloadStore.startDirect(applicationContext, i.copy(url = url, name = name))
                 }
             }.getOrNull()
             handler.post {
@@ -1282,16 +1450,13 @@ class DownloaderActivity : AppCompatActivity() {
         row.addView(col, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
         row.setOnClickListener { _ -> it.uri?.let { u -> play(u) } }
         row.setOnLongClickListener { _ ->
-            MaterialAlertDialogBuilder(this)
-                .setTitle(it.name)
-                .setItems(arrayOf(getString(R.string.dl_remove))) { _, _ ->
+            Afterlight.menu(this, it.name, listOf(Afterlight.Option(getString(R.string.dl_remove), icon = R.drawable.ic_delete, danger = true))) { _ ->
                     if (it.dmId != null) {
                         if (it.running) (getSystemService(DOWNLOAD_SERVICE) as DownloadManager).remove(it.dmId)
                         DownloadStore.remove(this, it.dmId)
                     } else FetchService.removeJob(this, it.key.removePrefix("j"))
                     renderDownloads()
                 }
-                .show()
             true
         }
         return LinearLayout(this).apply {

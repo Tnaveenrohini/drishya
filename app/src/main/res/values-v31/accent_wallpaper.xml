@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="FilmiAccent_wallpaper">
+        <item name="flikkAccent">@android:color/system_accent1_200</item>
+        <item name="colorPrimary">@android:color/system_accent1_200</item>
+        <item name="colorSecondary">@android:color/system_accent1_200</item>
+        <item name="colorControlActivated">@android:color/system_accent1_200</item>
+        <item name="flikkOnAccent">@android:color/system_accent1_900</item>
+        <item name="colorOnPrimary">@android:color/system_accent1_900</item>
+    </style>
+    <style name="FilmiAccentPlayer_wallpaper">
+        <item name="flikkAccent">@android:color/system_accent1_200</item>
+        <item name="colorPrimary">@android:color/system_accent1_200</item>
+        <item name="colorSecondary">@android:color/system_accent1_200</item>
+        <item name="colorControlActivated">@android:color/system_accent1_200</item>
+        <item name="flikkOnAccent">@android:color/system_accent1_900</item>
+        <item name="colorOnPrimary">@android:color/system_accent1_900</item>
+    </style>
+</resources>

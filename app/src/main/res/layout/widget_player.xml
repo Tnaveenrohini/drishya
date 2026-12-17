@@ -1,78 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- NexPlay home-screen widget: logo · title · prev / play / next (fixed colours: launchers don't know the app theme) -->
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    android:id="@+id/w_root"
-    android:layout_width="match_parent"
-    android:layout_height="match_parent"
-    android:background="@drawable/bg_w_card"
-    android:gravity="center_vertical"
-    android:orientation="horizontal"
-    android:paddingStart="10dp"
-    android:paddingEnd="8dp">
-
-    <ImageView
-        android:layout_width="40dp"
-        android:layout_height="40dp"
-        android:contentDescription="@string/app_name"
-        android:src="@drawable/ic_logo" />
-
-    <LinearLayout
-        android:layout_width="0dp"
-        android:layout_height="wrap_content"
-        android:layout_marginHorizontal="10dp"
-        android:layout_weight="1"
-        android:orientation="vertical">
-
-        <TextView
-            android:id="@+id/w_title"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:ellipsize="end"
-            android:maxLines="1"
-            android:text="@string/app_name"
-            android:textColor="#1B1033"
-            android:textSize="14sp"
-            android:textStyle="bold" />
-
-        <TextView
-            android:id="@+id/w_sub"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:ellipsize="end"
-            android:maxLines="1"
-            android:text="@string/widget_idle"
-            android:textColor="#5D4F7A"
-            android:textSize="12sp" />
-    </LinearLayout>
-
-    <ImageButton
-        android:id="@+id/w_prev"
-        android:layout_width="40dp"
-        android:layout_height="40dp"
-        android:background="@android:color/transparent"
-        android:contentDescription="@string/previous"
-        android:padding="9dp"
-        android:scaleType="fitCenter"
-        android:src="@drawable/ic_w_skip_prev" />
-
-    <ImageButton
-        android:id="@+id/w_play"
-        android:layout_width="44dp"
-        android:layout_height="44dp"
-        android:layout_marginHorizontal="2dp"
-        android:background="@drawable/bg_w_play"
-        android:contentDescription="@string/play_pause"
-        android:padding="11dp"
-        android:scaleType="fitCenter"
-        android:src="@drawable/ic_w_play_white" />
-
-    <ImageButton
-        android:id="@+id/w_next"
-        android:layout_width="40dp"
-        android:layout_height="40dp"
-        android:background="@android:color/transparent"
-        android:contentDescription="@string/next"
-        android:padding="9dp"
-        android:scaleType="fitCenter"
-        android:src="@drawable/ic_w_skip_next" />
+<LinearLayout android:id="@+id/w_root" xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="match_parent" android:background="@drawable/bg_wg_card" android:gravity="center_vertical" android:orientation="horizontal" android:paddingStart="12dp" android:paddingEnd="10dp">
+<ImageView android:id="@+id/w_art" android:layout_width="48dp" android:layout_height="48dp" android:src="@drawable/wg_disc" android:contentDescription="@null"/>
+<LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_marginHorizontal="10dp" android:layout_weight="1" android:orientation="vertical">
+<TextView android:id="@+id/w_title" android:layout_width="match_parent" android:layout_height="wrap_content" android:textSize="13sp" android:textColor="#F6F1E7" android:maxLines="1" android:ellipsize="end" android:textStyle="bold" android:text="@string/app_name"/>
+<TextView android:id="@+id/w_sub" android:layout_width="match_parent" android:layout_height="wrap_content" android:textSize="11sp" android:textColor="#ABA5B5" android:maxLines="1" android:ellipsize="end"  android:text="@string/widget_idle"/>
+</LinearLayout>
+<ImageView android:id="@+id/w_prev" android:layout_width="34dp" android:layout_height="34dp" android:padding="8dp" android:background="@drawable/bg_wg_btn" android:src="@drawable/ic_wg_prev" android:contentDescription="@string/previous" android:layout_marginHorizontal="3dp"/>
+<ImageView android:id="@+id/w_play" android:layout_width="42dp" android:layout_height="42dp" android:padding="11dp" android:background="@drawable/bg_wg_accent" android:src="@drawable/ic_wg_play" android:contentDescription="@string/play_pause" android:layout_marginHorizontal="3dp"/>
+<ImageView android:id="@+id/w_next" android:layout_width="34dp" android:layout_height="34dp" android:padding="8dp" android:background="@drawable/bg_wg_btn" android:src="@drawable/ic_wg_next" android:contentDescription="@string/next" android:layout_marginHorizontal="3dp"/>
 </LinearLayout>

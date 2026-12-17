@@ -19,4 +19,7 @@ object UiColors {
     fun surface(c: Context) = attr(c, R.attr.flikkSurface, 0xFFFFFFFF)
     fun surface2(c: Context) = attr(c, R.attr.flikkSurface2, 0xFFEAE1FF)
     fun icon(c: Context) = attr(c, R.attr.flikkIcon, 0xFF1B1033)
+
+    /** True when the page background is light (light theme). */
+    fun isLight(c: Context) = androidx.core.graphics.ColorUtils.calculateLuminance(background(c)) > 0.5
 }

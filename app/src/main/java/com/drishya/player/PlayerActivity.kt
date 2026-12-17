@@ -161,9 +161,9 @@ class PlayerActivity : AppCompatActivity() {
     private var castSession: CastSession? = null
     private lateinit var btnCast: ImageButton
     private val castListener = object : SessionManagerListener<CastSession> {
-        override fun onSessionStarted(session: CastSession, sessionId: String) = startCasting(session)
-        override fun onSessionResumed(session: CastSession, wasSuspended: Boolean) = startCasting(session)
-        override fun onSessionEnded(session: CastSession, error: Int) = stopCasting()
+        override fun onSessionStarted(session: CastSession, sessionId: String) { startCasting(session); Widgets.remote(this@PlayerActivity) }
+        override fun onSessionResumed(session: CastSession, wasSuspended: Boolean) { startCasting(session); Widgets.remote(this@PlayerActivity) }
+        override fun onSessionEnded(session: CastSession, error: Int) { stopCasting(); Widgets.remote(this@PlayerActivity) }
         override fun onSessionStartFailed(session: CastSession, error: Int) {
             showHud(getString(R.string.fp_cast_failed), 2000)
         }
@@ -224,8 +224,31 @@ class PlayerActivity : AppCompatActivity() {
 
     private val pickSubtitle =
         registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-            if (uri != null) attachSubtitle(uri)
+            if (uri != null) {
+                attachSubtitle(uri)
+                if (translateAfterPick) translateSubtitles()
+            }
+            translateAfterPick = false
         }
+    private var translateAfterPick = false
+
+    /** Subtitles → Translate: the loaded English file into Telugu / Hindi / Tamil, on the phone. */
+    private fun translateSubtitles() {
+        val src = subOriginal
+        if (src == null) {
+            translateAfterPick = true
+            showHud(getString(R.string.tr_pick), 1800)
+            pickSubtitle.launch(arrayOf("*/*"))
+            return
+        }
+        closePanels()
+        SubTranslate.start(this, src, subName.ifBlank { "subtitles.srt" }) { uri, name ->
+            subOriginal = uri
+            subName = name
+            subDelayMs = 0L
+            applySubtitle(uri, name)
+        }
+    }
     private var scenePickerMediaId: String? = null
     private val pickSceneSubtitle =
         registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
@@ -341,11 +364,12 @@ class PlayerActivity : AppCompatActivity() {
         queueList = findViewById(R.id.queue_list)
         seekPreview = findViewById(R.id.seek_preview)
         seekPreviewImg = findViewById(R.id.seek_preview_img)
+        seekPreviewImg.clipToOutline = true
         seekPreviewTime = findViewById(R.id.seek_preview_time)
         queueList.layoutManager = LinearLayoutManager(this)
         audio = getSystemService(AUDIO_SERVICE) as AudioManager
 
-        window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        if (PlaybackPrefs.awake(this)) window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         if (Build.VERSION.SDK_INT >= 28) {
             window.attributes = window.attributes.apply {
                 layoutInDisplayCutoutMode =
@@ -362,11 +386,8 @@ class PlayerActivity : AppCompatActivity() {
                 lp.setMargins(dp(12) + c.left, dp(10) + c.top, dp(12) + c.right, 0)
                 topBar.layoutParams = lp
             }
-            (bottomBox.layoutParams as ViewGroup.MarginLayoutParams).let { lp ->
-                lp.setMargins(dp(12) + c.left, 0, dp(12) + c.right, dp(12) + c.bottom)
-                lp.width = ViewGroup.LayoutParams.MATCH_PARENT
-                bottomBox.layoutParams = lp
-            }
+            cutout = c
+            placeBottomBox()
             insets
         }
 
@@ -432,6 +453,8 @@ class PlayerActivity : AppCompatActivity() {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
+        if (BuildConfig.DEBUG && intent.hasExtra("debug_panel") && intent.data == null &&
+            intent.getStringArrayListExtra(EXTRA_URIS) == null) { debugPanel(intent); return }
         setIntent(intent)
         savePosition()
         handleIntent(intent)
@@ -520,7 +543,17 @@ class PlayerActivity : AppCompatActivity() {
 
     // ================================================================ media
 
+    /** Debug builds only: open the settings panel on a tab (0-3), or 9 for the Info dialog, for screenshots. */
+    private fun debugPanel(i: Intent) {
+        if (!BuildConfig.DEBUG || !i.hasExtra("debug_panel")) return
+        val tab = i.getIntExtra("debug_panel", 0)
+        handler.postDelayed({
+            if (tab == 9) showInfo() else { settingsTab = tab; openSettings() }
+        }, 1500)
+    }
+
     private fun handleIntent(i: Intent) {
+        debugPanel(i)
         val uris = i.getStringArrayListExtra(EXTRA_URIS)
         val data = i.data
         when {
@@ -572,7 +605,7 @@ class PlayerActivity : AppCompatActivity() {
         if (size > 0) meta.setExtras(Bundle().apply { putLong(KEY_SIZE, size) })
         val b = MediaItem.Builder()
             .setUri(uri)
-            .setMediaId(uri.toString())
+            .setMediaId(PlayerHolder.resumeKey(uri.toString()))
             .setMediaMetadata(meta.build())
         // Network streams: link lo .m3u8 / .mpd unte HLS / DASH ani cheppali
         val s = uri.toString().lowercase()
@@ -609,7 +642,7 @@ class PlayerActivity : AppCompatActivity() {
         // Mundu select chesina Flikk Surround mode malli on
         val sm = settings.getInt("surround", 0)
         if (sm > 0 && PlayerHolder.surround != sm) PlayerHolder.setSurround(sm)
-        p.currentMediaItem?.let { titleView.text = it.mediaMetadata.title }
+        p.currentMediaItem?.let { titleView.text = displayTitle(it.mediaMetadata.title) }
         updatePlayIcon()
         updateMarkers()
         if (abB != C.TIME_UNSET) {
@@ -631,18 +664,83 @@ class PlayerActivity : AppCompatActivity() {
         pendingItems = null
         val first = items[pendingIndex]
         val saved = resumePrefs.getLong(first.mediaId, 0L)
-        val pos = if (saved > RESUME_MIN_MS) saved else 0L
-        if (saved > RESUME_MIN_MS) showHud(getString(R.string.resumed_from, formatTime(saved)), 1500)
+        if (BuildConfig.DEBUG) android.util.Log.d("FilmiResume", "open id=${first.mediaId} saved=$saved mode=${PlaybackPrefs.resume(this)}")
+        val mode = PlaybackPrefs.resume(this)
+        val pos = if (saved > RESUME_MIN_MS && mode == 0) saved else 0L
+        if (saved > RESUME_MIN_MS && mode != 2) showResumePill(saved, ask = mode == 1)
         lastMediaId = first.mediaId
-        titleView.text = first.mediaMetadata.title
+        titleView.text = displayTitle(first.mediaMetadata.title)
         subOriginal = null
         subDelayMs = 0L
         p.setMediaItems(items, pendingIndex, pos)
+        applyAudioLanguage(p)
         PlayerHolder.applyPlayMode(PlayerHolder.playMode)
+        p.pauseAtEndOfMediaItems = !PlaybackPrefs.autoNext(this)
+        PlaybackPrefs.speed(this).takeIf { it != 1f }?.let { p.playbackParameters = PlaybackParameters(it) }
         p.prepare()
         p.play()
         Library.markPlayed(this, first.mediaId)
         showControls()
+    }
+
+    /** Me > Playback > Audio language: pick that track first when a video has several. */
+    private fun applyAudioLanguage(p: ExoPlayer) {
+        val lang = settings.getString(Prefs.AUDIO_LANG, "").orEmpty()
+        val sub = PlaybackPrefs.subLang(this)
+        p.trackSelectionParameters = p.trackSelectionParameters.buildUpon()
+            .setPreferredAudioLanguage(lang.ifEmpty { null })
+            .setPreferredTextLanguage(sub.ifEmpty { null })
+            .setSelectUndeterminedTextLanguage(false)
+            .build()
+    }
+
+    // ---- "Resumed from 50:21 · Start over" pill (stays for a few seconds, never blocks playback)
+    private var resumePill: View? = null
+    private val hideResumePill = Runnable {
+        resumePill?.let { pill -> pill.animate().alpha(0f).setDuration(200).withEndAction { (pill.parent as? ViewGroup)?.removeView(pill) }.start() }
+        resumePill = null
+    }
+
+    private fun showResumePill(saved: Long, ask: Boolean = false) {
+        handler.removeCallbacks(hideResumePill)
+        resumePill?.let { (it.parent as? ViewGroup)?.removeView(it) }
+        val host = findViewById<ViewGroup>(R.id.root) ?: return
+        val pill = LinearLayout(this).apply {
+            gravity = android.view.Gravity.CENTER_VERTICAL
+            background = Afterlight.shape(this@PlayerActivity, 0xE6141219.toInt(), 24, 0x33FFFFFF)
+            setPadding(dp(16), dp(5), dp(5), dp(5))
+            elevation = dp(6).toFloat()
+        }
+        pill.addView(TextView(this).apply {
+            text = getString(if (ask) R.string.resume_saved_at else R.string.resume_from, formatTime(saved))
+            setTextColor(0xFFF6F1E7.toInt()); textSize = 13f
+            setTypeface(typeface, android.graphics.Typeface.BOLD)
+        })
+        pill.addView(TextView(this).apply {
+            setText(if (ask) R.string.resume else R.string.start_over)
+            setTextColor(AccentColour.onBright); textSize = 13f
+            setTypeface(typeface, android.graphics.Typeface.BOLD)
+            gravity = android.view.Gravity.CENTER
+            minHeight = dp(40)
+            setPadding(dp(14), 0, dp(14), 0)
+            background = Afterlight.shape(this@PlayerActivity, AccentColour.bright, 20)
+            isFocusable = true
+            setOnClickListener {
+                val target = if (ask) saved else 0L
+                player?.seekTo(target)
+                // Make sure it sticks: check again shortly after (a late reload would start from 0).
+                handler.postDelayed({
+                    val p = player ?: return@postDelayed
+                    if (ask && p.currentPosition < target - 3000) p.seekTo(target)
+                }, 2500)
+                handler.post(hideResumePill)
+            }
+        }, LinearLayout.LayoutParams(-2, dp(40)).apply { marginStart = dp(12) })
+        host.addView(pill, FrameLayout.LayoutParams(-2, -2, android.view.Gravity.TOP or android.view.Gravity.CENTER_HORIZONTAL).apply {
+            topMargin = dp(76)
+        })
+        resumePill = pill
+        handler.postDelayed(hideResumePill, 7000)
     }
 
     private fun savePosition() {
@@ -650,10 +748,12 @@ class PlayerActivity : AppCompatActivity() {
         val item = p.currentMediaItem ?: return
         val pos = p.currentPosition
         val dur = p.duration
-        val edit = resumePrefs.edit()
-        if (dur != C.TIME_UNSET && dur > 0 && pos > dur - RESUME_MIN_MS) edit.remove(item.mediaId)
-        else if (pos > RESUME_MIN_MS) edit.putLong(item.mediaId, pos)
-        edit.apply()
+        PlayerHolder.savePosition(this, p, songsToo = true)
+        if (BuildConfig.DEBUG) android.util.Log.d("FilmiResume", "save id=${item.mediaId} pos=$pos dur=$dur")
+        val tail = if (dur > 0) (dur / 20).coerceIn(RESUME_MIN_MS, 180_000L) else RESUME_MIN_MS
+        val finished = dur != C.TIME_UNSET && dur > 0 && pos > dur - tail
+        if (!playingAudio() && (finished || pos > RESUME_MIN_MS)) Widgets.rememberLast(this, item.mediaId,
+            item.mediaMetadata.title?.toString() ?: "", pos, if (dur == C.TIME_UNSET) 0L else dur, finished)
     }
 
     // ================================================================ subtitle style
@@ -892,7 +992,8 @@ class PlayerActivity : AppCompatActivity() {
         }
 
         override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
-            titleView.text = mediaItem?.mediaMetadata?.title
+            titleView.text = displayTitle(mediaItem?.mediaMetadata?.title)
+            titleView.post { bindPortrait() }
             restoreAudioAfterError()
             cancelUpNext()
             refreshGlass()
@@ -909,9 +1010,10 @@ class PlayerActivity : AppCompatActivity() {
             ) {
                 Library.markPlayed(this@PlayerActivity, mediaItem.mediaId)
                 val saved = resumePrefs.getLong(mediaItem.mediaId, 0L)
-                if (saved > RESUME_MIN_MS) {
-                    player?.seekTo(saved)
-                    showHud(getString(R.string.resumed_from, formatTime(saved)), 1500)
+                val mode = PlaybackPrefs.resume(this@PlayerActivity)
+                if (saved > RESUME_MIN_MS && mode != 2) {
+                    if (mode == 0) player?.seekTo(saved)
+                    showResumePill(saved, ask = mode == 1)
                 }
             }
             if (mediaItem?.mediaId != lastMediaId) {
@@ -945,11 +1047,15 @@ class PlayerActivity : AppCompatActivity() {
         override fun onVideoSizeChanged(videoSize: VideoSize) {
             if (videoSize.width == 0 || videoSize.height == 0) return
             refreshGlass()
+            arrangePortraitPanel()
             if (manualOrientation || isInPictureInPictureMode) return
             val w = videoSize.width * videoSize.pixelWidthHeightRatio
-            requestedOrientation =
-                if (w >= videoSize.height) ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+            requestedOrientation = when (PlaybackPrefs.rotate(this@PlayerActivity)) {
+                1 -> ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+                2 -> ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+                else -> if (w >= videoSize.height) ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
                 else ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT
+            }
         }
 
         override fun onPlayerError(error: PlaybackException) {
@@ -1099,6 +1205,9 @@ class PlayerActivity : AppCompatActivity() {
             tv.setTextColor(fg)
             tv.compoundDrawablesRelative[0]?.setTint(fg)
         }
+        val fast = abs((player?.playbackParameters?.speed ?: 1f) - 1f) > 0.01f
+        state(R.id.chip_speed, fast)
+        state(R.id.q_speed, fast)
         state(R.id.q_bg, bgPlay)
         state(R.id.q_sleep, PlayerHolder.sleepActive())
         state(R.id.q_surround, PlayerHolder.surround != PlayerHolder.SURROUND_OFF)
@@ -1128,6 +1237,7 @@ class PlayerActivity : AppCompatActivity() {
             text = parts.joinToString(" · ")
             visibility = if (parts.isEmpty()) View.GONE else View.VISIBLE
         }
+        bindPortrait()
     }
 
     private fun showControls() {
@@ -1238,11 +1348,47 @@ class PlayerActivity : AppCompatActivity() {
         panel.visibility = View.VISIBLE
         // Keep scrolling content inside the rounded card
         panel.clipToOutline = true
-        panel.alpha = 0f
-        panel.scaleX = 0.94f
-        panel.scaleY = 0.94f
-        panel.animate().alpha(1f).scaleX(1f).scaleY(1f).setDuration(180).start()
+        if (panel === panelSettings) {
+            // See-through (design): the video stays in view and keeps playing; tap it to close.
+            panelDim.setBackgroundColor(android.graphics.Color.TRANSPARENT)
+            paintGlass()
+            (panel.layoutParams as FrameLayout.LayoutParams).let { lp ->
+                val land = resources.configuration.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE
+                lp.gravity = if (land) Gravity.END else Gravity.BOTTOM
+                lp.width = if (land) min(dp(340), (resources.displayMetrics.widthPixels * 0.6f).toInt()) else ViewGroup.LayoutParams.MATCH_PARENT
+                lp.height = if (land) ViewGroup.LayoutParams.MATCH_PARENT else (resources.displayMetrics.heightPixels * 0.62f).toInt()
+                lp.setMargins(dp(10), dp(10), dp(10) + cutout.right, dp(10) + cutout.bottom)
+                panel.layoutParams = lp
+            }
+            panel.alpha = 0f; panel.scaleX = 1f; panel.scaleY = 1f
+            val land = resources.configuration.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE
+            if (land) panel.translationX = dp(60).toFloat() else panel.translationY = dp(60).toFloat()
+            panel.animate().alpha(1f).translationX(0f).translationY(0f).setDuration(260)
+                .setInterpolator(android.view.animation.PathInterpolator(0.2f, 0f, 0f, 1f)).start()
+        } else {
+            panelDim.setBackgroundColor(0x99000000.toInt())
+            panel.alpha = 0f
+            panel.scaleX = 0.94f
+            panel.scaleY = 0.94f
+            panel.animate().alpha(1f).scaleX(1f).scaleY(1f).setDuration(180).start()
+        }
         backCallback.isEnabled = true
+    }
+
+    /** 0 clear, 1 light, 2 dim: how much of the video shows through the settings panel. */
+    private fun glassLevel() = settings.getInt("panel_glass", 1).coerceIn(0, 2)
+
+    private fun paintGlass() {
+        val fill = intArrayOf(0x2E0E0D12, 0x660E0D12, 0xA60E0D12.toInt())[glassLevel()]
+        panelSettings.background = android.graphics.drawable.GradientDrawable().apply {
+            setColor(fill); cornerRadius = dp(22).toFloat(); setStroke(dp(1), 0x38FFFFFF)
+        }
+    }
+
+    /** Words stay readable over a bright picture. */
+    private fun shadeText(v: View) {
+        if (v is TextView) v.setShadowLayer(dp(3).toFloat(), 0f, dp(1).toFloat(), 0x99000000.toInt())
+        if (v is ViewGroup) for (i in 0 until v.childCount) shadeText(v.getChildAt(i))
     }
 
     private fun closePanels() {
@@ -1427,175 +1573,286 @@ class PlayerActivity : AppCompatActivity() {
         showHud(getString(R.string.phone_effects_none), 1800)
     }
 
+    /** Which tab of the settings panel is open: 0 Sound, 1 Subtitles, 2 Video, 3 Tools. */
+    private var settingsTab = 0
+
+    private fun landscapeNow() =
+        resources.configuration.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE
+
+    private fun roundFill(color: Int, radiusDp: Int) = android.graphics.drawable.GradientDrawable().apply {
+        setColor(color); cornerRadius = dp(radiusDp).toFloat()
+    }
+
+    /** Small pill used for speed, surround modes and subtitle look: one line, never wraps. */
+    private fun pill(label: String, on: Boolean, onClick: () -> Unit) = TextView(this).apply {
+        text = label
+        textSize = 12f
+        maxLines = 1
+        isSingleLine = true
+        ellipsize = android.text.TextUtils.TruncateAt.END
+        gravity = Gravity.CENTER
+        setPadding(dp(2), 0, dp(2), 0)
+        setTypeface(typeface, Typeface.BOLD)
+        setTextColor(if (on) UiColors.onAccent(this@PlayerActivity) else 0xFFFFFFFF.toInt())
+        background = android.graphics.drawable.GradientDrawable().apply {
+            cornerRadius = dp(15).toFloat()
+            if (on) setColor(UiColors.accent(this@PlayerActivity)) else { setColor(0x14FFFFFF); setStroke(dp(1), 0x38FFFFFF) }
+        }
+        isClickable = true
+        setOnClickListener { onClick() }
+    }
+
+    /** One row of equal pills. */
+    private fun pillRow(pills: List<View>, gapDp: Int = 4, topDp: Int = 0) = LinearLayout(this).apply {
+        orientation = LinearLayout.HORIZONTAL
+        pills.forEachIndexed { i, v ->
+            addView(v, LinearLayout.LayoutParams(0, dp(30), 1f).apply { if (i > 0) marginStart = dp(gapDp) })
+        }
+        layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(topDp) }
+    }
+
+    private fun smallLabel(text: String) = TextView(this).apply {
+        this.text = text.uppercase()
+        setTextColor(0xB3FFFFFF.toInt())
+        textSize = 10.5f
+        letterSpacing = 0.1f
+        setTypeface(typeface, Typeface.BOLD)
+        setPadding(dp(2), dp(14), 0, dp(6))
+    }
+
+    /** Settings button: round icon on top, label (and current value) underneath, all the same size. */
+    private fun psTile(icon: Int, label: String, value: String? = null, active: Boolean = false, onClick: () -> Unit): View {
+        val tile = LinearLayout(this)
+        tile.orientation = LinearLayout.VERTICAL
+        tile.gravity = Gravity.CENTER_HORIZONTAL
+        tile.setPadding(dp(2), dp(10), dp(2), dp(9))
+        tile.background = roundFill(0x12FFFFFF, 16)
+        tile.isClickable = true
+        tile.setOnClickListener { onClick() }
+        tile.contentDescription = label
+        val img = ImageView(this)
+        img.setImageResource(icon)
+        img.imageTintList = ColorStateList.valueOf(if (active) UiColors.onAccent(this) else 0xFFFFFFFF.toInt())
+        img.background = roundFill(if (active) UiColors.accent(this) else 0x1FFFFFFF, 20)
+        img.setPadding(dp(10), dp(10), dp(10), dp(10))
+        tile.addView(img, LinearLayout.LayoutParams(dp(40), dp(40)))
+        tile.addView(TextView(this).apply {
+            text = label
+            setTextColor(0xFFFFFFFF.toInt())
+            textSize = 11f
+            setTypeface(typeface, Typeface.BOLD)
+            gravity = Gravity.CENTER
+            maxLines = 2
+            ellipsize = android.text.TextUtils.TruncateAt.END
+            setPadding(0, dp(6), 0, 0)
+        })
+        if (!value.isNullOrBlank()) tile.addView(TextView(this).apply {
+            text = value
+            setTextColor(0xB3FFFFFF.toInt())
+            textSize = 10f
+            gravity = Gravity.CENTER
+            maxLines = 1
+            ellipsize = android.text.TextUtils.TruncateAt.END
+        })
+        return tile
+    }
+
+    /** Tiles in a grid: 3 a row in landscape, 4 in portrait; the last row keeps the same tile width. */
+    private fun psGrid(tiles: List<View>): LinearLayout {
+        val cols = if (landscapeNow()) 3 else 4
+        val box = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        tiles.chunked(cols).forEachIndexed { r, chunk ->
+            val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+            chunk.forEachIndexed { i, v ->
+                row.addView(v, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f).apply { if (i > 0) marginStart = dp(8) })
+            }
+            repeat(cols - chunk.size) {
+                row.addView(View(this), LinearLayout.LayoutParams(0, 1, 1f).apply { marginStart = dp(8) })
+            }
+            box.addView(row, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+                if (r > 0) topMargin = dp(8)
+            })
+        }
+        return box
+    }
+
+    private fun onOff(on: Boolean) = getString(if (on) R.string.on else R.string.off)
+
     private fun buildSettings() {
         val c = panelSettingsContent
         c.removeAllViews()
-        c.addView(TextView(this).apply {
+        c.setPadding(dp(14), dp(12), dp(14), dp(20))
+        val accent = UiColors.accent(this)
+        val onAccent = UiColors.onAccent(this)
+
+        // Header: title · see-through · close
+        val head = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+        head.addView(TextView(this).apply {
             text = getString(R.string.playback_settings)
             setTextColor(0xFFFFFFFF.toInt())
-            textSize = 22f
-            setTypeface(typeface, Typeface.BOLD)
-            setPadding(dp(4), dp(4), 0, 0)
-        })
-        c.addView(TextView(this).apply {
-            text = player?.currentMediaItem?.mediaMetadata?.title ?: ""
-            setTextColor(0xFF8A8A8A.toInt())
-            textSize = 13f
+            textSize = 17f
             maxLines = 1
             ellipsize = android.text.TextUtils.TruncateAt.END
-            setPadding(dp(4), dp(2), 0, 0)
-        })
-
-        // 1 · SPEED
-        c.addView(sectionLabel(getString(R.string.speed)))
-        val speedCard = card()
-        val current = player?.playbackParameters?.speed ?: 1f
-        chipGrid(SPEEDS.map { sp ->
-            val label = if (sp == sp.toInt().toFloat()) "${sp.toInt()}x" else "${sp}x"
-            chip(label, abs(sp - current) < 0.01f) {
-                player?.playbackParameters = PlaybackParameters(sp)
-                showHud(label)
+            typeface = Fonts.heading(this@PlayerActivity)
+        }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        listOf("◌" to R.string.glass_clear, "◐" to R.string.glass_light, "●" to R.string.glass_dim).forEachIndexed { i, (sym, name) ->
+            head.addView(pill(sym, glassLevel() == i) {
+                settings.edit().putInt("panel_glass", i).apply()
+                paintGlass()
                 buildSettings()
-            }
-        }, 4).forEach { speedCard.addView(it) }
-        c.addView(speedCard)
-
-        // SKIP INTRO — remembered for every video in this folder
-        currentKey()?.let { key ->
-            c.addView(sectionLabel(getString(R.string.skip_section)))
-            val skipCard = card()
-            chipGrid(listOf(
-                chip(getString(R.string.skip_set_intro), Episodes.intro(this, key) > 0) {
-                    val pos = player?.currentPosition ?: 0L
-                    Episodes.setIntro(this, key, pos)
-                    showHud(getString(R.string.skip_intro_saved, formatTime(pos)))
-                    buildSettings()
-                },
-                chip(getString(R.string.skip_set_credits), Episodes.credits(this, key) > 0) {
-                    val p = player ?: return@chip
-                    val d = p.duration
-                    if (d == C.TIME_UNSET || d <= 0) return@chip
-                    val before = (d - p.currentPosition).coerceAtLeast(0L)
-                    Episodes.setCredits(this, key, before)
-                    showHud(getString(R.string.skip_credits_saved, formatTime(before)))
-                    buildSettings()
-                },
-                chip(getString(R.string.skip_clear), false) {
-                    Episodes.clear(this, key)
-                    showHud(getString(R.string.skip_cleared))
-                    buildSettings()
-                },
-            ), 2).forEach { skipCard.addView(it) }
-            c.addView(skipCard)
-        }
-
-        // 2 · SOUND — Flikk Surround hero + audio tools
-        c.addView(sectionLabel(getString(R.string.section_sound)))
-        val sound = card()
-        val sm = PlayerHolder.surround
-        val head = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-            setPadding(dp(6), dp(4), dp(4), dp(10))
+            }.apply {
+                contentDescription = getString(R.string.glass_title) + ": " + getString(name)
+                textSize = 11f
+            }, LinearLayout.LayoutParams(dp(26), dp(26)).apply { marginStart = dp(4) })
         }
         head.addView(ImageView(this).apply {
-            setImageResource(R.drawable.ic_surround)
-            imageTintList = ColorStateList.valueOf(if (sm > 0) UiColors.onAccent(this@PlayerActivity) else 0xFFFFFFFF.toInt())
-            background = ContextCompat.getDrawable(this@PlayerActivity, if (sm > 0) R.drawable.glass_mode_on else R.drawable.glass_chip_off)
-            setPadding(dp(9), dp(9), dp(9), dp(9))
-        }, LinearLayout.LayoutParams(dp(44), dp(44)))
-        val headText = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(12), 0, 0, 0) }
-        headText.addView(TextView(this).apply {
-            text = getString(R.string.surround_title)
-            setTextColor(0xFFFFFFFF.toInt())
-            textSize = 16f
-            setTypeface(typeface, Typeface.BOLD)
-        })
-        headText.addView(TextView(this).apply {
-            text = if (sm > 0) getString(R.string.surround_on, surroundName(sm)) else getString(R.string.surround_desc_off)
-            setTextColor(0xFFA3A3A3.toInt())
-            textSize = 12.5f
-        })
-        head.addView(headText, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
-        head.addView(TextView(this).apply {
-            text = if (sm > 0) "ON" else "OFF"
-            setTextColor(if (sm > 0) UiColors.onAccent(this@PlayerActivity) else 0xFFFFFFFF.toInt())
-            textSize = 12f
-            setTypeface(typeface, Typeface.BOLD)
-            gravity = Gravity.CENTER
-            background = ContextCompat.getDrawable(this@PlayerActivity, if (sm > 0) R.drawable.glass_chip_on else R.drawable.glass_chip_off)
+            setImageResource(R.drawable.ic_close)
+            imageTintList = ColorStateList.valueOf(0xFFFFFFFF.toInt())
+            background = roundFill(0x24FFFFFF, 15)
+            setPadding(dp(8), dp(8), dp(8), dp(8))
+            contentDescription = getString(R.string.close)
             isClickable = true
-            setOnClickListener {
-                applySurround(if (sm > 0) PlayerHolder.SURROUND_OFF else PlayerHolder.SURROUND_MOVIE)
+            setOnClickListener { closePanels() }
+        }, LinearLayout.LayoutParams(dp(30), dp(30)).apply { marginStart = dp(10) })
+        c.addView(head)
+
+        // Speed
+        c.addView(smallLabel(getString(R.string.speed)))
+        val current = player?.playbackParameters?.speed ?: 1f
+        c.addView(pillRow(SPEEDS.map { sp ->
+            val label = if (sp == sp.toInt().toFloat()) "${sp.toInt()}x" else "$sp"
+            pill(label, abs(sp - current) < 0.01f) {
+                player?.playbackParameters = PlaybackParameters(sp)
+                showHud("${sp}x")
                 buildSettings()
             }
-        }, LinearLayout.LayoutParams(dp(56), dp(32)))
-        sound.addView(head)
+        }))
+
+        // Tabs
+        val tabs = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            setPadding(dp(4), dp(4), dp(4), dp(4))
+            background = roundFill(0x40000000, 14)
+        }
+        listOf(R.string.section_sound, R.string.section_subtitles, R.string.section_video, R.string.ps_tab_tools).forEachIndexed { i, s ->
+            val on = settingsTab == i
+            tabs.addView(TextView(this).apply {
+                text = getString(s)
+                textSize = 12f
+                maxLines = 1
+                ellipsize = android.text.TextUtils.TruncateAt.END
+                gravity = Gravity.CENTER
+                setTypeface(typeface, Typeface.BOLD)
+                setTextColor(if (on) onAccent else 0xFFFFFFFF.toInt())
+                background = if (on) roundFill(accent, 10) else null
+                isClickable = true
+                setOnClickListener { settingsTab = i; buildSettings() }
+            }, LinearLayout.LayoutParams(0, dp(32), 1f))
+        }
+        c.addView(tabs, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(12); bottomMargin = dp(8) })
+
+        when (settingsTab) {
+            0 -> settingsSound(c)
+            1 -> settingsSubtitles(c)
+            2 -> settingsVideo(c)
+            else -> settingsTools(c)
+        }
+        shadeText(c)
+    }
+
+    private fun settingsSound(c: LinearLayout) {
+        val sm = PlayerHolder.surround
+        val on = sm > 0
+        val card = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(10), dp(10), dp(10), dp(10))
+            background = roundFill(0x12FFFFFF, 16)
+        }
+        card.addView(ImageView(this).apply {
+            setImageResource(R.drawable.ic_surround)
+            imageTintList = ColorStateList.valueOf(if (on) UiColors.onAccent(this@PlayerActivity) else 0xFFFFFFFF.toInt())
+            background = roundFill(if (on) UiColors.accent(this@PlayerActivity) else 0x24FFFFFF, 19)
+            setPadding(dp(9), dp(9), dp(9), dp(9))
+        }, LinearLayout.LayoutParams(dp(38), dp(38)))
+        val words = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(10), 0, dp(8), 0) }
+        words.addView(TextView(this).apply {
+            text = getString(R.string.surround_title)
+            setTextColor(0xFFFFFFFF.toInt()); textSize = 13f; setTypeface(typeface, Typeface.BOLD)
+        })
+        words.addView(TextView(this).apply {
+            text = if (on) getString(R.string.surround_on, surroundName(sm)) else getString(R.string.surround_desc_off)
+            setTextColor(0xBFFFFFFF.toInt()); textSize = 11f; maxLines = 2
+        })
+        card.addView(words, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        card.addView(android.widget.FrameLayout(this).apply {
+            background = roundFill(if (on) UiColors.accent(this@PlayerActivity) else 0x47FFFFFF, 12)
+            contentDescription = getString(R.string.surround_title)
+            isClickable = true
+            setOnClickListener {
+                applySurround(if (on) PlayerHolder.SURROUND_OFF else PlayerHolder.SURROUND_MOVIE)
+                buildSettings()
+            }
+            addView(View(this@PlayerActivity).apply {
+                background = roundFill(if (on) UiColors.onAccent(this@PlayerActivity) else 0xFFFFFFFF.toInt(), 9)
+            }, android.widget.FrameLayout.LayoutParams(dp(18), dp(18)).apply {
+                gravity = Gravity.CENTER_VERTICAL or (if (on) Gravity.END else Gravity.START)
+                setMargins(dp(3), 0, dp(3), 0)
+            })
+        }, LinearLayout.LayoutParams(dp(42), dp(24)))
+        c.addView(card)
         val modes = listOf(PlayerHolder.SURROUND_MOVIE, PlayerHolder.SURROUND_MUSIC, PlayerHolder.SURROUND_VOICE,
             PlayerHolder.SURROUND_NIGHT, PlayerHolder.SURROUND_3D)
-        chipGrid(modes.map { m ->
-            chip(surroundName(m), m == sm) {
+        c.addView(pillRow(modes.map { m ->
+            pill(surroundName(m), m == sm) {
                 applySurround(if (m == sm) PlayerHolder.SURROUND_OFF else m)
                 buildSettings()
             }
-        }, 5).forEach { sound.addView(it) }
-        sound.addView(View(this).apply { setBackgroundColor(0xFF1E1E1E.toInt()) },
-            LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(1)).apply { topMargin = dp(12); bottomMargin = dp(4) })
-        tileRows(listOf(
-            iconTile(R.drawable.ic_music, getString(R.string.audio_track)) {
-                trackDialog(C.TRACK_TYPE_AUDIO, R.string.audio_track)
-            },
-            iconTile(R.drawable.ic_equalizer, getString(R.string.equalizer), active = PlayerHolder.eqPreset >= 0) { equalizerDialog() },
-            iconTile(R.drawable.ic_volume, getString(R.string.volume_boost), active = PlayerHolder.boostLevel > 0) { boostDialog() },
-            iconTile(R.drawable.ic_timer, getString(R.string.audio_delay)) { audioDelayDialog() },
-        )).forEach { sound.addView(it) }
-        // Phone Dolby Atmos / sound effects
-        val phoneRow = LinearLayout(this).apply {
+        }, topDp = 8))
+        c.addView(smallLabel(getString(R.string.ps_audio)))
+        c.addView(psGrid(listOf(
+            psTile(R.drawable.ic_music, getString(R.string.audio_track)) { trackDialog(C.TRACK_TYPE_AUDIO, R.string.audio_track) },
+            psTile(R.drawable.ic_equalizer, getString(R.string.equalizer), onOff(PlayerHolder.eqPreset >= 0),
+                active = PlayerHolder.eqPreset >= 0) { equalizerDialog() },
+            psTile(R.drawable.ic_volume, getString(R.string.volume_boost), onOff(PlayerHolder.boostLevel > 0),
+                active = PlayerHolder.boostLevel > 0) { boostDialog() },
+            psTile(R.drawable.ic_timer, getString(R.string.audio_delay)) { audioDelayDialog() },
+        )))
+        val phone = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(dp(8), dp(12), dp(8), dp(6))
+            setPadding(dp(12), dp(10), dp(10), dp(10))
+            background = roundFill(0x12FFFFFF, 14)
             isClickable = true
-            background = ContextCompat.getDrawable(this@PlayerActivity, R.drawable.glass_chip_off)
             setOnClickListener { openPhoneEffects() }
         }
-        phoneRow.addView(ImageView(this).apply {
-            setImageResource(R.drawable.ic_tune)
-            imageTintList = ColorStateList.valueOf(0xFFFFFFFF.toInt())
-        }, LinearLayout.LayoutParams(dp(22), dp(22)).apply { marginStart = dp(6) })
-        val pt = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(12), 0, 0, dp(6)) }
+        phone.addView(ImageView(this).apply {
+            setImageResource(R.drawable.ic_tune); imageTintList = ColorStateList.valueOf(0xFFFFFFFF.toInt())
+        }, LinearLayout.LayoutParams(dp(20), dp(20)))
+        val pt = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(10), 0, dp(6), 0) }
         pt.addView(TextView(this).apply {
-            text = getString(R.string.phone_effects)
-            setTextColor(0xFFFFFFFF.toInt())
-            textSize = 14f
+            text = getString(R.string.phone_effects); setTextColor(0xFFFFFFFF.toInt()); textSize = 12.5f; setTypeface(typeface, Typeface.BOLD)
         })
         pt.addView(TextView(this).apply {
-            text = getString(R.string.phone_effects_sub)
-            setTextColor(0xFF8A8A8A.toInt())
-            textSize = 11.5f
+            text = getString(R.string.phone_effects_sub); setTextColor(0xB3FFFFFF.toInt()); textSize = 10.5f
         })
-        phoneRow.addView(pt, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
-        phoneRow.addView(TextView(this).apply { text = "›"; setTextColor(0xFFFFFFFF.toInt()); textSize = 22f },
-            LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { marginEnd = dp(8) })
-        sound.addView(phoneRow, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(8) })
-        c.addView(sound)
+        phone.addView(pt, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        phone.addView(ImageView(this).apply {
+            setImageResource(R.drawable.ic_chev_right); imageTintList = ColorStateList.valueOf(0xFFFFFFFF.toInt())
+        }, LinearLayout.LayoutParams(dp(16), dp(16)))
+        c.addView(phone, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(8) })
+    }
 
-        // 3 · SUBTITLES
-        c.addView(sectionLabel(getString(R.string.section_subtitles)))
-        val subs = card()
-        tileRows(listOf(
-            iconTile(R.drawable.ic_subtitle, getString(R.string.subtitle_track)) {
-                trackDialog(C.TRACK_TYPE_TEXT, R.string.subtitle_track)
-            },
-            iconTile(R.drawable.ic_add, getString(R.string.load_subtitles)) { pickSubtitle.launch(arrayOf("*/*")) },
-            iconTile(R.drawable.ic_ai, getString(R.string.ai_subs),
+    private fun settingsSubtitles(c: LinearLayout) {
+        c.addView(psGrid(listOf(
+            psTile(R.drawable.ic_subtitle, getString(R.string.subtitle_track)) { trackDialog(C.TRACK_TYPE_TEXT, R.string.subtitle_track) },
+            psTile(R.drawable.ic_add, getString(R.string.load_subtitles)) { pickSubtitle.launch(arrayOf("*/*")) },
+            psTile(R.drawable.ic_ai, getString(R.string.ai_subs),
                 active = SubtitleService.state == SubtitleService.RUNNING) { aiSubtitlesDialog() },
-            iconTile(R.drawable.ic_timer, getString(R.string.subtitle_delay)) { subtitleDelayDialog() },
-        )).forEach { subs.addView(it) }
-        c.addView(subs)
-
-        // Subtitle style: size · colour · background (saved for every video)
-        c.addView(sectionLabel(getString(R.string.sub_style)))
-        val styleCard = card()
+            psTile(R.drawable.ic_timer, getString(R.string.subtitle_delay)) { subtitleDelayDialog() },
+            psTile(R.drawable.ic_language, getString(R.string.tr_tile)) { translateSubtitles() },
+        )))
+        c.addView(smallLabel(getString(R.string.sub_style)))
         val sz = settings.getInt(PREF_SUB_SIZE, 1)
         val col = settings.getInt(PREF_SUB_COLOR, 0)
         val bgx = settings.getInt(PREF_SUB_BG, 0)
@@ -1604,92 +1861,86 @@ class PlayerActivity : AppCompatActivity() {
             applySubtitleStyle()
             buildSettings()
         }
-        chipGrid(listOf(R.string.sub_small, R.string.sub_medium, R.string.sub_large, R.string.sub_huge).mapIndexed { i, l ->
-            chip(getString(l), sz == i) { pick(PREF_SUB_SIZE, i) }
-        }, 4).forEach { styleCard.addView(it) }
-        chipGrid(listOf(R.string.sub_white, R.string.sub_yellow, R.string.sub_violet).mapIndexed { i, l ->
-            chip(getString(l), col == i) { pick(PREF_SUB_COLOR, i) }
-        }, 3).forEach { row -> (row.layoutParams as? LinearLayout.LayoutParams)?.topMargin = dp(8); styleCard.addView(row, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(8) }) }
-        chipGrid(listOf(R.string.sub_outline, R.string.sub_box, R.string.sub_shadow).mapIndexed { i, l ->
-            chip(getString(l), bgx == i) { pick(PREF_SUB_BG, i) }
-        }, 3).forEach { row -> styleCard.addView(row, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(8) }) }
-        c.addView(styleCard)
+        c.addView(pillRow(listOf(R.string.sub_small, R.string.sub_medium, R.string.sub_large, R.string.sub_huge).mapIndexed { i, l ->
+            pill(getString(l), sz == i) { pick(PREF_SUB_SIZE, i) }
+        }))
+        c.addView(pillRow(listOf(R.string.sub_white, R.string.sub_yellow, R.string.sub_violet).mapIndexed { i, l ->
+            pill(getString(l), col == i) { pick(PREF_SUB_COLOR, i) }
+        }, topDp = 8))
+        c.addView(pillRow(listOf(R.string.sub_outline, R.string.sub_box, R.string.sub_shadow).mapIndexed { i, l ->
+            pill(getString(l), bgx == i) { pick(PREF_SUB_BG, i) }
+        }, topDp = 8))
+    }
 
-        c.addView(sectionLabel(getString(R.string.nex_scene_tools)))
-        val scenes = card()
-        tileRows(listOf(
-            iconTile(R.drawable.ic_subtitle, getString(R.string.nex_scene_search)) { startSceneSearch() },
-            iconTile(R.drawable.ic_library, getString(R.string.nex_scene_grid)) { startSceneGrid() },
-        )).forEach { scenes.addView(it) }
-        c.addView(scenes)
+    private fun settingsVideo(c: LinearLayout) {
+        c.addView(psGrid(listOf(
+            psTile(R.drawable.ic_resize, getString(R.string.resize)) { cycleResize() },
+            psTile(R.drawable.ic_lock, getString(R.string.lock)) { closePanels(); lock() },
+            psTile(R.drawable.ic_360, getString(R.string.mode_360), onOff(is360), active = is360) { toggle360(); buildSettings() },
+            psTile(R.drawable.ic_info, getString(R.string.info)) { showInfo() },
+            psTile(R.drawable.ic_diagnostics, getString(R.string.playback_doctor)) { openPlaybackDoctor() },
+            psTile(R.drawable.ic_music, getString(R.string.audio_only), onOff(audioOnly), active = audioOnly) { toggleAudioOnly(); buildSettings() },
+        )))
+    }
 
-        // 4 · PLAYBACK
-        c.addView(sectionLabel(getString(R.string.playback_mode)))
-        val play = card()
+    private fun settingsTools(c: LinearLayout) {
+        val marks = currentId()?.let { Bookmarks.list(this, it).size } ?: 0
+        c.addView(psGrid(listOf(
+            psTile(R.drawable.ic_moon, getString(R.string.sleep_timer), onOff(PlayerHolder.sleepActive()),
+                active = PlayerHolder.sleepActive()) { sleepDialog() },
+            psTile(R.drawable.ic_headphones, getString(R.string.background_play), onOff(bgPlay), active = bgPlay) {
+                toggleBackground(); buildSettings()
+            },
+            psTile(R.drawable.ic_ab, getString(R.string.ab_repeat), active = abA != C.TIME_UNSET) { abStep(); buildSettings() },
+            psTile(R.drawable.ic_bookmark, getString(R.string.add_bookmark)) { addBookmark(); buildSettings() },
+            psTile(R.drawable.ic_bookmarks, getString(R.string.bookmarks), if (marks > 0) marks.toString() else null) { bookmarksDialog() },
+            psTile(R.drawable.ic_cut, getString(R.string.trim)) { trimDialog() },
+            psTile(R.drawable.ic_share, getString(R.string.share)) { shareCurrent() },
+            psTile(R.drawable.ic_subtitle, getString(R.string.nex_scene_search)) { startSceneSearch() },
+            psTile(R.drawable.ic_library, getString(R.string.nex_scene_grid)) { startSceneGrid() },
+        )))
+
+        c.addView(smallLabel(getString(R.string.ps_play_order)))
         val mode = PlayerHolder.playMode
-        val playModes = listOf(
+        c.addView(psGrid(listOf(
             Triple(PlayerHolder.MODE_ALL, R.drawable.ic_repeat, R.string.mode_all),
             Triple(PlayerHolder.MODE_ONE, R.drawable.ic_repeat_one, R.string.mode_one),
             Triple(PlayerHolder.MODE_ONCE, R.drawable.ic_play_once, R.string.mode_once),
             Triple(PlayerHolder.MODE_SHUFFLE, R.drawable.ic_shuffle, R.string.mode_shuffle),
-        )
-        tileRows(playModes.map { (m, icon, label) ->
-            iconTile(icon, getString(label), active = m == mode) {
+        ).map { (m, icon, label) ->
+            psTile(icon, getString(label), active = m == mode) {
                 PlayerHolder.applyPlayMode(m)
                 settings.edit().putInt("play_mode", m).apply()
                 showHud(getString(label))
                 buildSettings()
             }
-        } + listOf(
-            iconTile(R.drawable.ic_moon, getString(R.string.sleep_timer), active = PlayerHolder.sleepActive()) {
-                sleepDialog()
-            },
-            iconTile(R.drawable.ic_headphones, getString(R.string.background_play), active = bgPlay) {
-                toggleBackground()
-                buildSettings()
-            },
-            iconTile(R.drawable.ic_music, getString(R.string.audio_only), active = audioOnly) {
-                toggleAudioOnly()
-                buildSettings()
-            },
-        )).forEach { play.addView(it) }
-        c.addView(play)
+        }))
 
-        // 5 · VIDEO
-        c.addView(sectionLabel(getString(R.string.section_video)))
-        val video = card()
-        tileRows(listOf(
-            iconTile(R.drawable.ic_resize, getString(R.string.resize)) { cycleResize() },
-            iconTile(R.drawable.ic_360, getString(R.string.mode_360), active = is360) {
-                toggle360()
-                buildSettings()
-            },
-            iconTile(R.drawable.ic_lock, getString(R.string.lock)) {
-                closePanels()
-                lock()
-            },
-            iconTile(R.drawable.ic_info, getString(R.string.info)) { showInfo() },
-            iconTile(R.drawable.ic_diagnostics, getString(R.string.playback_doctor)) {
-                openPlaybackDoctor()
-            },
-        )).forEach { video.addView(it) }
-        c.addView(video)
-
-        // 6 · TOOLS
-        c.addView(sectionLabel(getString(R.string.tools)))
-        val tools = card()
-        tileRows(listOf(
-            iconTile(R.drawable.ic_ab, getString(R.string.ab_repeat), active = abA != C.TIME_UNSET) {
-                abStep()
-                buildSettings()
-            },
-            iconTile(R.drawable.ic_bookmark, getString(R.string.add_bookmark)) { addBookmark() },
-            iconTile(R.drawable.ic_bookmarks, getString(R.string.bookmarks)) { bookmarksDialog() },
-            iconTile(R.drawable.ic_cut, getString(R.string.trim)) { trimDialog() },
-            iconTile(R.drawable.ic_share, getString(R.string.share)) { shareCurrent() },
-        )).forEach { tools.addView(it) }
-        c.addView(tools)
-        c.addView(View(this), LinearLayout.LayoutParams(1, dp(24)))
+        currentKey()?.let { key ->
+            c.addView(smallLabel(getString(R.string.skip_section)))
+            c.addView(pillRow(listOf(
+                pill(getString(R.string.skip_set_intro), Episodes.intro(this, key) > 0) {
+                    val pos = player?.currentPosition ?: 0L
+                    Episodes.setIntro(this, key, pos)
+                    showHud(getString(R.string.skip_intro_saved, formatTime(pos)))
+                    buildSettings()
+                },
+                pill(getString(R.string.skip_set_credits), Episodes.credits(this, key) > 0) {
+                    val p = player ?: return@pill
+                    val d = p.duration
+                    if (d == C.TIME_UNSET || d <= 0) return@pill
+                    val before = (d - p.currentPosition).coerceAtLeast(0L)
+                    Episodes.setCredits(this, key, before)
+                    showHud(getString(R.string.skip_credits_saved, formatTime(before)))
+                    buildSettings()
+                },
+                pill(getString(R.string.skip_clear), false) {
+                    Episodes.clear(this, key)
+                    showHud(getString(R.string.skip_cleared))
+                    buildSettings()
+                },
+            )))
+        }
     }
 
     // ================================================================ A-B repeat + bookmarks
@@ -1746,18 +1997,18 @@ class PlayerActivity : AppCompatActivity() {
             showHud(getString(R.string.no_bookmarks))
             return
         }
-        val b = MaterialAlertDialogBuilder(this)
-            .setTitle(R.string.bookmarks)
-            .setItems(list.map { formatTime(it) }.toTypedArray()) { _, which ->
+        val clearIndex = list.size
+        Afterlight.menu(this, getString(R.string.bookmarks),
+            list.map { Afterlight.Option(formatTime(it), icon = R.drawable.ic_bookmark) } +
+                Afterlight.Option(getString(R.string.bookmark_clear), icon = R.drawable.ic_delete, danger = true)) { which ->
+            if (which == clearIndex) {
+                Bookmarks.clear(this, id)
+                updateMarkers()
+            } else {
                 player?.seekTo(list[which])
                 closePanels()
             }
-            .setNegativeButton(R.string.bookmark_clear) { _, _ ->
-                Bookmarks.clear(this, id)
-                updateMarkers()
-            }
-            .setPositiveButton(android.R.string.cancel, null)
-        b.show()
+        }
     }
 
     /** Time bar meeda bookmark + A/B gurthulu. */
@@ -1804,11 +2055,11 @@ class PlayerActivity : AppCompatActivity() {
         root.getLocationInWindow(rootLoc)
         val dur = player?.duration?.takeIf { it > 0 && it != C.TIME_UNSET } ?: 1L
         val frac = (position.toFloat() / dur).coerceIn(0f, 1f)
-        val w = if (seekPreview.width > 0) seekPreview.width else dp(168)
-        val h = if (seekPreview.height > 0) seekPreview.height else dp(120)
+        val w = if (seekPreview.width > 0) seekPreview.width else dp(212)
+        val h = if (seekPreview.height > 0) seekPreview.height else dp(170)
         val x = bar[0] - rootLoc[0] + frac * timeBar.width - w / 2f
         seekPreview.translationX = x.coerceIn(dp(8).toFloat(), (root.width - w - dp(8)).toFloat().coerceAtLeast(0f))
-        seekPreview.translationY = (bar[1] - rootLoc[1] - h - dp(10)).toFloat()
+        seekPreview.translationY = (bar[1] - rootLoc[1] - h - dp(2)).toFloat()
         if (seekPreviewImg.visibility == View.VISIBLE) requestThumb(position)
     }
 
@@ -1842,6 +2093,25 @@ class PlayerActivity : AppCompatActivity() {
                 if (scrubbing && thumbWanted != pos && thumbWanted >= 0) requestThumb(thumbWanted)
             }
         }
+    }
+
+    /** Swipe-to-seek: the landing frame in the middle of the screen, with a white ring. */
+    private var controlsHiddenForSwipe = false
+
+    private fun swipePreview(position: Long, label: String) {
+        // The play / ±10 buttons sat behind the preview and showed through; hide the controls while swiping.
+        if (controls.visibility == View.VISIBLE) {
+            controlsHiddenForSwipe = true
+            handler.removeCallbacks(autoHide)
+            controls.visibility = View.GONE
+        }
+        seekPreviewImg.visibility = View.VISIBLE
+        seekPreview.visibility = View.VISIBLE
+        seekPreviewTime.text = label
+        val w = if (seekPreview.width > 0) seekPreview.width else dp(212)
+        seekPreview.translationX = (root.width - w) / 2f
+        seekPreview.translationY = root.height * 0.2f
+        requestThumb(position)
     }
 
     private fun stopPreview() {
@@ -1910,8 +2180,16 @@ class PlayerActivity : AppCompatActivity() {
             rows += R.string.info_audio to "${f.sampleMimeType?.substringAfter('/') ?: "?"}$ch$hz"
         }
         rows += R.string.info_location to Uri.decode(uri.toString())
-        val title = rows.firstOrNull()?.second ?: getString(R.string.info)
-        val view = UiKit.infoView(this, title, rows.drop(1).map { (k, v) -> getString(k) to v })
+        val raw = rows.firstOrNull()?.second.orEmpty()
+        val title = if (raw.isBlank()) getString(R.string.info) else PlaybackService.cleanTitle(raw)
+        val name = Uri.decode(uri.lastPathSegment ?: "").substringAfterLast('/')
+        val shown = rows.drop(1).map { (k, v) -> getString(k) to v }
+            .let { if (name.isNotBlank() && name != title) listOf(getString(R.string.info_file) to name) + it else it }
+        closePanels()
+        val view = android.widget.ScrollView(this).apply {
+            isFillViewport = false
+            addView(UiKit.infoView(this@PlayerActivity, title, shown))
+        }
         MaterialAlertDialogBuilder(this)
             .setView(view)
             .setPositiveButton(R.string.ok, null)
@@ -1927,15 +2205,72 @@ class PlayerActivity : AppCompatActivity() {
 
     override fun onConfigurationChanged(newConfig: android.content.res.Configuration) {
         super.onConfigurationChanged(newConfig)
-        arrangeAfterlightLandscape()
+        arrangePortraitPanel()
         ViewCompat.requestApplyInsets(controls)
+    }
+
+    // ---------------------------------------------------------------- portrait player (design)
+
+    private var portrait: PortraitPanel? = null
+
+    private fun portraitWanted(): Boolean {
+        if (resources.configuration.orientation != Configuration.ORIENTATION_PORTRAIT || isInPictureInPictureMode) return false
+        val vs = player?.videoSize ?: return false
+        if (vs.width == 0 || vs.height == 0) return false
+        return vs.width * vs.pixelWidthHeightRatio >= vs.height
+    }
+
+    /** Landscape video held upright: video on top in 16:9, details and Up next underneath. */
+    private fun arrangePortraitPanel() {
+        val want = portraitWanted()
+        val base = root as? FrameLayout
+        val top = ViewCompat.getRootWindowInsets(root)?.getInsets(WindowInsetsCompat.Type.systemBars())?.top ?: 0
+        val boxH = resources.displayMetrics.widthPixels * 9 / 16 + top
+        listOf(R.id.player_view, R.id.player_view_360, R.id.controls, R.id.cast_overlay).forEach { id ->
+            val v = findViewById<View>(id) ?: return@forEach
+            (v.layoutParams as? FrameLayout.LayoutParams)?.let { lp ->
+                lp.height = if (want) boxH else ViewGroup.LayoutParams.MATCH_PARENT
+                lp.gravity = Gravity.TOP
+                v.layoutParams = lp
+            }
+        }
+        if (want && base != null) {
+            val panel = portrait ?: PortraitPanel(this).also { pp ->
+                pp.setActions(listOf(
+                    PortraitPanel.Action(R.drawable.ic_run, R.string.pp_speed) { findViewById<View>(R.id.q_speed).performClick() },
+                    PortraitPanel.Action(R.drawable.ic_audio_speaker, R.string.pp_audio) { findViewById<View>(R.id.chip_audio).performClick() },
+                    PortraitPanel.Action(R.drawable.ic_cc_box, R.string.pp_subtitles) { findViewById<View>(R.id.chip_cc).performClick() },
+                    PortraitPanel.Action(R.drawable.ic_moon, R.string.pp_sleep) { findViewById<View>(R.id.q_sleep).performClick() },
+                    PortraitPanel.Action(R.drawable.ic_pip, R.string.pp_pip) { findViewById<View>(R.id.btn_pip).performClick() },
+                ))
+                portrait = pp
+            }
+            if (panel.view.parent == null) {
+                base.addView(panel.view, base.indexOfChild(controls) + 1, FrameLayout.LayoutParams(-1, -1).apply { topMargin = boxH })
+            } else (panel.view.layoutParams as FrameLayout.LayoutParams).let { it.topMargin = boxH; panel.view.layoutParams = it }
+            bindPortrait()
+        } else portrait?.view?.let { base?.removeView(it) }
+        arrangeAfterlightLandscape()
+        val inPanel = portrait?.view?.parent != null
+        findViewById<View>(R.id.afterlight_quick_actions)?.visibility = if (inPanel) View.GONE else quickRowVisibility
+        (titleView.parent as? View)?.visibility = if (inPanel) View.GONE else View.VISIBLE
+        listOf(R.id.chip_cc, R.id.chip_audio, R.id.btn_minimize).forEach { id ->
+            findViewById<View>(id)?.visibility = if (inPanel) View.GONE else View.VISIBLE
+        }
+        if (inPanel) sizeTransport(big = false)
+    }
+
+    private fun bindPortrait() {
+        val pp = portrait ?: return
+        if (pp.view.parent == null) return
+        pp.bind(titleView.text, findViewById<TextView>(R.id.player_meta).text, player, null)
     }
 
     /** Move the same controls rather than creating duplicate seek listeners or playback state. */
     private fun arrangeAfterlightLandscape() {
         val conf = resources.configuration
-        val wide = conf.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE &&
-            conf.screenWidthDp >= 470
+        val wide = (conf.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE &&
+            conf.screenWidthDp >= 470) || portrait?.view?.parent != null
         if (wide == playerSlots.isNotEmpty()) return
         val floor = bottomBox as? LinearLayout ?: return
         val bar = topBar as? LinearLayout ?: return
@@ -1955,7 +2290,9 @@ class PlayerActivity : AppCompatActivity() {
             landscapeFit = null
             floor.setBackgroundResource(R.drawable.glass_float_card)
             floor.elevation = dp(8).toFloat()
-            btnPlay.setBackgroundResource(R.drawable.glass_play_white)
+            floorMode = false
+            placeBottomBox()
+            sizeTransport(big = false)
             titleView.textSize = 15f
             ((titleView.parent as? View)?.parent as? LinearLayout)?.gravity = android.view.Gravity.CENTER_VERTICAL
             quickScroll.visibility = quickRowVisibility
@@ -1965,42 +2302,74 @@ class PlayerActivity : AppCompatActivity() {
         val titleBlock = titleView.parent as? LinearLayout ?: return
         val transport = titleBlock.parent as? LinearLayout ?: return
         val seekGroup = posText.parent as? LinearLayout ?: return
-        val speed = findViewById<View>(R.id.q_speed)
-        val fit = findViewById<View>(R.id.btn_fit)
-        // Keep the quick actions attached. refreshGlass updates Background/Sleep/Surround
-        // even when their row is hidden in landscape; detaching it makes those lookups null.
+        // Design: title in the top bar, transport centred on the video, seek bar and quick pills at the bottom.
         quickRowVisibility = quickScroll.visibility
-        quickScroll.visibility = View.GONE
-        val moving = listOf(titleBlock, seekGroup, btnLock, speed, fit)
+        val moving = listOf(titleBlock, seekGroup, transport)
         playerSlots = moving.map { node ->
             val parent = node.parent as ViewGroup
             PlayerSlot(node, parent, parent.indexOfChild(node), node.layoutParams)
         }
         moving.forEach { (it.parent as ViewGroup).removeView(it) }
-        titleView.textSize = 20f
+        titleView.textSize = 16f
         bar.addView(titleBlock, 2, LinearLayout.LayoutParams(0, -2, 2f).apply {
             marginStart = dp(8); marginEnd = dp(4)
         })
         floor.addView(seekGroup, 0, LinearLayout.LayoutParams(-1, -2))
-        floor.background = Afterlight.gradient(this, android.graphics.Color.TRANSPARENT, 0xED101118.toInt(), 0,
-            android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM)
+        floor.background = android.graphics.drawable.GradientDrawable(
+            android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
+            intArrayOf(0x00000000, 0x59000000, 0xB3000000.toInt()))
         floor.elevation = 0f
-        btnPlay.setBackgroundResource(R.drawable.afterlight_lime)
+        floorMode = true
+        placeBottomBox()
         transport.gravity = android.view.Gravity.CENTER
-        val fitRow = LinearLayout(this).apply { gravity = android.view.Gravity.END }
-        fitRow.addView(fit, LinearLayout.LayoutParams(-2, -2))
-        floor.addView(fitRow, LinearLayout.LayoutParams(-1, -2))
-        landscapeFit = fitRow
-        val rail = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            addView(speed, LinearLayout.LayoutParams(-2, -2).apply { bottomMargin = dp(7) })
-            addView(btnLock, LinearLayout.LayoutParams(-2, -2))
-            elevation = dp(4).toFloat()
+        base.addView(transport, FrameLayout.LayoutParams(-2, -2, android.view.Gravity.CENTER))
+        sizeTransport(big = true)
+        quickScroll.visibility = quickRowVisibility
+    }
+
+    private var cutout = androidx.core.graphics.Insets.NONE
+    private var floorMode = false
+
+    /**
+     * Portrait/compact: a floating glass card with a margin all round.
+     * Landscape floor: edge to edge with the shade reaching the screen sides and bottom
+     * (a margin there left a hard-edged black box), the controls kept clear of the cutout by padding.
+     */
+    private var cardPadding: IntArray? = null
+
+    private fun placeBottomBox() {
+        val c = cutout
+        val pad = cardPadding ?: intArrayOf(bottomBox.paddingLeft, bottomBox.paddingTop, bottomBox.paddingRight, bottomBox.paddingBottom)
+            .also { cardPadding = it }
+        (bottomBox.layoutParams as ViewGroup.MarginLayoutParams).let { lp ->
+            if (floorMode) lp.setMargins(0, 0, 0, 0)
+            else lp.setMargins(dp(12) + c.left, 0, dp(12) + c.right, dp(12) + c.bottom)
+            lp.width = ViewGroup.LayoutParams.MATCH_PARENT
+            bottomBox.layoutParams = lp
         }
-        base.addView(rail, FrameLayout.LayoutParams(-2, -2, android.view.Gravity.START or android.view.Gravity.CENTER_VERTICAL).apply {
-            marginStart = dp(18)
-        })
-        landscapeRail = rail
+        if (floorMode) bottomBox.setPadding(dp(24) + c.left, dp(56), dp(24) + c.right, dp(14) + c.bottom)
+        else bottomBox.setPadding(pad[0], pad[1], pad[2], pad[3])
+    }
+
+    /** "Trip day 2.mp4" → "Trip day 2": the design shows names without video file extensions. */
+    private fun displayTitle(t: CharSequence?): CharSequence? {
+        val str = t?.toString() ?: return t
+        val ext = str.substringAfterLast('.', "").lowercase()
+        return if (ext in setOf("mp4", "mkv", "avi", "webm", "mov", "m4v", "3gp", "ts", "flv", "wmv")) str.substringBeforeLast('.') else t
+    }
+
+    /** Landscape: 84dp play with 52dp skip buttons; portrait keeps the compact card sizes. */
+    private fun sizeTransport(big: Boolean) {
+        fun size(v: View, d: Int, gap: Int) {
+            (v.layoutParams as? LinearLayout.LayoutParams)?.let {
+                it.width = dp(d); it.height = dp(d); it.marginStart = dp(gap); it.marginEnd = dp(gap)
+                v.layoutParams = it
+            }
+        }
+        size(btnPlay, if (big) 84 else 56, if (big) 28 else 12)
+        btnPlay.setPadding(dp(if (big) 25 else 16), dp(if (big) 25 else 16), dp(if (big) 25 else 16), dp(if (big) 25 else 16))
+        btnPlay.setBackgroundResource(if (big) R.drawable.bg_gold_circle else R.drawable.glass_play_white)
+        listOf(R.id.btn_rew, R.id.btn_fwd).forEach { id -> findViewById<TextView>(id)?.let { size(it, if (big) 52 else 44, 0) } }
     }
 
     private class TrackChoice(val label: String, val detail: String, val group: Tracks.Group, val index: Int)
@@ -2210,9 +2579,8 @@ class PlayerActivity : AppCompatActivity() {
         val labels = arrayOf(getString(R.string.sleep_off)) +
             minutes.map { getString(R.string.sleep_minutes, it) } +
             getString(R.string.sleep_end)
-        MaterialAlertDialogBuilder(this)
-            .setTitle(R.string.sleep_timer)
-            .setItems(labels) { _, which ->
+        Afterlight.choose(this, getString(R.string.sleep_timer), labels.map { Afterlight.Option(it) }, -1,
+            side = resources.configuration.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE) { which ->
                 when (which) {
                     0 -> {
                         PlayerHolder.cancelSleep()
@@ -2230,7 +2598,6 @@ class PlayerActivity : AppCompatActivity() {
                 }
                 if (panelSettings.visibility == View.VISIBLE) buildSettings()
             }
-            .show()
     }
 
     private fun toggleBackground() {
@@ -2254,14 +2621,11 @@ class PlayerActivity : AppCompatActivity() {
             return
         }
         val labels = (listOf(getString(R.string.eq_off)) + names).toTypedArray()
-        MaterialAlertDialogBuilder(this)
-            .setTitle(R.string.equalizer)
-            .setSingleChoiceItems(labels, PlayerHolder.eqPreset + 1) { d, which ->
-                d.dismiss()
+        Afterlight.choose(this, getString(R.string.equalizer), labels.map { Afterlight.Option(it) }, PlayerHolder.eqPreset + 1,
+            side = resources.configuration.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE) { which ->
                 if (PlayerHolder.setPreset(which - 1)) showHud(labels[which])
                 else showHud(getString(R.string.eq_unavailable), 1500)
-            }
-            .show()
+        }
     }
 
     private fun boostDialog() {
@@ -2270,14 +2634,11 @@ class PlayerActivity : AppCompatActivity() {
             getString(R.string.boost_mid),
             getString(R.string.boost_high),
         )
-        MaterialAlertDialogBuilder(this)
-            .setTitle(R.string.volume_boost)
-            .setSingleChoiceItems(labels, PlayerHolder.boostLevel) { d, which ->
-                d.dismiss()
+        Afterlight.choose(this, getString(R.string.volume_boost), labels.map { Afterlight.Option(it) }, PlayerHolder.boostLevel,
+            side = resources.configuration.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE) { which ->
                 if (PlayerHolder.setBoost(which)) showHud("${getString(R.string.volume_boost)}: ${labels[which]}")
                 else showHud(getString(R.string.eq_unavailable), 1500)
-            }
-            .show()
+        }
     }
 
     private fun delayDialog(
@@ -2656,7 +3017,7 @@ class PlayerActivity : AppCompatActivity() {
     /** Video takes the floating path; background audio remains available for audio-only playback. */
     private fun shouldAutoEnterPip(): Boolean {
         val p = player ?: return false
-        return pipSupported && !isFinishing && !isInPictureInPictureMode &&
+        return pipSupported && PlaybackPrefs.pipOnHome(this) && !isFinishing && !isInPictureInPictureMode &&
             castSession == null && !audioOnly && !playingAudio() &&
             p.currentTracks.isTypeSelected(C.TRACK_TYPE_VIDEO) && p.playWhenReady &&
             p.playbackSuppressionReason == Player.PLAYBACK_SUPPRESSION_REASON_NONE &&
@@ -2774,6 +3135,9 @@ class PlayerActivity : AppCompatActivity() {
             height = (inner * fraction.coerceIn(0f, 1f)).toInt().coerceAtLeast(1)
         }
         text.text = "${(fraction * 100).roundToInt()}%"
+        // The fill is white: once it reaches the number, the number turns dark.
+        text.setTextColor(if (fraction > 0.86f) 0xFF1A1820.toInt() else 0xFFFFFFFF.toInt())
+        text.setShadowLayer(if (fraction > 0.86f) 0f else 3f, 0f, 0f, 0x99000000.toInt())
         handler.removeCallbacks(hideLevels)
         handler.postDelayed(hideLevels, 900)
     }
@@ -2806,12 +3170,15 @@ class PlayerActivity : AppCompatActivity() {
                 val w = root.width
                 when {
                     e.x < w * 0.35f -> {
-                        p.seekBack()
-                        showHud(getString(R.string.seek_back))
+                        val step = PlaybackPrefs.skipMs(this@PlayerActivity)
+                        p.seekTo((p.currentPosition - step).coerceAtLeast(0L))
+                        showHud("−" + step / 1000 + " s")
                     }
                     e.x > w * 0.65f -> {
-                        p.seekForward()
-                        showHud(getString(R.string.seek_forward))
+                        val step = PlaybackPrefs.skipMs(this@PlayerActivity)
+                        val d = p.duration
+                        p.seekTo(if (d > 0) (p.currentPosition + step).coerceAtMost(d) else p.currentPosition + step)
+                        showHud("+" + step / 1000 + " s")
                     }
                     else -> togglePlay()
                 }
@@ -2835,6 +3202,8 @@ class PlayerActivity : AppCompatActivity() {
                 if (mode == Mode.ZOOM || e2.pointerCount > 1) return false
                 if (mode == Mode.NONE) {
                     if (s.y < h * 0.08f || s.y > h * 0.92f) return false
+                    // Me > Playback > Swipe for brightness and volume off: only side-to-side seeking stays
+                    if (!PlaybackPrefs.swipe(this@PlayerActivity) && abs(dy) > abs(dx)) return false
                     mode = when {
                         abs(dx) > abs(dy) -> Mode.SEEK
                         s.x < w / 2 -> Mode.BRIGHTNESS
@@ -2870,7 +3239,8 @@ class PlayerActivity : AppCompatActivity() {
                         val big = "$sign${formatTime(diff)}"
                         val span = SpannableString("$big\n${formatTime(seekTarget)} / ${formatTime(dur)}")
                         span.setSpan(RelativeSizeSpan(2f), 0, big.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-                        showHud(span)
+                        // With a picture: the frame you will land on, "+0:20 · 38:32" under it. Without (streams): the text HUD.
+                        if (previewUri() != null && !is360) swipePreview(seekTarget, "$big  ·  ${formatTime(seekTarget)}") else showHud(span)
                     }
                     Mode.NONE, Mode.ZOOM -> Unit
                 }
@@ -2911,7 +3281,11 @@ class PlayerActivity : AppCompatActivity() {
             if (!zooming) detector.onTouchEvent(ev)
             if (ev.actionMasked == MotionEvent.ACTION_UP || ev.actionMasked == MotionEvent.ACTION_CANCEL) {
                 if (fastHold) endFastHold()
-                if (mode == Mode.SEEK) player?.seekTo(seekTarget)
+                if (mode == Mode.SEEK) {
+                    player?.seekTo(seekTarget)
+                    stopPreview()
+                    if (controlsHiddenForSwipe) { controlsHiddenForSwipe = false; showControls() }
+                }
                 mode = Mode.NONE
                 zooming = false
             }

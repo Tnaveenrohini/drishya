@@ -52,7 +52,7 @@
                 android:shadowColor="#99000000"
                 android:shadowRadius="4"
                 android:textColor="#FFFFFF"
-                android:textSize="20sp"
+                android:fontFamily="@font/space_grotesk" android:textSize="20sp"
                 android:textStyle="bold" />
 
             <LinearLayout

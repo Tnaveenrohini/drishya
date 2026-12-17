@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Filmi Play: tricolour sound bars and a blue play button -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <group android:translateX="18" android:translateY="18" android:scaleX="0.0703125" android:scaleY="0.0703125">
+        <path android:pathData="M272,440 a28,28 0 0 1 28,28 v88 a28,28 0 0 1 -56,0 v-88 a28,28 0 0 1 28,-28 z">
+            <aapt:attr name="android:fillColor">
+                <gradient android:type="linear" android:startX="272" android:startY="440" android:endX="272" android:endY="584" android:startColor="#A8A8AE" android:endColor="#6E6E76" />
+            </aapt:attr>
+        </path>
+        <path android:pathData="M362,360 a30,30 0 0 1 30,30 v244 a30,30 0 0 1 -60,0 v-244 a30,30 0 0 1 30,-30 z">
+            <aapt:attr name="android:fillColor">
+                <gradient android:type="linear" android:startX="362" android:startY="360" android:endX="362" android:endY="664" android:startColor="#FFFFFF" android:endColor="#D4D4DA" />
+            </aapt:attr>
+        </path>
+        <path android:pathData="M460,272 a32,32 0 0 1 32,32 v416 a32,32 0 0 1 -64,0 v-416 a32,32 0 0 1 32,-32 z">
+            <aapt:attr name="android:fillColor">
+                <gradient android:type="linear" android:startX="460" android:startY="272" android:endX="460" android:endY="752" android:startColor="#FFFFFF" android:endColor="#BDBDC4" />
+            </aapt:attr>
+        </path>
+        <path android:pathData="M532,372 C532,335 552,322 582,340 L790,470 C832,496 832,532 790,557 L582,680 C552,698 532,686 532,650 Z">
+            <aapt:attr name="android:fillColor">
+                <gradient android:type="linear" android:startX="540" android:startY="340" android:endX="800" android:endY="650" android:startColor="#FFFFFF" android:endColor="#A9A9B2" />
+            </aapt:attr>
+        </path>
+    </group>
+</vector>

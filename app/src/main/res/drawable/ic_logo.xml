@@ -1,8 +1,32 @@
 <?xml version="1.0" encoding="utf-8"?>
-<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="96dp" android:height="96dp" android:viewportWidth="108" android:viewportHeight="108">
-    <path android:fillColor="#0E0D12" android:pathData="M28,0h52a28,28 0,0 1,28 28v52a28,28 0,0 1,-28 28h-52a28,28 0,0 1,-28 -28v-52a28,28 0,0 1,28 -28z" />
-    <path android:fillColor="#F5B83D" android:strokeColor="#F5B83D" android:strokeWidth="5" android:strokeLineJoin="round" android:pathData="M39.11,30.96 L81.58,54.0 L39.11,77.04 Z" />
-    <path android:fillColor="#FFD27A" android:pathData="M39.11,30.96 L58.62,54.0 L39.11,77.04 Z" />
-    <path android:fillColor="#F5B83D" android:pathData="M39.11,30.96 L81.58,54.0 L58.62,54.0 Z" />
-    <path android:fillColor="#C98A16" android:pathData="M58.62,54.0 L81.58,54.0 L39.11,77.04 Z" />
+<!-- Filmi Play: tricolour sound bars and a blue play button -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="96dp" android:height="96dp" android:viewportWidth="108" android:viewportHeight="108">
+    <path android:pathData="M24,0h60a24,24 0,0 1,24 24v60a24,24 0,0 1,-24 24h-60a24,24 0,0 1,-24 -24v-60a24,24 0,0 1,24 -24z">
+        <aapt:attr name="android:fillColor">
+            <gradient android:type="linear" android:startX="0" android:startY="0" android:endX="108" android:endY="108" android:startColor="#1E2538" android:endColor="#0D111C" />
+        </aapt:attr>
+    </path>
+    <group android:translateX="0" android:translateY="0" android:scaleX="0.10546875" android:scaleY="0.10546875">
+        <path android:pathData="M272,440 a28,28 0 0 1 28,28 v88 a28,28 0 0 1 -56,0 v-88 a28,28 0 0 1 28,-28 z">
+            <aapt:attr name="android:fillColor">
+                <gradient android:type="linear" android:startX="272" android:startY="440" android:endX="272" android:endY="584" android:startColor="#FFC173" android:endColor="#F47A24" />
+            </aapt:attr>
+        </path>
+        <path android:pathData="M362,360 a30,30 0 0 1 30,30 v244 a30,30 0 0 1 -60,0 v-244 a30,30 0 0 1 30,-30 z">
+            <aapt:attr name="android:fillColor">
+                <gradient android:type="linear" android:startX="362" android:startY="360" android:endX="362" android:endY="664" android:startColor="#FFFFFF" android:endColor="#E2E6EF" />
+            </aapt:attr>
+        </path>
+        <path android:pathData="M460,272 a32,32 0 0 1 32,32 v416 a32,32 0 0 1 -64,0 v-416 a32,32 0 0 1 32,-32 z">
+            <aapt:attr name="android:fillColor">
+                <gradient android:type="linear" android:startX="460" android:startY="272" android:endX="460" android:endY="752" android:startColor="#82DE7C" android:endColor="#178A38" />
+            </aapt:attr>
+        </path>
+        <path android:pathData="M532,372 C532,335 552,322 582,340 L790,470 C832,496 832,532 790,557 L582,680 C552,698 532,686 532,650 Z">
+            <aapt:attr name="android:fillColor">
+                <gradient android:type="linear" android:startX="540" android:startY="340" android:endX="800" android:endY="650" android:startColor="#5D86F2" android:endColor="#22389A" />
+            </aapt:attr>
+        </path>
+    </group>
 </vector>

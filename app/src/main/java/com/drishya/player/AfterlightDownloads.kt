@@ -19,22 +19,171 @@ internal class AfterlightDownloads(
     private val play: (Uri) -> Unit,
     private val network: List<Row>,
     private val servers: List<Row>,
+    private val submit: (String) -> Unit = {},
+    private val watch: (String) -> Unit = {},
 ) {
+    /** 0 = In progress, 1 = Done (the design's two tabs). */
+    private var seg = 0
+
     fun adapters(c: Context): RecyclerView.Adapter<*> = androidx.recyclerview.widget.ConcatAdapter(
-        Block { col -> overview(c, col) },
-        CommandActionAdapter(listOf(
-            Row(c.getString(R.string.afterlight_torrent), c.getString(R.string.afterlight_torrent_sub), R.drawable.ic_magnet, openQueue),
-            Row(c.getString(R.string.afterlight_social), c.getString(R.string.afterlight_social_sub), R.drawable.ic_link, openLinks),
-        )),
-        Block { col -> transfers(c, col) },
-        SectionTitleAdapter(c.getString(R.string.afterlight_network)),
-        CommandActionAdapter(network),
-        RowAdapter(servers),
+        Block(card = false) { col -> heading(c, col) },
+        Block(card = false, live = true, side = 16) { col -> DownloadsLook.hero(c, col, jobs(c).map { it.look() }, openQueue) },
+        Block { col -> DownloadsLook.addBox(c, col, submit, openQueue) },
+        Block(card = false, live = true, side = 16) { col -> lists(c, col) },
+        Block(card = false, side = 16) { col -> DownloadsLook.storage(c, col, jobs(c).filter { it.ready != null }.sumOf { it.size }) },
     )
+
+    private fun lists(c: Context, col: LinearLayout) {
+        val all = jobs(c)
+        if (all.isEmpty()) { DownloadsLook.empty(c, col); return }
+        DownloadsLook.inProgress(c, col, all.filter { it.ready == null }.map { it.look() }, openQueue, openLinks, watch)
+        DownloadsLook.ready(c, col, all.filter { it.ready != null }.map { it.look() }, play) { col.removeAllViews(); lists(c, col) }
+    }
+
+    private fun Job.look() = DownloadsLook.Item(name, progress, down, left, paused, ready, toggle, torrent, peers, size, hash)
+
+    private fun heading(c: Context, col: LinearLayout) {
+        col.addView(Afterlight.text(c, c.getString(R.string.chip_downloads), 26f, UiColors.text(c), true))
+        col.addView(Afterlight.text(c, c.getString(R.string.fp_dl_saved_to), 13f, UiColors.muted(c)).apply {
+            setPadding(0, Afterlight.dp(c, 2), 0, 0)
+        })
+    }
+
+    /** "Add a download": paste a link or magnet, then Download. */
+    private fun addBox(c: Context, col: LinearLayout) {
+        val dp = { n: Int -> Afterlight.dp(c, n) }
+        col.addView(Afterlight.text(c, c.getString(R.string.fp_dl_add), 13f, UiColors.text(c), true).apply {
+            setPadding(dp(4), 0, 0, dp(8))
+        })
+        val field = android.widget.EditText(c).apply {
+            hint = c.getString(R.string.fp_dl_paste_hint)
+            textSize = 14f
+            setTextColor(UiColors.text(c)); setHintTextColor(UiColors.muted(c))
+            background = null; maxLines = 1; isSingleLine = true
+            inputType = android.text.InputType.TYPE_TEXT_VARIATION_URI
+        }
+        val box = LinearLayout(c).apply {
+            gravity = android.view.Gravity.CENTER_VERTICAL
+            setPadding(dp(12), 0, dp(6), 0)
+            background = Afterlight.shape(c, UiColors.background(c), 14, UiColors.line(c))
+        }
+        box.addView(android.widget.ImageView(c).apply {
+            setImageResource(R.drawable.ic_link)
+            imageTintList = android.content.res.ColorStateList.valueOf(UiColors.muted(c))
+        }, LinearLayout.LayoutParams(dp(18), dp(18)))
+        box.addView(field, LinearLayout.LayoutParams(0, dp(46), 1f).apply { marginStart = dp(8) })
+        box.addView(Afterlight.text(c, c.getString(R.string.fp_dl_paste), 13f, UiColors.text(c), true).apply {
+            gravity = android.view.Gravity.CENTER
+            setPadding(dp(12), 0, dp(12), 0)
+            background = Afterlight.shape(c, UiColors.surface2(c), 10, UiColors.line(c))
+            isFocusable = true
+            setOnClickListener {
+                val clip = c.getSystemService(android.content.ClipboardManager::class.java)?.primaryClip
+                clip?.getItemAt(0)?.coerceToText(c)?.let { field.setText(it) }
+            }
+        }, LinearLayout.LayoutParams(-2, dp(36)))
+        col.addView(box, LinearLayout.LayoutParams(-1, dp(48)))
+        col.addView(Afterlight.text(c, c.getString(R.string.fp_dl_go), 15f, UiColors.onAccent(c), true).apply {
+            gravity = android.view.Gravity.CENTER
+            background = Afterlight.shape(c, UiColors.accent(c), 24)
+            isFocusable = true
+            setOnClickListener {
+                val text = field.text.toString().trim()
+                if (text.isNotEmpty()) { submit(text); field.setText("") }
+            }
+        }, LinearLayout.LayoutParams(-1, dp(48)).apply { topMargin = dp(10) })
+    }
+
+    private fun tabsAndList(c: Context, col: LinearLayout) {
+        val dp = { n: Int -> Afterlight.dp(c, n) }
+        val all = jobs(c)
+        val running = all.filter { it.ready == null }
+        val done = all.filter { it.ready != null }
+        val tabs = LinearLayout(c).apply {
+            setPadding(dp(4), dp(4), dp(4), dp(4))
+            background = Afterlight.shape(c, UiColors.surface(c), 14)
+        }
+        listOf(c.getString(R.string.fp_dl_in_progress, running.size), c.getString(R.string.fp_dl_done_count, done.size)).forEachIndexed { i, label ->
+            val on = i == seg
+            tabs.addView(Afterlight.text(c, label, 14f, if (on) UiColors.onAccent(c) else UiColors.text(c), true).apply {
+                gravity = android.view.Gravity.CENTER
+                background = if (on) Afterlight.shape(c, UiColors.accent(c), 10) else null
+                isFocusable = true
+                setOnClickListener { seg = i; col.removeAllViews(); tabsAndList(c, col) }
+            }, LinearLayout.LayoutParams(0, dp(40), 1f).apply { if (i == 1) marginStart = dp(4) })
+        }
+        col.addView(tabs, LinearLayout.LayoutParams(-1, -2))
+        val list = if (seg == 0) running else done
+        if (list.isEmpty()) {
+            col.addView(Afterlight.text(c, c.getString(if (seg == 0) R.string.fp_dl_none_running else R.string.fp_dl_none_done), 13f, UiColors.muted(c)).apply {
+                setPadding(dp(4), dp(16), dp(4), dp(8))
+            })
+            return
+        }
+        list.forEach { job ->
+            val card = LinearLayout(c).apply {
+                orientation = LinearLayout.VERTICAL
+                setPadding(dp(12), dp(12), dp(12), dp(12))
+                background = Afterlight.shape(c, UiColors.surface(c), 18, UiColors.line(c))
+            }
+            if (job.ready == null) card.setOnClickListener { if (job.torrent) openQueue() else openLinks() }
+            val row = LinearLayout(c).apply { gravity = android.view.Gravity.CENTER_VERTICAL }
+            row.addView(android.widget.ImageView(c).apply {
+                setImageResource(if (job.torrent) R.drawable.ic_magnet else if (job.ready != null) R.drawable.ic_play else R.drawable.ic_link)
+                imageTintList = android.content.res.ColorStateList.valueOf(UiColors.text(c))
+                background = Afterlight.shape(c, UiColors.surface2(c), 10)
+                setPadding(dp(25), dp(12), dp(25), dp(12))
+            }, LinearLayout.LayoutParams(dp(72), dp(44)))
+            val words = LinearLayout(c).apply { orientation = LinearLayout.VERTICAL }
+            words.addView(Afterlight.text(c, job.name, 14f, UiColors.text(c), true).apply {
+                maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END
+            })
+            words.addView(Afterlight.text(c, c.getString(if (job.torrent) R.string.afterlight_torrent else R.string.fp_dl_kind_link), 12f, UiColors.muted(c)))
+            row.addView(words, LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = dp(12) })
+            val uri = job.ready
+            val action = when {
+                uri != null -> Triple(R.drawable.ic_play, R.string.play) { play(uri) }
+                job.toggle != null -> Triple(if (job.paused) R.drawable.ic_play else R.drawable.ic_pause,
+                    if (job.paused) R.string.resume else R.string.afterlight_pause) { job.toggle.invoke() }
+                else -> null
+            }
+            action?.let { (icon, label, run) ->
+                row.addView(android.widget.ImageView(c).apply {
+                    setImageResource(icon)
+                    contentDescription = c.getString(label)
+                    val playStyle = uri != null
+                    imageTintList = android.content.res.ColorStateList.valueOf(if (playStyle) UiColors.accent(c) else UiColors.text(c))
+                    background = Afterlight.shape(c, if (playStyle) androidx.core.graphics.ColorUtils.setAlphaComponent(UiColors.accent(c), 0x29) else UiColors.surface2(c), 22)
+                    setPadding(dp(13), dp(13), dp(13), dp(13))
+                    isFocusable = true
+                    setOnClickListener { run() }
+                }, LinearLayout.LayoutParams(dp(44), dp(44)).apply { marginStart = dp(8) })
+            }
+            card.addView(row)
+            if (uri == null) {
+                card.addView(ProgressBar(c, null, android.R.attr.progressBarStyleHorizontal).apply {
+                    max = 100; progress = job.progress
+                    progressTintList = android.content.res.ColorStateList.valueOf(if (job.paused) UiColors.muted(c) else UiColors.accent(c))
+                    progressBackgroundTintList = android.content.res.ColorStateList.valueOf(UiColors.line(c))
+                }, LinearLayout.LayoutParams(-1, dp(6)).apply { topMargin = dp(10) })
+                val foot = LinearLayout(c)
+                foot.addView(Afterlight.text(c, "${job.progress}%", 12f, UiColors.muted(c)), LinearLayout.LayoutParams(0, -2, 1f))
+                foot.addView(Afterlight.text(c, when {
+                    job.paused -> c.getString(R.string.fp_dl_paused)
+                    job.down > 0 && job.left > 0 -> c.getString(R.string.afterlight_eta,
+                        Formatter.formatShortFileSize(c, job.down), formatTime(job.left / job.down * 1000L))
+                    else -> ""
+                }, 12f, UiColors.muted(c)))
+                card.addView(foot, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(6) })
+            }
+            col.addView(card, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(10) })
+        }
+    }
 
     private data class Job(val name: String, val progress: Int, val down: Long = 0, val up: Long = 0,
                            val left: Long = 0, val paused: Boolean = false, val ready: Uri? = null,
-                           val toggle: (() -> Unit)? = null)
+                           val toggle: (() -> Unit)? = null, val torrent: Boolean = false,
+                           val peers: Int = 0, val size: Long = 0, val hash: String = "")
 
     private fun jobs(c: Context): List<Job> {
         val torrent = TorrentEngine.handles.mapNotNull { h ->
@@ -42,13 +191,20 @@ internal class AfterlightDownloads(
                 if (!h.isValid) return@runCatching null
                 val st = h.status()
                 if (TorrentEngine.isReady(h, st)) {
+                    // Finished before this version: move it into Movies/Filmi Play now.
+                    TorrentEngine.publish(h)
                     val f = TorrentEngine.mainMedia(h)?.takeIf { it.exists() } ?: return@runCatching null
-                    Job(f.name, 100, ready = Uri.fromFile(f))
+                    Job(f.name, 100, ready = Uri.fromFile(f), torrent = true, size = f.length())
                 } else {
                     val paused = st.flags().and_(TorrentFlags.PAUSED).to_int() != 0
-                    Job(st.name(), (st.progress() * 100).toInt().coerceIn(0, 99),
+                    // Same name the Downloader shows: the torrent's own name, cleaned of site tags
+                    val label = TorrentText.clean((runCatching { h.name }.getOrNull()?.takeIf { it.isNotBlank() })
+                        ?: st.name().ifBlank { "Torrent" })
+                    Job(label, (st.progress() * 100).toInt().coerceIn(0, 99),
                         st.downloadPayloadRate().toLong(), st.uploadPayloadRate().toLong(),
-                        (st.totalWanted() - st.totalWantedDone()).coerceAtLeast(0L), paused,
+                        (st.totalWanted() - st.totalWantedDone()).coerceAtLeast(0L), paused, torrent = true,
+                        peers = st.numPeers(), size = st.totalWanted(),
+                        hash = runCatching { h.infoHash().toHex() }.getOrDefault(""),
                         toggle = {
                             runCatching {
                                 if (h.status().flags().and_(TorrentFlags.PAUSED).to_int() != 0) {
@@ -87,7 +243,13 @@ internal class AfterlightDownloads(
                 }
             }
         }
-        return (torrent + streams + direct).distinctBy { it.ready?.toString() ?: "${it.name}:${it.progress}" }
+        // Finished torrents that were moved into Movies/Filmi Play (newest first); gone ones drop out.
+        val moved = TorrentEngine.published(c).sortedByDescending { it.at }.mapNotNull { p ->
+            val alive = runCatching { c.contentResolver.openAssetFileDescriptor(p.uri, "r")?.use { true } }.getOrNull() == true
+            if (!alive) { TorrentEngine.forgetPublished(c, p.hex); null }
+            else Job(p.name, 100, ready = p.uri, torrent = true, size = p.size)
+        }
+        return (torrent + moved + streams + direct).distinctBy { it.ready?.toString() ?: "${it.name}:${it.progress}" }
     }
 
     private fun overview(c: Context, col: LinearLayout) {
@@ -145,7 +307,7 @@ internal class AfterlightDownloads(
         if (count == 0) col.minimumHeight = 0
     }
 
-    private class Block(val render: (LinearLayout) -> Unit) : RecyclerView.Adapter<Block.Holder>() {
+    private class Block(val card: Boolean = true, val live: Boolean = false, val side: Int = 20, val render: (LinearLayout) -> Unit) : RecyclerView.Adapter<Block.Holder>() {
         class Holder(val col: LinearLayout) : RecyclerView.ViewHolder(col) {
             val timer = Handler(Looper.getMainLooper())
             var update: Runnable? = null
@@ -155,11 +317,12 @@ internal class AfterlightDownloads(
             val c = parent.context
             return Holder(LinearLayout(c).apply {
                 orientation = LinearLayout.VERTICAL
-                val pad = Afterlight.dp(c, 14)
+                val pad = if (card) Afterlight.dp(c, 12) else 0
                 setPadding(pad, pad, pad, pad)
+                if (card) background = Afterlight.shape(c, UiColors.surface(c), 20, UiColors.line(c))
                 layoutParams = RecyclerView.LayoutParams(-1, -2).apply {
-                    marginStart = Afterlight.dp(c, 22); marginEnd = Afterlight.dp(c, 22)
-                    topMargin = Afterlight.dp(c, 8); bottomMargin = Afterlight.dp(c, 8)
+                    marginStart = Afterlight.dp(c, if (card) 16 else side); marginEnd = Afterlight.dp(c, if (card) 16 else side)
+                    topMargin = Afterlight.dp(c, if (card) 14 else 6)
                 }
             })
         }
@@ -168,6 +331,7 @@ internal class AfterlightDownloads(
             render(holder.col)
         }
         override fun onViewAttachedToWindow(holder: Holder) {
+            if (!live) return
             val task = object : Runnable {
                 override fun run() {
                     if (!holder.col.isAttachedToWindow) return

@@ -5,6 +5,14 @@ plugins {
     id("org.jetbrains.kotlin.android")
 }
 
+// Firebase (Crashlytics, Remote Config, App Check) switches on only when google-services.json is present
+// (CI writes it from the FIREBASE_GOOGLE_SERVICES secret). Without it the app builds and runs as before.
+val hasFirebase = file("google-services.json").exists()
+if (hasFirebase) {
+    apply(plugin = "com.google.gms.google-services")
+    apply(plugin = "com.google.firebase.crashlytics")
+}
+
 android {
     namespace = "com.drishya.player"
     compileSdk = 36
@@ -20,8 +28,9 @@ android {
                 arguments += listOf("-DCMAKE_BUILD_TYPE=Release", "-DANDROID_STL=c++_static")
             }
         }
-        versionCode = 75
-        versionName = "2.25.23"
+        buildConfigField("boolean", "HAS_FIREBASE", hasFirebase.toString())
+        versionCode = 101
+        versionName = "2.25.49"
     }
 
     // Signing: GitHub Secrets lo unna private release key matrame (repo lo key ledu).
@@ -42,12 +51,27 @@ android {
     buildTypes {
         debug {
             if (hasKey) signingConfig = signingConfigs.getByName("flikk")
+            // Screenshot run can test the shrunk code: ./gradlew assembleDebug -PminifyTest
+            if (project.hasProperty("minifyTest")) {
+                isMinifyEnabled = true
+                proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+            }
         }
         release {
-            isMinifyEnabled = false
+            // R8: shrinks, optimises and renames the code so the APK is smaller and harder to copy.
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+            // Phones are ARM: leave out x86 / x86_64 (emulators, Chromebooks) to keep the app small.
+            // (Split APK builds already pick these two types; both settings at once are not allowed.)
+            if (!project.hasProperty("splitApks")) ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a") }
             if (hasKey) signingConfig = signingConfigs.getByName("flikk")
             else logger.warn("FLIKK_KEYSTORE / FLIKK_KEY_PASSWORD secrets levu: release APK sign avvadu")
         }
+    }
+
+    buildFeatures {
+        buildConfig = true
     }
 
     compileOptions {
@@ -62,9 +86,20 @@ android {
         }
     }
 
+    // Direct-install APKs, one per phone type (only when CI asks with -PsplitApks; Play uses the AAB).
+    splits {
+        abi {
+            isEnable = project.hasProperty("splitApks")
+            reset()
+            include("arm64-v8a", "armeabi-v7a")
+            isUniversalApk = false
+        }
+    }
+
     packaging {
         resources {
             excludes += listOf(
+                "org/bouncycastle/pqc/**", // post-quantum data files; the SMB client never uses them
                 "META-INF/versions/9/OSGI-INF/MANIFEST.MF",
                 "META-INF/DEPENDENCIES",
                 "META-INF/LICENSE*",
@@ -113,12 +148,19 @@ dependencies {
     implementation("androidx.media3:media3-exoplayer-dash:$media3")
     // Trim (video clip cut chesi save)
     implementation("androidx.media3:media3-transformer:$media3")
+    implementation("com.google.mlkit:translate:17.0.3") // subtitle translate, on the phone
+    implementation("androidx.media3:media3-effect:$media3") // 480p resize for "Make smaller for WhatsApp"
     // AC3 / E-AC3 / DTS / TrueHD audio (MKV movies lo common) — FFmpeg decoder, GPL-3.0
     implementation("org.jellyfin.media3:media3-ffmpeg-decoder:$media3+1")
 
     implementation("com.github.bumptech.glide:glide:4.16.0")
-    implementation("com.google.zxing:core:3.5.3") // Local sharing QR generation
 
     // PC / NAS shared folders (SMB, Windows "Share" folder) — Wi-Fi lo stream
     implementation("com.hierynomus:smbj:0.13.0")
+
+    // Firebase: crash reports, switches without an update, and Play Integrity (App Check)
+    implementation(platform("com.google.firebase:firebase-bom:33.7.0"))
+    implementation("com.google.firebase:firebase-crashlytics")
+    implementation("com.google.firebase:firebase-config")
+    implementation("com.google.firebase:firebase-appcheck-playintegrity")
 }
