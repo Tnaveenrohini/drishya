@@ -78,6 +78,18 @@ adb shell am start -n "$PLAYER" -a android.intent.action.VIEW -d "content://medi
 sleep 9
 echo "RESUME_CHECK session after reopen:"; adb shell dumpsys media_session | grep -iE "state=PlaybackState|position=" | head -4 || true
 shot resume_check 0.5
+# In-app flow: open from the list, watch, Back, open the same video again (no kill).
+adb logcat -c
+adb shell am start -n "$PLAYER" --esal uris "content://media/external/video/media/$ID" --esal titles "Resume test" --ei index 0 >/dev/null
+sleep 20
+adb shell input keyevent KEYCODE_BACK; sleep 3
+echo "RESUME_CHECK2 saved after back:"; adb shell run-as $PKG cat shared_prefs/resume.xml || true
+adb shell am start -n "$PLAYER" --esal uris "content://media/external/video/media/$ID" --esal titles "Resume test" --ei index 0 >/dev/null
+sleep 8
+echo "RESUME_CHECK2 session after reopen:"; adb shell dumpsys media_session | grep -iE "state=PlaybackState|position=" | head -4 || true
+echo "RESUME_CHECK2 log:"; adb logcat -d -s FilmiResume:D | tail -20
+shot resume_check2 0.5
+adb shell input keyevent KEYCODE_BACK; sleep 2
 # And from Home's Continue watching card after another kill
 adb shell am force-stop $PKG; sleep 2
 

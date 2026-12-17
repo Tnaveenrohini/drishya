@@ -664,6 +664,7 @@ class PlayerActivity : AppCompatActivity() {
         pendingItems = null
         val first = items[pendingIndex]
         val saved = resumePrefs.getLong(first.mediaId, 0L)
+        if (BuildConfig.DEBUG) android.util.Log.d("FilmiResume", "open id=${first.mediaId} saved=$saved mode=${PlaybackPrefs.resume(this)}")
         val mode = PlaybackPrefs.resume(this)
         val pos = if (saved > RESUME_MIN_MS && mode == 0) saved else 0L
         if (saved > RESUME_MIN_MS && mode != 2) showResumePill(saved, ask = mode == 1)
@@ -748,6 +749,7 @@ class PlayerActivity : AppCompatActivity() {
         val pos = p.currentPosition
         val dur = p.duration
         PlayerHolder.savePosition(this, p, songsToo = true)
+        if (BuildConfig.DEBUG) android.util.Log.d("FilmiResume", "save id=${item.mediaId} pos=$pos dur=$dur")
         val tail = if (dur > 0) (dur / 20).coerceIn(RESUME_MIN_MS, 180_000L) else RESUME_MIN_MS
         val finished = dur != C.TIME_UNSET && dur > 0 && pos > dur - tail
         if (!playingAudio() && (finished || pos > RESUME_MIN_MS)) Widgets.rememberLast(this, item.mediaId,
