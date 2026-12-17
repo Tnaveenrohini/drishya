@@ -29,8 +29,8 @@ android {
             }
         }
         buildConfigField("boolean", "HAS_FIREBASE", hasFirebase.toString())
-        versionCode = 100
-        versionName = "2.25.48"
+        versionCode = 101
+        versionName = "2.25.49"
     }
 
     // Signing: GitHub Secrets lo unna private release key matrame (repo lo key ledu).
@@ -50,6 +50,8 @@ android {
 
     buildTypes {
         debug {
+            // Phones are ARM: leave out x86 / x86_64 (emulators, Chromebooks) to keep the app small.
+            ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a") }
             if (hasKey) signingConfig = signingConfigs.getByName("flikk")
             // Screenshot run can test the shrunk code: ./gradlew assembleDebug -PminifyTest
             if (project.hasProperty("minifyTest")) {
@@ -62,6 +64,8 @@ android {
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+            // Phones are ARM: leave out x86 / x86_64 (emulators, Chromebooks) to keep the app small.
+            ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a") }
             if (hasKey) signingConfig = signingConfigs.getByName("flikk")
             else logger.warn("FLIKK_KEYSTORE / FLIKK_KEY_PASSWORD secrets levu: release APK sign avvadu")
         }
@@ -83,9 +87,20 @@ android {
         }
     }
 
+    // Direct-install APKs, one per phone type (only when CI asks with -PsplitApks; Play uses the AAB).
+    splits {
+        abi {
+            isEnable = project.hasProperty("splitApks")
+            reset()
+            include("arm64-v8a", "armeabi-v7a")
+            isUniversalApk = false
+        }
+    }
+
     packaging {
         resources {
             excludes += listOf(
+                "org/bouncycastle/pqc/**", // post-quantum data files; the SMB client never uses them
                 "META-INF/versions/9/OSGI-INF/MANIFEST.MF",
                 "META-INF/DEPENDENCIES",
                 "META-INF/LICENSE*",
