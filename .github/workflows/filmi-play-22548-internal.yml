@@ -43,7 +43,7 @@ jobs:
           trap 'rm -f "$FLIKK_KEYSTORE_FILE"' EXIT
           printf '%s' "$KEYSTORE_B64" | base64 -d > "$FLIKK_KEYSTORE_FILE"
           unset KEYSTORE_B64
-          ./gradlew :app:bundleRelease --no-daemon --stacktrace
+          ./gradlew :app:bundleRelease :app:assembleRelease --no-daemon --stacktrace
       - name: Verify and encrypt the signed Android App Bundle
         run: |
           set -euo pipefail
@@ -61,6 +61,11 @@ jobs:
           grep -F 'android:versionName="2.25.48"' "$RUNNER_TEMP/manifest.txt"
           sha256sum "$aab"
           cp "$aab" "$RUNNER_TEMP/Filmi-Play-2.25.48.aab"
+          # Signed APK (same upload key) to install straight on a phone for testing.
+          apk=$(ls app/build/outputs/apk/release/*.apk | head -1)
+          LC_ALL=C keytool -printcert -jarfile "$apk" | tr -d ':' | tr A-Z a-z | grep -F '0b206acd44810b36c650bbbecf4aa662cfd2784fa5b36102a862b5a3454d3534'
+          cp "$apk" "$RUNNER_TEMP/Filmi-Play-2.25.48.apk"
+          ls -la "$RUNNER_TEMP/Filmi-Play-2.25.48.apk"
           # R8 renames the code; this map turns crash reports back into readable names.
           cp app/build/outputs/mapping/release/mapping.txt "$RUNNER_TEMP/Filmi-Play-2.25.48-mapping.txt"
       - name: Attach the bundle to a private draft release (visible only to repo owners)
@@ -73,6 +78,6 @@ jobs:
           gh api "repos/$GITHUB_REPOSITORY/releases?per_page=50" \
             --jq '.[] | select(.draft and (.name | startswith("Filmi Play 2.25."))) | .id' |
             while read -r id; do gh api -X DELETE "repos/$GITHUB_REPOSITORY/releases/$id"; done
-          gh release create "$tag" "$RUNNER_TEMP/Filmi-Play-2.25.48.aab" "$RUNNER_TEMP/Filmi-Play-2.25.48-mapping.txt" --draft --target "$GITHUB_SHA" \
+          gh release create "$tag" "$RUNNER_TEMP/Filmi-Play-2.25.48.aab" "$RUNNER_TEMP/Filmi-Play-2.25.48.apk" "$RUNNER_TEMP/Filmi-Play-2.25.48-mapping.txt" --draft --target "$GITHUB_SHA" \
             --title "Filmi Play 2.25.48 (100) internal" \
             --notes "Signed Play bundle for Internal testing. Draft: only repository owners can see it." -R "$GITHUB_REPOSITORY"
