@@ -51,7 +51,8 @@ android {
     buildTypes {
         debug {
             // Phones are ARM: leave out x86 / x86_64 (emulators, Chromebooks) to keep the app small.
-            ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a") }
+            // (Split APK builds already pick these two types; both settings at once are not allowed.)
+            if (!project.hasProperty("splitApks")) ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a") }
             if (hasKey) signingConfig = signingConfigs.getByName("flikk")
             // Screenshot run can test the shrunk code: ./gradlew assembleDebug -PminifyTest
             if (project.hasProperty("minifyTest")) {
@@ -65,7 +66,8 @@ android {
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
             // Phones are ARM: leave out x86 / x86_64 (emulators, Chromebooks) to keep the app small.
-            ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a") }
+            // (Split APK builds already pick these two types; both settings at once are not allowed.)
+            if (!project.hasProperty("splitApks")) ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a") }
             if (hasKey) signingConfig = signingConfigs.getByName("flikk")
             else logger.warn("FLIKK_KEYSTORE / FLIKK_KEY_PASSWORD secrets levu: release APK sign avvadu")
         }
