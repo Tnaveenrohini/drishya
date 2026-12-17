@@ -1,32 +1,41 @@
-name: Screenshots (emulator)
+name: Filmi Play 101 screenshot artifacts
 on:
   push:
-    branches: [shots]
+    branches: [qa/filmi-play-101-artifacts]
 permissions:
   contents: read
+  actions: read
 jobs:
   shots:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
         with:
+          ref: 7ec1ec89ef3e7a21db07086323459ef359f53bb5
           persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 50009645092
+          name: NexPlay-debug
+          path: qa-input
+      - name: Locate the exact-source debug APK
+        run: |
+          mapfile -t apks < <(find qa-input -type f -name '*.apk')
+          test "${#apks[@]}" -eq 1
+          cp "${apks[0]}" qa-input.apk
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: "17"
-      - uses: gradle/actions/setup-gradle@v4
-      - name: Enable KVM
+      - name: Prepare emulator
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
-      - name: Build debug APK
-        run: ./gradlew assembleDebug -PminifyTest --no-daemon
-      - name: Install ffmpeg
-        run: which ffmpeg || (sudo apt-get update && sudo apt-get install -y ffmpeg)
-      - name: Screenshots
+          which ffmpeg || (sudo apt-get update && sudo apt-get install -y ffmpeg)
+      - name: Capture real app screens with synthetic media
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 34
@@ -36,5 +45,20 @@ jobs:
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
           script: |
-            adb install -r app/build/outputs/apk/debug/app-debug.apk
-            bash scripts/ci-shots.sh
+            adb install -r qa-input.apk
+            bash scripts/ci-shots.sh > capture.log
+      - name: Collect native captures
+        if: always()
+        run: |
+          mkdir -p screenshots
+          for n in home_empty home_song player player_land song music theme; do
+            if test -s "shots/$n.png"; then cp "shots/$n.png" screenshots/; fi
+          done
+          test -n "$(ls -A screenshots)"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Filmi-Play-101-Screenshots
+          path: screenshots/*.png
+          if-no-files-found: error
+          retention-days: 30
