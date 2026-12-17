@@ -452,6 +452,11 @@ object TorrentEngine {
                         ?: if (ext in setOf("mkv", "ts", "avi", "flv", "wmv", "mpg", "mpeg")) "video/x-matroska" else "video/mp4"
                     val uri = Saver.save(app, f.name, mime, "Filmi Play") { f.inputStream() } ?: return@execute
                     done += f to uri
+                    // Watched with "Watch now" while downloading? Carry the place over to the saved copy.
+                    val rp = app.getSharedPreferences(Prefs.RESUME, Context.MODE_PRIVATE)
+                    val old = Uri.fromFile(f).toString()
+                    val at = rp.getLong(old, 0L)
+                    if (at > 0) rp.edit().remove(old).putLong(PlayerHolder.resumeKey(uri.toString()), at).apply()
                 }
                 val main = done.first()
                 val arr = JSONArray(app.getSharedPreferences("torrents", Context.MODE_PRIVATE).getString("published", "[]"))

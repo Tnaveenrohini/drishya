@@ -605,7 +605,7 @@ class PlayerActivity : AppCompatActivity() {
         if (size > 0) meta.setExtras(Bundle().apply { putLong(KEY_SIZE, size) })
         val b = MediaItem.Builder()
             .setUri(uri)
-            .setMediaId(uri.toString())
+            .setMediaId(PlayerHolder.resumeKey(uri.toString()))
             .setMediaMetadata(meta.build())
         // Network streams: link lo .m3u8 / .mpd unte HLS / DASH ani cheppali
         val s = uri.toString().lowercase()

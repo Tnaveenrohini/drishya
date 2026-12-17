@@ -29,8 +29,8 @@ android {
             }
         }
         buildConfigField("boolean", "HAS_FIREBASE", hasFirebase.toString())
-        versionCode = 99
-        versionName = "2.25.47"
+        versionCode = 100
+        versionName = "2.25.48"
     }
 
     // Signing: GitHub Secrets lo unna private release key matrame (repo lo key ledu).

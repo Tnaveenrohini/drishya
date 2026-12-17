@@ -136,6 +136,18 @@ object PlayerHolder {
         delaySink?.offsetUs = ms * 1000
     }
 
+    private val MEDIA = Regex("^content://media/[^/]+/(video|audio)/media/(\\d+)$")
+
+    /**
+     * One name per video for resume, history and "played": a MediaStore video can arrive as
+     * content://media/external/… (library lists) or content://media/external_primary/… (saved downloads).
+     * Both become content://media/external/video/media/<id>, so a video resumes wherever it is opened from.
+     */
+    fun resumeKey(uri: String): String {
+        val m = MEDIA.find(uri) ?: return uri
+        return "content://media/external/${m.groupValues[1]}/media/${m.groupValues[2]}"
+    }
+
     /**
      * Remember where the current video is, so it opens there next time. Watched to the end (or into the
      * last 5 % / credits, up to 3 min) clears it, so a finished video starts from the beginning. Songs are skipped.

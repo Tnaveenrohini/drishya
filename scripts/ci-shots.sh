@@ -80,7 +80,7 @@ echo "RESUME_CHECK session after reopen:"; adb shell dumpsys media_session | gre
 shot resume_check 0.5
 # In-app flow: open from the list, watch, Back, open the same video again (no kill).
 adb logcat -c
-adb shell am start -n "$PLAYER" --esal uris "content://media/external/video/media/$ID" --esal titles "Resume test" --ei index 0 >/dev/null
+adb shell am start -n "$PLAYER" --esal uris "content://media/external_primary/video/media/$ID" --esal titles "Resume test" --ei index 0 >/dev/null
 sleep 20
 adb shell input keyevent KEYCODE_BACK; sleep 3
 echo "RESUME_CHECK2 saved after back:"; adb shell run-as $PKG cat shared_prefs/resume.xml || true
