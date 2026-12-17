@@ -63,7 +63,8 @@ jobs:
           cp "$aab" "$RUNNER_TEMP/Filmi-Play-2.25.48.aab"
           # Signed APK (same upload key) to install straight on a phone for testing.
           apk=$(ls app/build/outputs/apk/release/*.apk | head -1)
-          LC_ALL=C keytool -printcert -jarfile "$apk" | tr -d ':' | tr A-Z a-z | grep -F '0b206acd44810b36c650bbbecf4aa662cfd2784fa5b36102a862b5a3454d3534'
+          signer=$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)apksigner
+          "$signer" verify --print-certs "$apk" | tr -d ':' | tr A-Z a-z | grep -F '0b206acd44810b36c650bbbecf4aa662cfd2784fa5b36102a862b5a3454d3534'
           cp "$apk" "$RUNNER_TEMP/Filmi-Play-2.25.48.apk"
           ls -la "$RUNNER_TEMP/Filmi-Play-2.25.48.apk"
           # R8 renames the code; this map turns crash reports back into readable names.
