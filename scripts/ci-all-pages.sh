@@ -50,7 +50,7 @@ main() { adb shell am start -S -n "$PKG/$A.SplashActivity" >/dev/null; sleep 6; 
 
 # Sample media ---------------------------------------------------------------
 mk() { # name dir seconds hue size
-  ffmpeg -loglevel error -y -f lavfi -i "testsrc2=size=${5:-1280x720}:rate=24" -f lavfi -i "sine=frequency=440" \
+  ffmpeg -loglevel error -y -f lavfi -i "gradients=size=${5:-1280x720}:rate=24:speed=0.03:seed=$4:n=4" -f lavfi -i "sine=frequency=440" \
     -t "$3" -vf "hue=h=$4" -c:v libx264 -preset ultrafast -pix_fmt yuv420p -c:a aac -shortest "media/$1.mp4"
   adb shell mkdir -p "\"$2\""
   adb push -q "media/$1.mp4" "$2/$1.mp4" >/dev/null
@@ -77,7 +77,7 @@ dm network -e wifi show -e level 4; dm network -e mobile show -e datatype none -
 
 # Splash + permission (first launch) ------------------------------------------
 adb shell am start -n "$PKG/$A.SplashActivity" >/dev/null
-shot splash 1
+shot splash 2.5
 shot permission 5
 adb shell am force-stop $PKG
 for p in READ_MEDIA_VIDEO READ_MEDIA_AUDIO POST_NOTIFICATIONS READ_MEDIA_VISUAL_USER_SELECTED; do adb shell pm grant $PKG android.permission.$p || true; done
@@ -87,32 +87,24 @@ sleep 8
 # Videos / Home ---------------------------------------------------------------
 main; shot home 3
 scroll; shot home_scrolled 2
-main
-tt "Folders" && shot videos_folders 3
-tt "Camera" && shot folder_camera 3 && back
-tt "Playlists" && shot videos_playlists 3
-tt "Recent" && shot videos_recent 3
-tt "All" && sleep 1
-tap resource-id btn_search && sleep 1 && adb shell input text araku && shot search 3; back; back
+main; tt "All videos" && shot videos_all 3
+main; tt "Playlists" && shot videos_playlists 3
+main; tt "Recent" && shot videos_recent 3
+main; scroll; sleep 1; tt "Camera" && shot folder_camera 3
+main; tap resource-id btn_search && sleep 1 && adb shell input text araku && shot search 3
 main; tap resource-id btn_menu && shot home_menu 2; back
-tap resource-id btn_select && shot select_mode 2; back
-main; tt "Araku Valley trip Day 1" && sleep 2 || true; adb shell input keyevent KEYCODE_BACK
+main; tap resource-id item_more && shot video_more 2; back
 
 # Player ----------------------------------------------------------------------
 ID=$(adb shell content query --uri content://media/external/video/media --projection _id:_display_name | grep "Day 2" | sed -E 's/.*_id=([0-9]+).*/\1/' | head -1)
 adb shell am start -n "$PKG/$A.PlayerActivity" -a android.intent.action.VIEW -d "content://media/external/video/media/$ID" -t video/mp4 >/dev/null
 sleep 12; adb shell input keyevent KEYCODE_MEDIA_PAUSE; sleep 1
-adb shell input tap 540 960; shot player 1.5
+CENTER="960 540"; adb shell input tap 960 540; shot player 1
 RETRY=1
 for id in btn_more chip_speed chip_cc chip_audio btn_queue btn_cast q_sleep q_speed btn_fit; do
   tap resource-id "$id" && shot "player_$id" 2.5; back; sleep 1
 done
-adb shell settings put system accelerometer_rotation 0; adb shell settings put system user_rotation 1; sleep 3
-adb shell input tap 960 540; shot player_landscape 1.5
-CENTER="960 540"; tap resource-id btn_more && shot player_landscape_more 2.5; back; CENTER="540 960"
-adb shell settings put system user_rotation 0; sleep 2
-tap resource-id btn_lock && shot player_locked 2; RETRY=0
-dm exit; adb shell cmd statusbar expand-notifications; sleep 2; shot notification 1; adb shell cmd statusbar collapse; dm enter; dm clock -e hhmm 1200; dm battery -e level 100 -e plugged false; dm notifications -e visible false
+tap resource-id btn_lock && shot player_locked 2; RETRY=0; CENTER="540 960"
 adb shell am force-stop $PKG
 
 # Home again with Continue watching -------------------------------------------
@@ -123,18 +115,14 @@ tt "Music" && shot music 4
 scroll; shot music_scrolled 2
 tap resource-id btn_menu && shot music_menu 2; back
 tt "Vennela Raatri" && shot music_player 6
-tap resource-id m_pill && shot music_player_open 3
-tap resource-id m_seg_lyrics && shot music_lyrics 2
-tap resource-id m_seg_queue && shot music_queue 2
-tap resource-id m_more && shot music_more 2; back
-RETRY=0
+tt "Lyrics" && shot music_lyrics 2
+tt "Queue" && shot music_queue 2
 back; back
 
 # Downloads -------------------------------------------------------------------
 main; tt "Downloads" && shot downloads 4
 adb shell am start -n "$PKG/$A.DownloaderActivity" --ei tab 0 >/dev/null; shot downloader_link 4
-adb shell am start -n "$PKG/$A.DownloaderActivity" --ei tab 1 >/dev/null; shot downloader_tab1 4
-adb shell am start -n "$PKG/$A.DownloaderActivity" --ei tab 2 >/dev/null; shot downloader_torrent 5
+tt "Torrents" && shot downloader_torrent 5
 adb shell am force-stop $PKG
 
 # Me + settings ---------------------------------------------------------------
