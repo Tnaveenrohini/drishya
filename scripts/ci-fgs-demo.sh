@@ -51,7 +51,10 @@ tap() { local b; b=$(find "$@"); if [ -n "$b" ]; then adb shell input tap $b; ec
 tt() { tap text "$1" || tap content-desc "$1"; }
 longtap() { local b; b=$(find "$@"); [ -n "$b" ] && adb shell input swipe $b $b 1200 && echo "LONG $* at $b"; }
 shade() { adb shell input swipe 540 10 540 900 350; sleep 1.2; adb shell input swipe 540 300 540 1500 350; sleep 2; }
-pct() { adb shell dumpsys notification --noredact | grep -oE "android.progress=[A-Za-z]+ \([0-9]+\)" | grep -oE "[0-9]+" | sort -n | tail -1; }
+pct() { adb shell dumpsys notification --noredact > notif.txt 2>/dev/null; grep -oE "android.progress=[A-Za-z]+ \([0-9]+\)" notif.txt | grep -oE "[0-9]+" | sort -n | tail -1; }
+notif_log() { adb shell dumpsys notification --noredact | grep -E "pkg=com.nexwave|android.title=|android.text=|android.progress" | head -30 | sed "s/^/NOTIF| $1 /"; }
+playing() { adb shell dumpsys media_session | grep -q "state=PlaybackState {state=3"; }
+agree() { for i in 1 2 3 4 5; do tt "I agree" && return 0; sleep 2; done; return 1; }
 rec_start() { adb shell "screenrecord --bit-rate 8000000 --time-limit 175 /sdcard/$1.mp4" & REC=$!; sleep 1; }
 rec_stop() { adb shell pkill -INT screenrecord; wait $REC 2>/dev/null; sleep 2; adb pull -q "/sdcard/$1.mp4" "$OUT/$1.mp4" && echo "REC $1 $(stat -c %s "$OUT/$1.mp4")"; }
 
@@ -69,8 +72,8 @@ check_swarm() { # magnet -> 0 if progress > 0 within 120 s
   adb shell pm clear $PKG >/dev/null
   for p in READ_MEDIA_VIDEO READ_MEDIA_AUDIO POST_NOTIFICATIONS; do adb shell pm grant $PKG android.permission.$p || true; done
   adb shell am start -n "$PKG/$A.DownloaderActivity" -a android.intent.action.VIEW -d "'$1'" >/dev/null; sleep 4
-  tt "I agree" || true
-  for i in $(seq 1 12); do sleep 10; p=$(pct); echo "SWARM[$i] ${p:-none}"; [ "${p:-0}" -gt 0 ] 2>/dev/null && return 0; done
+  agree || true
+  for i in $(seq 1 12); do sleep 10; p=$(pct); echo "SWARM[$i] ${p:-none}"; [ "$i" = 3 ] && notif_log swarm && ui_log swarm; [ "${p:-0}" -gt 0 ] 2>/dev/null && return 0; done
   return 1
 }
 if check_swarm "$MAG"; then echo "USING big buck bunny"; elif [ -s magnet_debian.txt ] && MAG=$(cat magnet_debian.txt) && check_swarm "$MAG"; then echo "USING debian"; else MAG=$(cat magnet_bbb.txt); echo "USING bbb (no progress seen)"; fi
@@ -85,7 +88,8 @@ rec_start part1
 adb shell am start -n "$PKG/$A.SplashScreenActivity" >/dev/null; sleep 6
 ui_log home
 tt "Music"; sleep 4; ui_log music
-tt "Sample Song"; sleep 6; ui_log nowplaying
+for i in 1 2 3; do tap resource-id row_name || tt "Sample Song"; sleep 5; playing && break; echo "NOT PLAYING yet"; done
+ui_log nowplaying
 adb shell input keyevent KEYCODE_HOME; sleep 3
 shade; ui_log shade1
 tap content-desc "Pause" || tap content-desc "pause"; sleep 3
@@ -98,12 +102,12 @@ adb shell am force-stop $PKG
 rec_start part2
 adb shell am start -n "$PKG/$A.SplashScreenActivity" >/dev/null; sleep 6
 tt "Downloads"; sleep 3; ui_log downloads
-tt "Torrent" || tt "Torrents"; sleep 3; ui_log torrent_tab
-tap resource-id tr_magnet; sleep 1
+tt "Magnet"; sleep 2; ui_log magnet_mode
+tap class android.widget.EditText; sleep 1
 adb shell input text "$(echo "$MAG" | sed 's/&/\\&/g')"; sleep 1
-adb shell input keyevent KEYCODE_BACK; sleep 1
-tap resource-id tr_add; sleep 3; ui_log legal
-tt "I agree"; sleep 12; ui_log list1
+adb shell input keyevent KEYCODE_BACK; sleep 1; ui_log typed
+tt "Download" || tt "Add magnet" || tt "Add"; sleep 3; ui_log legal
+agree; sleep 15; ui_log list1; notif_log list1
 adb shell input keyevent KEYCODE_HOME; sleep 3
 shade; ui_log shade2; sleep 6; echo "PCT $(pct)"
 tap contains "%" || tap contains "Filmi Play" ; sleep 4; ui_log back_in_app

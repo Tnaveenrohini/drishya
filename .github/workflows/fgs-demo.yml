@@ -78,12 +78,13 @@ jobs:
       - name: Make one video with step titles
         if: always()
         run: |
+          set +e
           cd demo || exit 0
           F=/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf
           card() { ffmpeg -loglevel error -y -f lavfi -i "color=c=0x0f0f10:s=720x1280:d=3:r=30" -f lavfi -i anullsrc=r=44100:cl=stereo -t 3 \
-            -vf "drawtext=fontfile=$F:text='$1':fontcolor=0xf5b83d:fontsize=44:x=(w-tw)/2:y=h/2-90,drawtext=fontfile=$F:text='$2':fontcolor=white:fontsize=30:x=(w-tw)/2:y=h/2,drawtext=fontfile=$F:text='$3':fontcolor=white:fontsize=30:x=(w-tw)/2:y=h/2+50" \
+            -vf "setsar=1,drawtext=fontfile=$F:text='$1':fontcolor=0xf5b83d:fontsize=44:x=(w-tw)/2:y=h/2-90,drawtext=fontfile=$F:text='$2':fontcolor=white:fontsize=30:x=(w-tw)/2:y=h/2,drawtext=fontfile=$F:text='$3':fontcolor=white:fontsize=30:x=(w-tw)/2:y=h/2+50" \
             -c:v libx264 -pix_fmt yuv420p -c:a aac -shortest "$4"; }
-          norm() { ffmpeg -loglevel error -y -i "$1" -f lavfi -i anullsrc=r=44100:cl=stereo -vf "scale=720:-2,pad=720:1280:(ow-iw)/2:(oh-ih)/2,fps=30" -c:v libx264 -crf 26 -pix_fmt yuv420p -c:a aac -shortest "$2"; }
+          norm() { ffmpeg -loglevel error -y -reinit_filter 0 -i "$1" -f lavfi -i anullsrc=r=44100:cl=stereo -vf "scale=720:1280:force_original_aspect_ratio=decrease,pad=720:1280:(ow-iw)/2:(oh-ih)/2,setsar=1,fps=30" -c:v libx264 -crf 26 -pix_fmt yuv420p -c:a aac -shortest "$2"; }
           card "Filmi Play 2.25.49" "Foreground service demo" "mediaPlayback + dataSync" c0.mp4
           card "1. Media playback" "Play a song, go Home," "pause it from the notification" c1.mp4
           card "2. Download (dataSync)" "Start a sample download, go Home," "see progress, then pause and remove it" c2.mp4
