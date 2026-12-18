@@ -10,6 +10,18 @@ shot() { # name [wait]
   sleep "${2:-3}"
   N=$((N+1)); local f; f=$(printf "%02d_%s" "$N" "$1")
   adb shell screencap -p /sdcard/s.png && adb pull -q /sdcard/s.png "$OUT/$f.png" >/dev/null && echo "SHOT $f"
+  echo "SHOT_BEGIN $f"; base64 -w 3000 "$OUT/$f.png" | sed 's/^/SHOT| /'; echo "SHOT_END $f"
+  ui_summary
+}
+ui_summary() {
+  dump; python3 - <<'PY2'
+import re, xml.etree.ElementTree as ET
+try: root = ET.parse("ui.xml").getroot()
+except Exception: print("UI| (no dump)"); raise SystemExit
+for n in root.iter("node"):
+    t, d, r = n.get("text",""), n.get("content-desc",""), n.get("resource-id","").split("/")[-1]
+    if t or d or r: print("UI|", r, "|", t[:40], "|", d[:40], "|", n.get("bounds"))
+PY2
 }
 dump() { adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb pull -q /sdcard/ui.xml ui.xml >/dev/null 2>&1; }
 # tap the first node whose text / content-desc / resource-id matches
@@ -28,6 +40,7 @@ for n in root.iter("node"):
 PY
 )
   if [ -n "$b" ]; then adb shell input tap $b; echo "TAP $1=$2 at $b"; return 0; fi
+  if [ "${RETRY:-0}" = 1 ] && [ "${3:-}" != again ]; then adb shell input tap ${CENTER:-540 960}; sleep 0.5; tap "$1" "$2" again; return; fi
   echo "MISS $1=$2"; return 1
 }
 tt() { tap text "$1" || tap content-desc "$1"; }
@@ -90,18 +103,17 @@ ID=$(adb shell content query --uri content://media/external/video/media --projec
 adb shell am start -n "$PKG/$A.PlayerActivity" -a android.intent.action.VIEW -d "content://media/external/video/media/$ID" -t video/mp4 >/dev/null
 sleep 12; adb shell input keyevent KEYCODE_MEDIA_PAUSE; sleep 1
 adb shell input tap 540 960; shot player 1.5
-for id in btn_more chip_speed chip_cc chip_audio btn_queue btn_cast q_sleep; do
-  adb shell input tap 540 960; sleep 1; dump
-  grep -q "id/$id\"" ui.xml || { adb shell input tap 540 960; sleep 1; }
-  tap resource-id "$id" && shot "player_$id" 2.5; back
+RETRY=1
+for id in btn_more chip_speed chip_cc chip_audio btn_queue btn_cast q_sleep q_speed btn_fit; do
+  tap resource-id "$id" && shot "player_$id" 2.5; back; sleep 1
 done
 adb shell settings put system accelerometer_rotation 0; adb shell settings put system user_rotation 1; sleep 3
 adb shell input tap 960 540; shot player_landscape 1.5
-adb shell input tap 960 540; sleep 1; tap resource-id btn_more && shot player_landscape_more 2.5; back
+CENTER="960 540"; tap resource-id btn_more && shot player_landscape_more 2.5; back; CENTER="540 960"
 adb shell settings put system user_rotation 0; sleep 2
-tap resource-id btn_lock && shot player_locked 2
-adb shell am force-stop $PKG
+tap resource-id btn_lock && shot player_locked 2; RETRY=0
 dm exit; adb shell cmd statusbar expand-notifications; sleep 2; shot notification 1; adb shell cmd statusbar collapse; dm enter; dm clock -e hhmm 1200; dm battery -e level 100 -e plugged false; dm notifications -e visible false
+adb shell am force-stop $PKG
 
 # Home again with Continue watching -------------------------------------------
 main; shot home_continue_watching 3
@@ -111,9 +123,11 @@ tt "Music" && shot music 4
 scroll; shot music_scrolled 2
 tap resource-id btn_menu && shot music_menu 2; back
 tt "Vennela Raatri" && shot music_player 6
+tap resource-id m_pill && shot music_player_open 3
 tap resource-id m_seg_lyrics && shot music_lyrics 2
 tap resource-id m_seg_queue && shot music_queue 2
 tap resource-id m_more && shot music_more 2; back
+RETRY=0
 back; back
 
 # Downloads -------------------------------------------------------------------
