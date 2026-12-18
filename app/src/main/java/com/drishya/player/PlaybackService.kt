@@ -91,6 +91,11 @@ class PlaybackService : MediaSessionService() {
                 }
             })
             .build()
+        // No MediaController ever connects to this session (the app drives PlayerHolder's player directly),
+        // so Media3 would never learn about it and would never post the playback notification or move the
+        // service to the foreground. Registering it here makes the notification (and mediaPlayback
+        // foreground service) appear as soon as playback starts.
+        session?.let { addSession(it) }
         // The player outlives this service, so the listener must be taken off again in onDestroy.
         val l = object : Player.Listener {
             override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) { dress(player) }
