@@ -49,20 +49,21 @@ scroll() { adb shell input swipe 540 1500 540 500 400; }
 main() { adb shell am start -S -n "$PKG/$A.SplashActivity" >/dev/null; sleep 6; }
 
 # Sample media ---------------------------------------------------------------
-mk() { # name dir seconds hue size
-  ffmpeg -loglevel error -y -f lavfi -i "gradients=size=${5:-1280x720}:rate=24:speed=0.03:seed=$4:n=4" -f lavfi -i "sine=frequency=440" \
-    -t "$3" -vf "hue=h=$4" -c:v libx264 -preset ultrafast -pix_fmt yuv420p -c:a aac -shortest "media/$1.mp4"
+# Real sample films (Blender Foundation open movies, CC-BY) cut into short clips
+BASE=https://commondatastorage.googleapis.com/gtv-videos-bucket/sample
+mk() { # name dir film start seconds
+  ffmpeg -loglevel error -y -ss "$4" -i "$BASE/$3.mp4" -t "$5" -c:v libx264 -preset veryfast -crf 23 -pix_fmt yuv420p -c:a aac "media/$1.mp4" || echo "MEDIA FAIL $1"
   adb shell mkdir -p "\"$2\""
   adb push -q "media/$1.mp4" "$2/$1.mp4" >/dev/null
 }
 mkdir -p media
-mk "Araku Valley trip Day 2" /sdcard/DCIM/Camera 120 30
-mk "Araku Valley trip Day 1" /sdcard/DCIM/Camera 8 60
-mk "Ammamma birthday surprise" /sdcard/DCIM/Camera 6 200
-mk "Temple visit morning aarti" /sdcard/DCIM/Camera 4 120 3840x2160
-mk "College fest dance" "/sdcard/Android/media/com.whatsapp/WhatsApp/Media/WhatsApp Video" 7 160
-mk "Rain at Hussain Sagar" /sdcard/Download 5 300
-mk "Short film festival" /sdcard/Movies 9 90
+mk "Sintel" /sdcard/Movies Sintel 100 150
+mk "Big Buck Bunny" /sdcard/Movies BigBuckBunny 60 40
+mk "Tears of Steel" /sdcard/Movies TearsOfSteel 90 30
+mk "Elephants Dream" /sdcard/Movies ElephantsDream 60 25
+mk "Bunny in the meadow" /sdcard/DCIM/Camera BigBuckBunny 200 12
+mk "Sintel - the dragon" /sdcard/DCIM/Camera Sintel 400 15
+mk "Robots at the bridge" /sdcard/Download TearsOfSteel 420 10
 for s in "Vennela Raatri:330" "Godari Gattu:262" "Monsoon Melody:392"; do
   t=${s%%:*}; f=${s##*:}
   ffmpeg -loglevel error -y -f lavfi -i "sine=frequency=$f" -t 40 -metadata title="$t" -metadata artist="Sample Artist" -metadata album="Demo Album" "media/$t.mp3"
@@ -91,12 +92,12 @@ main; tt "All videos" && shot videos_all 3
 main; tt "Playlists" && shot videos_playlists 3
 main; tt "Recent" && shot videos_recent 3
 main; scroll; sleep 1; tt "Camera" && shot folder_camera 3
-main; tap resource-id btn_search && sleep 1 && adb shell input text araku && shot search 3
+main; tap resource-id btn_search && sleep 1 && adb shell input text sintel && shot search 3
 main; tap resource-id btn_menu && shot home_menu 2; back
 main; tap resource-id item_more && shot video_more 2; back
 
 # Player ----------------------------------------------------------------------
-ID=$(adb shell content query --uri content://media/external/video/media --projection _id:_display_name | grep "Day 2" | sed -E 's/.*_id=([0-9]+).*/\1/' | head -1)
+ID=$(adb shell content query --uri content://media/external/video/media --projection _id:_display_name | grep "_display_name=Sintel.mp4" | sed -E 's/.*_id=([0-9]+).*/\1/' | head -1)
 adb shell am start -n "$PKG/$A.PlayerActivity" -a android.intent.action.VIEW -d "content://media/external/video/media/$ID" -t video/mp4 >/dev/null
 sleep 12; adb shell input keyevent KEYCODE_MEDIA_PAUSE; sleep 1
 CENTER="960 540"; adb shell input tap 960 540; shot player 1
