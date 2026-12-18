@@ -5,7 +5,7 @@ PKG=com.nexwavestudio.nexplay
 A=com.drishya.player
 OUT=demo; mkdir -p "$OUT"
 
-dump() { adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb pull -q /sdcard/ui.xml ui.xml >/dev/null 2>&1; }
+dump() { rm -f ui.xml; adb shell rm -f /sdcard/ui.xml; adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb pull -q /sdcard/ui.xml ui.xml >/dev/null 2>&1; }
 ui_log() { dump; python3 - "$1" <<'PY'
 import sys, xml.etree.ElementTree as ET
 try: root = ET.parse("ui.xml").getroot()
@@ -66,6 +66,10 @@ adb shell mkdir -p /sdcard/Music && adb push -q "Sample Song.mp3" "/sdcard/Music
 for p in READ_MEDIA_VIDEO READ_MEDIA_AUDIO POST_NOTIFICATIONS READ_MEDIA_VISUAL_USER_SELECTED; do adb shell pm grant $PKG android.permission.$p || true; done
 adb shell content call --method scan_volume --uri content://media --arg external_primary >/dev/null 2>&1 || true
 adb shell settings put secure immersive_mode_confirmations confirmed
+# endless in-app animations keep uiautomator from ever seeing an idle screen
+adb shell settings put global animator_duration_scale 0
+echo "NET host: $(nc -z -w2 127.0.0.1 6881 && echo seeder-ok) $(nc -z -w2 127.0.0.1 6969 && echo tracker-ok)"
+echo "NET emu: $(adb shell 'nc -z -w 2 10.0.2.2 6881 && echo seeder-ok; nc -z -w 2 10.0.2.2 6969 && echo tracker-ok' 2>&1 | tr '\n' ' ')"
 sleep 6
 
 # Sample torrent: our own sample video seeded by the CI host itself (10.0.2.2 from the emulator) ----
@@ -87,8 +91,8 @@ adb shell input keyevent KEYCODE_HOME; sleep 3
 echo "DIAG media_session:"; adb shell dumpsys media_session | grep -E "package=|state=PlaybackState|active=" | head -12
 echo "DIAG services:"; adb shell dumpsys activity services $PKG | grep -E "ServiceRecord|isForeground|foregroundId|startRequested" | head -20
 notif_log after_home
-shade; ui_log shade1; sleep 3
-tap content-desc "Pause" || tap content-desc "pause"; sleep 4
+shade; sleep 2; ui_log shade1
+for i in 1 2 3; do tap content-desc "Pause" && break; sleep 2; done; sleep 4
 ui_log shade1b; playing && echo "STILL PLAYING" || echo "PAUSED OK"
 adb shell input keyevent KEYCODE_BACK; sleep 1; adb shell input keyevent KEYCODE_HOME; sleep 2
 rec_stop part1
@@ -106,6 +110,7 @@ tt "Download" || tt "Add magnet" || tt "Add"; sleep 3; ui_log legal
 agree; sleep 10; ui_log list1; notif_log list1
 adb shell input keyevent KEYCODE_HOME; sleep 3
 shade; ui_log shade2; for i in 1 2 3 4; do sleep 3; echo "PCT $(pct)"; done
+rec_stop part2; rec_start part3
 tap contains "% ·" || tap contains "peers" || tap contains "Filmi Play"; sleep 4
 if ! ours; then adb shell input keyevent KEYCODE_BACK; sleep 1; adb shell am start -n "$PKG/$A.DownloaderActivity" >/dev/null; sleep 4; fi
 ui_log back_in_app
@@ -118,7 +123,8 @@ longtap trcard x; sleep 2; ui_log bye
 if ! tt "Remove and delete files"; then b=$(find trcard x); [ -n "$b" ] && set -- $b && adb shell input swipe $1 $2 80 $2 400; sleep 2; ui_log bye2; tt "Remove and delete files"; fi
 sleep 4; ui_log removed; notif_log removed
 adb shell input keyevent KEYCODE_HOME; sleep 2
-rec_stop part2
+rec_stop part3
 
 adb shell settings put system show_touches 0
+echo "===== TORRENT LOG ====="; adb logcat -d | grep -iE "NexTorrent|libtorrent" | tail -30
 echo "===== CRASH BUFFER ====="; adb logcat -d -b crash | tail -60 || true

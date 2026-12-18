@@ -56,7 +56,7 @@ jobs:
           script: |
             adb install -r "$(head -1 apks.txt | sed 's#^#app101/#')"
             (/usr/bin/python3 scripts/ci-seed.py "share/Filmi Play sample video.mp4" seed > seed.log 2>&1 &)
-            bash scripts/ci-fgs-demo.sh; tail -20 seed.log
+            sleep 3; bash scripts/ci-fgs-demo.sh; tail -30 seed.log
       - name: Make one video with step titles
         if: always()
         run: |
@@ -70,8 +70,8 @@ jobs:
           card "Filmi Play" "Foreground service demo" "mediaPlayback + dataSync" c0.mp4
           card "1. Media playback" "Play a song, go Home," "pause it from the notification" c1.mp4
           card "2. Download (dataSync)" "Start a sample download, go Home," "see progress, then pause and remove it" c2.mp4
-          ls; for p in part1 part2; do test -s $p.mp4 && norm $p.mp4 n_$p.mp4; done
-          : > list.txt; for f in c0 c1 n_part1 c2 n_part2; do test -s $f.mp4 && echo "file '$f.mp4'" >> list.txt; done
+          ls; for p in part1 part2 part3; do test -s $p.mp4 && norm $p.mp4 n_$p.mp4; done
+          : > list.txt; for f in c0 c1 n_part1 c2 n_part2 n_part3; do test -s $f.mp4 && echo "file '$f.mp4'" >> list.txt; done
           ffmpeg -loglevel error -y -f concat -safe 0 -i list.txt -c copy filmi-play-fgs-demo.mp4
           ls -la filmi-play-fgs-demo.mp4
           echo "VIDEO_BEGIN"; base64 -w 3000 filmi-play-fgs-demo.mp4 | sed 's/^/VID| /'; echo "VIDEO_END"
