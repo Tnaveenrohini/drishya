@@ -39,8 +39,10 @@ jobs:
           which ffmpeg || (sudo apt-get update && sudo apt-get install -y ffmpeg)
           sudo apt-get install -y python3-libtorrent
           mkdir -p share
-          curl -sSfL -o "share/Big Buck Bunny (CC BY 3.0, Blender Foundation).mp4" https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4
-          /usr/bin/python3 scripts/ci-seed.py "share/Big Buck Bunny (CC BY 3.0, Blender Foundation).mp4" make
+          # our own sample video (made here, free to share)
+          ffmpeg -loglevel error -y -f lavfi -i "mandelbrot=s=1280x720:r=30" -f lavfi -i "sine=frequency=440:duration=120" -t 120 -c:v libx264 -b:v 5M -pix_fmt yuv420p -c:a aac "share/Filmi Play sample video.mp4"
+          ls -la share
+          /usr/bin/python3 scripts/ci-seed.py "share/Filmi Play sample video.mp4" make
           cat magnet_*.txt
       - name: Record on emulator
         uses: reactivecircus/android-emulator-runner@v2
@@ -53,7 +55,7 @@ jobs:
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
           script: |
             adb install -r "$(head -1 apks.txt | sed 's#^#app101/#')"
-            (/usr/bin/python3 scripts/ci-seed.py "share/Big Buck Bunny (CC BY 3.0, Blender Foundation).mp4" seed > seed.log 2>&1 &)
+            (/usr/bin/python3 scripts/ci-seed.py "share/Filmi Play sample video.mp4" seed > seed.log 2>&1 &)
             bash scripts/ci-fgs-demo.sh; tail -20 seed.log
       - name: Make one video with step titles
         if: always()

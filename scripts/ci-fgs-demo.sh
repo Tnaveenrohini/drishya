@@ -68,7 +68,7 @@ adb shell content call --method scan_volume --uri content://media --arg external
 adb shell settings put secure immersive_mode_confirmations confirmed
 sleep 6
 
-# Sample torrent: a Creative Commons film seeded by the CI host itself (10.0.2.2 from the emulator) ----
+# Sample torrent: our own sample video seeded by the CI host itself (10.0.2.2 from the emulator) ----
 MAG=$(cat magnet_local.txt); echo "USING $MAG"
 adb shell am force-stop $PKG; adb shell pm clear $PKG >/dev/null
 for p in READ_MEDIA_VIDEO READ_MEDIA_AUDIO POST_NOTIFICATIONS READ_MEDIA_VISUAL_USER_SELECTED; do adb shell pm grant $PKG android.permission.$p || true; done

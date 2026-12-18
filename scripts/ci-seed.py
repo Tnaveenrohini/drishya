@@ -1,4 +1,4 @@
-"""CI only: make a torrent of a Creative Commons film and seed it to the emulator (host 10.0.2.2)."""
+"""CI only: make a torrent of our own sample video and seed it to the emulator (host 10.0.2.2)."""
 import sys, time, os
 import libtorrent as lt
 
