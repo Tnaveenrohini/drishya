@@ -29,7 +29,7 @@ jobs:
         working-directory: app101
         run: |
           chmod +x ./gradlew
-          ./gradlew :app:assembleDebug --no-daemon --stacktrace
+          ./gradlew :app:assembleDebug -PsmokeTest=true --no-daemon --stacktrace
           find app/build/outputs/apk/debug -name '*.apk' | tee ../apks.txt
       - name: Prepare emulator and sample torrents
         run: |

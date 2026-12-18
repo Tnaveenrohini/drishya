@@ -55,8 +55,8 @@ pct() { adb shell dumpsys notification --noredact > notif.txt 2>/dev/null; grep 
 notif_log() { adb shell dumpsys notification --noredact | grep -E "pkg=com.nexwave|android.title=|android.text=|android.progress" | head -30 | sed "s/^/NOTIF| $1 /"; }
 playing() { adb shell dumpsys media_session | grep -q "state=PlaybackState {state=3"; }
 agree() { for i in 1 2 3 4 5; do tt "I agree" && return 0; sleep 2; done; return 1; }
-rec_start() { adb shell "screenrecord --bit-rate 8000000 --time-limit 175 /sdcard/$1.mp4" & REC=$!; sleep 1; }
-rec_stop() { adb shell pkill -INT screenrecord; wait $REC 2>/dev/null; sleep 2; adb pull -q "/sdcard/$1.mp4" "$OUT/$1.mp4" && echo "REC $1 $(stat -c %s "$OUT/$1.mp4")"; }
+rec_start() { adb shell "screenrecord --bit-rate 8000000 --time-limit 175 /data/local/tmp/$1.mp4" & REC=$!; sleep 1; }
+rec_stop() { adb shell pkill -INT screenrecord; wait $REC 2>/dev/null; sleep 2; adb pull -q "/data/local/tmp/$1.mp4" "$OUT/$1.mp4" && echo "REC $1 $(stat -c %s "$OUT/$1.mp4")"; }
 
 # Sample media ----------------------------------------------------------------
 ffmpeg -loglevel error -y -f lavfi -i "sine=frequency=330:duration=180" -metadata title="Sample Song" -metadata artist="Filmi Play demo" -metadata album="Demo" -c:a libmp3lame -b:a 128k "Sample Song.mp3"
@@ -91,6 +91,9 @@ tt "Music"; sleep 4; ui_log music
 for i in 1 2 3; do tap resource-id row_name || tt "Sample Song"; sleep 5; playing && break; echo "NOT PLAYING yet"; done
 ui_log nowplaying
 adb shell input keyevent KEYCODE_HOME; sleep 3
+echo "DIAG media_session:"; adb shell dumpsys media_session | grep -E "package=|state=PlaybackState|active=" | head -12
+echo "DIAG services:"; adb shell dumpsys activity services $PKG | grep -E "ServiceRecord|isForeground|foregroundId|startRequested" | head -20
+notif_log after_home
 shade; ui_log shade1
 tap content-desc "Pause" || tap content-desc "pause"; sleep 3
 ui_log shade1b
