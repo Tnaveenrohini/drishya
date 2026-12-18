@@ -704,6 +704,9 @@ class DownloaderActivity : AppCompatActivity() {
             }
             iconBtn(playNow, R.drawable.ic_play)
             iconBtn(pause, R.drawable.ic_pause)
+            // Icon-only buttons need a spoken name for TalkBack and other accessibility services
+            playNow.contentDescription = getString(R.string.play)
+            pause.contentDescription = getString(R.string.pause)
             iconBtn(extraTrackers, R.drawable.ic_tune)
             extraTrackers.contentDescription = getString(R.string.tr_extra_trackers)
             extraTrackers.setOnClickListener { handle?.let { askExtraTrackers(it) } }
