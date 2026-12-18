@@ -1,0 +1,118 @@
+#!/usr/bin/env bash
+# CI only: record the Play Console foreground-service demo (mediaPlayback + dataSync) on an emulator.
+set -u
+PKG=com.nexwavestudio.nexplay
+A=com.drishya.player
+OUT=demo; mkdir -p "$OUT"
+
+dump() { adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb pull -q /sdcard/ui.xml ui.xml >/dev/null 2>&1; }
+ui_log() { dump; python3 - "$1" <<'PY'
+import sys, xml.etree.ElementTree as ET
+try: root = ET.parse("ui.xml").getroot()
+except Exception: print("UI|", sys.argv[1], "(no dump)"); raise SystemExit
+for n in root.iter("node"):
+    t, d, r = n.get("text",""), n.get("content-desc",""), n.get("resource-id","").split("/")[-1]
+    if t or d or r or n.get("class","").endswith("ImageButton"):
+        print("UI|", sys.argv[1], "|", n.get("package","")[-12:], "|", r, "|", t[:50], "|", d[:40], "|", n.get("class","").split(".")[-1], "|", n.get("bounds"))
+PY
+}
+# find: attr value [nth] -> "x y"
+find() { dump; python3 - "$@" <<'PY'
+import sys, re, xml.etree.ElementTree as ET
+attr, val = sys.argv[1], sys.argv[2]; nth = int(sys.argv[3]) if len(sys.argv) > 3 else 0
+try: root = ET.parse("ui.xml").getroot()
+except Exception: raise SystemExit
+hits = []
+if attr in ("trbtn", "trcard", "contains"):
+    parent = {c: p for p in root.iter() for c in p}
+    def under(n, rid):
+        while n is not None:
+            if n.get("resource-id","").endswith(":id/" + rid): return True
+            n = parent.get(n)
+        return False
+    for n in root.iter("node"):
+        if attr == "trbtn" and n.get("class","").endswith("ImageButton") and under(n, "tr_list"): pass
+        elif attr == "trcard" and parent.get(n) is not None and parent[n].get("resource-id","").endswith(":id/tr_list"): pass
+        elif attr == "contains" and val.lower() in (n.get("text","") + " " + n.get("content-desc","")).lower(): pass
+        else: continue
+        x1, y1, x2, y2 = map(int, re.findall(r"\d+", n.get("bounds"))); hits.append(((x1+x2)//2, (y1+y2)//2))
+    if len(hits) > nth: print(*hits[nth])
+    raise SystemExit
+for n in root.iter("node"):
+    v = n.get(attr, "")
+    ok = (attr == "resource-id" and v.endswith(":id/" + val)) or (attr == "class" and v == val) \
+         or (attr not in ("resource-id", "class") and v.strip().lower() == val.lower())
+    if ok:
+        x1, y1, x2, y2 = map(int, re.findall(r"\d+", n.get("bounds"))); hits.append(((x1+x2)//2, (y1+y2)//2))
+if len(hits) > nth: print(*hits[nth])
+PY
+}
+tap() { local b; b=$(find "$@"); if [ -n "$b" ]; then adb shell input tap $b; echo "TAP $* at $b"; return 0; fi; echo "MISS $*"; return 1; }
+tt() { tap text "$1" || tap content-desc "$1"; }
+longtap() { local b; b=$(find "$@"); [ -n "$b" ] && adb shell input swipe $b $b 1200 && echo "LONG $* at $b"; }
+shade() { adb shell input swipe 540 10 540 900 350; sleep 1.2; adb shell input swipe 540 300 540 1500 350; sleep 2; }
+pct() { adb shell dumpsys notification --noredact | grep -oE "android.progress=[A-Za-z]+ \([0-9]+\)" | grep -oE "[0-9]+" | sort -n | tail -1; }
+rec_start() { adb shell "screenrecord --bit-rate 8000000 --time-limit 175 /sdcard/$1.mp4" & REC=$!; sleep 1; }
+rec_stop() { adb shell pkill -INT screenrecord; wait $REC 2>/dev/null; sleep 2; adb pull -q "/sdcard/$1.mp4" "$OUT/$1.mp4" && echo "REC $1 $(stat -c %s "$OUT/$1.mp4")"; }
+
+# Sample media ----------------------------------------------------------------
+ffmpeg -loglevel error -y -f lavfi -i "sine=frequency=330:duration=180" -metadata title="Sample Song" -metadata artist="Filmi Play demo" -metadata album="Demo" -c:a libmp3lame -b:a 128k "Sample Song.mp3"
+adb shell mkdir -p /sdcard/Music && adb push -q "Sample Song.mp3" "/sdcard/Music/Sample Song.mp3"
+for p in READ_MEDIA_VIDEO READ_MEDIA_AUDIO POST_NOTIFICATIONS READ_MEDIA_VISUAL_USER_SELECTED; do adb shell pm grant $PKG android.permission.$p || true; done
+adb shell content call --method scan_volume --uri content://media --arg external_primary >/dev/null 2>&1 || true
+adb shell settings put secure immersive_mode_confirmations confirmed
+sleep 6
+
+# Pick a legal sample torrent that actually has peers here (not recorded) ------
+MAG=$(cat magnet_bbb.txt)
+check_swarm() { # magnet -> 0 if progress > 0 within 120 s
+  adb shell pm clear $PKG >/dev/null
+  for p in READ_MEDIA_VIDEO READ_MEDIA_AUDIO POST_NOTIFICATIONS; do adb shell pm grant $PKG android.permission.$p || true; done
+  adb shell am start -n "$PKG/$A.DownloaderActivity" -a android.intent.action.VIEW -d "'$1'" >/dev/null; sleep 4
+  tt "I agree" || true
+  for i in $(seq 1 12); do sleep 10; p=$(pct); echo "SWARM[$i] ${p:-none}"; [ "${p:-0}" -gt 0 ] 2>/dev/null && return 0; done
+  return 1
+}
+if check_swarm "$MAG"; then echo "USING big buck bunny"; elif [ -s magnet_debian.txt ] && MAG=$(cat magnet_debian.txt) && check_swarm "$MAG"; then echo "USING debian"; else MAG=$(cat magnet_bbb.txt); echo "USING bbb (no progress seen)"; fi
+adb shell am force-stop $PKG; adb shell pm clear $PKG >/dev/null
+for p in READ_MEDIA_VIDEO READ_MEDIA_AUDIO POST_NOTIFICATIONS READ_MEDIA_VISUAL_USER_SELECTED; do adb shell pm grant $PKG android.permission.$p || true; done
+adb shell rm -rf /sdcard/Download/Filmi* /sdcard/Movies/Filmi* 2>/dev/null
+adb shell settings put system show_touches 1
+adb shell input keyevent KEYCODE_HOME; sleep 2
+
+# Part 1: mediaPlayback ---------------------------------------------------------
+rec_start part1
+adb shell am start -n "$PKG/$A.SplashScreenActivity" >/dev/null; sleep 6
+ui_log home
+tt "Music"; sleep 4; ui_log music
+tt "Sample Song"; sleep 6; ui_log nowplaying
+adb shell input keyevent KEYCODE_HOME; sleep 3
+shade; ui_log shade1
+tap content-desc "Pause" || tap content-desc "pause"; sleep 3
+ui_log shade1b
+adb shell input keyevent KEYCODE_BACK; sleep 1; adb shell input keyevent KEYCODE_HOME; sleep 2
+rec_stop part1
+adb shell am force-stop $PKG
+
+# Part 2: dataSync (torrent download) ------------------------------------------
+rec_start part2
+adb shell am start -n "$PKG/$A.SplashScreenActivity" >/dev/null; sleep 6
+tt "Downloads"; sleep 3; ui_log downloads
+tt "Torrent" || tt "Torrents"; sleep 3; ui_log torrent_tab
+tap resource-id tr_magnet; sleep 1
+adb shell input text "$(echo "$MAG" | sed 's/&/\\&/g')"; sleep 1
+adb shell input keyevent KEYCODE_BACK; sleep 1
+tap resource-id tr_add; sleep 3; ui_log legal
+tt "I agree"; sleep 12; ui_log list1
+adb shell input keyevent KEYCODE_HOME; sleep 3
+shade; ui_log shade2; sleep 6; echo "PCT $(pct)"
+tap contains "%" || tap contains "Filmi Play" ; sleep 4; ui_log back_in_app
+# in-app pause: second ImageButton in the torrent card (play, pause, trackers)
+tap trbtn x 1 || true; sleep 5; ui_log paused
+# remove (cancel): long-press the card -> "Remove and delete files"
+longtap trcard x || true; sleep 2; ui_log bye
+tt "Remove and delete files"; sleep 4; ui_log removed
+rec_stop part2
+
+adb shell settings put system show_touches 0
+echo "===== CRASH BUFFER ====="; adb logcat -d -b crash | tail -60 || true

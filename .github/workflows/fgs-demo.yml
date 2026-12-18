@@ -1,0 +1,100 @@
+name: Foreground service demo video
+on:
+  push:
+    branches: [ccr-3a1098f1-b4pp6p]
+    paths: [scripts/ci-fgs-demo.sh, .github/workflows/fgs-demo.yml]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  demo:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Check out build 101 (2.25.49)
+        uses: actions/checkout@v4
+        with:
+          ref: 7ec1ec89ef3e7a21db07086323459ef359f53bb5
+          path: app101
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Build debug APK of build 101
+        working-directory: app101
+        run: |
+          chmod +x ./gradlew
+          ./gradlew :app:assembleDebug --no-daemon --stacktrace
+          find app/build/outputs/apk/debug -name '*.apk' | tee ../apks.txt
+      - name: Prepare emulator and sample torrents
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+          which ffmpeg || (sudo apt-get update && sudo apt-get install -y ffmpeg)
+          echo 'magnet:?xt=urn:btih:dd8255ecdc7ca55fb0bbf81323d87062db1f6d1c&dn=Big+Buck+Bunny&tr=udp://tracker.opentrackr.org:1337/announce&tr=udp://explodie.org:6969&tr=udp://tracker.openbittorrent.com:6969&ws=https://webtorrent.io/torrents/' > magnet_bbb.txt
+          python3 - <<'PY' || true
+          import re, urllib.request, hashlib
+          base = "https://cdimage.debian.org/debian-cd/current/amd64/bt-cd/"
+          html = urllib.request.urlopen(base, timeout=30).read().decode()
+          name = re.findall(r'href="([^"]*netinst\.iso\.torrent)"', html)[0]
+          data = urllib.request.urlopen(base + name, timeout=30).read()
+          def dec(b, i):
+              c = b[i:i+1]
+              if c == b"i": j = b.index(b"e", i); return int(b[i+1:j]), j+1
+              if c in (b"l", b"d"):
+                  i += 1; out = [] if c == b"l" else {}
+                  while b[i:i+1] != b"e":
+                      if c == b"l": v, i = dec(b, i); out.append(v)
+                      else:
+                          k, i = dec(b, i); s = i; v, i = dec(b, i); out[k] = (v, s, i)
+                  return out, i+1
+              j = b.index(b":", i); n = int(b[i:j]); return b[j+1:j+1+n], j+1+n
+          top, _ = dec(data, 0)
+          _, s, e = top[b"info"]
+          h = hashlib.sha1(data[s:e]).hexdigest()
+          tr = top[b"announce"][0].decode()
+          open("magnet_debian.txt", "w").write(f"magnet:?xt=urn:btih:{h}&dn={name[:-8]}&tr={tr}")
+          print("debian", name, h, tr)
+          PY
+          cat magnet_*.txt
+      - name: Record on emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          profile: pixel_6
+          disable-animations: false
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
+          script: |
+            adb install -r "$(head -1 apks.txt | sed 's#^#app101/#')"
+            bash scripts/ci-fgs-demo.sh
+      - name: Make one video with step titles
+        if: always()
+        run: |
+          cd demo || exit 0
+          F=/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf
+          card() { ffmpeg -loglevel error -y -f lavfi -i "color=c=0x0f0f10:s=720x1280:d=3:r=30" -f lavfi -i anullsrc=r=44100:cl=stereo -t 3 \
+            -vf "drawtext=fontfile=$F:text='$1':fontcolor=0xf5b83d:fontsize=44:x=(w-tw)/2:y=h/2-90,drawtext=fontfile=$F:text='$2':fontcolor=white:fontsize=30:x=(w-tw)/2:y=h/2,drawtext=fontfile=$F:text='$3':fontcolor=white:fontsize=30:x=(w-tw)/2:y=h/2+50" \
+            -c:v libx264 -pix_fmt yuv420p -c:a aac -shortest "$4"; }
+          norm() { ffmpeg -loglevel error -y -i "$1" -f lavfi -i anullsrc=r=44100:cl=stereo -vf "scale=720:-2,pad=720:1280:(ow-iw)/2:(oh-ih)/2,fps=30" -c:v libx264 -crf 26 -pix_fmt yuv420p -c:a aac -shortest "$2"; }
+          card "Filmi Play 2.25.49" "Foreground service demo" "mediaPlayback + dataSync" c0.mp4
+          card "1. Media playback" "Play a song, go Home," "pause it from the notification" c1.mp4
+          card "2. Download (dataSync)" "Start a sample download, go Home," "see progress, then pause and remove it" c2.mp4
+          ls; for p in part1 part2; do test -s $p.mp4 && norm $p.mp4 n_$p.mp4; done
+          : > list.txt; for f in c0 c1 n_part1 c2 n_part2; do test -s $f.mp4 && echo "file '$f.mp4'" >> list.txt; done
+          ffmpeg -loglevel error -y -f concat -safe 0 -i list.txt -c copy filmi-play-fgs-demo.mp4
+          ls -la filmi-play-fgs-demo.mp4
+          echo "VIDEO_BEGIN"; base64 -w 3000 filmi-play-fgs-demo.mp4 | sed 's/^/VID| /'; echo "VIDEO_END"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: fgs-demo
+          path: demo/*.mp4
+          retention-days: 14
