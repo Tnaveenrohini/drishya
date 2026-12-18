@@ -13,7 +13,7 @@ except Exception: print("UI|", sys.argv[1], "(no dump)"); raise SystemExit
 for n in root.iter("node"):
     t, d, r = n.get("text",""), n.get("content-desc",""), n.get("resource-id","").split("/")[-1]
     if t or d or r or n.get("class","").endswith("ImageButton"):
-        print("UI|", sys.argv[1], "|", n.get("package","")[-12:], "|", r, "|", t[:50], "|", d[:40], "|", n.get("class","").split(".")[-1], "|", n.get("bounds"))
+        print("UI|", sys.argv[1], "|", n.get("package","")[-12:], "|", r, "|", t[:400] if n.get("class","").endswith("EditText") else t[:50], "|", d[:40], "|", n.get("class","").split(".")[-1], "|", n.get("bounds"))
 PY
 }
 # find: attr value [nth] -> "x y"
@@ -92,7 +92,9 @@ echo "DIAG media_session:"; adb shell dumpsys media_session | grep -E "package=|
 echo "DIAG services:"; adb shell dumpsys activity services $PKG | grep -E "ServiceRecord|isForeground|foregroundId|startRequested" | head -20
 notif_log after_home
 shade; sleep 2; ui_log shade1
-for i in 1 2 3; do tap content-desc "Pause" && break; sleep 2; done; sleep 4
+paused=0; for i in 1 2; do tap content-desc "Pause" && paused=1 && break; sleep 1; done
+# uiautomator often cannot dump the shade while the media card animates: its Pause button sits here on a 1080x2400 pixel_6
+[ $paused = 1 ] || { adb shell input tap 932 735; echo "TAP media pause by position"; }; sleep 4
 ui_log shade1b; playing && echo "STILL PLAYING" || echo "PAUSED OK"
 adb shell cmd statusbar collapse; sleep 1; adb shell input keyevent KEYCODE_HOME; sleep 2
 rec_stop part1
@@ -108,7 +110,8 @@ adb shell input text "$(echo "$MAG" | sed 's/&/\\&/g')"; sleep 1
 adb shell input keyevent KEYCODE_BACK; sleep 1; ui_log typed
 tap resource-id tr_add; sleep 3; ui_log legal
 agree; sleep 4
-if [ -z "$(find resource-id tr_list)" ] || [ -n "$(find resource-id tr_none_title)" ]; then echo "RETRY add"; tap resource-id tr_add; sleep 3; agree; fi
+if [ -n "$(find resource-id tr_none_title)" ]; then echo "RETRY add via VIEW intent"; ui_log notadded; adb logcat -d | grep -iE "toast|nexplay|torrent" | tail -15
+  adb shell am start -n "$PKG/$A.DownloaderActivity" -a android.intent.action.VIEW -d "'$MAG'" >/dev/null; sleep 4; agree; fi
 sleep 8; ui_log list1; notif_log list1
 adb shell input keyevent KEYCODE_HOME; sleep 3
 shade; ui_log shade2; for i in 1 2 3 4; do sleep 3; echo "PCT $(pct)"; done

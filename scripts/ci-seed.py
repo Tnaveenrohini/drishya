@@ -7,7 +7,7 @@ mode = sys.argv[2]            # "make" writes magnet_local.txt + demo.torrent, "
 d = os.path.dirname(os.path.abspath(path))
 if mode == "make":
     fs = lt.file_storage(); lt.add_files(fs, os.path.abspath(path))
-    t = lt.create_torrent(fs); lt.set_piece_hashes(t, d)
+    t = lt.create_torrent(fs, 0, lt.create_torrent.v1_only); lt.set_piece_hashes(t, d)
     data = lt.bencode(t.generate()); open("demo.torrent", "wb").write(data)
     info = lt.torrent_info(data)
     open("magnet_local.txt", "w").write(lt.make_magnet_uri(info) + "&tr=http://10.0.2.2:6969/announce&x.pe=10.0.2.2:6881")
