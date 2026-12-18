@@ -50,7 +50,7 @@ PY
 tap() { local b; b=$(find "$@"); if [ -n "$b" ]; then adb shell input tap $b; echo "TAP $* at $b"; return 0; fi; echo "MISS $*"; return 1; }
 tt() { tap text "$1" || tap content-desc "$1"; }
 longtap() { local b; b=$(find "$@"); [ -n "$b" ] && adb shell input swipe $b $b 1200 && echo "LONG $* at $b"; }
-shade() { adb shell input swipe 540 10 540 900 350; sleep 1.2; adb shell input swipe 540 300 540 1500 350; sleep 2; }
+shade() { adb shell input swipe 540 5 540 1100 400; sleep 1; adb shell cmd statusbar expand-notifications; sleep 2; }
 pct() { adb shell dumpsys notification --noredact > notif.txt 2>/dev/null; grep -oE "android.progress=[A-Za-z]+ \([0-9]+\)" notif.txt | grep -oE "[0-9]+" | sort -n | tail -1; }
 notif_log() { adb shell dumpsys notification --noredact | grep -E "pkg=com.nexwave|android.title=|android.text=|android.progress" | head -30 | sed "s/^/NOTIF| $1 /"; }
 playing() { adb shell dumpsys media_session | grep -qE "state=PLAYING|state=PlaybackState \{state=3"; }
@@ -69,7 +69,7 @@ adb shell settings put secure immersive_mode_confirmations confirmed
 # endless in-app animations keep uiautomator from ever seeing an idle screen
 adb shell settings put global animator_duration_scale 0
 echo "NET host: $(nc -z -w2 127.0.0.1 6881 && echo seeder-ok) $(nc -z -w2 127.0.0.1 6969 && echo tracker-ok)"
-echo "NET emu: $(adb shell 'nc -z -w 2 10.0.2.2 6881 && echo seeder-ok; nc -z -w 2 10.0.2.2 6969 && echo tracker-ok' 2>&1 | tr '\n' ' ')"
+echo "NET emu: $(adb shell 'echo | nc -w 2 10.0.2.2 6881 >/dev/null && echo seeder-ok; echo | nc -w 2 10.0.2.2 6969 >/dev/null && echo tracker-ok' 2>&1 | tr '\n' ' ')"
 sleep 6
 
 # Sample torrent: our own sample video seeded by the CI host itself (10.0.2.2 from the emulator) ----
@@ -94,7 +94,7 @@ notif_log after_home
 shade; sleep 2; ui_log shade1
 for i in 1 2 3; do tap content-desc "Pause" && break; sleep 2; done; sleep 4
 ui_log shade1b; playing && echo "STILL PLAYING" || echo "PAUSED OK"
-adb shell input keyevent KEYCODE_BACK; sleep 1; adb shell input keyevent KEYCODE_HOME; sleep 2
+adb shell cmd statusbar collapse; sleep 1; adb shell input keyevent KEYCODE_HOME; sleep 2
 rec_stop part1
 adb shell am force-stop $PKG
 
@@ -102,17 +102,19 @@ adb shell am force-stop $PKG
 rec_start part2
 adb shell am start -n "$PKG/$A.SplashScreenActivity" >/dev/null; sleep 6
 tt "Downloads"; sleep 3; ui_log downloads
-tt "Magnet"; sleep 2; ui_log magnet_mode
-tap class android.widget.EditText; sleep 1
+tt "Open Downloader"; sleep 3; tt "Torrents"; sleep 2; ui_log downloader0
+tap resource-id tr_magnet; sleep 1
 adb shell input text "$(echo "$MAG" | sed 's/&/\\&/g')"; sleep 1
 adb shell input keyevent KEYCODE_BACK; sleep 1; ui_log typed
-tt "Download" || tt "Add magnet" || tt "Add"; sleep 3; ui_log legal
-agree; sleep 10; ui_log list1; notif_log list1
+tap resource-id tr_add; sleep 3; ui_log legal
+agree; sleep 4
+if [ -z "$(find resource-id tr_list)" ] || [ -n "$(find resource-id tr_none_title)" ]; then echo "RETRY add"; tap resource-id tr_add; sleep 3; agree; fi
+sleep 8; ui_log list1; notif_log list1
 adb shell input keyevent KEYCODE_HOME; sleep 3
 shade; ui_log shade2; for i in 1 2 3 4; do sleep 3; echo "PCT $(pct)"; done
 rec_stop part2; rec_start part3
 tap contains "% ·" || tap contains "peers" || tap contains "Filmi Play"; sleep 4
-if ! ours; then adb shell input keyevent KEYCODE_BACK; sleep 1; adb shell am start -n "$PKG/$A.DownloaderActivity" >/dev/null; sleep 4; fi
+if ! ours; then adb shell cmd statusbar collapse; sleep 1; adb shell am start -n "$PKG/$A.DownloaderActivity" >/dev/null; sleep 4; fi
 ui_log back_in_app
 if [ -z "$(find trbtn x 1)" ]; then adb shell am start -n "$PKG/$A.DownloaderActivity" >/dev/null; sleep 4; ui_log downloader; fi
 sleep 4
