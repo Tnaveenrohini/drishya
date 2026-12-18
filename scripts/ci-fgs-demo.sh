@@ -53,8 +53,10 @@ longtap() { local b; b=$(find "$@"); [ -n "$b" ] && adb shell input swipe $b $b 
 shade() { adb shell input swipe 540 10 540 900 350; sleep 1.2; adb shell input swipe 540 300 540 1500 350; sleep 2; }
 pct() { adb shell dumpsys notification --noredact > notif.txt 2>/dev/null; grep -oE "android.progress=[A-Za-z]+ \([0-9]+\)" notif.txt | grep -oE "[0-9]+" | sort -n | tail -1; }
 notif_log() { adb shell dumpsys notification --noredact | grep -E "pkg=com.nexwave|android.title=|android.text=|android.progress" | head -30 | sed "s/^/NOTIF| $1 /"; }
-playing() { adb shell dumpsys media_session | grep -q "state=PlaybackState {state=3"; }
-agree() { for i in 1 2 3 4 5; do tt "I agree" && return 0; sleep 2; done; return 1; }
+playing() { adb shell dumpsys media_session | grep -qE "state=PLAYING|state=PlaybackState \{state=3"; }
+# keep tapping "I agree" until no legal dialog is left (the app can stack two)
+agree() { local seen=0; for i in 1 2 3 4 5 6 7 8; do if tt "I agree"; then seen=1; sleep 2; elif [ $seen = 1 ] || [ $i -ge 4 ]; then return 0; else sleep 2; fi; done; }
+ours() { adb shell dumpsys window | grep -E "mCurrentFocus" | grep -q "$PKG"; }
 rec_start() { adb shell "screenrecord --bit-rate 8000000 --time-limit 175 /data/local/tmp/$1.mp4" & REC=$!; sleep 1; }
 rec_stop() { adb shell pkill -INT screenrecord; wait $REC 2>/dev/null; sleep 2; adb pull -q "/data/local/tmp/$1.mp4" "$OUT/$1.mp4" && echo "REC $1 $(stat -c %s "$OUT/$1.mp4")"; }
 
@@ -66,17 +68,8 @@ adb shell content call --method scan_volume --uri content://media --arg external
 adb shell settings put secure immersive_mode_confirmations confirmed
 sleep 6
 
-# Pick a legal sample torrent that actually has peers here (not recorded) ------
-MAG=$(cat magnet_bbb.txt)
-check_swarm() { # magnet -> 0 if progress > 0 within 120 s
-  adb shell pm clear $PKG >/dev/null
-  for p in READ_MEDIA_VIDEO READ_MEDIA_AUDIO POST_NOTIFICATIONS; do adb shell pm grant $PKG android.permission.$p || true; done
-  adb shell am start -n "$PKG/$A.DownloaderActivity" -a android.intent.action.VIEW -d "'$1'" >/dev/null; sleep 4
-  agree || true
-  for i in $(seq 1 12); do sleep 10; p=$(pct); echo "SWARM[$i] ${p:-none}"; [ "$i" = 3 ] && notif_log swarm && ui_log swarm; [ "${p:-0}" -gt 0 ] 2>/dev/null && return 0; done
-  return 1
-}
-if check_swarm "$MAG"; then echo "USING big buck bunny"; elif [ -s magnet_debian.txt ] && MAG=$(cat magnet_debian.txt) && check_swarm "$MAG"; then echo "USING debian"; else MAG=$(cat magnet_bbb.txt); echo "USING bbb (no progress seen)"; fi
+# Sample torrent: a Creative Commons film seeded by the CI host itself (10.0.2.2 from the emulator) ----
+MAG=$(cat magnet_local.txt); echo "USING $MAG"
 adb shell am force-stop $PKG; adb shell pm clear $PKG >/dev/null
 for p in READ_MEDIA_VIDEO READ_MEDIA_AUDIO POST_NOTIFICATIONS READ_MEDIA_VISUAL_USER_SELECTED; do adb shell pm grant $PKG android.permission.$p || true; done
 adb shell rm -rf /sdcard/Download/Filmi* /sdcard/Movies/Filmi* 2>/dev/null
@@ -94,9 +87,9 @@ adb shell input keyevent KEYCODE_HOME; sleep 3
 echo "DIAG media_session:"; adb shell dumpsys media_session | grep -E "package=|state=PlaybackState|active=" | head -12
 echo "DIAG services:"; adb shell dumpsys activity services $PKG | grep -E "ServiceRecord|isForeground|foregroundId|startRequested" | head -20
 notif_log after_home
-shade; ui_log shade1
-tap content-desc "Pause" || tap content-desc "pause"; sleep 3
-ui_log shade1b
+shade; ui_log shade1; sleep 3
+tap content-desc "Pause" || tap content-desc "pause"; sleep 4
+ui_log shade1b; playing && echo "STILL PLAYING" || echo "PAUSED OK"
 adb shell input keyevent KEYCODE_BACK; sleep 1; adb shell input keyevent KEYCODE_HOME; sleep 2
 rec_stop part1
 adb shell am force-stop $PKG
@@ -110,15 +103,21 @@ tap class android.widget.EditText; sleep 1
 adb shell input text "$(echo "$MAG" | sed 's/&/\\&/g')"; sleep 1
 adb shell input keyevent KEYCODE_BACK; sleep 1; ui_log typed
 tt "Download" || tt "Add magnet" || tt "Add"; sleep 3; ui_log legal
-agree; sleep 15; ui_log list1; notif_log list1
+agree; sleep 10; ui_log list1; notif_log list1
 adb shell input keyevent KEYCODE_HOME; sleep 3
-shade; ui_log shade2; sleep 6; echo "PCT $(pct)"
-tap contains "%" || tap contains "Filmi Play" ; sleep 4; ui_log back_in_app
-# in-app pause: second ImageButton in the torrent card (play, pause, trackers)
-tap trbtn x 1 || true; sleep 5; ui_log paused
-# remove (cancel): long-press the card -> "Remove and delete files"
-longtap trcard x || true; sleep 2; ui_log bye
-tt "Remove and delete files"; sleep 4; ui_log removed
+shade; ui_log shade2; for i in 1 2 3 4; do sleep 3; echo "PCT $(pct)"; done
+tap contains "% ·" || tap contains "peers" || tap contains "Filmi Play"; sleep 4
+if ! ours; then adb shell input keyevent KEYCODE_BACK; sleep 1; adb shell am start -n "$PKG/$A.DownloaderActivity" >/dev/null; sleep 4; fi
+ui_log back_in_app
+if [ -z "$(find trbtn x 1)" ]; then adb shell am start -n "$PKG/$A.DownloaderActivity" >/dev/null; sleep 4; ui_log downloader; fi
+sleep 4
+# in-app pause: second icon button on the torrent card (play, pause, trackers)
+tap trbtn x 1; sleep 5; ui_log paused; echo "PCT $(pct)"; notif_log paused
+# cancel: long-press the card -> "Remove and delete files"
+longtap trcard x; sleep 2; ui_log bye
+if ! tt "Remove and delete files"; then b=$(find trcard x); [ -n "$b" ] && set -- $b && adb shell input swipe $1 $2 80 $2 400; sleep 2; ui_log bye2; tt "Remove and delete files"; fi
+sleep 4; ui_log removed; notif_log removed
+adb shell input keyevent KEYCODE_HOME; sleep 2
 rec_stop part2
 
 adb shell settings put system show_touches 0
