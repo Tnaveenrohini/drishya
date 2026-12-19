@@ -73,7 +73,9 @@ object PlayerHolder {
         val app = context.applicationContext
         // FFmpeg: phone decode cheyyaleni audio (AC3, DTS…) ki
         val renderers = FlikkRenderers(app)
-            .setExtensionRendererMode(DefaultRenderersFactory.EXTENSION_RENDERER_MODE_ON)
+            .setExtensionRendererMode(
+                if (PlaybackPrefs.softwareFirst(app)) DefaultRenderersFactory.EXTENSION_RENDERER_MODE_PREFER
+                else DefaultRenderersFactory.EXTENSION_RENDERER_MODE_ON)
             .setEnableDecoderFallback(true)
         // smb:// (PC / NAS) + content / file / http anni okate factory lo
         val dataSources = DataSource.Factory { FlikkDataSource(app) }
@@ -134,7 +136,38 @@ object PlayerHolder {
         delaySink?.offsetUs = ms * 1000
     }
 
+    private val MEDIA = Regex("^content://media/[^/]+/(video|audio)/media/(\\d+)$")
+
+    /**
+     * One name per video for resume, history and "played": a MediaStore video can arrive as
+     * content://media/external/… (library lists) or content://media/external_primary/… (saved downloads).
+     * Both become content://media/external/video/media/<id>, so a video resumes wherever it is opened from.
+     */
+    fun resumeKey(uri: String): String {
+        val m = MEDIA.find(uri) ?: return uri
+        return "content://media/external/${m.groupValues[1]}/media/${m.groupValues[2]}"
+    }
+
+    /**
+     * Remember where the current video is, so it opens there next time. Watched to the end (or into the
+     * last 5 % / credits, up to 3 min) clears it, so a finished video starts from the beginning. Songs are skipped.
+     */
+    fun savePosition(c: Context, p: Player? = player, songsToo: Boolean = false) {
+        val pl = p ?: return
+        val item = pl.currentMediaItem ?: return
+        if (!songsToo && item.mediaMetadata.mediaType == androidx.media3.common.MediaMetadata.MEDIA_TYPE_MUSIC) return
+        val pos = pl.currentPosition
+        val dur = pl.duration
+        val min = 5_000L
+        val tail = if (dur > 0) (dur / 20).coerceIn(min, 180_000L) else min
+        val finished = dur != androidx.media3.common.C.TIME_UNSET && dur > 0 && pos > dur - tail
+        val e = c.getSharedPreferences(Prefs.RESUME, Context.MODE_PRIVATE).edit()
+        if (finished) e.remove(item.mediaId) else if (pos > min) e.putLong(item.mediaId, pos)
+        e.apply()
+    }
+
     fun release() {
+        appCtx?.let { savePosition(it) }
         cancelSleep()
         delaySink = null
         audioDelayMs = 0L

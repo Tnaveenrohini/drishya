@@ -21,6 +21,7 @@
         <ImageButton
             android:id="@+id/btn_back"
             style="@style/PlayerIcon"
+            android:tint="?attr/flikkText"
             android:contentDescription="@string/back"
             android:src="@drawable/ic_back"
             android:visibility="gone" />
@@ -28,13 +29,13 @@
         <!-- Single launcher mark shared by the top-level Videos tabs. -->
         <ImageView
             android:id="@+id/header_app_icon"
-            android:layout_width="34dp"
-            android:layout_height="34dp"
+            android:layout_width="36dp"
+            android:layout_height="36dp"
             android:layout_marginStart="12dp"
             android:contentDescription="@null"
             android:importantForAccessibility="no"
             android:scaleType="fitCenter"
-            android:src="@mipmap/ic_launcher"
+            android:src="@drawable/ic_logo"
             android:visibility="gone" />
 
         <TextView
@@ -44,7 +45,7 @@
             android:layout_marginStart="10dp"
             android:layout_weight="1"
             android:ellipsize="end"
-            android:fontFamily="sans-serif-medium"
+            android:fontFamily="@font/space_grotesk"
             android:letterSpacing="-0.02"
             android:maxLines="1"
             android:text="@string/nav_local"
@@ -55,18 +56,21 @@
         <ImageButton
             android:id="@+id/btn_search"
             style="@style/PlayerIcon"
+            android:tint="?attr/flikkText"
             android:contentDescription="@string/search"
             android:src="@drawable/ic_search" />
 
         <ImageButton
             android:id="@+id/btn_select"
             style="@style/PlayerIcon"
+            android:tint="?attr/flikkText"
             android:contentDescription="@string/select_all"
             android:src="@drawable/ic_edit" />
 
         <ImageButton
             android:id="@+id/btn_menu"
             style="@style/PlayerIcon"
+            android:tint="?attr/flikkText"
             android:contentDescription="@string/more"
             android:src="@drawable/ic_more" />
     </LinearLayout>
@@ -98,7 +102,7 @@
             android:layout_weight="1"
             android:gravity="center"
             android:textColor="?attr/flikkText"
-            android:textSize="20sp"
+            android:fontFamily="@font/space_grotesk" android:textSize="20sp"
             android:textStyle="bold" />
 
         <TextView
@@ -112,28 +116,47 @@
             android:textSize="17sp" />
     </LinearLayout>
 
-    <!-- Command Bar: keep discovery within reach on the main library. -->
-    <EditText
-        android:id="@+id/search_box"
+    <!-- Search: back arrow and the search field on one row (design). -->
+    <LinearLayout
+        android:id="@+id/search_row"
         android:layout_width="match_parent"
-        android:layout_height="48dp"
-        android:layout_marginHorizontal="16dp"
+        android:layout_height="wrap_content"
         android:layout_marginBottom="6dp"
-        android:background="@drawable/bg_command_search"
-        android:drawableStart="@drawable/ic_search"
-        android:drawablePadding="10dp"
-        android:drawableTint="?attr/flikkAccent"
-        android:hint="@string/search_hint"
-        android:imeOptions="actionSearch"
-        android:singleLine="true"
-        android:selectAllOnFocus="false"
-        android:importantForAutofill="no"
-        android:inputType="text"
-        android:paddingHorizontal="16dp"
-        android:textColor="?attr/flikkText"
-        android:textColorHint="?attr/flikkMuted"
-        android:textSize="15sp"
-        android:visibility="gone" />
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingStart="6dp"
+        android:visibility="gone">
+
+        <ImageButton
+            android:id="@+id/search_back"
+            style="@style/PlayerIcon"
+            android:contentDescription="@string/back"
+            android:src="@drawable/ic_back"
+            android:tint="?attr/flikkText" />
+
+        <EditText
+            android:id="@+id/search_box"
+            android:layout_width="0dp"
+            android:layout_height="48dp"
+            android:layout_weight="1"
+            android:layout_marginStart="10dp"
+            android:layout_marginEnd="12dp"
+            android:background="@drawable/bg_command_search"
+            android:drawableStart="@drawable/ic_search"
+            android:drawablePadding="10dp"
+            android:drawableTint="?attr/flikkAccent"
+            android:hint="@string/search_hint"
+            android:imeOptions="actionSearch"
+            android:singleLine="true"
+            android:selectAllOnFocus="false"
+            android:importantForAutofill="no"
+            android:inputType="text"
+            android:paddingHorizontal="16dp"
+            android:textColor="?attr/flikkText"
+            android:textColorHint="?attr/flikkMuted"
+            android:textSize="15sp"
+            android:visibility="visible" />
+    </LinearLayout>
 
     <com.google.android.material.tabs.TabLayout
         android:id="@+id/tabs"
@@ -174,20 +197,23 @@
             android:visibility="gone">
 
             <ImageView
-                android:layout_width="72dp"
-                android:layout_height="72dp"
+                android:id="@+id/empty_art"
+                android:layout_width="220dp"
+                android:layout_height="170dp"
                 android:contentDescription="@null"
-                android:src="@drawable/ic_logo" />
+                android:src="@drawable/art_empty_videos" />
 
             <TextView
                 android:id="@+id/empty_text"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="16dp"
+                android:layout_marginTop="18dp"
+                android:fontFamily="@font/space_grotesk"
                 android:gravity="center"
                 android:lineSpacingExtra="4dp"
                 android:textColor="?attr/flikkText"
-                android:textSize="16sp" />
+                android:textSize="19sp"
+                android:textStyle="bold" />
 
             <Button
                 android:id="@+id/allow_btn"
@@ -317,6 +343,7 @@
                         android:textStyle="bold" />
 
                     <TextView
+                        android:id="@+id/mv_status"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="2dp"
@@ -419,13 +446,11 @@
                 android:id="@+id/nav_dock"
                 android:theme="@style/Theme.Flikk"
                 android:layout_width="match_parent"
-                android:layout_height="64dp"
-                android:layout_marginHorizontal="18dp"
-                android:layout_marginBottom="10dp"
-                android:elevation="4dp"
+                android:layout_height="68dp"
                 android:gravity="center_vertical"
                 android:orientation="horizontal"
-                android:padding="4dp">
+                android:paddingHorizontal="8dp"
+                android:paddingTop="4dp">
 
                 <ImageButton
                     android:id="@+id/nav_play"

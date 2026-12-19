@@ -48,7 +48,7 @@
                 android:gravity="center"
                 android:letterSpacing="0.15"
                 android:text="@string/now_playing_caps"
-                android:textColor="?attr/flikkMuted"
+                android:textColor="?attr/flikkAccent"
                 android:textSize="12sp"
                 android:textStyle="bold" />
 
@@ -134,11 +134,12 @@
                 android:id="@+id/cover_box"
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
-                android:gravity="center_horizontal"
+                android:layout_marginHorizontal="20dp"
+                android:layout_marginTop="14dp"
+                android:background="@drawable/bg_music_art"
+                android:gravity="center"
                 android:orientation="vertical"
-                android:paddingHorizontal="24dp"
-                android:paddingTop="20dp"
-                android:paddingBottom="4dp">
+                android:padding="30dp">
 
                 <com.drishya.player.SquareFrameLayout
                     android:id="@+id/vinyl_box"
@@ -205,14 +206,10 @@
             android:id="@+id/m_card"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginHorizontal="14dp"
-            android:layout_marginTop="-26dp"
-            android:background="@drawable/bg_float_light"
-            android:elevation="10dp"
+            android:layout_marginHorizontal="6dp"
             android:orientation="vertical"
-            android:paddingHorizontal="18dp"
-            android:paddingTop="16dp"
-            android:paddingBottom="6dp">
+            android:paddingHorizontal="14dp"
+            android:paddingTop="20dp">
 
                     <LinearLayout
                         android:layout_width="match_parent"
@@ -235,7 +232,7 @@
                                 android:marqueeRepeatLimit="marquee_forever"
                                 android:singleLine="true"
                                 android:textColor="?attr/flikkText"
-                                android:textSize="32sp"
+                                android:fontFamily="@font/space_grotesk" android:textSize="24sp"
                                 android:textStyle="bold" />
 
                             <TextView
@@ -258,14 +255,14 @@
                             android:padding="11dp"
                             android:scaleType="fitCenter"
                             android:src="@drawable/ic_favorite_border"
-                            android:tint="?attr/flikkIcon"
-                            android:visibility="gone" />
+                            android:tint="?attr/flikkAccent" />
 
                         <com.drishya.player.EqBarsView
                             android:id="@+id/m_eqbars"
                             android:layout_width="40dp"
                             android:layout_height="30dp"
-                            android:layout_marginEnd="4dp" />
+                            android:layout_marginEnd="4dp"
+                            android:visibility="gone" />
                     </LinearLayout>
             <androidx.media3.ui.DefaultTimeBar
                 android:id="@+id/m_timebar"
@@ -333,9 +330,9 @@
 
                 <ImageButton
                     android:id="@+id/m_prev"
-                    android:layout_width="56dp"
-                    android:layout_height="56dp"
-                    android:background="@drawable/bg_circle_soft"
+                    android:layout_width="52dp"
+                    android:layout_height="52dp"
+                    android:background="?attr/selectableItemBackgroundBorderless"
                     android:contentDescription="@string/previous"
                     android:padding="13dp"
                     android:scaleType="fitCenter"
@@ -349,9 +346,9 @@
 
                 <ImageButton
                     android:id="@+id/m_play"
-                    android:layout_width="76dp"
-                    android:layout_height="76dp"
-                    android:background="@drawable/afterlight_lime"
+                    android:layout_width="80dp"
+                    android:layout_height="80dp"
+                    android:background="@drawable/bg_gold_circle"
                     android:contentDescription="@string/play_pause"
                     android:elevation="6dp"
                     android:padding="22dp"
@@ -366,9 +363,9 @@
 
                 <ImageButton
                     android:id="@+id/m_next"
-                    android:layout_width="56dp"
-                    android:layout_height="56dp"
-                    android:background="@drawable/bg_circle_soft"
+                    android:layout_width="52dp"
+                    android:layout_height="52dp"
+                    android:background="?attr/selectableItemBackgroundBorderless"
                     android:contentDescription="@string/next"
                     android:padding="13dp"
                     android:scaleType="fitCenter"
@@ -401,9 +398,78 @@
         </LinearLayout>
 
         <LinearLayout
+            android:id="@+id/m_tools"
+            android:layout_width="match_parent"
+            android:layout_height="52dp"
+            android:layout_marginHorizontal="20dp"
+            android:layout_marginTop="4dp"
+            android:orientation="horizontal">
+            <TextView android:id="@+id/m_tool_eq" style="@style/MusicTool" android:drawableTop="@drawable/ic_equalizer" android:text="@string/equalizer" />
+            <TextView android:id="@+id/m_tool_sleep" style="@style/MusicTool" android:drawableTop="@drawable/ic_moon" android:text="@string/sleep_short" />
+            <TextView android:id="@+id/m_tool_queue" style="@style/MusicTool" android:drawableTop="@drawable/ic_queue" android:text="@string/queue" />
+            <TextView android:id="@+id/m_tool_share" style="@style/MusicTool" android:drawableTop="@drawable/ic_share" android:text="@string/share" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/m_upnext"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginHorizontal="20dp"
+            android:layout_marginTop="14dp"
+            android:layout_marginBottom="16dp"
+            android:background="@drawable/bg_tool_tile"
+            android:focusable="true"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:padding="10dp">
+            <ImageView
+                android:layout_width="44dp"
+                android:layout_height="44dp"
+                android:background="@drawable/bg_icon_box"
+                android:contentDescription="@null"
+                android:padding="12dp"
+                android:src="@drawable/ic_music"
+                android:tint="?attr/flikkAccent" />
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="12dp"
+                android:layout_weight="1"
+                android:orientation="vertical">
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:letterSpacing="0.1"
+                    android:text="@string/up_next_caps"
+                    android:textColor="?attr/flikkMuted"
+                    android:textSize="11sp"
+                    android:textStyle="bold" />
+                <TextView
+                    android:id="@+id/m_upnext_title"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
+                    android:ellipsize="end"
+                    android:maxLines="1"
+                    android:textColor="?attr/flikkText"
+                    android:textSize="14sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+            <ImageView
+                android:layout_width="44dp"
+                android:layout_height="44dp"
+                android:contentDescription="@string/queue"
+                android:padding="12dp"
+                android:rotation="180"
+                android:src="@drawable/ic_chevron_down"
+                android:tint="?attr/flikkText" />
+        </LinearLayout>
+
+        <LinearLayout
             android:layout_width="match_parent" android:layout_height="52dp"
             android:layout_marginHorizontal="22dp" android:layout_marginVertical="8dp"
-            android:orientation="horizontal" android:padding="2dp">
+            android:orientation="horizontal" android:padding="2dp"
+            android:visibility="gone">
             <TextView android:id="@+id/m_seg_track"
                 android:layout_width="0dp" android:layout_height="match_parent"
                 android:layout_weight="1" android:layout_marginHorizontal="3dp"

@@ -13,7 +13,7 @@ Offline HD video & music player. All formats, subtitles, PiP, Telugu & Tamil.
 
 **Full description**
 
-Filmi Play is a fast, private video and music player made in India. It plays the videos already on your phone, with no account and no ads in the way.
+Filmi Play is a fast, private video and music player. It plays the videos already on your phone, with no account and no ads in the way.
 
 PLAYS EVERYTHING
 • MKV, MP4, AVI, WebM, HLS (.m3u8) and DASH streams
@@ -92,13 +92,13 @@ Filmi Play భారత్‌లో తయారైన వేగవంతమై�
 
 | Asset | Size | Notes |
 |---|---|---|
-| App icon | 512 × 512 PNG | Gold faceted play on cinema ink (matches the new launcher icon) |
+| App icon | 512 × 512 PNG | `play-store/icon-512.png`: tricolour sound bars + blue play on dark navy (matches the launcher icon) |
 | Feature graphic | 1024 × 500 | Ink background, gold "Filmi Play" wordmark, one phone showing Home |
 | Phone screenshots | 4–8, 1080 × 1920 or larger | Home (Continue Watching), Library, Player with controls, Player in landscape, Private folder, Dark mode |
 
 ## Before submitting
 
 • Category: Video Players & Editors. Content rating questionnaire: no user-generated content.
-• Data safety: no data collected or shared; mention optional subtitle model download (Hugging Face) and torrent peers in the privacy policy (already covered in PRIVACY_POLICY.md).
+• Data safety: Crash logs + diagnostics + device or other IDs are COLLECTED (Firebase Crashlytics, Remote Config, App Check), sent to Google, not shared for ads, encrypted in transit, required for app function (crash reporting can't be turned off in-app). Mention torrent peers, WaveRise and model downloads (Hugging Face, ML Kit) — covered in PRIVACY_POLICY.md.
 • Privacy policy URL: host PRIVACY_POLICY.md (for example on GitHub Pages) and paste the link.
 • Policy risk: features that save videos from Instagram or X can be rejected under Play's policies on downloading from other platforms without permission. Consider hiding them in the Play build.

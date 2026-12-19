@@ -102,6 +102,7 @@ object TorrentEngine {
                             rememberCompletion(h)
                             scan(h)
                             notifyDone(h)
+                            publish(h)
                         }
                         else -> Unit
                     }
@@ -370,6 +371,19 @@ object TorrentEngine {
         }
     }
 
+    /** Not finished, but paused (by the user or from the notification). */
+    fun pausedOnes(): List<TorrentHandle> = handles.filter { h ->
+        try {
+            val st = h.status()
+            h.isValid && !isReady(h, st) && st.flags().and_(org.libtorrent4j.TorrentFlags.PAUSED).to_int() != 0
+        } catch (_: Throwable) {
+            false
+        }
+    }
+
+    fun pauseAll() = active().forEach { runCatching { it.unsetFlags(org.libtorrent4j.TorrentFlags.AUTO_MANAGED); it.pause() } }
+    fun resumeAll() = pausedOnes().forEach { runCatching { it.setFlags(org.libtorrent4j.TorrentFlags.AUTO_MANAGED); it.resume() } }
+
     private fun scan(h: TorrentHandle) {
         try {
             val ti = h.torrentFile() ?: return
@@ -379,6 +393,85 @@ object TorrentEngine {
             val paths = (0 until fs.numFiles()).mapNotNull { safeFile(root, fs.filePath(it))?.absolutePath }
             if (paths.isNotEmpty()) MediaScannerConnection.scanFile(app, paths.toTypedArray(), null, null)
         } catch (_: Throwable) {
+        }
+    }
+
+    // ---------------------------------------------------------------- finished → Movies/Filmi Play
+
+    /** One finished torrent that now lives in the phone's Movies/Filmi Play folder. */
+    data class Published(val hex: String, val name: String, val uri: Uri, val size: Long, val at: Long)
+
+    private val publishing = java.util.Collections.newSetFromMap(ConcurrentHashMap<String, Boolean>())
+    private val publisher = java.util.concurrent.Executors.newSingleThreadExecutor()
+    private val mediaExt = setOf("mp4", "mkv", "webm", "mov", "m4v", "avi", "ts", "3gp", "flv", "wmv", "mpg", "mpeg",
+        "mp3", "m4a", "aac", "flac", "wav", "ogg", "opus")
+
+    fun published(c: Context): List<Published> {
+        val raw = c.getSharedPreferences("torrents", Context.MODE_PRIVATE).getString("published", null) ?: return emptyList()
+        return runCatching {
+            val arr = JSONArray(raw)
+            (0 until arr.length()).map { i ->
+                val o = arr.getJSONObject(i)
+                Published(o.getString("hex"), o.getString("name"), Uri.parse(o.getString("uri")), o.optLong("size"), o.optLong("at"))
+            }
+        }.getOrDefault(emptyList())
+    }
+
+    fun forgetPublished(c: Context, hex: String) {
+        val keep = JSONArray()
+        published(c).filter { it.hex != hex }.forEach {
+            keep.put(JSONObject().put("hex", it.hex).put("name", it.name).put("uri", it.uri.toString()).put("size", it.size).put("at", it.at))
+        }
+        c.getSharedPreferences("torrents", Context.MODE_PRIVATE).edit().putString("published", keep.toString()).apply()
+    }
+
+    /**
+     * A finished torrent is copied into Movies/Filmi Play (Music/Filmi Play for songs) through MediaStore,
+     * so it shows in Videos, Folders and every other app; then the private copy and the torrent are removed
+     * so the space is not used twice. If there is not enough room, it stays private and playable from Downloads.
+     */
+    fun publish(h: TorrentHandle) {
+        val hex = hexOf(h)
+        if (hex.isEmpty() || !publishing.add(hex)) return
+        publisher.execute {
+            try {
+                val root = File(h.savePath())
+                val files = readyFiles[hex] ?: runCatching {
+                    val fs = h.torrentFile()?.files()
+                    if (fs == null) emptyList() else (0 until fs.numFiles()).mapNotNull { safeFile(root, fs.filePath(it)) }
+                }.getOrDefault(emptyList())
+                val media = files.filter { it.isFile && it.extension.lowercase() in mediaExt }.sortedByDescending { it.length() }
+                if (media.isEmpty()) return@execute
+                val need = media.sumOf { it.length() }
+                val free = runCatching { android.os.StatFs(Environment.getExternalStorageDirectory().path).availableBytes }.getOrDefault(0L)
+                if (free < need + 200L * 1024 * 1024) return@execute
+                val done = ArrayList<Pair<File, Uri>>()
+                for (f in media) {
+                    val ext = f.extension.lowercase()
+                    val mime = android.webkit.MimeTypeMap.getSingleton().getMimeTypeFromExtension(ext)
+                        ?: if (ext in setOf("mkv", "ts", "avi", "flv", "wmv", "mpg", "mpeg")) "video/x-matroska" else "video/mp4"
+                    val uri = Saver.save(app, f.name, mime, "Filmi Play") { f.inputStream() } ?: return@execute
+                    done += f to uri
+                    // Watched with "Watch now" while downloading? Carry the place over to the saved copy.
+                    val rp = app.getSharedPreferences(Prefs.RESUME, Context.MODE_PRIVATE)
+                    val old = Uri.fromFile(f).toString()
+                    val at = rp.getLong(old, 0L)
+                    if (at > 0) rp.edit().remove(old).putLong(PlayerHolder.resumeKey(uri.toString()), at).apply()
+                }
+                val main = done.first()
+                val arr = JSONArray(app.getSharedPreferences("torrents", Context.MODE_PRIVATE).getString("published", "[]"))
+                arr.put(JSONObject().put("hex", hex).put("name", main.first.name).put("uri", main.second.toString())
+                    .put("size", main.first.length()).put("at", System.currentTimeMillis()))
+                app.getSharedPreferences("torrents", Context.MODE_PRIVATE).edit().putString("published", arr.toString()).commit()
+                // Only private copies are removed; a legacy folder the user can see is left alone.
+                val private = root.canonicalPath.startsWith(app.filesDir.canonicalPath + File.separator)
+                remove(app, h, deleteFiles = private)
+                Widgets.ready(app)
+                Widgets.downloads(app, force = true)
+            } catch (_: Throwable) {
+            } finally {
+                publishing.remove(hex)
+            }
         }
     }
 
@@ -495,6 +588,8 @@ class TorrentService : Service() {
     companion object {
         private const val CHANNEL = "downloads"
         private const val NOTIF_ID = 4502
+        const val ACTION_PAUSE = "filmi.torrent.pause"
+        const val ACTION_RESUME = "filmi.torrent.resume"
 
         fun start(c: Context) {
             try {
@@ -509,15 +604,19 @@ class TorrentService : Service() {
     private val tick = object : Runnable {
         override fun run() {
             val act = TorrentEngine.active()
-            if (act.isEmpty()) {
+            val held = TorrentEngine.pausedOnes()
+            Widgets.downloads(this@TorrentService, force = act.isEmpty())
+            if (act.isEmpty() && (held.isEmpty() || !pausedHere)) {
                 stopForeground(STOP_FOREGROUND_REMOVE)
                 stopSelf()
                 return
             }
             var done = 0L
             var total = 0L
-            var rate = 0
-            act.forEach {
+            var rate = 0L
+            var peers = 0
+            val lines = ArrayList<String>()
+            (act + held).forEach {
                 try {
                     val st = it.status()
                     val payloadRate = st.downloadPayloadRate()
@@ -529,15 +628,22 @@ class TorrentService : Service() {
                     done += st.totalWantedDone()
                     total += st.totalWanted()
                     rate += payloadRate
+                    peers += st.numPeers()
+                    val p = if (st.totalWanted() > 0) (st.totalWantedDone() * 100 / st.totalWanted()).toInt() else 0
+                    lines += "${TorrentText.clean(st.name())} · $p%"
                 } catch (_: Throwable) {
                 }
             }
             val pct = if (total > 0) (done * 100 / total).toInt() else 0
-            val text = getString(R.string.tr_notif, act.size, pct, formatSize(rate.toLong()))
-            getSystemService(NotificationManager::class.java).notify(NOTIF_ID, build(text, pct))
+            val name = (act + held).firstOrNull()?.let { runCatching { TorrentText.clean(it.status().name()) }.getOrNull() }
+            getSystemService(NotificationManager::class.java).notify(NOTIF_ID,
+                build(name, act.isEmpty(), pct, rate, total - done, peers, act.size + held.size, lines))
             handler.postDelayed(this, 2000)
         }
     }
+
+    /** Paused from the notification: keep the card up (with Resume) instead of going away. */
+    private var pausedHere = false
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -567,18 +673,26 @@ class TorrentService : Service() {
             stopSelf()
             return START_NOT_STICKY
         }
+        when (intent?.action) {
+            ACTION_PAUSE -> { TorrentEngine.pauseAll(); pausedHere = true }
+            ACTION_RESUME -> { TorrentEngine.resumeAll(); pausedHere = false }
+        }
         handler.removeCallbacks(tick)
-        handler.postDelayed(tick, 3000)
+        handler.postDelayed(tick, if (intent?.action != null) 300 else 3000)
         return START_NOT_STICKY
     }
 
-    private fun build(text: String, pct: Int) = NotificationCompat.Builder(this, CHANNEL)
-        .setSmallIcon(R.drawable.ic_n_download)
+    private fun build(text: String, pct: Int) = baseBuilder()
         .setContentTitle(getString(R.string.tr_title))
         .setContentText(text)
+        .setProgress(100, pct, false)
+        .build()
+
+    private fun baseBuilder() = NotificationCompat.Builder(this, CHANNEL)
+        .setSmallIcon(R.drawable.ic_n_download)
+        .setColor(UiColors.accent(this))
         .setOnlyAlertOnce(true)
         .setOngoing(true)
-        .setProgress(100, pct, false)
         .setContentIntent(
             PendingIntent.getActivity(
                 this, 1,
@@ -586,7 +700,27 @@ class TorrentService : Service() {
                 PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
             )
         )
-        .build()
+
+    /** Design: name, percent · speed · time left, peers, a progress bar, Pause or Resume. */
+    private fun build(name: String?, paused: Boolean, pct: Int, rate: Long, left: Long, peers: Int, count: Int, lines: List<String>): android.app.Notification {
+        val title = if (count > 1) getString(R.string.tr_n_title, count) else name ?: getString(R.string.tr_title)
+        val eta = if (!paused && rate > 0 && left > 0) formatTime(left / rate * 1000L) else null
+        val text = listOfNotNull("$pct%",
+            if (paused) getString(R.string.fp_dl_paused) else getString(R.string.fp_dl_speed, formatSize(rate)),
+            eta?.let { getString(R.string.fp_dl_time_left, it) }).joinToString(" · ")
+        val b = baseBuilder()
+            .setContentTitle(title)
+            .setContentText(text)
+            .setSubText(if (paused) null else getString(R.string.fp_dl_peer_count, peers))
+            .setProgress(100, pct, false)
+        if (count > 1) b.setStyle(NotificationCompat.InboxStyle().also { st -> lines.take(5).forEach { st.addLine(it) }; st.setSummaryText(text) })
+        val action = if (paused) ACTION_RESUME else ACTION_PAUSE
+        val pi = PendingIntent.getService(this, if (paused) 3 else 2, Intent(this, TorrentService::class.java).setAction(action),
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+        b.addAction(if (paused) R.drawable.ic_play else R.drawable.ic_pause,
+            getString(if (paused) R.string.tr_resume_all else R.string.tr_pause_all), pi)
+        return b.build()
+    }
 
     override fun onDestroy() {
         handler.removeCallbacksAndMessages(null)

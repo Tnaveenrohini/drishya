@@ -35,14 +35,44 @@
             android:value="com.drishya.player.CastOptionsProvider" />
 
         <activity
-            android:name=".SplashActivity"
+            android:name=".SplashScreenActivity"
             android:exported="true"
-            android:theme="@style/Theme.Flikk.Splash">
+            android:theme="@style/Theme.Flikk.Splash" />
+        <!-- Launcher icons: the classic one keeps the old component name so existing home-screen icons still work. -->
+        <activity-alias
+            android:name=".SplashActivity"
+            android:enabled="true"
+            android:exported="true"
+            android:targetActivity=".SplashScreenActivity">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
-        </activity>
+        </activity-alias>
+        <activity-alias
+            android:name=".IconDark"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_dark"
+            android:roundIcon="@mipmap/ic_launcher_round_dark"
+            android:targetActivity=".SplashScreenActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias
+            android:name=".IconGold"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_gold"
+            android:roundIcon="@mipmap/ic_launcher_round_gold"
+            android:targetActivity=".SplashScreenActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
 
         <activity
             android:name=".MainActivity"
@@ -146,11 +176,11 @@
                 android:value="true" />
         </service>
         <activity
-            android:name=".CompareVideoActivity"
+            android:name=".PlaybackSettingsActivity"
             android:theme="@style/Theme.Flikk.Command"
             android:exported="false" />
         <activity
-            android:name=".WifiTransferActivity"
+            android:name=".CompareVideoActivity"
             android:theme="@style/Theme.Flikk.Command"
             android:exported="false" />
 
@@ -164,6 +194,61 @@
             <meta-data
                 android:name="android.appwidget.provider"
                 android:resource="@xml/nex_widget_info" />
+        </receiver>
+        <receiver
+            android:name=".ContinueWidget"
+            android:exported="true"
+            android:label="@string/wg_name_continue">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/wg_continue_info" />
+        </receiver>
+        <receiver
+            android:name=".DownloadsWidget"
+            android:exported="true"
+            android:label="@string/wg_name_downloads">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/wg_downloads_info" />
+        </receiver>
+        <receiver
+            android:name=".PasteWidget"
+            android:exported="true"
+            android:label="@string/wg_name_paste">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/wg_paste_info" />
+        </receiver>
+        <receiver
+            android:name=".RemoteWidget"
+            android:exported="true"
+            android:label="@string/wg_name_remote">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/wg_remote_info" />
+        </receiver>
+        <receiver
+            android:name=".ReadyWidget"
+            android:exported="true"
+            android:label="@string/wg_name_ready">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/wg_ready_info" />
         </receiver>
     </application>
 </manifest>

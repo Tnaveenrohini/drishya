@@ -23,7 +23,7 @@
         android:paddingStart="8dp"
         android:text="@string/cast_to"
         android:textColor="?attr/flikkText"
-        android:textSize="22sp"
+        android:fontFamily="@font/space_grotesk" android:textSize="22sp"
         android:textStyle="bold" />
 
     <TextView

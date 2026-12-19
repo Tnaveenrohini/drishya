@@ -78,4 +78,16 @@
         <item name="flikkSurface2">#BB2A2939</item>
         <item name="flikkLine">#997E7394</item>
     </style>
+    <!-- Pure black (AMOLED): black page, near-black cards. -->
+    <style name="NexPlayBlackOverlay">
+        <item name="flikkBg">#FF000000</item>
+        <item name="android:colorBackground">#FF000000</item>
+        <item name="android:windowBackground">@android:color/black</item>
+        <item name="android:statusBarColor">#FF000000</item>
+        <item name="android:navigationBarColor">#FF000000</item>
+        <item name="flikkSurface">#FF101012</item>
+        <item name="flikkSurface2">#FF18181B</item>
+        <item name="flikkLine">#FF26262B</item>
+        <item name="colorSurface">#FF101012</item>
+    </style>
 </resources>

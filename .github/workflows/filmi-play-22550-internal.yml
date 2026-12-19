@@ -1,0 +1,88 @@
+name: Build Filmi Play 2.25.50 for Play Internal Testing
+on:
+  push:
+    branches: [redesign/filmi-play-refresh]
+permissions:
+  contents: write
+jobs:
+  bundle:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Build and sign Play bundle
+        env:
+          KEYSTORE_B64: ${{ secrets.FLIKK_KEYSTORE }}
+          FLIKK_KEY_PASSWORD: ${{ secrets.FLIKK_KEY_PASSWORD }}
+          # Either secret name works (FIREBASE_GOOGLE_SERVICES or GOOGLE_SERVICES_JSON)
+          FIREBASE_GOOGLE_SERVICES: ${{ secrets.FIREBASE_GOOGLE_SERVICES || secrets.GOOGLE_SERVICES_JSON }}
+        run: |
+          set -euo pipefail
+          umask 077
+          # Firebase turns on only when the google-services.json secret is set (raw JSON or base64)
+          if [ -n "${FIREBASE_GOOGLE_SERVICES:-}" ]; then
+            if printf '%s' "$FIREBASE_GOOGLE_SERVICES" | head -c1 | grep -q '{'; then
+              printf '%s' "$FIREBASE_GOOGLE_SERVICES" > app/google-services.json
+            else
+              printf '%s' "$FIREBASE_GOOGLE_SERVICES" | base64 -d > app/google-services.json
+            fi
+            echo "Firebase: on"
+          else
+            if [ -f app/google-services.json ]; then echo "Firebase: on (repo file)"; else echo "Firebase: off"; fi
+          fi
+          unset FIREBASE_GOOGLE_SERVICES
+          test -n "$KEYSTORE_B64" && test -n "$FLIKK_KEY_PASSWORD"
+          export FLIKK_KEYSTORE_FILE="$RUNNER_TEMP/nexplay-upload.p12"
+          trap 'rm -f "$FLIKK_KEYSTORE_FILE"' EXIT
+          printf '%s' "$KEYSTORE_B64" | base64 -d > "$FLIKK_KEYSTORE_FILE"
+          unset KEYSTORE_B64
+          ./gradlew :app:bundleRelease --no-daemon --stacktrace
+          ./gradlew :app:assembleRelease -PsplitApks --no-daemon --stacktrace
+      - name: Verify and encrypt the signed Android App Bundle
+        run: |
+          set -euo pipefail
+          aab=app/build/outputs/bundle/release/app-release.aab
+          unzip -tq "$aab"
+          LC_ALL=C jarsigner -verify -certs "$aab" | tee "$RUNNER_TEMP/bundle-signing.txt"
+          grep -F 'jar verified.' "$RUNNER_TEMP/bundle-signing.txt"
+          LC_ALL=C keytool -printcert -jarfile "$aab" | tr -d ':' | tr A-Z a-z | grep -F '0b206acd44810b36c650bbbecf4aa662cfd2784fa5b36102a862b5a3454d3534'
+          bt=$(find "$HOME/.gradle/caches/modules-2/files-2.1/com.android.tools.build/bundletool" -type f -name 'bundletool-*.jar' | sort -V | tail -1)
+          libs=$(find "$HOME/.gradle/caches/modules-2/files-2.1" -type f -name '*.jar' | paste -sd:)
+          java -cp "$bt:$libs" com.android.tools.build.bundletool.BundleToolMain validate --bundle="$aab"
+          java -cp "$bt:$libs" com.android.tools.build.bundletool.BundleToolMain dump manifest --bundle="$aab" > "$RUNNER_TEMP/manifest.txt"
+          grep -F 'package="com.nexwavestudio.nexplay"' "$RUNNER_TEMP/manifest.txt"
+          grep -F 'android:versionCode="102"' "$RUNNER_TEMP/manifest.txt"
+          grep -F 'android:versionName="2.25.50"' "$RUNNER_TEMP/manifest.txt"
+          sha256sum "$aab"
+          cp "$aab" "$RUNNER_TEMP/Filmi-Play-2.25.50.aab"
+          # Signed APKs (same upload key) to install straight on a phone: arm64 for most phones, arm32 for old ones.
+          signer=$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)apksigner
+          for abi in arm64-v8a armeabi-v7a; do
+            apk=$(ls app/build/outputs/apk/release/*"$abi"*.apk | head -1)
+            "$signer" verify --print-certs "$apk" | tr -d ':' | tr A-Z a-z | grep -F '0b206acd44810b36c650bbbecf4aa662cfd2784fa5b36102a862b5a3454d3534'
+            short=$([ "$abi" = arm64-v8a ] && echo arm64 || echo arm32)
+            cp "$apk" "$RUNNER_TEMP/Filmi-Play-2.25.50-$short.apk"
+          done
+          ls -la "$RUNNER_TEMP"/*.apk
+          # R8 renames the code; this map turns crash reports back into readable names.
+          cp app/build/outputs/mapping/release/mapping.txt "$RUNNER_TEMP/Filmi-Play-2.25.50-mapping.txt"
+      - name: Attach the bundle to a private draft release (visible only to repo owners)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          tag=filmi-play-v2.25.50-internal
+          # Drafts have no real tag yet, so remove earlier Filmi Play draft builds by id.
+          gh api "repos/$GITHUB_REPOSITORY/releases?per_page=50" \
+            --jq '.[] | select(.draft and (.name | startswith("Filmi Play 2.25."))) | .id' |
+            while read -r id; do gh api -X DELETE "repos/$GITHUB_REPOSITORY/releases/$id"; done
+          gh release create "$tag" "$RUNNER_TEMP/Filmi-Play-2.25.50.aab" "$RUNNER_TEMP/Filmi-Play-2.25.50-arm64.apk" "$RUNNER_TEMP/Filmi-Play-2.25.50-arm32.apk" "$RUNNER_TEMP/Filmi-Play-2.25.50-mapping.txt" --draft --target "$GITHUB_SHA" \
+            --title "Filmi Play 2.25.50 (102) internal" \
+            --notes "Signed Play bundle for Internal testing. Draft: only repository owners can see it." -R "$GITHUB_REPOSITORY"

@@ -1,34 +1,31 @@
-Effective: 8 December 2026
-App: NexPlay · Developer: NexWave Studio
+Effective: 15 December 2026
+App: Filmi Play (package com.nexwavestudio.nexplay) · Developer: NexWave Studio
 
 What stays on your device
-NexPlay is a video and music player. It does not require an account. With your permission, it reads your device’s video and audio library for browsing and playback. Settings, playback history and positions, playlists, bookmarks, favourites, and Private Folder settings are stored on the device. If you use Android biometrics, Android verifies your identity; NexPlay does not receive your fingerprint. Notifications show playback and transfer status.
+Filmi Play is a video and music player. It does not need an account. With your permission it reads the phone's video and audio library so you can browse and play it. Settings, playback positions and history, playlists, bookmarks, favourites, home-screen widget content and Private Folder settings are stored only on the phone. If you use fingerprint or face unlock, Android checks it; Filmi Play never receives it. Notifications show playback and download status.
 
-Wi-Fi sharing and receiving
-When you start sharing a video, NexPlay creates a temporary link and QR code for that selected file. Anyone on the same local network who has the link can download it until you stop sharing, leave the sharing screen, or the link expires after 10 minutes. When you open Wi-Fi Receive, another device that can reach the displayed address can send files directly to your phone. Received files are saved on your device. These transfers use local HTTP, not encrypted internet storage. Use only a trusted network, share the address with people you trust, and close the transfer screen when finished.
+Crash reports and app settings (Firebase)
+To find and fix crashes, the app uses Google Firebase Crashlytics. When the app crashes, a report is sent to Google: the error and app code locations, app version, Android version, phone model, CPU type and the store the app was installed from, with a random installation ID. It does not include your videos, file names, download links, torrent details or account details.
+The app also uses Firebase Remote Config (to switch features such as downloads on or off and show update notices) and Firebase App Check with Google Play Integrity (to check that the app is a genuine copy). These send an installation ID and basic app and device information to Google. Google's privacy policy: https://policies.google.com/privacy
 
 Torrents
-If you add a magnet link or torrent file, the app’s BitTorrent client may contact peers, trackers, and peer discovery services. These services and other peers can see your public network address and torrent identifier; peers may receive pieces while the torrent is active. Torrent sources, progress, and downloaded files are stored on your device. Use the in-app torrent controls to stop a transfer or remove it. Download and share only files you have permission to use.
+If you add a magnet link or torrent file, the built-in BitTorrent client contacts peers, trackers and peer-discovery services. They can see your public IP address and the torrent identifier, and other peers may receive pieces while the torrent is active. Finished video and audio files are saved to the phone's Movies or Music folder under "Filmi Play". Filmi Play does not provide, host, search for or link to any content. Download and share only files you have the right to use.
+If you choose Extra trackers on a public torrent, those tracker services may also receive your IP address and the torrent identifier. This is off until you use it on a download.
 
-Subtitle model downloads
-When you choose automatic subtitles and the selected model is not on the device, Android downloads the model over HTTPS from Hugging Face. The host can receive standard connection information such as your IP address. The download fetches the model, not your media. NexPlay processes the audio on your device and saves generated subtitles locally in app-specific storage.
+Link downloads
+If you open or download a direct video link, the server of that link receives the request. Links to supported public social-media posts (when this feature is turned on) are sent to WaveRise (waverise.in) to find the video; WaveRise requests the video from the site and can receive your IP address. Filmi Play never sends logins or your own media for this. Download only videos you made or have permission to save.
+
+Downloads of language and subtitle models
+AI subtitles: when the selected speech model is not on the phone, it is downloaded over HTTPS from Hugging Face. Subtitle translation: the language pack is downloaded once from Google (ML Kit). After that, speech recognition and translation run on the phone; your video and its audio are not uploaded.
 
 Other optional network features
-If you open a stream link, the provider serving that link receives the connection request. If you connect to a PC or NAS, NexPlay connects to the address you enter and uses the credentials you provide for that connection. If you cast a video, the selected receiver can access that video to play it. External services and devices handle their own network data.
-
-When you submit a supported public video post in Link Downloads, NexPlay sends the post link to WaveRise for preview, playback or download. WaveRise requests the media from the provider and can receive your IP address and standard connection details. NexPlay does not send login credentials or local media for this feature. Direct video links still connect to their own provider instead of going through WaveRise.
+If you connect to a PC or NAS, the app connects to the address you enter with the login you give for it; that password is stored encrypted on the phone. If you cast a video, the TV or receiver you pick can access that video to play it.
 
 Your choices and retention
-You can change Android media permissions, stop network transfers, and delete content in the app or from device storage where available. Uninstalling removes the app’s private settings and app-specific files, including cached models and generated subtitles. Files saved to shared folders may remain until you delete them from the device.
+You can change Android media permissions, stop downloads and delete content in the app or in your phone's storage. Uninstalling removes the app's private settings and files, including downloaded models. Files saved to shared folders (Movies, Music) stay until you delete them.
+
+Children
+Filmi Play is not directed to children. Kids mode only limits what a child can open on the parent's phone; it does not collect information about the child.
 
 Questions or privacy requests
-Contact NexWave Studio through the NexPlay repository: https://github.com/Tnaveenrohini/drishya/issues. Do not post private media, credentials, or other sensitive details in a public issue.
-
-Crash reports
-Crash diagnostics stay on your device unless you choose to share a report. A report can contain an app error type, app code locations, the Android version, and the last general torrent step. It does not include media, download links, torrent hashes or filenames.
-
-New torrent files are stored in NexPlay's private storage. Open them from the Torrents screen; they are not automatically added to the phone's shared media library. Previously completed torrents keep their existing files.
-
-If you choose Extra trackers on a public torrent, the selected backup tracker services may receive your IP address and torrent identifier. This option is off until you use it on a particular download. It does not apply to private torrents. NexPlay keeps tracker response time and peer-count observations locally to improve the optional selection. It does not probe the list automatically.
-
-If you choose a personal app background, NexPlay makes a resized copy of that photo in its private on-device storage. It does not retain the original photo location or upload the image. You can remove the copy from Appearance settings.
+Contact NexWave Studio via https://github.com/Tnaveenrohini/drishya/issues. Do not post private media, passwords or other sensitive details in a public issue.
