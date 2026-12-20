@@ -617,6 +617,10 @@
     <string name="greet_night_sub">தூங்கும் முன் சிறியது ஏதாவது?</string>
     <string name="greet_sankranti">பொங்கல் வாழ்த்துகள்</string>
     <string name="greet_diwali">தீபாவளி வாழ்த்துகள்</string>
+    <string name="greet_christmas">கிறிஸ்துமஸ் வாழ்த்துகள்</string>
+    <string name="greet_christmas_sub">பண்டிகை படங்களும் பாடல்களும் உங்களுக்காக</string>
+    <string name="greet_new_year">புத்தாண்டு வாழ்த்துகள்</string>
+    <string name="greet_new_year_sub">புதிய ஆண்டு, புதிய படங்கள்</string>
     <string name="folder_label">கோப்புறை</string>
     <string name="swipe_playlist">பிளேலிஸ்ட்</string>
     <string name="preview_label">முன்னோட்டம்</string>
