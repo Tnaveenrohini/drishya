@@ -786,9 +786,9 @@
     <string name="greet_sankranti">Happy Sankranti</string>
     <string name="greet_diwali">Happy Diwali</string>
     <string name="greet_christmas">Merry Christmas</string>
-    <string name="greet_christmas_sub">Cosy films and carols, all season</string>
+    <string name="greet_christmas_sub">Holiday films, all season</string>
     <string name="greet_new_year">Happy New Year</string>
-    <string name="greet_new_year_sub">Here is to a new year of great watching</string>
+    <string name="greet_new_year_sub">A new year of great watching</string>
     <string name="folder_label">FOLDER</string>
     <string name="swipe_playlist">Playlist</string>
     <string name="preview_label">PREVIEW</string>
