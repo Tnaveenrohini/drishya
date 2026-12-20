@@ -1,0 +1,50 @@
+name: Festival looks screenshots
+on:
+  push:
+    branches: [ccr-3a1098f1-b4pp6p]
+    paths: [scripts/ci-festival.sh, .github/workflows/festival-shots.yml]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  shots:
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 5a8903d893ed6c3520d0fc519b1b677b6b07e15b
+          path: appsrc
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Build debug APK
+        working-directory: appsrc
+        run: |
+          chmod +x ./gradlew
+          ./gradlew :app:assembleDebug -PsmokeTest=true --no-daemon
+          find app/build/outputs/apk/debug -name '*.apk' | tee ../apks.txt
+      - name: Prepare
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+          which ffmpeg || (sudo apt-get update && sudo apt-get install -y ffmpeg)
+      - name: Screenshots on emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          profile: pixel_6
+          disable-animations: false
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
+          script: |
+            adb install -r "$(head -1 apks.txt | sed 's#^#appsrc/#')"
+            bash scripts/ci-festival.sh
