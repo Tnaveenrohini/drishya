@@ -32,10 +32,10 @@ internal enum class IconPack(val key: String, val alias: String, val label: Int,
     }
 }
 
-/** Festival looks: a few days around Sankranti and Diwali the home greeting changes and gets decorations. */
+/** Festival looks: around Sankranti, Diwali, Christmas and New Year the home greeting changes and gets decorations. */
 internal object Festival {
     const val PREF = "festival_looks"
-    enum class Kind { SANKRANTI, DIWALI }
+    enum class Kind { SANKRANTI, DIWALI, CHRISTMAS, NEW_YEAR }
 
     /** Diwali moves every year (Lakshmi Puja day). */
     private val diwali = mapOf(2026 to (Calendar.NOVEMBER to 8), 2027 to (Calendar.OCTOBER to 29), 2028 to (Calendar.OCTOBER to 17))
@@ -47,6 +47,9 @@ internal object Festival {
         val m = now.get(Calendar.MONTH)
         val d = now.get(Calendar.DAY_OF_MONTH)
         if (m == Calendar.JANUARY && d in 12..16) return Kind.SANKRANTI
+        // Christmas week, then New Year until 3 January.
+        if (m == Calendar.DECEMBER && d in 20..27) return Kind.CHRISTMAS
+        if ((m == Calendar.DECEMBER && d >= 28) || (m == Calendar.JANUARY && d <= 3)) return Kind.NEW_YEAR
         val (dm, dd) = diwali[now.get(Calendar.YEAR)] ?: return null
         val day = Calendar.getInstance().apply { clear(); set(now.get(Calendar.YEAR), dm, dd) }
         val diff = (now.timeInMillis - day.timeInMillis) / 86_400_000.0
@@ -64,9 +67,16 @@ internal object Greeting {
             h in 17..21 -> R.string.greet_evening_sub
             else -> R.string.greet_night_sub
         })
+        val festiveSub = when (festival) {
+            Festival.Kind.CHRISTMAS -> c.getString(R.string.greet_christmas_sub)
+            Festival.Kind.NEW_YEAR -> c.getString(R.string.greet_new_year_sub)
+            else -> null
+        }
         val hi = when (festival) {
             Festival.Kind.SANKRANTI -> c.getString(R.string.greet_sankranti)
             Festival.Kind.DIWALI -> c.getString(R.string.greet_diwali)
+            Festival.Kind.CHRISTMAS -> c.getString(R.string.greet_christmas)
+            Festival.Kind.NEW_YEAR -> c.getString(R.string.greet_new_year)
             null -> c.getString(when {
                 h in 5..11 -> R.string.greet_morning
                 h in 12..16 -> R.string.greet_afternoon
@@ -74,6 +84,6 @@ internal object Greeting {
                 else -> R.string.greet_night
             })
         }
-        return hi to sub
+        return hi to (festiveSub ?: sub)
     }
 }
