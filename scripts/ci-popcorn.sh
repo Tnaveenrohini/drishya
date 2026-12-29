@@ -3,7 +3,9 @@
 set -u
 PKG=com.nexwavestudio.nexplay; A=com.drishya.player; OUT=pop; mkdir -p $OUT
 D=/data/data/$PKG; HASH=$(cat hash.txt); NAME="Filmi Play sample video.mp4"
+PART=${1:-a}
 adb root >/dev/null; sleep 3
+adb shell settings put global hide_error_dialogs 1; adb shell am force-stop com.google.android.apps.nexuslauncher
 adb shell mkdir -p /sdcard/Movies/Trips
 for i in 1 2 3; do ffmpeg -loglevel error -y -f lavfi -i "mandelbrot=s=1280x720:r=25:start_scale=$((i*2)):inner=convergence" -f lavfi -i "sine=frequency=$((200+i*90)):duration=40" -t 40 -c:v libx264 -pix_fmt yuv420p -c:a aac "Goa $i.mp4"; adb push -q "Goa $i.mp4" "/sdcard/Movies/Trips/Goa $i.mp4"; done
 adb shell content call --method scan_volume --uri content://media --arg external_primary >/dev/null 2>&1
@@ -20,18 +22,22 @@ PY
 main() { adb shell am force-stop $PKG; adb shell am start -n "$PKG/$A.MainActivity" --es debug_screen "$1" >/dev/null; sleep "${2:-9}"; }
 dl() { adb shell am force-stop $PKG; adb shell am start -n "$PKG/$A.DownloaderActivity" --ei "${TABKEY:-tab}" 1 >/dev/null; sleep 5; tapt Torrents; sleep 3; }
 adb logcat -c
+tapt Wait
+if [ "$PART" = a ]; then
 
 main recap; shot recap_en; adb shell input keyevent BACK
 adb shell cmd locale set-app-locales $PKG --locales te; main recap; shot recap_te
 adb shell cmd locale set-app-locales $PKG --locales en
-main backup 8; adb logcat -d -s NexBackup:I | tail -3; adb shell "head -c 900 $D/files/debug-backup.json"; echo
+main playlist 7; main backup 8; adb logcat -d -s NexBackup:I | tail -3; adb shell "head -c 900 $D/files/debug-backup.json"; echo
 main clip; shot clip_status; tapt "Make and share"; sleep 25; shot clip_after
-main clip; tapt GIF; sleep 2; shot clip_gif; tapt "Make and share"; sleep 30; shot gif_after
+main clip; tapt GIF\"; sleep 2; shot clip_gif; tapt "Make and share"; sleep 30; shot gif_after
 adb shell "ls -la '/sdcard/Movies/Filmi Play' '/sdcard/Pictures/Filmi Play'"
 adb pull -q "/sdcard/Pictures/Filmi Play" gifs; adb pull -q "/sdcard/Movies/Filmi Play" clips
 for f in gifs/*.gif clips/*.mp4; do [ -f "$f" ] && ffprobe -v error -show_entries stream=codec_name,width,height,nb_frames,duration -of csv "$f"; done
 main me 7; shot me; adb shell input swipe 540 1900 540 300 400; sleep 2; shot me2
 
+fi
+if [ "$PART" = b ]; then
 # a torrent whose file is 42 % there
 U=$(adb shell stat -c %u $D); 
 seed() { adb shell am force-stop $PKG; adb shell mkdir -p "$D/files/torrent-payloads/$HASH" "$D/files/torrents"
@@ -55,10 +61,8 @@ seed "share/$NAME"; dl; tapt "sample video"; sleep 2; adb shell input tap 540 21
 adb shell am force-stop $PKG; adb shell am start -n "$PKG/$A.DownloaderActivity" -a android.intent.action.SEND -t text/plain --es android.intent.extra.TEXT "http://10.0.2.2:8088/clip.mp4" >/dev/null; sleep 8; shot link1
 adb shell input keyevent BACK; tapt dl_go || tapt "Download Original" || tapt "Download"; sleep 3; tapt "I agree" || true; sleep 5; shot link2
 adb shell input swipe 540 1800 540 900 300; sleep 1; tapt "clip" ; sleep 3; shot link3
+fi
 echo "CRASHES:"; adb logcat -d -b crash | tail -40
-python3 - <<'PY'
-import glob,subprocess
-PY
 for f in $OUT/*.png; do ffmpeg -loglevel error -y -i "$f" -vf "scale=iw/2:-1" -q:v 4 "${f%.png}.jpg"; echo "IMG_BEGIN $(basename ${f%.png}.jpg)"; base64 -w 3000 "${f%.png}.jpg" | sed 's/^/IMG| /'; echo "IMG_END"; done
 g=$(ls gifs/*.gif 2>/dev/null | head -1); [ -n "$g" ] && { echo "IMG_BEGIN out.gif"; base64 -w 3000 "$g" | sed 's/^/IMG| /'; echo IMG_END; }
 exit 0
