@@ -1,0 +1,31 @@
+name: Test APK
+on:
+  push:
+    branches: [ccr-3a1098f1-b4pp6p]
+    paths: [.github/workflows/test-apk.yml]
+permissions:
+  contents: read
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ee3a530f26876488c606dfe964b3ead87381968a
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: gradle/actions/setup-gradle@v4
+      - run: |
+          chmod +x ./gradlew
+          ./gradlew :app:assembleDebug --no-daemon
+          find app/build/outputs/apk/debug -name '*.apk' -exec ls -la {} +
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Filmi-Play-test-apk
+          path: app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+          retention-days: 30
