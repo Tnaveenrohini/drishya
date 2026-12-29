@@ -1,0 +1,62 @@
+name: Dolby cut test
+on:
+  push:
+    branches: [ccr-3a1098f1-b4pp6p]
+    paths: [scripts/ci-dolby.sh, .github/workflows/dolby-test.yml]
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 272ea490a1e4e8fbf63618dfd8300cafbedeadef
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: gradle/actions/setup-gradle@v4
+      - run: |
+          chmod +x ./gradlew
+          ./gradlew :app:assembleDebug -PsmokeTest=true --no-daemon
+      - uses: actions/upload-artifact@v4
+        with:
+          name: emulator-apk
+          path: app/build/outputs/apk/debug/*.apk
+          retention-days: 5
+  shots:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: emulator-apk
+          path: new
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh run download 52510892958 -R "$GITHUB_REPOSITORY" -n emulator-apk -D old
+      - name: Prepare
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+          which ffmpeg || (sudo apt-get update && sudo apt-get install -y ffmpeg)
+      - name: Screenshots on emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          profile: pixel_6
+          disable-animations: false
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
+          script: bash scripts/ci-dolby.sh
