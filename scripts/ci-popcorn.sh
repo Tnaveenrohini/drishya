@@ -30,11 +30,11 @@ adb shell cmd locale set-app-locales $PKG --locales te; main recap; shot recap_t
 adb shell cmd locale set-app-locales $PKG --locales en
 main playlist 7; main backup 8; adb logcat -d -s NexBackup:I | tail -3; adb shell "head -c 900 $D/files/debug-backup.json"; echo
 main clip; shot clip_status; tapt "Make and share"; sleep 25; shot clip_after
-main clip; tapt GIF\"; sleep 2; shot clip_gif; tapt "Make and share"; sleep 30; shot gif_after
+main clip; adb shell input tap 770 1429; sleep 2; shot clip_gif; tapt "Make and share"; sleep 30; shot gif_after
 adb shell "ls -la '/sdcard/Movies/Filmi Play' '/sdcard/Pictures/Filmi Play'"
 adb pull -q "/sdcard/Pictures/Filmi Play" gifs; adb pull -q "/sdcard/Movies/Filmi Play" clips
 for f in gifs/*.gif clips/*.mp4; do [ -f "$f" ] && ffprobe -v error -show_entries stream=codec_name,width,height,nb_frames,duration -of csv "$f"; done
-main me 7; shot me; adb shell input swipe 540 1900 540 300 400; sleep 2; shot me2
+main me 7; shot me; adb shell input swipe 540 1900 540 300 400; sleep 2; adb shell input swipe 540 1900 540 300 400; sleep 2; shot me2
 
 fi
 if [ "$PART" = b ]; then
@@ -46,22 +46,23 @@ seed() { adb shell am force-stop $PKG; adb shell mkdir -p "$D/files/torrent-payl
   printf '<?xml version="1.0" encoding="utf-8" standalone="yes" ?>\n<map><string name="src">%s</string></map>\n' "/data/user/0/$PKG/files/torrents/$HASH.torrent" > t.xml
   adb push -q t.xml $D/shared_prefs/torrents.xml; adb shell "chown -R $U:$U $D/files $D/shared_prefs; restorecon -R $D"; }
 seed part.bin; dl; shot dl_list
-tapt "sample video"; sleep 2; shot pop_paused
+adb shell input tap 400 1092; sleep 2; shot pop_paused
 adb shell input tap 540 2180; sleep 6; shot pop_run1; sleep 0.6; shot pop_run2
 adb shell input tap 540 2180; sleep 3; shot pop_paused2
 adb shell input tap 540 2180; sleep 2
 adb shell input keyevent BACK; sleep 2; shot dl_running
-tapt dl_wifi || adb shell input tap 1000 150; adb shell svc wifi disable; sleep 6; shot dl_waitwifi
-adb shell cmd connectivity get-default-network 2>/dev/null | head -2; adb shell svc wifi enable; sleep 8; shot dl_wifiback; tapt dl_wifi
-adb shell cmd locale set-app-locales $PKG --locales te; dl; tapt "sample video"; sleep 1; adb shell input tap 540 2180; sleep 4; shot pop_te
+adb shell input tap 1010 215; adb shell svc wifi disable; sleep 6; shot dl_waitwifi
+adb shell cmd connectivity get-default-network 2>/dev/null | head -2; adb shell svc wifi enable; sleep 8; shot dl_wifiback; adb shell input tap 1010 215
+adb shell cmd locale set-app-locales $PKG --locales te; dl; adb shell input tap 400 1092; sleep 1; adb shell input tap 540 2180; sleep 4; shot pop_te
 adb shell settings put system accelerometer_rotation 0; adb shell settings put system user_rotation 1; sleep 5; shot pop_land; adb shell settings put system user_rotation 0
 adb shell cmd locale set-app-locales $PKG --locales en
-seed "share/$NAME"; dl; tapt "sample video"; sleep 2; adb shell input tap 540 2180; sleep 1; for i in 1 2 3; do shot pop_done$i; sleep 1; done
+seed "share/$NAME"; dl; adb shell input tap 400 1092; sleep 2; adb shell input tap 540 2180; sleep 1; for i in 1 2 3; do shot pop_done$i; sleep 1; done
 # direct link, slow server on the CI host
-adb shell am force-stop $PKG; adb shell am start -n "$PKG/$A.DownloaderActivity" -a android.intent.action.SEND -t text/plain --es android.intent.extra.TEXT "https://download.blender.org/peach/bigbuckbunny_movies/BigBuckBunny_320x180.mp4" >/dev/null; sleep 10; shot link1
+adb shell am force-stop $PKG; adb shell am start -n "$PKG/$A.DownloaderActivity" -a android.intent.action.SEND -t text/plain --es android.intent.extra.TEXT "https://raw.githubusercontent.com/mediaelement/mediaelement-files/master/big_buck_bunny.mp4" >/dev/null; sleep 10; shot link1
 tapt dl_go || tapt "Download Original" || tapt "Download"; sleep 3; tapt "I agree" || true; sleep 5; shot link2
-adb shell input swipe 540 1800 540 900 300; sleep 1; tapt "BigBuck"; sleep 2; shot link3; sleep 8; shot link4
+adb shell input swipe 540 1800 540 900 300; sleep 1; tapt "big_buck_bunny.mp4\""; sleep 2; shot link3; sleep 8; shot link4
 fi
+tail -5 seed.log
 echo "CRASHES:"; adb logcat -d -b crash | tail -40
 for f in $OUT/*.png; do ffmpeg -loglevel error -y -i "$f" -vf "scale=iw/2:-1" -q:v 4 "${f%.png}.jpg"; echo "IMG_BEGIN $(basename ${f%.png}.jpg)"; base64 -w 3000 "${f%.png}.jpg" | sed 's/^/IMG| /'; echo "IMG_END"; done
 g=$(ls gifs/*.gif 2>/dev/null | head -1); [ -n "$g" ] && { echo "IMG_BEGIN out.gif"; base64 -w 3000 "$g" | sed 's/^/IMG| /'; echo IMG_END; }

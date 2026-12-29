@@ -68,5 +68,5 @@ jobs:
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
           script: |
             adb install -r "$(head -1 apks.txt)"
-            (/usr/bin/python3 scripts/ci-slow-server.py "share/Filmi Play sample video.mp4" > /dev/null 2>&1 &)
+            (/usr/bin/python3 scripts/ci-seed.py "share/Filmi Play sample video.mp4" seed > seed.log 2>&1 &)
             bash scripts/ci-popcorn.sh ${{ matrix.part }}
