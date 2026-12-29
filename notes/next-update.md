@@ -9,3 +9,4 @@ Wait for the owner to say "update" before merging or releasing anything.
 | Christmas / New Year mode | PR #23 | Ready |
 | Pause button label | PR #21 | Ready |
 | Animated buttons, look **B (Neon line)** | PR #24 | Ready, tested on the emulator in dark and light |
+| Torrents page: 5 looks to pick from, Popcorn tub by default | PR #24 | In the code; being tested |
