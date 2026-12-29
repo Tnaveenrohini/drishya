@@ -30,6 +30,13 @@
             android:textStyle="bold" />
 
         <ImageButton
+            android:id="@+id/dl_look"
+            style="@style/PlayerIcon"
+            android:contentDescription="@string/tl_title"
+            android:src="@drawable/neon_looks"
+            android:visibility="gone" />
+
+        <ImageButton
             android:id="@+id/dl_wifi"
             style="@style/PlayerIcon"
             android:layout_marginEnd="4dp"
@@ -398,6 +405,13 @@
                     android:orientation="vertical" />
 
                 <LinearLayout
+                    android:id="@+id/tr_hero"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="16dp"
+                    android:orientation="vertical" />
+
+                <LinearLayout
                     android:id="@+id/tr_filters"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
@@ -446,6 +460,13 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="8dp"
+                    android:orientation="vertical" />
+
+                <LinearLayout
+                    android:id="@+id/tr_foot"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp"
                     android:orientation="vertical" />
 
                 <TextView

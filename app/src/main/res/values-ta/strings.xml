@@ -710,4 +710,22 @@
         <item quantity="one">நாள்</item>
         <item quantity="other">நாட்கள்</item>
     </plurals>
+    <!-- Torrents page looks -->
+    <string name="tl_title">டொரண்ட் பக்கத் தோற்றம்</string>
+    <string name="tl_popcorn">பாப்கார்ன் டப்</string>
+    <string name="tl_ring">நியான் வளையம்</string>
+    <string name="tl_graph">வேக வரைபடம்</string>
+    <string name="tl_ticket">சினிமா டிக்கெட்</string>
+    <string name="tl_race">பந்தயப் பாதை</string>
+    <string name="tl_tub_full">டப் நிறைந்தது</string>
+    <string name="tl_pop_speed">பொரியும் வேகம்</string>
+    <string name="tl_movie_time">படம் தொடங்க</string>
+    <string name="tl_speed">வேகம்</string>
+    <string name="tl_left">மீதி நேரம்</string>
+    <string name="tl_done">முடிந்தது</string>
+    <string name="tl_flag">கொடி வரை</string>
+    <string name="tl_show">காட்சிக்கு</string>
+    <string name="tl_peers">பியர்கள்</string>
+    <string name="tl_watch">பார்க்க</string>
+    <string name="tl_options">விருப்பங்கள்</string>
 </resources>

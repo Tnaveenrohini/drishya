@@ -20,7 +20,7 @@ internal object Backup {
     /** Only plain looks and playback choices; nothing about consent, devices or accounts. */
     private val FLAGS = setOf(PlaybackPrefs.AUTO_NEXT, PlaybackPrefs.SWIPE, PlaybackPrefs.AWAKE, PlaybackPrefs.PIP, Prefs.BG_PLAY,
         Festival.PREF, WifiOnly.PREF, "all_audio")
-    private val WORDS = setOf(PlaybackPrefs.SUB_LANG, Prefs.AUDIO_LANG, AccentColour.PREF, "sort", "dl_quality_pref")
+    private val WORDS = setOf(PlaybackPrefs.SUB_LANG, Prefs.AUDIO_LANG, AccentColour.PREF, "sort", "dl_quality_pref", TorrentLook.PREF)
     private val NUMBERS = setOf(
         PlaybackPrefs.RESUME, PlaybackPrefs.SPEED, PlaybackPrefs.SKIP, PlaybackPrefs.ROTATE, PlaybackPrefs.DECODER, Prefs.THEME,
         PlayerActivity.PREF_SUB_SIZE, PlayerActivity.PREF_SUB_COLOR, PlayerActivity.PREF_SUB_BG, "surround", "play_mode",

@@ -339,7 +339,6 @@
     <string name="tf_empty_title">I\'m hungry. Feed me a magnet!</string>
     <string name="tf_empty_sub">Paste a magnet link or pick a .torrent file</string>
     <string name="tf_empty_yum">Yum! Tap + to feed me</string>
-    <string name="tf_speed">Speed meter</string>
     <string name="tf_sp0">Parked. Engine\'s off</string>
     <string name="tf_sp1">Slow as a snail</string>
     <string name="tf_sp2">Cruising on a bicycle</string>
@@ -355,10 +354,8 @@
     <string name="tf_ready">Ready %1$d</string>
     <string name="tf_st_meta">Sniffing</string>
     <string name="tf_st_check">Checking</string>
-    <string name="tf_st_run">Running</string>
     <string name="tf_st_nap">Napping</string>
     <string name="tf_meta_line">Sniffing around for peers…</string>
-    <string name="tf_nap_line">%1$d%% · Taking a nap…</string>
     <string name="tf_wake">Wake up</string>
     <string name="tf_ready_line">Ready! Grab the popcorn</string>
     <string name="tf_watch">Watch</string>
@@ -878,4 +875,22 @@
         <item quantity="one">day</item>
         <item quantity="other">days</item>
     </plurals>
+    <!-- Torrents page looks -->
+    <string name="tl_title">Torrents page look</string>
+    <string name="tl_popcorn">Popcorn tub</string>
+    <string name="tl_ring">Neon ring</string>
+    <string name="tl_graph">Speed graph</string>
+    <string name="tl_ticket">Cinema ticket</string>
+    <string name="tl_race">Race track</string>
+    <string name="tl_tub_full">of the tub is full</string>
+    <string name="tl_pop_speed">Popping speed</string>
+    <string name="tl_movie_time">Till movie time</string>
+    <string name="tl_speed">Speed</string>
+    <string name="tl_left">Time left</string>
+    <string name="tl_done">Done</string>
+    <string name="tl_flag">To the flag</string>
+    <string name="tl_show">Show in</string>
+    <string name="tl_peers">Peers</string>
+    <string name="tl_watch">Watch now</string>
+    <string name="tl_options">Options</string>
 </resources>

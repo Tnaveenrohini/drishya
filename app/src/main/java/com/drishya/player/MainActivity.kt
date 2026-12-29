@@ -2227,7 +2227,7 @@ class MainActivity : AppCompatActivity() {
                 MeTile(getString(R.string.tab_playlists), R.drawable.ic_playlist) { openLocalTab(2) },
             ),
             groups = listOf(
-                MeGroup(getString(R.string.appearance), listOf(
+                MeGroup(getString(R.string.appearance), listOfNotNull(
                     MeRow(getString(R.string.afterlight_theme), R.drawable.ic_sun,
                         segments = listOf(getString(R.string.theme_dark_short), getString(R.string.theme_black_short), getString(R.string.theme_light_short), getString(R.string.theme_system_short)),
                         segIndex = when (AppAppearance.current(this)) {
@@ -2255,6 +2255,7 @@ class MainActivity : AppCompatActivity() {
                     MeRow(getString(R.string.dock_colour_title), R.drawable.ic_tune, getString(dockAccent().label)) {
                         chooseDockAccent()
                     },
+                    TorrentLook.current(this).takeIf { RemoteSwitches.torrent() }?.let { l -> MeRow(getString(R.string.tl_title), l.icon, getString(l.label)) { TorrentLook.choose(this) { render() } } },
                     MeRow(getString(R.string.language), R.drawable.ic_language, langLabel) { chooseLanguage() },
                 )),
                 MeGroup(getString(R.string.playback_settings), listOf(

@@ -707,4 +707,22 @@
         <item quantity="one">दिन</item>
         <item quantity="other">दिन</item>
     </plurals>
+    <!-- Torrents page looks -->
+    <string name="tl_title">टॉरेंट पेज का लुक</string>
+    <string name="tl_popcorn">पॉपकॉर्न टब</string>
+    <string name="tl_ring">नियॉन रिंग</string>
+    <string name="tl_graph">स्पीड ग्राफ़</string>
+    <string name="tl_ticket">सिनेमा टिकट</string>
+    <string name="tl_race">रेस ट्रैक</string>
+    <string name="tl_tub_full">टब भर गया</string>
+    <string name="tl_pop_speed">पॉप होने की स्पीड</string>
+    <string name="tl_movie_time">फ़िल्म शुरू होने में</string>
+    <string name="tl_speed">स्पीड</string>
+    <string name="tl_left">बाकी समय</string>
+    <string name="tl_done">हो गया</string>
+    <string name="tl_flag">झंडे तक</string>
+    <string name="tl_show">शो शुरू</string>
+    <string name="tl_peers">पीयर</string>
+    <string name="tl_watch">देखें</string>
+    <string name="tl_options">विकल्प</string>
 </resources>

@@ -735,4 +735,22 @@
         <item quantity="one">రోజు</item>
         <item quantity="other">రోజులు</item>
     </plurals>
+    <!-- Torrents page looks -->
+    <string name="tl_title">టొరెంట్స్ పేజీ లుక్</string>
+    <string name="tl_popcorn">పాప్‌కార్న్ టబ్</string>
+    <string name="tl_ring">నియాన్ రింగ్</string>
+    <string name="tl_graph">స్పీడ్ గ్రాఫ్</string>
+    <string name="tl_ticket">సినిమా టికెట్</string>
+    <string name="tl_race">రేస్ ట్రాక్</string>
+    <string name="tl_tub_full">టబ్ నిండింది</string>
+    <string name="tl_pop_speed">పాప్ అయ్యే స్పీడ్</string>
+    <string name="tl_movie_time">సినిమా మొదలవడానికి</string>
+    <string name="tl_speed">స్పీడ్</string>
+    <string name="tl_left">మిగిలిన సమయం</string>
+    <string name="tl_done">అయింది</string>
+    <string name="tl_flag">జెండా వరకు</string>
+    <string name="tl_show">షో మొదలు</string>
+    <string name="tl_peers">పీర్స్</string>
+    <string name="tl_watch">చూడండి</string>
+    <string name="tl_options">ఆప్షన్స్</string>
 </resources>
