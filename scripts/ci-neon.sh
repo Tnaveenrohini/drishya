@@ -26,6 +26,9 @@ move() { local n=$1 x=$2 y=$3; adb shell "screenrecord --time-limit 5 --bit-rate
   local cx=$((x-90)); [ $cx -lt 0 ] && cx=0; [ $cx -gt 900 ] && cx=900
   ffmpeg -loglevel error -y -i r_$n.mp4 -vf "crop=180:180:$cx:$((y-90)),mpdecimate=hi=200:lo=100:frac=0.01,setpts=N/30/TB,scale=120:-1,tile=14x2" -frames:v 1 "pop/move_$n.png"; echo "SHOT move_$n frames=$(ffprobe -v error -count_frames -select_streams v -show_entries stream=nb_read_frames -of csv=p=0 r_$n.mp4)"; }
 spot() { tapt "$1" >/dev/null; S=$(cat pt.txt); echo "SPOT $1 $S"; }   # taps once too, to find the place
+main none; adb shell am force-stop $PKG
+if [ "$PART" = light ]; then F=/data/data/$PKG/shared_prefs/settings.xml; U=$(adb shell stat -c %u /data/data/$PKG)
+  adb shell "[ -f $F ] || { mkdir -p /data/data/$PKG/shared_prefs; echo '<map></map>' > $F; }; sed -i -e '/name=\"theme_mode\"/d' -e 's#<map */>#<map></map>#' -e 's#</map>#<int name=\"theme_mode\" value=\"1\" /></map>#' $F; chown -R $U:$U /data/data/$PKG/shared_prefs; restorecon -R /data/data/$PKG; grep -o 'int name=\"theme_mode\"[^/]*' $F"; fi
 adb logcat -c
 main none; shot home
 for t in Music Downloads Me Videos; do adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; adb shell cat /sdcard/u.xml > u.xml
