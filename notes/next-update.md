@@ -8,4 +8,4 @@ Wait for the owner to say "update" before merging or releasing anything.
 | Cutting films with Dolby or DTS sound | PR #24 | Ready, tested on the emulator; the player's own cut not run |
 | Christmas / New Year mode | PR #23 | Ready |
 | Pause button label | PR #21 | Ready |
-| Animated buttons, look **B (Neon line)** | PR #24 | In the code; being built and tested |
+| Animated buttons, look **B (Neon line)** | PR #24 | Ready, tested on the emulator in dark and light |
