@@ -19,8 +19,8 @@ for n in re.findall(r'<node[^>]*>',open('u.xml',errors='ignore').read()):
         a=list(map(int,re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"',n).groups())); print((a[0]+a[2])//2,(a[1]+a[3])//2); break
 PY
   if [ -s pt.txt ]; then echo "TAP $1 $(cat pt.txt)"; adb shell input tap $(cat pt.txt); else echo "MISS $1"; return 1; fi; }
-main() { adb shell am force-stop $PKG; adb shell am start -n "$PKG/$A.MainActivity" --es debug_screen "$1" >/dev/null; sleep "${2:-9}"; }
-dl() { adb shell am force-stop $PKG; adb shell am start -n "$PKG/$A.DownloaderActivity" --ei "${TABKEY:-tab}" 1 >/dev/null; sleep 5; tapt Torrents; sleep 3; }
+main() { adb shell input keyevent BACK; adb shell input keyevent BACK; adb shell input keyevent HOME; adb shell am force-stop $PKG; adb shell am force-stop com.android.intentresolver; adb shell am start -n "$PKG/$A.MainActivity" --es debug_screen "$1" >/dev/null; sleep "${2:-9}"; }
+dl() { adb shell am force-stop $PKG; adb shell am start -n "$PKG/$A.DownloaderActivity" --ei "${TABKEY:-tab}" 1 >/dev/null; sleep 5; tapt Torrents || tapt "టొరెంట్స్"; sleep 4; }
 adb logcat -c
 tapt Wait
 if [ "$PART" = a ]; then
@@ -58,9 +58,9 @@ adb shell settings put system accelerometer_rotation 0; adb shell settings put s
 adb shell cmd locale set-app-locales $PKG --locales en
 seed "share/$NAME"; dl; tapt "sample video"; sleep 2; adb shell input tap 540 2180; sleep 1; for i in 1 2 3; do shot pop_done$i; sleep 1; done
 # direct link, slow server on the CI host
-adb shell am force-stop $PKG; adb shell am start -n "$PKG/$A.DownloaderActivity" -a android.intent.action.SEND -t text/plain --es android.intent.extra.TEXT "http://10.0.2.2:8088/clip.mp4" >/dev/null; sleep 8; shot link1
-adb shell input keyevent BACK; tapt dl_go || tapt "Download Original" || tapt "Download"; sleep 3; tapt "I agree" || true; sleep 5; shot link2
-adb shell input swipe 540 1800 540 900 300; sleep 1; tapt "clip" ; sleep 3; shot link3
+adb shell am force-stop $PKG; adb shell am start -n "$PKG/$A.DownloaderActivity" -a android.intent.action.SEND -t text/plain --es android.intent.extra.TEXT "https://download.blender.org/peach/bigbuckbunny_movies/BigBuckBunny_320x180.mp4" >/dev/null; sleep 10; shot link1
+tapt dl_go || tapt "Download Original" || tapt "Download"; sleep 3; tapt "I agree" || true; sleep 5; shot link2
+adb shell input swipe 540 1800 540 900 300; sleep 1; tapt "BigBuck"; sleep 2; shot link3; sleep 8; shot link4
 fi
 echo "CRASHES:"; adb logcat -d -b crash | tail -40
 for f in $OUT/*.png; do ffmpeg -loglevel error -y -i "$f" -vf "scale=iw/2:-1" -q:v 4 "${f%.png}.jpg"; echo "IMG_BEGIN $(basename ${f%.png}.jpg)"; base64 -w 3000 "${f%.png}.jpg" | sed 's/^/IMG| /'; echo "IMG_END"; done
