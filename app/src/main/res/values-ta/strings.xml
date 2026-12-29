@@ -682,6 +682,7 @@
     <string name="clip_making">உங்கள் கிளிப் தயாராகிறது…</string>
     <string name="clip_saved">கிளிப் சேமிக்கப்பட்டது</string>
     <string name="clip_failed">கிளிப்பை உருவாக்க முடியவில்லை</string>
+    <string name="clip_failed_code">கிளிப்பை உருவாக்க முடியவில்லை %1$s</string>
     <string name="recap_title">என் மாதம் படங்களில்</string>
     <string name="recap_sub">நீங்கள் பார்த்த நேரம், பகிரும் அட்டையாக</string>
     <string name="recap_watched">இந்த மாதம் பார்த்தது</string>

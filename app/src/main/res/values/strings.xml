@@ -850,6 +850,7 @@
     <string name="clip_making">Making your clip…</string>
     <string name="clip_saved">Clip saved</string>
     <string name="clip_failed">Couldn\'t make the clip</string>
+    <string name="clip_failed_code">Couldn\'t make the clip %1$s</string>
     <string name="recap_title">My month in films</string>
     <string name="recap_sub">Your watch time as a card to share</string>
     <string name="recap_watched">watched this month</string>

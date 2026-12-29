@@ -2496,7 +2496,7 @@ class PlayerActivity : AppCompatActivity() {
                     .build()
             )
             .build()
-        val t = Transformer.Builder(this)
+        val t = MediaExport.transformer(this)
             .addListener(object : Transformer.Listener {
                 override fun onCompleted(composition: Composition, exportResult: ExportResult) {
                     handler.removeCallbacks(exportPoll)

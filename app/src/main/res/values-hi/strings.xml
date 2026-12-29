@@ -679,6 +679,7 @@
     <string name="clip_making">आपकी क्लिप बन रही है…</string>
     <string name="clip_saved">क्लिप सेव हो गई</string>
     <string name="clip_failed">क्लिप नहीं बन पाई</string>
+    <string name="clip_failed_code">क्लिप नहीं बन पाई %1$s</string>
     <string name="recap_title">मेरा महीना फ़िल्मों में</string>
     <string name="recap_sub">आपका देखने का समय, शेयर करने लायक कार्ड में</string>
     <string name="recap_watched">इस महीने देखा</string>

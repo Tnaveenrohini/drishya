@@ -15,7 +15,6 @@ import androidx.media3.effect.Presentation
 import androidx.media3.transformer.Composition
 import androidx.media3.transformer.DefaultEncoderFactory
 import androidx.media3.transformer.EditedMediaItem
-import androidx.media3.transformer.Effects
 import androidx.media3.transformer.ExportException
 import androidx.media3.transformer.ExportResult
 import androidx.media3.transformer.ProgressHolder
@@ -38,7 +37,7 @@ internal object WhatsAppShrink {
 
     fun progressDialog(a: AppCompatActivity, title: Int, noteText: Int, onCancel: () -> Unit): Progress {
         val dp = { n: Int -> (n * a.resources.displayMetrics.density).toInt() }
-        val bar = ProgressBar(a, null, android.R.attr.progressBarStyleHorizontal).apply { max = 100 }
+        val bar = ProgressBar(a, null, android.R.attr.progressBarStyleHorizontal).apply { max = 100; keepScreenOn = true }
         val note = TextView(a).apply {
             text = a.getString(noteText)
             setTextColor(UiColors.muted(a))
@@ -61,16 +60,16 @@ internal object WhatsAppShrink {
     fun start(a: AppCompatActivity, v: Video) {
         // Small sources (480p or less) keep their size; only the bitrate drops.
         val sourceHeight = Regex("(\\d+)p").find(v.quality.orEmpty())?.groupValues?.get(1)?.toIntOrNull()
-        val effects = if (sourceHeight != null && sourceHeight <= TARGET_HEIGHT) Effects.EMPTY
-        else Effects(emptyList(), listOf(Presentation.createForHeight(TARGET_HEIGHT)))
+        val effects = if (sourceHeight != null && sourceHeight <= TARGET_HEIGHT) MediaExport.effects()
+        else MediaExport.effects(listOf(Presentation.createForHeight(TARGET_HEIGHT)))
         export(a, EditedMediaItem.Builder(MediaItem.fromUri(v.uri)).setEffects(effects).build(), VIDEO_BITRATE,
-            v.title + "_whatsapp.mp4", R.string.shrink_title, R.string.shrink_note) { newSize ->
+            v.title + "_whatsapp.mp4", R.string.shrink_title, R.string.shrink_note, R.string.shrink_failed) { newSize ->
             a.getString(R.string.shrink_done, formatSize(v.sizeBytes), formatSize(newSize))
         }
     }
 
     /** Re-encode [item], save it to Movies/Filmi Play as [name], then open the share sheet. */
-    fun export(a: AppCompatActivity, item: EditedMediaItem, bitrate: Int, name: String, title: Int, note: Int, done: (Long) -> String) {
+    fun export(a: AppCompatActivity, item: EditedMediaItem, bitrate: Int, name: String, title: Int, note: Int, failed: Int, done: (Long) -> String) {
         val out = File(a.cacheDir, "wa_${System.currentTimeMillis()}.mp4")
         val handler = Handler(Looper.getMainLooper())
         var transformer: Transformer? = null
@@ -90,7 +89,7 @@ internal object WhatsAppShrink {
         val encoder = DefaultEncoderFactory.Builder(a)
             .setRequestedVideoEncoderSettings(VideoEncoderSettings.Builder().setBitrate(bitrate).build())
             .build()
-        val t = Transformer.Builder(a)
+        val t = MediaExport.transformer(a)
             .setVideoMimeType(MimeTypes.VIDEO_H264)
             .setAudioMimeType(MimeTypes.AUDIO_AAC)
             .setEncoderFactory(encoder)
@@ -104,7 +103,7 @@ internal object WhatsAppShrink {
                     if (dialog.isShowing) dialog.dismiss()
                     if (a.isFinishing || a.isDestroyed) return
                     if (saved == null) {
-                        Toast.makeText(a, a.getString(R.string.shrink_failed, ""), Toast.LENGTH_LONG).show()
+                        Toast.makeText(a, a.getString(failed, "").trim(), Toast.LENGTH_LONG).show()
                         return
                     }
                     Toast.makeText(a, done(newSize), Toast.LENGTH_LONG).show()
@@ -116,7 +115,7 @@ internal object WhatsAppShrink {
                     transformer = null
                     out.delete()
                     if (dialog.isShowing) dialog.dismiss()
-                    if (!a.isFinishing) Toast.makeText(a, a.getString(R.string.shrink_failed, exportException.errorCodeName),
+                    if (!a.isFinishing) Toast.makeText(a, a.getString(failed, exportException.errorCodeName),
                         Toast.LENGTH_LONG).show()
                 }
             })

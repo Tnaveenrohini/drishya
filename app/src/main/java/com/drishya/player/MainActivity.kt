@@ -625,6 +625,8 @@ class MainActivity : AppCompatActivity() {
                 screen == "playback" -> PlaybackSettingsActivity.open(this)
                 screen == "newpl" -> askPlaylistName(allVideos.take(2).map { it.uri.toString() }) {}
                 screen == "clip" -> allVideos.firstOrNull()?.let { ClipMaker.open(this, it) }
+                screen == "shrink" -> allVideos.firstOrNull()?.let { WhatsAppShrink.start(this, it) }
+                screen == "audio" -> allVideos.firstOrNull()?.let { SaveAudio.start(this, it) }
                 screen == "recap" -> {
                     if (WatchStats.months(this).isEmpty()) for (d in 1..9) allVideos.forEach { v ->
                         WatchStats.add(this, v.uri.toString(), 38 * 60_000L, java.util.Calendar.getInstance().apply { set(java.util.Calendar.DAY_OF_MONTH, d); set(java.util.Calendar.HOUR_OF_DAY, 21) })

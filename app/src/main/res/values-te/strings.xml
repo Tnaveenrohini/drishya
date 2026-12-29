@@ -707,6 +707,7 @@
     <string name="clip_making">మీ క్లిప్ తయారవుతోంది…</string>
     <string name="clip_saved">క్లిప్ సేవ్ అయింది</string>
     <string name="clip_failed">క్లిప్ తయారు చేయలేకపోయాం</string>
+    <string name="clip_failed_code">క్లిప్ తయారు చేయలేకపోయాం %1$s</string>
     <string name="recap_title">ఈ నెల నా సినిమాలు</string>
     <string name="recap_sub">మీరు చూసిన సమయం, షేర్ చేసుకునే కార్డ్‌గా</string>
     <string name="recap_watched">ఈ నెలలో చూశారు</string>

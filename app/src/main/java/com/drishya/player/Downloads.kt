@@ -406,7 +406,7 @@ class FetchService : Service() {
         }
         val (job, url) = item
         val out = File(cacheDir, "fetch_${job.id}.mp4")
-        val t = Transformer.Builder(this)
+        val t = MediaExport.transformer(this)
             .addListener(object : Transformer.Listener {
                 override fun onCompleted(composition: Composition, exportResult: ExportResult) {
                     handler.removeCallbacks(poll)

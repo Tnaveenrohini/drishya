@@ -26,7 +26,6 @@ import androidx.media3.common.MediaItem
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.effect.Presentation
 import androidx.media3.transformer.EditedMediaItem
-import androidx.media3.transformer.Effects
 import java.io.File
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicBoolean
@@ -173,14 +172,14 @@ internal object ClipMaker {
     private fun makeStatus(a: AppCompatActivity, v: Video, from: Long, len: Long) {
         val size = reading(a, v.uri) { shownSize(it) }
         val short = size?.let { minOf(it.first, it.second) } ?: 0
-        val effects = if (size == null || short <= STATUS_SHORT_SIDE) Effects.EMPTY else {
+        val effects = if (size == null || short <= STATUS_SHORT_SIDE) MediaExport.effects() else {
             val height = (size.second.toLong() * STATUS_SHORT_SIDE / short).toInt() / 2 * 2
-            Effects(emptyList(), listOf(Presentation.createForHeight(height)))
+            MediaExport.effects(listOf(Presentation.createForHeight(height)))
         }
         val clip = MediaItem.Builder().setUri(v.uri).setClippingConfiguration(
             MediaItem.ClippingConfiguration.Builder().setStartPositionMs(from).setEndPositionMs(from + len).build()).build()
         WhatsAppShrink.export(a, EditedMediaItem.Builder(clip).setEffects(effects).build(), STATUS_BITRATE,
-            "${v.title}_status_${from / 1000}.mp4", R.string.clip_making, R.string.clip_note_status) { a.getString(R.string.clip_saved) }
+            "${v.title}_status_${from / 1000}.mp4", R.string.clip_making, R.string.clip_note_status, R.string.clip_failed_code) { a.getString(R.string.clip_saved) }
     }
 
     private fun makeGif(a: AppCompatActivity, v: Video, from: Long, len: Long) {
