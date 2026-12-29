@@ -45,27 +45,15 @@ print(hit)
 PY
 ); echo "PLACE $1 $P"; }
 adb logcat -c
-main none; shot home
-for t in Music Downloads Me Videos; do adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; adb shell cat /sdcard/u.xml > u.xml
-  P=$(python3 - "$t" <<'PY'
-import re,sys
-b=None
-for n in re.findall(r'<node[^>]*>',open('u.xml',errors='ignore').read()):
-    if 'content-desc="'+sys.argv[1]+'"' in n:
-        a=list(map(int,re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"',n).groups()))
-        if a[1]>1900: b=((a[0]+a[2])//2,(a[1]+a[3])//2)
-print(*(b or ()))
-PY
-); echo "DOCK $t $P"; [ -n "$P" ] && move dock_$t $P; sleep 2; shot tab_$t; done
-main none; spot Search; sleep 2; main none; move search $S; shot search_open
-main none; spot More; sleep 2; main none; move more $S; shot more_open
-main allvideos; shot allvideos; spot "Select"; sleep 2; shot selecting; main allvideos; move select $S
-main allvideos; tapt "Select"; sleep 1; adb shell input tap 540 900; sleep 1; shot selected
-main playlist; shot playlist; spot Shuffle; sleep 2; main playlist; move shuffle $S
-main song 10; shot song; place m_fav; F=$P; place m_shuffle; H=$P; move fav $F; shot song_fav; move fav_off $F; move mshuffle $H; shot song_end
-adb shell am force-stop $PKG; adb shell am start -n "$PKG/$A.DownloaderActivity" >/dev/null; sleep 6; shot downloader; place dl_wifi; move wifi $P; shot downloader_end
-# phone animations off: no movement, no crash
-adb shell settings put global animator_duration_scale 0; main none; tapt Search; sleep 2; shot noanim
+top() { echo "TOP $1 $(adb shell dumpsys activity activities | grep -m1 -E "topResumedActivity|mResumedActivity" | tr -d '\r')"; adb logcat -d -b events | grep -E "am_(proc_died|kill|crash|anr)" | grep nexplay | tail -3 | cut -c1-200; }
+# steady screenshots around a tap: the turning record starves screenrecord
+snap() { [ $# -lt 3 ] && { echo "NOPLACE $1"; return; }; local n=$1 x=$2 y=$3; adb shell "screencap /sdcard/s0; (input tap $x $y &) ; for i in 1 2 3 4 5 6 7 8 9 10 11; do screencap /sdcard/s\$i; done"
+  for i in 0 1 2 3 4 5 6 7 8 9 10 11; do adb pull -q /sdcard/s$i s.raw; tail -c 10368000 s.raw | ffmpeg -loglevel error -y -f rawvideo -pix_fmt rgba -s 1080x2400 -i - -vf "crop=160:160:$((x-80)):$((y-80))" $(printf z%02d.png $i); done
+  ffmpeg -loglevel error -y -i z%02d.png -vf "scale=120:-1,tile=14x2" -frames:v 1 pop/move_$n.png; echo "SHOT move_$n"; }
+main none; adb shell settings put global animator_duration_scale 3
+main song 10; top song; shot song; place m_fav; F=$P; place m_shuffle; H=$P
+snap fav $F; sleep 3; shot song_fav; snap fav_off $F; sleep 3; snap mshuffle $H; sleep 3; shot song_end; top end
+adb shell input keyevent HOME; sleep 2; main song 10; top song2; shot song2
 echo "CRASHES:"; adb logcat -d -b crash | tail -40; adb logcat -d | grep -iE "AnimatedVector.*(E|error)|Resources\$NotFound" | head
 for f in pop/*.png; do case $f in *move_*) v=scale=iw:-1;; *) v="scale=iw/2:-1";; esac; ffmpeg -loglevel error -y -i "$f" -vf "$v" -q:v 3 "${f%.png}.jpg"; echo "IMG_BEGIN $(basename ${f%.png}.jpg)"; base64 -w 3000 "${f%.png}.jpg" | sed 's/^/IMG| /'; echo "IMG_END"; done
 exit 0
