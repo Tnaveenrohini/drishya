@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # CI only: cut / shrink / save audio from films whose sound the phone cannot decode itself.
 set -u
+PART=${1:-a}
 PKG=com.nexwavestudio.nexplay; A=com.drishya.player; mkdir -p pop
 OLD=$(find old -name '*.apk' | head -1); NEW=$(find new -name '*.apk' | head -1)
 mk() { ffmpeg -loglevel error -y -f lavfi -i "testsrc2=s=1920x1080:r=24" -f lavfi -i "sine=f=300,volume=2" -t 40 -c:v libx265 -preset ultrafast -x265-params log-level=error -pix_fmt $2 -ac 6 -c:a $3 -strict -2 "$1.mkv"; }
@@ -21,11 +22,12 @@ screen() { adb shell input keyevent HOME; adb shell am force-stop com.android.in
 result() { for i in $(seq 1 ${3:-60}); do sleep 1; adb shell "find /sdcard/Movies /sdcard/Music -type f -name '*$2'" | grep -q . && break; done; sleep 2
   adb shell "find /sdcard/Movies /sdcard/Music -type f -name '*$2'" | tr -d '\r' | while read -r f; do adb pull -q "$f" "out_$1" </dev/null; done
   if [ -f "out_$1" ]; then echo "PASS $1 after ${i}s: $(ffprobe -v error -show_entries stream=codec_name,channels,height,duration -of csv=p=0 out_$1 | tr '\n' ' ') $(ffmpeg -hide_banner -i out_$1 -vn -af volumedetect -f null - 2>&1 | grep -oE 'mean_volume.*|max_volume.*' | tr '\n' ' ')"; else echo "FAIL $1"; fi; }
-setup() { adb install -r "$1" >/dev/null; for p in READ_MEDIA_VIDEO READ_MEDIA_AUDIO POST_NOTIFICATIONS; do adb shell pm grant $PKG android.permission.$p; done; }
-setup "$OLD"; film eac3; screen clip; sleep 10; tapt "Make and share"; sleep 3; shot old_toast; result OLD_eac3 _status_0.mp4 10
+setup() { adb uninstall $PKG >/dev/null 2>&1; adb install "$1" | tail -1; for p in READ_MEDIA_VIDEO READ_MEDIA_AUDIO POST_NOTIFICATIONS; do adb shell pm grant $PKG android.permission.$p; done; }
+if [ "$PART" = a ]; then setup "$OLD"; film eac3; screen clip; sleep 10; tapt "Make and share"; sleep 3; shot old_toast; result OLD_eac3 _status_0.mp4 10; fi
 setup "$NEW"
-for f in eac3 dts truehd ac3; do film $f; screen clip; sleep 9; tapt "Make and share"; result clip_$f _status_0.mp4; shot clip_$f; done
-film eac3; screen audio; result audio_eac3 .m4a; screen shrink; result shrink_eac3 _whatsapp.mp4 90; shot shrink_eac3
+[ "$PART" = a ] && L="eac3 dts" || L="truehd ac3"
+for f in $L; do film $f; screen clip; sleep 9; tapt "Make and share"; result clip_$f _status_0.mp4; shot clip_$f; done
+if [ "$PART" = b ]; then film eac3; screen audio; result audio_eac3 .m4a; screen shrink; result shrink_eac3 _whatsapp.mp4 90; shot shrink_eac3; fi
 adb logcat -d | grep -iE "ExportException|TransformerInternal.*error|MediaMuxer.*E " | tail -20
 echo "CRASHES:"; adb logcat -d -b crash | tail -40
 for f in pop/*.png; do ffmpeg -loglevel error -y -i "$f" -vf "scale=iw/2:-1" -q:v 4 "${f%.png}.jpg"; echo "IMG_BEGIN $(basename ${f%.png}.jpg)"; base64 -w 3000 "${f%.png}.jpg" | sed 's/^/IMG| /'; echo "IMG_END"; done
