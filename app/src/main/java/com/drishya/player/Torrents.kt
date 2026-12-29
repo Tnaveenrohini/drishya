@@ -120,7 +120,16 @@ object TorrentEngine {
             }
         }
         sm = s
+        WifiOnly.watch(app, network)
+        onNetwork()
         return s
+    }
+
+    /** "Wi-Fi only": the whole session waits on mobile data; torrents the user paused stay paused. */
+    private val network: () -> Unit = { onNetwork() }
+
+    private fun onNetwork() {
+        sm?.let { s -> runCatching { if (WifiOnly.blocked(app)) s.pause() else if (s.isPaused) s.resume() } }
     }
 
     private fun sources(): List<String> =

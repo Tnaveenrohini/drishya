@@ -40,6 +40,7 @@ class DownloaderActivity : AppCompatActivity() {
         const val EXTRA_TAB = "tab"
         /** From the Paste-a-link widget: read the clipboard once the window has focus (Android allows it only then). */
         const val EXTRA_PASTE = "paste"
+        private const val STATE_POPCORN = "popcorn"
         const val TAB_LINK = 0
         // Keep the legacy ID used by existing torrent notifications.
         const val TAB_TORRENT = 2
@@ -68,6 +69,7 @@ class DownloaderActivity : AppCompatActivity() {
         override fun run() {
             if (pageLink.visibility == View.VISIBLE) renderDownloads()
             if (pageTorrent.visibility == View.VISIBLE) renderTorrents()
+            refreshPopcorn()
             handler.postDelayed(this, 1000)
         }
     }
@@ -159,6 +161,8 @@ class DownloaderActivity : AppCompatActivity() {
         findViewById<View>(R.id.dl_thumb_box).setOnClickListener { playResult() }
 
         selectTab(intent.getIntExtra(EXTRA_TAB, TAB_LINK))
+        popcornKey = savedInstanceState?.getString(STATE_POPCORN)
+        wifiButton()
         if (savedInstanceState == null) handleShare(intent)
     }
 
@@ -190,7 +194,14 @@ class DownloaderActivity : AppCompatActivity() {
         super.onPause()
     }
 
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putString(STATE_POPCORN, popcornKey)
+    }
+
     override fun onDestroy() {
+        leaving = true
+        popcorn?.close()
         io.shutdownNow()
         super.onDestroy()
     }
@@ -720,6 +731,8 @@ class DownloaderActivity : AppCompatActivity() {
                 if (isDone(h)) playTorrent(h) else napToggle(h)
             }
             attachSwipe(this)
+            // Touches are handled in attachSwipe; this one is for TalkBack and keyboards.
+            card.setOnClickListener { openRow(this) }
         }
 
         fun bind(h: org.libtorrent4j.TorrentHandle, st: org.libtorrent4j.TorrentStatus?) {
@@ -792,7 +805,7 @@ class DownloaderActivity : AppCompatActivity() {
                 else -> {
                     darkCard(ctx)
                     meta.text = tags
-                    icon.setImageResource(if (audio) R.drawable.ic_music else R.drawable.ic_tv)
+                    icon.setImageResource(if (audio) R.drawable.ic_music else R.drawable.ic_popcorn)
                     icon.imageTintList = android.content.res.ColorStateList.valueOf(UiColors.accent(this@DownloaderActivity))
                     action.visibility = View.GONE
                     chip.visibility = View.VISIBLE
@@ -811,6 +824,8 @@ class DownloaderActivity : AppCompatActivity() {
                     val rate = st?.downloadPayloadRate()?.toLong() ?: 0L
                     line.text = if (state == org.libtorrent4j.TorrentStatus.State.DOWNLOADING_METADATA) {
                         getString(R.string.tf_meta_line)
+                    } else if (WifiOnly.blocked(ctx)) {
+                        "$pct% · " + getString(R.string.dl_wait_wifi)
                     } else {
                         "$pct% · " + TorrentText.eta(ctx, total - (st?.totalWantedDone() ?: 0L), rate)
                     }
@@ -838,6 +853,107 @@ class DownloaderActivity : AppCompatActivity() {
             }
             val max = w - dp(18) - dp(16)
             runner.translationX = (max * pct / 100f).coerceAtLeast(0f)
+        }
+    }
+
+    // ---- popcorn: one download, full screen
+
+    private var popcorn: PopcornScreen? = null
+    private var popcornKey: String? = null
+    private var leaving = false
+
+    private fun openRow(r: TrRow) {
+        val h = r.handle ?: return
+        if (isDone(h)) playTorrent(h) else openPopcorn("t" + r.hex)
+    }
+
+    private fun openPopcorn(key: String) {
+        popcornKey = key
+        refreshPopcorn()
+    }
+
+    private fun refreshPopcorn() {
+        val key = popcornKey ?: return
+        val state = if (key.startsWith("t")) torrentState(key.drop(1)) else linkState(key)
+        if (state == null) {
+            popcornKey = null
+            popcorn?.close()
+            return
+        }
+        val screen = popcorn ?: PopcornScreen(this, key) {
+            popcorn = null
+            if (!leaving) popcornKey = null
+        }.also { popcorn = it }
+        screen.bind(state)
+    }
+
+    private fun torrentState(hex: String): PopcornScreen.State? {
+        val h = TorrentEngine.handles.firstOrNull { TorrentEngine.hex(it) == hex && runCatching { it.isValid }.getOrDefault(false) }
+        val saved = if (h == null) TorrentEngine.published(this).lastOrNull { it.hex == hex } else null
+        val st = runCatching { h?.status() }.getOrNull()
+        if (saved != null || (h != null && TorrentEngine.isReady(h, st))) {
+            // Finished: the torrent soon turns into a normal file in Movies, so both forms count as done.
+            return readyState(TorrentText.clean(saved?.name ?: h?.let { runCatching { it.name }.getOrNull() } ?: st?.name().orEmpty())) {
+                popcorn?.close()
+                if (saved != null) play(saved.uri) else if (h != null) playTorrent(h)
+            }
+        }
+        if (h == null) return null
+        val name = TorrentText.clean(runCatching { h.name }.getOrNull() ?: st?.name() ?: "Torrent")
+        val pct = ((st?.progress() ?: 0f) * 100).toInt().coerceIn(0, 100)
+        val paused = isPaused(h)
+        val wait = !paused && WifiOnly.blocked(this)
+        val state = st?.state()
+        val rate = st?.downloadPayloadRate()?.toLong() ?: 0L
+        val side = when {
+            paused -> getString(R.string.fp_dl_paused)
+            wait -> getString(R.string.dl_wait_wifi)
+            state == org.libtorrent4j.TorrentStatus.State.DOWNLOADING_METADATA -> getString(R.string.tf_st_meta)
+            state == org.libtorrent4j.TorrentStatus.State.CHECKING_FILES -> getString(R.string.tf_st_check)
+            rate <= 0 -> getString(R.string.tf_eta_unknown)
+            else -> {
+                val min = ((st?.totalWanted() ?: 0L) - (st?.totalWantedDone() ?: 0L)).coerceAtLeast(0L) / rate / 60 + 1
+                val left = if (min >= 60) getString(R.string.pl_len_hm, (min / 60).toInt(), (min % 60).toInt()) else getString(R.string.pl_len_m, min.toInt())
+                getString(R.string.fp_dl_time_left, left) + "\n" + getString(R.string.fp_dl_speed, formatSize(rate))
+            }
+        }
+        return PopcornScreen.State(name, pct, side, getString(if (paused || wait) R.string.pc_paused else R.string.pc_line),
+            moving = !paused && !wait, done = false, button = getString(if (paused) R.string.resume else R.string.pause)) {
+            napToggle(h)
+            refreshPopcorn()
+        }
+    }
+
+    private fun linkState(key: String): PopcornScreen.State? {
+        val item = collect().firstOrNull { it.key == key } ?: return null
+        val uri = item.uri
+        if (uri != null) return readyState(item.name) { popcorn?.close(); play(uri) }
+        if (!item.running) return null
+        // "42% · 80 MB / 190 MB": the big number already says the first part.
+        val side = item.status.removePrefix("${item.progress}%").removePrefix(" · ")
+        val waiting = side == getString(R.string.dl_waiting) || side == getString(R.string.dl_wait_wifi)
+        return PopcornScreen.State(item.name, item.progress, side, getString(if (waiting) R.string.pc_paused else R.string.pc_line),
+            moving = !waiting, done = false, button = getString(R.string.pc_background)) { popcorn?.close() }
+    }
+
+    private fun readyState(name: String, watch: () -> Unit) = PopcornScreen.State(name, 100, getString(R.string.dl_done),
+        getString(R.string.pc_ready), moving = false, done = true, button = getString(R.string.tf_watch), onButton = watch)
+
+    /** Header switch: downloads wait for Wi-Fi. */
+    private fun wifiButton() {
+        val b = findViewById<android.widget.ImageButton>(R.id.dl_wifi)
+        fun paint() {
+            val on = WifiOnly.on(this)
+            b.imageTintList = android.content.res.ColorStateList.valueOf(if (on) UiColors.accent(this) else UiColors.muted(this))
+            b.isSelected = on
+            androidx.core.view.ViewCompat.setStateDescription(b, getString(if (on) R.string.state_on else R.string.state_off))
+        }
+        paint()
+        b.setOnClickListener {
+            val on = !WifiOnly.on(this)
+            WifiOnly.set(this, on)
+            paint()
+            Toast.makeText(this, if (on) R.string.dl_wifi_on else R.string.dl_wifi_off, Toast.LENGTH_LONG).show()
         }
     }
 
@@ -957,7 +1073,7 @@ class DownloaderActivity : AppCompatActivity() {
                             }
                         }.start()
                     } else if (!longDone && e.actionMasked == android.view.MotionEvent.ACTION_UP) {
-                        r.handle?.let { if (isDone(it)) playTorrent(it) }
+                        openRow(r)
                     }
                     dragging = false
                 }
@@ -1348,7 +1464,7 @@ class DownloaderActivity : AppCompatActivity() {
             val st = when (j.state) {
                 FetchService.DONE -> getString(R.string.dl_done)
                 FetchService.FAILED -> getString(R.string.dl_failed)
-                else -> "${j.progress}%"
+                else -> if (WifiOnly.blocked(this)) getString(R.string.dl_wait_wifi) else "${j.progress}%"
             }
             out += Item("j" + j.id, j.name, st, j.progress, j.state == FetchService.RUNNING, j.uri, null)
         }
@@ -1419,7 +1535,7 @@ class DownloaderActivity : AppCompatActivity() {
         }
         if (it.uri != null) Glide.with(this).load(it.uri).centerCrop().into(thumb)
         else {
-            thumb.setImageResource(R.drawable.ic_download)
+            thumb.setImageResource(if (it.running) R.drawable.ic_popcorn else R.drawable.ic_download)
             thumb.scaleType = ImageView.ScaleType.CENTER_INSIDE
         }
         row.addView(thumb, LinearLayout.LayoutParams(dp(72), dp(44)))
@@ -1448,7 +1564,9 @@ class DownloaderActivity : AppCompatActivity() {
             }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(6)).apply { topMargin = dp(6) })
         }
         row.addView(col, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
-        row.setOnClickListener { _ -> it.uri?.let { u -> play(u) } }
+        row.setOnClickListener { _ ->
+            if (it.uri != null) play(it.uri) else if (it.running) openPopcorn(it.key)
+        }
         row.setOnLongClickListener { _ ->
             Afterlight.menu(this, it.name, listOf(Afterlight.Option(getString(R.string.dl_remove), icon = R.drawable.ic_delete, danger = true))) { _ ->
                     if (it.dmId != null) {

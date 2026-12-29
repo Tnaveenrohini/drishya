@@ -105,8 +105,15 @@ object PlayerHolder {
             }
 
             // Home-screen widget follows the player
-            override fun onIsPlayingChanged(isPlaying: Boolean) = NexWidget.update(app)
-            override fun onMediaItemTransition(mediaItem: androidx.media3.common.MediaItem?, reason: Int) = NexWidget.update(app)
+            override fun onIsPlayingChanged(isPlaying: Boolean) {
+                NexWidget.update(app)
+                countWatching(app, p)
+            }
+
+            override fun onMediaItemTransition(mediaItem: androidx.media3.common.MediaItem?, reason: Int) {
+                NexWidget.update(app)
+                countWatching(app, p)
+            }
 
             override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
                 if (reason == Player.PLAY_WHEN_READY_CHANGE_REASON_END_OF_MEDIA_ITEM && sleepAtEnd) {
@@ -166,8 +173,16 @@ object PlayerHolder {
         e.apply()
     }
 
+    /** Monthly recap: only videos count, not songs. */
+    private fun countWatching(c: Context, p: Player) {
+        val item = p.currentMediaItem
+        val song = item?.mediaMetadata?.mediaType == androidx.media3.common.MediaMetadata.MEDIA_TYPE_MUSIC
+        WatchStats.playing(c, if (p.isPlaying && !song) item?.mediaId else null)
+    }
+
     fun release() {
         appCtx?.let { savePosition(it) }
+        appCtx?.let { WatchStats.playing(it, null) }
         cancelSleep()
         delaySink = null
         audioDelayMs = 0L

@@ -127,6 +127,37 @@ class MainActivity : AppCompatActivity() {
             if (uri != null) importWallpaper(uri)
         }
 
+    private val backupLauncher =
+        registerForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
+            if (uri != null) Thread {
+                val ok = Backup.save(applicationContext, uri)
+                runOnUiThread { if (!isDestroyed) toast(getString(if (ok) R.string.backup_saved else R.string.backup_failed)) }
+            }.start()
+        }
+
+    private val restoreLauncher =
+        registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+            if (uri != null) Thread {
+                val r = Backup.restore(applicationContext, uri)
+                runOnUiThread {
+                    if (isDestroyed) return@runOnUiThread
+                    if (r == null) { toast(getString(R.string.restore_failed)); return@runOnUiThread }
+                    android.widget.Toast.makeText(this, getString(R.string.restore_done, r.found, r.missing), android.widget.Toast.LENGTH_LONG).show()
+                    recreate()
+                }
+            }.start()
+        }
+
+    private fun backupMenu() = Afterlight.menu(this, getString(R.string.backup_title), listOf(
+        Afterlight.Option(getString(R.string.backup_save), getString(R.string.backup_save_sub), icon = R.drawable.ic_file_add),
+        Afterlight.Option(getString(R.string.backup_restore), getString(R.string.backup_restore_sub), icon = R.drawable.ic_refresh),
+    )) { which ->
+        runCatching {
+            if (which == 0) backupLauncher.launch("filmi-play-backup-" + java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US).format(java.util.Date()) + ".json")
+            else restoreLauncher.launch(arrayOf("application/json", "application/octet-stream", "text/plain"))
+        }.onFailure { toast(getString(if (which == 0) R.string.backup_failed else R.string.restore_failed)) }
+    }
+
     private val permLauncher =
         registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
             PermissionIntro.dismiss(this)
@@ -593,6 +624,19 @@ class MainActivity : AppCompatActivity() {
                 screen == "nas" -> openNas()
                 screen == "playback" -> PlaybackSettingsActivity.open(this)
                 screen == "newpl" -> askPlaylistName(allVideos.take(2).map { it.uri.toString() }) {}
+                screen == "clip" -> allVideos.firstOrNull()?.let { ClipMaker.open(this, it) }
+                screen == "recap" -> {
+                    if (WatchStats.months(this).isEmpty()) for (d in 1..9) allVideos.forEach { v ->
+                        WatchStats.add(this, v.uri.toString(), 38 * 60_000L, java.util.Calendar.getInstance().apply { set(java.util.Calendar.DAY_OF_MONTH, d); set(java.util.Calendar.HOUR_OF_DAY, 21) })
+                    }
+                    Recap.open(this)
+                }
+                screen == "backup" -> Thread {
+                    val f = java.io.File(filesDir, "debug-backup.json")
+                    val ok = Backup.save(this, Uri.fromFile(f))
+                    val r = Backup.restore(this, Uri.fromFile(f))
+                    android.util.Log.i("NexBackup", "saved=$ok found=${r?.found} missing=${r?.missing} bytes=${f.length()}")
+                }.start()
                 screen == "vmenu" -> allVideos.firstOrNull()?.let { videoMenu(it) }
                 screen == "hmenu" -> showHomeMenu(btnMenu)
                 screen == "widgets" -> previewWidgets()
@@ -1844,6 +1888,7 @@ class MainActivity : AppCompatActivity() {
             Library.remove(this, inPlaylist, uri); render()
         }
         rows += VideoSheet.Row(R.drawable.ic_compress, getString(R.string.shrink_whatsapp), getString(R.string.menu_shrink_sub)) { WhatsAppShrink.start(this, v) }
+        rows += VideoSheet.Row(R.drawable.ic_status, getString(R.string.clip_title), getString(R.string.clip_sub)) { ClipMaker.open(this, v) }
         rows += VideoSheet.Row(R.drawable.ic_music, getString(R.string.audio_menu), getString(R.string.audio_menu_sub)) { SaveAudio.start(this, v) }
         rows += VideoSheet.Row(R.drawable.ic_lock, getString(if (isPriv) R.string.remove_private else R.string.move_private),
             if (isPriv) "" else getString(R.string.menu_private_sub)) {
@@ -2242,6 +2287,12 @@ class MainActivity : AppCompatActivity() {
                     MeRow(getString(R.string.bin_title), R.drawable.ic_delete, getString(R.string.bin_sub)) { openRecycleBin() },
                 )),
                 MeGroup(getString(R.string.me_tools), listOf(
+                    MeRow(getString(R.string.recap_title), R.drawable.ic_popcorn, getString(R.string.recap_sub)) { Recap.open(this) },
+                    MeRow(getString(R.string.dl_wifi_only), R.drawable.ic_wifi_arcs, toggle = WifiOnly.on(this)) {
+                        WifiOnly.set(this, !WifiOnly.on(this))
+                        render()
+                    },
+                    MeRow(getString(R.string.backup_title), R.drawable.ic_file_add, getString(R.string.backup_sub)) { backupMenu() },
                     MeRow(getString(R.string.nas_title), R.drawable.ic_computer, getString(R.string.nas_sub)) { openNas() },
                 )),
                 MeGroup(getString(R.string.about), listOf(

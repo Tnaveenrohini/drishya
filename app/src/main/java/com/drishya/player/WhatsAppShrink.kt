@@ -1,7 +1,5 @@
 package com.drishya.player
 
-import android.content.ActivityNotFoundException
-import android.content.Intent
 import android.os.Handler
 import android.os.Looper
 import android.widget.LinearLayout
@@ -36,13 +34,13 @@ internal object WhatsAppShrink {
     private const val TARGET_HEIGHT = 480
     private const val VIDEO_BITRATE = 1_200_000
 
-    fun start(a: AppCompatActivity, v: Video) {
-        val out = File(a.cacheDir, "wa_${System.currentTimeMillis()}.mp4")
-        val handler = Handler(Looper.getMainLooper())
+    class Progress(val dialog: androidx.appcompat.app.AlertDialog, val bar: ProgressBar)
+
+    fun progressDialog(a: AppCompatActivity, title: Int, noteText: Int, onCancel: () -> Unit): Progress {
         val dp = { n: Int -> (n * a.resources.displayMetrics.density).toInt() }
         val bar = ProgressBar(a, null, android.R.attr.progressBarStyleHorizontal).apply { max = 100 }
         val note = TextView(a).apply {
-            text = a.getString(R.string.shrink_note)
+            text = a.getString(noteText)
             setTextColor(UiColors.muted(a))
             textSize = 13f
         }
@@ -52,16 +50,35 @@ internal object WhatsAppShrink {
             addView(bar, LinearLayout.LayoutParams(-1, dp(8)))
             addView(note, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(10) })
         }
-        var transformer: Transformer? = null
-        val dialog = MaterialAlertDialogBuilder(a)
-            .setTitle(R.string.shrink_title)
+        return Progress(MaterialAlertDialogBuilder(a)
+            .setTitle(title)
             .setView(col)
             .setCancelable(false)
-            .setNegativeButton(R.string.cancel) { _, _ ->
-                transformer?.cancel()
-                out.delete()
-            }
-            .show()
+            .setNegativeButton(R.string.cancel) { _, _ -> onCancel() }
+            .show(), bar)
+    }
+
+    fun start(a: AppCompatActivity, v: Video) {
+        // Small sources (480p or less) keep their size; only the bitrate drops.
+        val sourceHeight = Regex("(\\d+)p").find(v.quality.orEmpty())?.groupValues?.get(1)?.toIntOrNull()
+        val effects = if (sourceHeight != null && sourceHeight <= TARGET_HEIGHT) Effects.EMPTY
+        else Effects(emptyList(), listOf(Presentation.createForHeight(TARGET_HEIGHT)))
+        export(a, EditedMediaItem.Builder(MediaItem.fromUri(v.uri)).setEffects(effects).build(), VIDEO_BITRATE,
+            v.title + "_whatsapp.mp4", R.string.shrink_title, R.string.shrink_note) { newSize ->
+            a.getString(R.string.shrink_done, formatSize(v.sizeBytes), formatSize(newSize))
+        }
+    }
+
+    /** Re-encode [item], save it to Movies/Filmi Play as [name], then open the share sheet. */
+    fun export(a: AppCompatActivity, item: EditedMediaItem, bitrate: Int, name: String, title: Int, note: Int, done: (Long) -> String) {
+        val out = File(a.cacheDir, "wa_${System.currentTimeMillis()}.mp4")
+        val handler = Handler(Looper.getMainLooper())
+        var transformer: Transformer? = null
+        val (dialog, bar) = progressDialog(a, title, note) {
+            transformer?.cancel()
+            transformer = null
+            out.delete()
+        }.let { it.dialog to it.bar }
         val holder = ProgressHolder()
         val poll = object : Runnable {
             override fun run() {
@@ -70,12 +87,8 @@ internal object WhatsAppShrink {
                 handler.postDelayed(this, 500)
             }
         }
-        // Small sources (480p or less) keep their size; only the bitrate drops.
-        val sourceHeight = Regex("(\\d+)p").find(v.quality.orEmpty())?.groupValues?.get(1)?.toIntOrNull()
-        val effects = if (sourceHeight != null && sourceHeight <= TARGET_HEIGHT) Effects.EMPTY
-        else Effects(emptyList(), listOf(Presentation.createForHeight(TARGET_HEIGHT)))
         val encoder = DefaultEncoderFactory.Builder(a)
-            .setRequestedVideoEncoderSettings(VideoEncoderSettings.Builder().setBitrate(VIDEO_BITRATE).build())
+            .setRequestedVideoEncoderSettings(VideoEncoderSettings.Builder().setBitrate(bitrate).build())
             .build()
         val t = Transformer.Builder(a)
             .setVideoMimeType(MimeTypes.VIDEO_H264)
@@ -86,7 +99,7 @@ internal object WhatsAppShrink {
                     handler.removeCallbacks(poll)
                     transformer = null
                     val newSize = out.length()
-                    val saved = Saver.save(a, v.title + "_whatsapp.mp4", "video/mp4", "Filmi Play") { out.inputStream() }
+                    val saved = Saver.save(a, name, "video/mp4", "Filmi Play") { out.inputStream() }
                     out.delete()
                     if (dialog.isShowing) dialog.dismiss()
                     if (a.isFinishing || a.isDestroyed) return
@@ -94,16 +107,8 @@ internal object WhatsAppShrink {
                         Toast.makeText(a, a.getString(R.string.shrink_failed, ""), Toast.LENGTH_LONG).show()
                         return
                     }
-                    Toast.makeText(a, a.getString(R.string.shrink_done, formatSize(v.sizeBytes), formatSize(newSize)),
-                        Toast.LENGTH_LONG).show()
-                    val send = Intent(Intent.ACTION_SEND).setType("video/mp4")
-                        .putExtra(Intent.EXTRA_STREAM, saved)
-                        .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                    try {
-                        a.startActivity(Intent(send).setPackage("com.whatsapp"))
-                    } catch (_: ActivityNotFoundException) {
-                        a.startActivity(Intent.createChooser(send, a.getString(R.string.share)))
-                    }
+                    Toast.makeText(a, done(newSize), Toast.LENGTH_LONG).show()
+                    ClipMaker.share(a, saved, "video/mp4", whatsAppFirst = true)
                 }
 
                 override fun onError(composition: Composition, exportResult: ExportResult, exportException: ExportException) {
@@ -117,7 +122,7 @@ internal object WhatsAppShrink {
             })
             .build()
         transformer = t
-        t.start(EditedMediaItem.Builder(MediaItem.fromUri(v.uri)).setEffects(effects).build(), out.absolutePath)
+        t.start(item, out.absolutePath)
         handler.postDelayed(poll, 500)
     }
 }
