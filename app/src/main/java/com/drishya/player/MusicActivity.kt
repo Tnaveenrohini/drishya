@@ -206,6 +206,7 @@ class MusicActivity : AppCompatActivity() {
             val id = player?.currentMediaItem?.mediaId ?: return@setOnClickListener
             Library.toggleFavourite(this, id)
             updateFav()
+            NeonIcons.play(favBtn)
         }
         // Record meeda swipe: left = next, right = previous, kindaki = close
         val swipe = android.view.GestureDetector(this, object : android.view.GestureDetector.SimpleOnGestureListener() {
@@ -232,6 +233,7 @@ class MusicActivity : AppCompatActivity() {
             if (p.currentPosition > 3000 || !p.hasPreviousMediaItem()) p.seekTo(0) else p.seekToPreviousMediaItem()
         }
         findViewById<View>(R.id.m_next).setOnClickListener { player?.seekToNextMediaItem() }
+        NeonIcons.onTouch(shuffleBtn, findViewById(R.id.m_search), findViewById(R.id.m_more))
         shuffleBtn.setOnClickListener {
             setMode(if (PlayerHolder.playMode == PlayerHolder.MODE_SHUFFLE) PlayerHolder.MODE_ALL else PlayerHolder.MODE_SHUFFLE)
         }
@@ -456,7 +458,7 @@ class MusicActivity : AppCompatActivity() {
     private fun updateFav() {
         val id = player?.currentMediaItem?.mediaId ?: return
         val on = Library.isFavourite(this, id)
-        favBtn.setImageResource(if (on) R.drawable.ic_favorite else R.drawable.ic_favorite_border)
+        favBtn.setImageResource(if (on) R.drawable.neon_fav_on else R.drawable.neon_fav)
     }
 
     // ---------------------------------------------------------------- vinyl spin
@@ -553,7 +555,7 @@ class MusicActivity : AppCompatActivity() {
         val on = UiColors.accent(this@MusicActivity)
         val off = UiColors.muted(this@MusicActivity)
         shuffleBtn.imageTintList = android.content.res.ColorStateList.valueOf(
-            if (mode == PlayerHolder.MODE_SHUFFLE) on else off
+            if (mode == PlayerHolder.MODE_SHUFFLE) getColor(R.color.neon_orange) else off
         )
         repeatBtn.setImageResource(if (mode == PlayerHolder.MODE_ONE) R.drawable.ic_repeat_one else R.drawable.ic_repeat)
         repeatBtn.imageTintList = android.content.res.ColorStateList.valueOf(

@@ -34,7 +34,7 @@
             style="@style/PlayerIcon"
             android:layout_marginEnd="4dp"
             android:contentDescription="@string/dl_wifi_only"
-            android:src="@drawable/ic_wifi_arcs" />
+            android:src="@drawable/neon_wifi" />
     </LinearLayout>
 
     <com.google.android.material.tabs.TabLayout

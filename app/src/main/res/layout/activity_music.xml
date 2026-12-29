@@ -93,7 +93,8 @@
                 style="@style/PlayerIcon"
                 android:visibility="gone"
                 android:contentDescription="@string/search"
-                android:src="@drawable/ic_search" />
+                android:tint="@color/neon_pink"
+                android:src="@drawable/neon_search" />
 
             <ImageButton
                 android:id="@+id/m_queue_btn"
@@ -106,7 +107,8 @@
                 android:id="@+id/m_more"
                 style="@style/PlayerIcon"
                 android:contentDescription="@string/more"
-                android:src="@drawable/ic_more" />
+                android:tint="@color/neon_cyan"
+                android:src="@drawable/neon_more" />
         </LinearLayout>
 
         <EditText
@@ -254,8 +256,8 @@
                             android:contentDescription="@string/favourites"
                             android:padding="11dp"
                             android:scaleType="fitCenter"
-                            android:src="@drawable/ic_favorite_border"
-                            android:tint="?attr/flikkAccent" />
+                            android:src="@drawable/neon_fav"
+                            android:tint="@color/neon_green" />
 
                         <com.drishya.player.EqBarsView
                             android:id="@+id/m_eqbars"
@@ -320,7 +322,7 @@
                     android:contentDescription="@string/mode_shuffle"
                     android:padding="12dp"
                     android:scaleType="fitCenter"
-                    android:src="@drawable/ic_shuffle"
+                    android:src="@drawable/neon_shuffle"
                     android:tint="?attr/flikkIcon" />
 
                 <Space

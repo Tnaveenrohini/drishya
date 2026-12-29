@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="dock_colour_title">வழிசெலுத்தல் பொத்தான் நிறம்</string>
-    <string name="dock_colour_theme">செயலியின் தீம் நிறம்</string>
+    <string name="dock_colour_theme">நியான் (ஒவ்வொரு தாவலுக்கும் தனி நிறம்)</string>
     <string name="dock_colour_violet">ராயல் வயலட்</string>
     <string name="dock_colour_ocean">ஓஷன் ப்ளூ</string>
     <string name="dock_colour_mint">மின்ட் கிரீன்</string>

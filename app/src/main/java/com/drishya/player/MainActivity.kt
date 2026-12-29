@@ -462,6 +462,7 @@ class MainActivity : AppCompatActivity() {
             }
         }
         btnSelect.setOnClickListener { startSelecting(null) }
+        NeonIcons.onTouch(btnSearch, btnSelect, btnMenu, findViewById(R.id.sel_delete))
         btnSearch.setOnClickListener { toggleSearch() }
         findViewById<View>(R.id.search_back).setOnClickListener { goBack() }
         findViewById<View>(R.id.sel_cancel).setOnClickListener { stopSelecting() }
@@ -658,12 +659,12 @@ class MainActivity : AppCompatActivity() {
 
     // ------------------------------------------------------------ Bottom bar: floating glass pill
 
-    private class DockItem(val id: Int, val icon: Int, val label: Int)
+    private class DockItem(val id: Int, val icon: Int, val label: Int, val color: Int)
 
     private val dockCells = ArrayList<LinearLayout>()
+    private val dockColors = HashMap<Int, Int>()
     private val dockIndicator = DockIndicator()
     private var lastDockSelection = View.NO_ID
-    private var dockIconMotion: android.animation.ObjectAnimator? = null
 
     private fun dockDp(v: Int) = (v * resources.displayMetrics.density + .5f).toInt()
 
@@ -697,12 +698,13 @@ class MainActivity : AppCompatActivity() {
             androidx.core.graphics.ColorUtils.setAlphaComponent(UiColors.text(context), 36)
         )
         val items = listOf(
-            DockItem(R.id.nav_local, R.drawable.ic_library, R.string.title_videos),
-            DockItem(R.id.nav_music, R.drawable.ic_music, R.string.tab_music),
-            DockItem(R.id.nav_network, R.drawable.ic_download, R.string.chip_downloads),
-            DockItem(R.id.nav_me, R.drawable.ic_person, R.string.nav_me),
+            DockItem(R.id.nav_local, R.drawable.neon_videos, R.string.title_videos, R.color.neon_pink),
+            DockItem(R.id.nav_music, R.drawable.neon_music, R.string.tab_music, R.color.neon_violet),
+            DockItem(R.id.nav_network, R.drawable.neon_downloads, R.string.chip_downloads, R.color.neon_cyan),
+            DockItem(R.id.nav_me, R.drawable.neon_me, R.string.nav_me, R.color.neon_yellow),
         )
         items.forEach { item ->
+            dockColors[item.id] = androidx.core.content.ContextCompat.getColor(context, item.color)
             val cell = LinearLayout(context).apply {
                 orientation = LinearLayout.VERTICAL
                 gravity = android.view.Gravity.CENTER
@@ -714,14 +716,14 @@ class MainActivity : AppCompatActivity() {
                 )
                 setOnClickListener {
                     if (bottomNav.selectedItemId != item.id) bottomNav.selectedItemId = item.id
-                    else animateDockIcon(getChildAt(0) as ImageView)
+                    else NeonIcons.play(getChildAt(0))
                 }
             }
             val icon = ImageView(context).apply {
                 setImageResource(item.icon)
                 importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
             }
-            cell.addView(icon, LinearLayout.LayoutParams(dockDp(22), dockDp(22)))
+            cell.addView(icon, LinearLayout.LayoutParams(dockDp(24), dockDp(24)))
             val label = TextView(context).apply {
                 text = getString(item.label)
                 gravity = android.view.Gravity.CENTER
@@ -758,29 +760,13 @@ class MainActivity : AppCompatActivity() {
 
     private fun dockAccent() = DockAccent.read(settings.getString(DockAccent.PREF, null))
 
-    private fun animateDockIcon(icon: ImageView) {
-        if (!android.animation.ValueAnimator.areAnimatorsEnabled()) return
-        dockIconMotion?.cancel()
-        dockCells.forEach {
-            it.getChildAt(0).apply { scaleX = 1f; scaleY = 1f; translationY = 0f }
-        }
-        fun values(property: String, vararg stops: Float) =
-            android.animation.PropertyValuesHolder.ofFloat(property, *stops)
-        dockIconMotion = android.animation.ObjectAnimator.ofPropertyValuesHolder(
-            icon, values("scaleX", 1f, 1.15f, 1f), values("scaleY", 1f, 1.15f, 1f),
-            values("translationY", 0f, -dockDp(2).toFloat(), 0f),
-        ).apply {
-            duration = 260L
-            start()
-        }
-    }
-
     private fun updateDock(selected: Int, animate: Boolean = true) {
         val context = findViewById<View>(R.id.nav_dock).context
-        val accent = dockAccent().color(this)   // the activity's theme carries the app colour
+        val chosen = dockAccent() // a colour picked in Me wins; otherwise each tab has its own
         val muted = UiColors.muted(context)
-        val highlighted = androidx.core.graphics.ColorUtils.setAlphaComponent(accent, 0x29)
         dockCells.forEach { cell ->
+            val accent = dockColors[cell.tag as Int]?.takeIf { chosen == DockAccent.THEME } ?: chosen.color(this)
+            val highlighted = androidx.core.graphics.ColorUtils.setAlphaComponent(accent, 0x29)
             val active = cell.tag == selected
             cell.isSelected = active
             if (active && cell.width > 0 && cell.height > 0) {
@@ -793,7 +779,7 @@ class MainActivity : AppCompatActivity() {
                     highlighted, dockDp(15).toFloat(),
                     animate && moved,
                 )
-                if (animate && moved) animateDockIcon(cell.getChildAt(0) as ImageView)
+                if (animate && moved) NeonIcons.play(cell.getChildAt(0))
             }
             (cell.getChildAt(0) as ImageView).imageTintList =
                 android.content.res.ColorStateList.valueOf(if (active) accent else muted)
@@ -1394,8 +1380,6 @@ class MainActivity : AppCompatActivity() {
                 bigTitle.text = getString(R.string.kids_short)
                 headerAppIcon.visibility = View.VISIBLE
             }
-        } else {
-            btnMenu.setImageResource(R.drawable.ic_more)
         }
         kidsExitPill().visibility = if (kids) View.VISIBLE else View.GONE
 

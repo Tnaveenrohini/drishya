@@ -653,6 +653,7 @@ class ShuffleHeaderAdapter(private val label: String, private val onClick: () ->
         val b = h.itemView.findViewById<TextView>(R.id.shuffle_btn)
         b.text = label
         b.setOnClickListener { onClick() }
+        NeonIcons.onTouch(b)
     }
 }
 

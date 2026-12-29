@@ -57,7 +57,7 @@ internal class PlaylistHeaderAdapter(
         val accent = UiColors.accent(c)
         val on = if (ColorUtils.calculateContrast(0xFF1A1306.toInt(), accent) >= ColorUtils.calculateContrast(android.graphics.Color.WHITE, accent)) 0xFF1A1306.toInt() else android.graphics.Color.WHITE
         val btns = LinearLayout(c)
-        listOf(Triple(R.string.pl_play_all, R.drawable.ic_play, true), Triple(R.string.pl_shuffle, R.drawable.ic_shuffle, false)).forEachIndexed { i, (label, icon, main) ->
+        listOf(Triple(R.string.pl_play_all, R.drawable.neon_play, true), Triple(R.string.pl_shuffle, R.drawable.neon_shuffle, false)).forEachIndexed { i, (label, icon, main) ->
             val b = FrameLayout(c).apply {
                 background = Afterlight.shape(c, if (main) accent else android.graphics.Color.TRANSPARENT, 24, if (main) null else UiColors.line(c))
                 isFocusable = true; setOnClickListener { if (main) playAll() else shuffle() }
@@ -66,9 +66,10 @@ internal class PlaylistHeaderAdapter(
                 setText(label); textSize = 15f; typeface = Fonts.body(c, if (main) 700 else 600)
                 val col2 = if (main) on else UiColors.text(c)
                 setTextColor(col2)
-                setCompoundDrawablesRelative(c.getDrawable(icon)?.mutate()?.apply { setBounds(0, 0, dp(18), dp(18)); setTint(col2) }, null, null, null)
+                setCompoundDrawablesRelative(c.getDrawable(icon)?.mutate()?.apply { setBounds(0, 0, dp(20), dp(20)); setTint(if (main) col2 else androidx.core.content.ContextCompat.getColor(c, R.color.neon_orange)) }, null, null, null)
                 compoundDrawablePadding = dp(8)
             }, FrameLayout.LayoutParams(-2, -2, Gravity.CENTER))
+            NeonIcons.greet(b)
             btns.addView(b, LinearLayout.LayoutParams(0, dp(48), 1f).apply { if (i == 1) marginStart = dp(10) })
         }
         col.addView(btns, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(14) })

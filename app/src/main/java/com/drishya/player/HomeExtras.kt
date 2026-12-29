@@ -126,7 +126,7 @@ internal class FolderPosterAdapter(
         val accent = UiColors.accent(c)
         val on = onColour(accent)
         val btns = LinearLayout(c)
-        listOf(Triple(R.string.pl_play_all, R.drawable.ic_play, true), Triple(R.string.pl_shuffle, R.drawable.ic_shuffle, false)).forEachIndexed { i, (label, icon, main) ->
+        listOf(Triple(R.string.pl_play_all, R.drawable.neon_play, true), Triple(R.string.pl_shuffle, R.drawable.neon_shuffle, false)).forEachIndexed { i, (label, icon, main) ->
             val b = FrameLayout(c).apply {
                 background = Afterlight.shape(c, if (main) accent else ColorUtils.setAlphaComponent(UiColors.text(c), 26), 22)
                 isFocusable = true
@@ -137,9 +137,10 @@ internal class FolderPosterAdapter(
                 setText(label); textSize = 14f; typeface = Fonts.body(c, if (main) 700 else 600)
                 val ink = if (main) on else UiColors.text(c)
                 setTextColor(ink)
-                setCompoundDrawablesRelative(c.getDrawable(icon)?.mutate()?.apply { setBounds(0, 0, dp(18), dp(18)); setTint(ink) }, null, null, null)
+                setCompoundDrawablesRelative(c.getDrawable(icon)?.mutate()?.apply { setBounds(0, 0, dp(20), dp(20)); setTint(if (main) ink else androidx.core.content.ContextCompat.getColor(c, R.color.neon_orange)) }, null, null, null)
                 compoundDrawablePadding = dp(8)
             }, FrameLayout.LayoutParams(-2, -2, Gravity.CENTER))
+            NeonIcons.greet(b)
             btns.addView(b, LinearLayout.LayoutParams(0, dp(44), 1f).apply { if (i == 1) marginStart = dp(10) })
         }
         col.addView(btns, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(16) })

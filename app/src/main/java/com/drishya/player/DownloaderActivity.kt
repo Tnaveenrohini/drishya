@@ -944,11 +944,12 @@ class DownloaderActivity : AppCompatActivity() {
         val b = findViewById<android.widget.ImageButton>(R.id.dl_wifi)
         fun paint() {
             val on = WifiOnly.on(this)
-            b.imageTintList = android.content.res.ColorStateList.valueOf(if (on) UiColors.accent(this) else UiColors.muted(this))
+            b.imageTintList = android.content.res.ColorStateList.valueOf(if (on) getColor(R.color.neon_yellow) else UiColors.muted(this))
             b.isSelected = on
             androidx.core.view.ViewCompat.setStateDescription(b, getString(if (on) R.string.state_on else R.string.state_off))
         }
         paint()
+        NeonIcons.onTouch(b)
         b.setOnClickListener {
             val on = !WifiOnly.on(this)
             WifiOnly.set(this, on)
