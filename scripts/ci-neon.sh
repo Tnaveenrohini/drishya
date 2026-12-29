@@ -22,13 +22,28 @@ PY
   if [ -s pt.txt ]; then echo "TAP $1 $(cat pt.txt)"; adb shell input tap $(cat pt.txt); else echo "MISS $1"; return 1; fi; }
 main() { adb shell input keyevent HOME; adb shell am force-stop $PKG; adb shell am start -n "$PKG/$A.MainActivity" --es debug_screen "$1" >/dev/null; sleep "${2:-9}"; }
 # record while tapping; keep the part of the screen around the button as a strip of frames
-move() { local n=$1 x=$2 y=$3; adb shell "screenrecord --time-limit 5 --bit-rate 12000000 /sdcard/r.mp4 & sleep 2; input tap $x $y; wait"; adb pull -q /sdcard/r.mp4 r_$n.mp4
+move() { [ $# -lt 3 ] && { echo "NOPLACE $1"; return; }; local n=$1 x=$2 y=$3; adb shell "screenrecord --time-limit 5 --bit-rate 12000000 /sdcard/r.mp4 & sleep 2; input tap $x $y; wait"; adb pull -q /sdcard/r.mp4 r_$n.mp4
   local cx=$((x-90)); [ $cx -lt 0 ] && cx=0; [ $cx -gt 900 ] && cx=900
   ffmpeg -loglevel error -y -i r_$n.mp4 -vf "crop=180:180:$cx:$((y-90)),mpdecimate=hi=200:lo=100:frac=0.01,setpts=N/30/TB,scale=120:-1,tile=14x2" -frames:v 1 "pop/move_$n.png"; echo "SHOT move_$n frames=$(ffprobe -v error -count_frames -select_streams v -show_entries stream=nb_read_frames -of csv=p=0 r_$n.mp4)"; }
 spot() { tapt "$1" >/dev/null; S=$(cat pt.txt); echo "SPOT $1 $S"; }   # taps once too, to find the place
 main none; adb shell am force-stop $PKG
 if [ "$PART" = light ]; then F=/data/data/$PKG/shared_prefs/settings.xml; U=$(adb shell stat -c %u /data/data/$PKG)
   adb shell "[ -f $F ] || { mkdir -p /data/data/$PKG/shared_prefs; echo '<map></map>' > $F; }; sed -i -e '/name=\"theme_mode\"/d' -e 's#<map */>#<map></map>#' -e 's#</map>#<int name=\"theme_mode\" value=\"1\" /></map>#' $F; chown -R $U:$U /data/data/$PKG/shared_prefs; restorecon -R /data/data/$PKG; grep -o 'int name=\"theme_mode\"[^/]*' $F"; fi
+# where a view is, for pages that never sit still (uiautomator cannot read those)
+place() { adb shell dumpsys activity top > top.txt; P=$(python3 - "$1" <<'PY'
+import re,sys
+st=[];hit=''
+for l in open('top.txt',errors='ignore'):
+    m=re.match(r'( *)\S+\{\S+ \S+ \S+ (-?\d+),(-?\d+)-(-?\d+),(-?\d+)(?: #\S+ (\S+?))?[} ]',l)
+    if not m: continue
+    d=len(m[1]); a,b,c,e=map(int,m.groups()[1:5])
+    while st and st[-1][0]>=d: st.pop()
+    x,y=(st[-1][1],st[-1][2]) if st else (0,0)
+    st.append((d,x+a,y+b))
+    if m[6] and m[6].endswith('id/'+sys.argv[1]): hit=f'{x+(a+c)//2} {y+(b+e)//2}'
+print(hit)
+PY
+); echo "PLACE $1 $P"; }
 adb logcat -c
 main none; shot home
 for t in Music Downloads Me Videos; do adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; adb shell cat /sdcard/u.xml > u.xml
@@ -47,8 +62,8 @@ main none; spot More; sleep 2; main none; move more $S; shot more_open
 main allvideos; shot allvideos; spot "Select"; sleep 2; shot selecting; main allvideos; move select $S
 main allvideos; tapt "Select"; sleep 1; adb shell input tap 540 900; sleep 1; shot selected
 main playlist; shot playlist; spot Shuffle; sleep 2; main playlist; move shuffle $S
-main song 10; shot song; tapt Favourites; sleep 2; shot song_fav; spot Favourites; sleep 2; move fav $S; move mshuffle $(tapt "Shuffle" >/dev/null; cat pt.txt); shot song_end
-adb shell am force-stop $PKG; adb shell am start -n "$PKG/$A.DownloaderActivity" >/dev/null; sleep 6; shot downloader; spot "Wi-Fi only"; sleep 5; move wifi $S; shot downloader_end
+main song 10; shot song; place m_fav; F=$P; place m_shuffle; H=$P; move fav $F; shot song_fav; move fav_off $F; move mshuffle $H; shot song_end
+adb shell am force-stop $PKG; adb shell am start -n "$PKG/$A.DownloaderActivity" >/dev/null; sleep 6; shot downloader; place dl_wifi; move wifi $P; shot downloader_end
 # phone animations off: no movement, no crash
 adb shell settings put global animator_duration_scale 0; main none; tapt Search; sleep 2; shot noanim
 echo "CRASHES:"; adb logcat -d -b crash | tail -40; adb logcat -d | grep -iE "AnimatedVector.*(E|error)|Resources\$NotFound" | head
