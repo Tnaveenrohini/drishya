@@ -563,9 +563,7 @@ object TorrentEngine {
             )
         }
         val open = Intent(app, DownloaderActivity::class.java)
-            .putExtra(DownloaderActivity.EXTRA_TAB, DownloaderActivity.TAB_TORRENT)
         val watch = Intent(app, DownloaderActivity::class.java)
-            .putExtra(DownloaderActivity.EXTRA_TAB, DownloaderActivity.TAB_TORRENT)
             .putExtra(EXTRA_PLAY_HASH, hex)
             .setAction("play_$hex")
         val flags = PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
@@ -707,7 +705,7 @@ class TorrentService : Service() {
         .setContentIntent(
             PendingIntent.getActivity(
                 this, 1,
-                Intent(this, DownloaderActivity::class.java).putExtra(DownloaderActivity.EXTRA_TAB, DownloaderActivity.TAB_TORRENT),
+                Intent(this, DownloaderActivity::class.java),
                 PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
             )
         )

@@ -570,6 +570,7 @@ class MainActivity : AppCompatActivity() {
         }
 
         buildDock()
+        keptPopcorn = savedInstanceState?.getString(DownloaderActivity.STATE_POPCORN)
         if (savedInstanceState?.getBoolean("nexplay_restore_appearance_menu") == true) {
             bottomNav.selectedItemId = R.id.nav_me
             looksOpen = savedInstanceState.getBoolean("looks_open")
@@ -770,6 +771,7 @@ class MainActivity : AppCompatActivity() {
             val bottom = v.height + dockDp(10)
             if (recycler.paddingBottom != bottom) {
                 recycler.setPadding(recycler.paddingLeft, recycler.paddingTop, recycler.paddingRight, bottom)
+                downloadsPage?.view?.setPadding(0, 0, 0, bottom)
             }
         }
         updateDock(bottomNav.selectedItemId, animate = false)
@@ -1401,6 +1403,11 @@ class MainActivity : AppCompatActivity() {
             }
         }
         kidsExitPill().visibility = if (kids) View.VISIBLE else View.GONE
+
+        if (section != Section.NETWORK || nasOpen || openServer != null) {
+            downloadsPage?.hide()
+            recycler.visibility = View.VISIBLE
+        }
 
         when (section) {
             Section.NETWORK -> {
@@ -2599,9 +2606,25 @@ class MainActivity : AppCompatActivity() {
 
     // ------------------------------------------------------------ network (PC / NAS)
 
-    private fun openDownloader(tab: Int) {
-        startActivity(Intent(this, DownloaderActivity::class.java).putExtra(DownloaderActivity.EXTRA_TAB, tab))
+    private val pickTorrent = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) downloads().addTorrentUri(uri)
     }
+    private var downloadsPage: DownloadsPage? = null
+
+    /** The Downloads tab lies over the list, under the floating bar. */
+    private fun downloads(): DownloadsPage = downloadsPage ?: DownloadsPage(this,
+        pickFile = { runCatching { pickTorrent.launch(DownloaderActivity.TORRENT_TYPES) } },
+        play = { uri, name -> launchPlayer(listOf(uri.toString()), listOf(name), 0, audio = isAudioName(name)) },
+    ).also { page ->
+        downloadsPage = page
+        page.popcornKey = keptPopcorn
+        keptPopcorn = null
+        page.view.setPadding(0, 0, 0, recycler.paddingBottom)
+        val host = recycler.parent as ViewGroup
+        host.addView(page.view, host.indexOfChild(recycler) + 1, ViewGroup.LayoutParams(-1, -1))
+    }
+
+    private var keptPopcorn: String? = null
 
     private fun renderNetwork() {
         val server = openServer
@@ -2609,35 +2632,9 @@ class MainActivity : AppCompatActivity() {
         if (server == null) {
             hideEmpty()
             subTitle.visibility = View.GONE
-            val servers = SmbStore.list(this).map { s ->
-                Row(
-                    s.label, s.user.ifBlank { "guest" }, R.drawable.ic_computer,
-                    onClick = { openSmb(s, "") },
-                    onLongClick = { confirmRemoveServer(s) },
-                )
-            }
-            val tools = listOf(
-                Row(getString(R.string.add_server), getString(R.string.add_server_sub), R.drawable.ic_computer,
-                    onClick = { addServerDialog() }),
-            )
-            recycler.adapter = AfterlightDownloads(
-                openQueue = { openDownloader(DownloaderActivity.TAB_TORRENT) },
-                openLinks = { openDownloader(DownloaderActivity.TAB_LINK) },
-                play = { uri ->
-                    launchPlayer(listOf(uri.toString()), listOf(uri.lastPathSegment.orEmpty()), 0,
-                        audio = isAudioName(uri.lastPathSegment.orEmpty()))
-                },
-                network = tools, servers = servers,
-                submit = { text ->
-                    startActivity(Intent(this, DownloaderActivity::class.java)
-                        .setAction(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text))
-                },
-                watch = { hash ->
-                    startActivity(Intent(this, DownloaderActivity::class.java)
-                        .putExtra(DownloaderActivity.EXTRA_TAB, DownloaderActivity.TAB_TORRENT)
-                        .putExtra(TorrentEngine.EXTRA_PLAY_HASH, hash).setAction("play_$hash"))
-                },
-            ).adapters(this)
+            header.visibility = View.GONE
+            recycler.visibility = View.GONE
+            downloads().show()
             return
         }
         renderNas(server)
@@ -2820,6 +2817,7 @@ class MainActivity : AppCompatActivity() {
             putBoolean("nexplay_restore_appearance_menu", true)
             putBoolean("looks_open", looksOpen)
         }
+        outState.putString(DownloaderActivity.STATE_POPCORN, downloadsPage?.popcornKey)
         super.onSaveInstanceState(outState)
     }
 

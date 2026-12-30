@@ -329,6 +329,8 @@ class FetchService : Service() {
         fun removeJob(c: Context, id: String) {
             completedDownloads(c).edit().remove(id).apply()
             jobs.remove(id)
+            // A job that is still waiting for Wi-Fi has no timer of its own to notice this.
+            WifiOnly.nudge()
         }
     }
 
@@ -354,6 +356,7 @@ class FetchService : Service() {
                 next()
             }
         } else if (current == null && queue.isNotEmpty()) next()
+        if (current == null && queue.isNotEmpty() && queue.none { jobs.containsKey(it.first.id) }) next()
     }
 
     override fun onCreate() {
@@ -364,6 +367,13 @@ class FetchService : Service() {
     private val poll: Runnable = object : Runnable {
         override fun run() {
             val (job, t) = current ?: return
+            if (!jobs.containsKey(job.id)) { // cancelled from the Downloads page
+                t.cancel()
+                File(cacheDir, "fetch_${job.id}.mp4").delete()
+                current = null
+                next()
+                return
+            }
             if (t.getProgress(holder) == Transformer.PROGRESS_STATE_AVAILABLE) {
                 job.progress = holder.progress
                 notifyProgress(job)
@@ -394,6 +404,7 @@ class FetchService : Service() {
     }
 
     private fun next() {
+        queue.removeAll { !jobs.containsKey(it.first.id) }
         if (queue.isNotEmpty() && WifiOnly.blocked(this)) {
             getSystemService(NotificationManager::class.java).notify(NOTIF_ID, notification(getString(R.string.dl_wait_wifi), 0, true))
             return

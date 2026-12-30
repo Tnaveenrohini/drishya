@@ -68,4 +68,13 @@
     <string name="pg_picture">Picture</string>
     <string name="pg_sub_look">Subtitle look</string>
     <string name="pg_panel_see">Panel see-through</string>
+    <string name="pg_dl_empty">Your tub is empty</string>
+    <string name="pg_dl_empty_sub">Copy a video link or a magnet, then tap Paste. We work out the rest.</string>
+    <string name="pg_dl_paste_any">Paste any link</string>
+    <string name="pg_dl_clear">Clear the link</string>
+    <string name="pg_dl_today">%1$s today</string>
+    <string name="pg_dl_free">%1$s free on phone</string>
+    <string name="pg_dl_left">Left</string>
+    <string name="pg_dl_ready">Ready</string>
+    <string name="pg_dl_stop">Stop and remove</string>
 </resources>

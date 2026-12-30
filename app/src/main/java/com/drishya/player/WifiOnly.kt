@@ -26,6 +26,9 @@ object WifiOnly {
         main.post(fire)
     }
 
+    /** Asks the download services to look at their queues again. */
+    fun nudge() { main.post(fire) }
+
     /** True while downloads have to wait. */
     fun blocked(c: Context) = on(c) && try { cm(c).isActiveNetworkMetered } catch (_: RuntimeException) { false }
 
