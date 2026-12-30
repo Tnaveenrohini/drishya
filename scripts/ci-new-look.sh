@@ -22,7 +22,7 @@ for exact in (True,False):
 PY
   if [ -s pt.txt ]; then echo "TAP $1 $(cat pt.txt)"; adb shell input tap $(cat pt.txt); sleep "${2:-2}"; return 0; fi; sleep 1; done
   echo "MISS $1: $(grep -oE '(text|content-desc)="[^"]+"' u.xml | cut -d'"' -f2 | tr '\n' '|' | cut -c1-500)"; return 1; }
-pt() { clear_anr; adb shell input tap $1 $2; sleep "${3:-2}"; }
+OFF=0; pt() { clear_anr; adb shell input tap $1 $(($2+OFF)); sleep "${3:-2}"; }
 dump() { adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; echo "SEEN: $(adb shell cat /sdcard/u.xml | grep -oE '(text|content-desc)="[^"]+"' | cut -d'"' -f2 | tr '\n' '|' | cut -c1-600)"; }
 back() { adb shell input keyevent BACK; sleep 1.5; }
 own() { adb shell "chown -R $U:$U $D/files $D/shared_prefs; restorecon -R $D"; }
@@ -65,6 +65,11 @@ else
   printf '<?xml version="1.0" encoding="utf-8" standalone="yes" ?>\n<map><string name="src">%s</string></map>\n' "$SRC" > t.xml; adb push -q t.xml $D/shared_prefs/torrents.xml
   M=0; [ "$PART" = loads2 ] && { M=1; adb shell cmd locale set-app-locales $PKG --locales te; }
   theme $M; open downloads 12; shot ${PART}_1
+  # The status bar is not equally tall on every start; the yellow Paste button tells how far the page moved.
+  ffmpeg -loglevel error -y -i pop/${PART}_1.png -vf "crop=1:900:880:0" -pix_fmt rgb24 -f rawvideo col.raw
+  OFF=$(python3 -c "
+d=open('col.raw','rb').read(); r=[y for y in range(len(d)//3) if d[y*3]>200 and 150<d[y*3+1]<225 and d[y*3+2]<110]
+print((r[0]+r[-1])//2-386 if r else 0)"); echo "OFF $OFF"
   PORTS=""; i=7100; for q in $(adb shell ss -ltnp | tr -d '\r' | grep nexplay | awk '{print $4}' | sed 's/.*://' | sort -u); do adb forward tcp:$i tcp:$q; adb emu redir add tcp:$((i+50)):$q; PORTS="$PORTS $i $((i+50))"; i=$((i+1)); done; echo "PORTS $PORTS"
   /usr/bin/python3 scripts/ci-push-seed.py seed $PORTS > seed.log 2>&1 < /dev/null & SEED=$!
   python3 -m http.server 8088 -d media >/dev/null 2>&1 < /dev/null & WEB=$!
@@ -76,7 +81,7 @@ else
     pt 993 217 2; shot loads_10_wifi; open downloads 9; pt 265 1152 5; adb shell svc wifi disable; sleep 6; shot loads_10_wait; adb shell svc wifi enable; sleep 8; shot loads_11_again
     pt 784 1152 12; shot loads_7_watch; sleep 6; shot loads_7_watch2; adb shell input swipe 400 2000 500 2000 200; open downloads 9; shot loads_12_before; pt 784 1152 9; shot loads_12_pausedwatch; sleep 5; shot loads_12_pausedwatch2
   else
-    open downloads 9; adb shell input tap 267 1152; sleep 14; shot loads2_2; still 1
+    open downloads 9; pt 267 1152 14; shot loads2_2; still 1
     for l in ring graph ticket race; do theme $M $l; open downloads 9; shot loads2_$l; done
     theme 0; open downloads 7; adb shell settings put system accelerometer_rotation 0; adb shell settings put system user_rotation 1; sleep 4; shot loads2_land
   fi
