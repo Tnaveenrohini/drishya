@@ -4,12 +4,14 @@ set -u
 PKG=com.nexwavestudio.nexplay; A=com.drishya.player; mkdir -p pop; D=/data/data/$PKG
 PART=${1:-pages}
 adb root >/dev/null; sleep 3
-adb shell pm disable-user --user 0 com.google.android.apps.nexuslauncher
 adb shell settings put global hide_error_dialogs 1; adb shell settings put secure immersive_mode_confirmations confirmed
 for p in READ_MEDIA_VIDEO READ_MEDIA_AUDIO POST_NOTIFICATIONS; do adb shell pm grant $PKG android.permission.$p || true; done
-shot() { sleep "${2:-0}"; adb exec-out screencap -p > "pop/$1.png"; echo "SHOT $1"; }
+# The test phone's own home app sometimes hangs; its message must not cover the pages.
+clear_anr() { local n; for n in 1 2 3; do adb shell dumpsys window windows | grep -q "Application Not Responding" || return 0; echo "ANR box: $(adb shell dumpsys window windows | grep -o 'Application Not Responding: [^ }]*' | head -1)"; adb shell am force-stop com.google.android.apps.nexuslauncher; sleep 1
+  adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; adb shell cat /sdcard/u.xml > u.xml; set -- $(grep -oE 'text="(Close app|Wait)"[^>]*bounds="[^"]*"' u.xml | tail -1 | grep -oE '[0-9]+' | tail -4); [ $# = 4 ] && adb shell input tap $((($1+$3)/2)) $((($2+$4)/2)); sleep 1; done; }
+shot() { sleep "${2:-0}"; clear_anr; adb exec-out screencap -p > "pop/$1.png"; echo "SHOT $1"; }
 still() { for k in animator_duration_scale transition_animation_scale window_animation_scale; do adb shell settings put global $k $1; done; }
-tap() { local again; for again in 1 2; do adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; adb shell cat /sdcard/u.xml > u.xml; python3 - "$1" <<'PY' > pt.txt
+tap() { local again; clear_anr; for again in 1 2 3; do adb shell rm -f /sdcard/u.xml; adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; adb shell cat /sdcard/u.xml > u.xml; python3 - "$1" <<'PY' > pt.txt
 import re,sys
 ns=re.findall(r'<node[^>]*>',open('u.xml',errors='ignore').read())
 for exact in (True,False):
@@ -43,12 +45,12 @@ if [ "$PART" = pages ] || [ "$PART" = light ]; then
   open playback 6; shot ${P}_playback
 elif [ "$PART" = play ]; then
   theme 0; video 7; adb shell input tap 540 1000; sleep 1; shot play_1_up
-  adb shell input keyevent MEDIA_PAUSE; sleep 1; adb shell input tap 540 700; sleep 1; shot play_1_paused; tap Options; shot play_1_options; back
+  adb shell input keyevent MEDIA_PAUSE; sleep 1; adb shell input tap 540 700; sleep 1; shot play_1_paused; tap Options || { adb shell input tap 540 700; sleep 1; tap Options; }; shot play_1_options; back
   adb shell settings put system accelerometer_rotation 0; adb shell settings put system user_rotation 1; sleep 3; adb shell input tap 1200 300; sleep 1; shot play_2_land
   tap Options || tap btn_more; shot play_2_options; for x in Sound Subtitles Picture Tools; do tap $x && shot play_2_$x; tap Back || back; done
   back; adb shell settings put system user_rotation 0; sleep 2; adb shell am force-stop $PKG
   open "" 6; shot play_3_home
-  open song 8; shot play_4_song; adb shell input swipe 540 330 880 900 600; sleep 1; shot play_4_seek; tap Lyrics; shot play_4_lyrics; tap Song; tap Queue; shot play_4_queue; back; back; sleep 1; shot play_5_pill
+  open song 8; shot play_4_song; adb shell input swipe 756 485 960 900 900; sleep 1; shot play_4_seek; tap Lyrics; shot play_4_lyrics; tap Song; tap Queue; shot play_4_queue; back; back; sleep 1; shot play_5_pill
   open allvideos 6; adb shell input swipe 540 900 541 901 900; sleep 1; shot play_6_hold; back
   open kids 6; open "" 5; shot play_7_kids
 else
@@ -64,15 +66,15 @@ else
   /usr/bin/python3 scripts/ci-push-seed.py seed $PORTS > seed.log 2>&1 < /dev/null & SEED=$!
   python3 -m http.server 8088 -d media >/dev/null 2>&1 < /dev/null & WEB=$!
   if [ "$PART" = loads ]; then
-    tap Resume 14; shot loads_2_going; adb shell am force-stop $PKG; open downloads 8; shot loads_3_restart; tap Resume 6
-    adb shell am start -n "$PKG/$A.DownloaderActivity" -a android.intent.action.SEND -t text/plain --es android.intent.extra.TEXT "http://10.0.2.2:8088/Goa%20trip%20full%20film.mp4" >/dev/null; sleep 9; shot loads_4_found; tap Download 7; shot loads_5_link; sleep 8; shot loads_5_link_done
+    tap Resume || adb shell input tap 267 1152; sleep 12; shot loads_2_going; adb shell am force-stop $PKG; open downloads 8; shot loads_3_restart; tap Resume 6
+    adb shell am start -n "$PKG/$A.DownloaderActivity" -a android.intent.action.SEND -t text/plain --es android.intent.extra.TEXT "https://raw.githubusercontent.com/mediaelement/mediaelement-files/master/big_buck_bunny.mp4" >/dev/null; sleep 9; shot loads_4_found; tap Download 7; shot loads_5_link; sleep 8; shot loads_5_link_done
     back; sleep 2; shot loads_6_back; tap "Watch now" 7; shot loads_7_watch; back
     tap Options; shot loads_8_options; back
     adb shell input tap 540 700; sleep 2; shot loads_9_popcorn; back
     adb shell svc wifi disable; sleep 1; tap "Download on Wi-Fi only"; sleep 5; shot loads_10_wait; tap "Download on Wi-Fi only"; adb shell svc wifi enable
     adb shell "input keyevent HOME"; sleep 1; adb shell am start -n "$PKG/$A.DownloaderActivity" --ez paste true >/dev/null; sleep 4; shot loads_11_own; back; sleep 2; shot loads_12_left
   else
-    open downloads 9; adb shell input tap 265 1085; sleep 14; shot loads2_2; still 1
+    open downloads 9; adb shell input tap 267 1152; sleep 14; shot loads2_2; still 1
     for l in ring graph ticket race; do theme $M $l; open downloads 9; shot loads2_$l; done
     theme 0; open downloads 7; adb shell settings put system accelerometer_rotation 0; adb shell settings put system user_rotation 1; sleep 4; shot loads2_land
   fi
