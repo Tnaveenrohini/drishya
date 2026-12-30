@@ -730,8 +730,9 @@ class DownloaderActivity : AppCompatActivity() {
                         addView(a, FrameLayout.LayoutParams(-1, -1))
                         addView(column().apply {
                             gravity = Gravity.CENTER_HORIZONTAL
+                            big.gravity = Gravity.CENTER
                             addView(big)
-                            addView(label(getString(R.string.tl_done), 12.5f, UiColors.muted(ctx)))
+                            addView(label(getString(R.string.tl_done), 12.5f, UiColors.muted(ctx)).apply { gravity = Gravity.CENTER })
                         }, FrameLayout.LayoutParams(-2, -2, Gravity.CENTER))
                     }, LinearLayout.LayoutParams(dp(side), dp(side)))
                     big.setTextColor(UiColors.text(ctx))
@@ -799,6 +800,7 @@ class DownloaderActivity : AppCompatActivity() {
             main.addView(a, LinearLayout.LayoutParams(-1, dp(44)).apply { topMargin = dp(10) })
             main.addView(note, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(8) })
             big.textSize = 28f
+            big.gravity = Gravity.CENTER
             action.background = outline(look.accent(ctx), false)
             val watch = label(getString(R.string.tl_watch), 14f, UiColors.text(ctx)).apply {
                 typeface = Fonts.body(ctx, 600)
@@ -1273,6 +1275,7 @@ class DownloaderActivity : AppCompatActivity() {
                 // Tickets lie in one pile; the other looks put the big one above the filters.
                 (if (hero && look != TorrentLook.TICKET) heroBox else trList).addView(r.root,
                     LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+                        if (look == TorrentLook.TICKET && trList.childCount == 0) topMargin = dp(12)
                         bottomMargin = dp(if (look == TorrentLook.TICKET) 12 else 6)
                     })
             }
