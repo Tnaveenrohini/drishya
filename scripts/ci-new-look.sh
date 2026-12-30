@@ -4,6 +4,7 @@ set -u
 PKG=com.nexwavestudio.nexplay; A=com.drishya.player; mkdir -p pop; D=/data/data/$PKG
 PART=${1:-pages}
 adb root >/dev/null; sleep 3
+adb shell pm disable-user --user 0 com.google.android.apps.nexuslauncher
 adb shell settings put global hide_error_dialogs 1; adb shell settings put secure immersive_mode_confirmations confirmed
 for p in READ_MEDIA_VIDEO READ_MEDIA_AUDIO POST_NOTIFICATIONS; do adb shell pm grant $PKG android.permission.$p || true; done
 shot() { sleep "${2:-0}"; adb exec-out screencap -p > "pop/$1.png"; echo "SHOT $1"; }
@@ -35,6 +36,7 @@ if [ "$PART" = pages ] || [ "$PART" = light ]; then
   M=0; [ "$PART" = light ] && { M=1; adb shell cmd locale set-app-locales $PKG --locales te; }
   theme $M; P=$PART
   video 9; back; sleep 1
+  open home 6; shot ${P}_first; sleep 5; shot ${P}_first2
   for s in home folders allvideos playlists playlist music albums me looks recap pin kids kidsoff nas downloads vmenu clip; do open $s 6; shot ${P}_$s; done
   [ "$P" = pages ] && { theme 5; open me 6; shot ${P}_black; theme 0; }
   open search:goa 6; shot ${P}_search
@@ -59,8 +61,8 @@ else
   M=0; [ "$PART" = loads2 ] && { M=1; adb shell cmd locale set-app-locales $PKG --locales te; }
   theme $M; open downloads 12; shot ${PART}_1
   PORTS=""; i=7100; for q in $(adb shell ss -ltnp | tr -d '\r' | grep nexplay | awk '{print $4}' | sed 's/.*://' | sort -u); do adb forward tcp:$i tcp:$q; adb emu redir add tcp:$((i+50)):$q; PORTS="$PORTS $i $((i+50))"; i=$((i+1)); done; echo "PORTS $PORTS"
-  (/usr/bin/python3 scripts/ci-push-seed.py seed $PORTS > seed.log 2>&1 &)
-  (cd media && python3 -m http.server 8088 >/dev/null 2>&1 &)
+  /usr/bin/python3 scripts/ci-push-seed.py seed $PORTS > seed.log 2>&1 < /dev/null & SEED=$!
+  python3 -m http.server 8088 -d media >/dev/null 2>&1 < /dev/null & WEB=$!
   if [ "$PART" = loads ]; then
     tap Resume 14; shot loads_2_going; adb shell am force-stop $PKG; open downloads 8; shot loads_3_restart; tap Resume 6
     adb shell am start -n "$PKG/$A.DownloaderActivity" -a android.intent.action.SEND -t text/plain --es android.intent.extra.TEXT "http://10.0.2.2:8088/Goa%20trip%20full%20film.mp4" >/dev/null; sleep 9; shot loads_4_found; tap Download 7; shot loads_5_link; sleep 8; shot loads_5_link_done
@@ -70,11 +72,11 @@ else
     adb shell svc wifi disable; sleep 1; tap "Download on Wi-Fi only"; sleep 5; shot loads_10_wait; tap "Download on Wi-Fi only"; adb shell svc wifi enable
     adb shell "input keyevent HOME"; sleep 1; adb shell am start -n "$PKG/$A.DownloaderActivity" --ez paste true >/dev/null; sleep 4; shot loads_11_own; back; sleep 2; shot loads_12_left
   else
-    open downloads 9; adb shell input tap 280 1330; sleep 14; shot loads2_2; still 1
+    open downloads 9; adb shell input tap 265 1085; sleep 14; shot loads2_2; still 1
     for l in ring graph ticket race; do theme $M $l; open downloads 9; shot loads2_$l; done
     theme 0; open downloads 7; adb shell settings put system accelerometer_rotation 0; adb shell settings put system user_rotation 1; sleep 4; shot loads2_land
   fi
-  grep PEERS seed.log | tail -2; grep ALERT seed.log | tail -2
+  grep PEERS seed.log | tail -2; grep ALERT seed.log | tail -2; kill $WEB $SEED
 fi
 echo "CRASHES:"; adb logcat -d -b crash | tail -60
 adb logcat -d -v brief | grep -iE "ANR in|FATAL|nexplay.*died" | tail -10
