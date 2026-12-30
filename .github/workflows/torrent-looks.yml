@@ -13,7 +13,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: acbfdd5ba49651825aa5b4bdf5fb85b35e1abaca
+          ref: e1a84c20851c6c59339a16f4146ea6e98ea66f17
           persist-credentials: false
       - uses: actions/setup-java@v4
         with:
@@ -35,7 +35,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [dark, light, te]
+        part: [dark, light, te, finish, finish2]
     steps:
       - uses: actions/checkout@v4
         with:

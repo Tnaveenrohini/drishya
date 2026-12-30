@@ -58,7 +58,8 @@ if [[ "$PART" = finish* ]]; then
   t 246 1563 15; [ "$PART" = finish ] && t 869 1891 5; t 869 2070 1
   for z in 1 2 3; do sleep 2; shot f$z; done; sleep 6; shot f4; seedlog
   echo "NOTE"; adb shell cat $D/shared_prefs/nexplay_crash_diagnostics.xml; echo; echo "EXIT"; adb shell dumpsys activity exit-info $PKG | head -40
-  echo "LOG"; adb logcat -d -v brief | grep -iE "AndroidRuntime|DEBUG  |NexTorrent|FATAL|lowmemory|nexplay.*died|libtorrent|Exception|System.err" | tail -80
+  adb shell ls -la "/sdcard/Movies/Filmi\ Play"
+  echo "LOG"; adb logcat -d -v brief | grep -iE "AndroidRuntime|DEBUG  |NexTorrent|FATAL|nexplay.*died" | tail -80
 elif [ "$PART" = te ]; then
   t 240 1725 14; shot 1_popcorn; seedlog
   page ring; t 240 1629 12; shot 2_ring; page graph; t 840 1644 12; shot 3_graph; page ticket; t 876 1254 12; shot 4_ticket; page race; t 240 1791 12; shot 5_race; seedlog
