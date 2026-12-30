@@ -13,4 +13,4 @@ Wait for the owner to say "update" before merging or releasing anything.
 | Fix: the app closed when a torrent finished while another was downloading | PR #24 | Ready; crash reproduced, then gone |
 | Videos icon no longer cut off at the top while it opens | PR #24 | Ready |
 | One Downloads page (Downloads tab and Downloader joined) | [Design](https://claude.ai/artifact/Y7SwcZXLbL7HmGbxRfanH4) | Design approved; code not started |
-| New look for all the other pages (Videos, Music, player, Me, settings, private folder, first open) | [Design](https://claude.ai/artifact/AdEBBhJDg6Vd1RHZ7H5pt7) | Design made; waiting for the owner to approve it; code not started |
+| New look for all the other pages (Videos, Music, player, Me, settings, private folder, first open) | [Design](https://claude.ai/artifact/AdEBBhJDg6Vd1RHZ7H5pt7) | Design made; 10 other looks for all pages also made ([10 looks](https://claude.ai/artifact/Ee8AekidLF37dm5HGkMoqL)); waiting for the owner to pick; code not started |
