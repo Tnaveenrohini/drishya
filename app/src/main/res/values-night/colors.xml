@@ -1,16 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- Filmi Gold (dark) -->
-    <color name="bg">#0E0D12</color>
-    <color name="surface">#1A1820</color>
-    <color name="surface2">#26232E</color>
-    <color name="line">#34303D</color>
-    <color name="text">#F6F1E7</color>
-    <color name="muted">#ABA5B5</color>
-    <color name="accent">#F5B83D</color>
-    <color name="accent_soft">#33F5B83D</color>
-    <color name="accent_light">#FFD27A</color>
+    <color name="bg">#08090D</color>
+    <color name="surface">#15171F</color>
+    <color name="surface2">#1E212B</color>
+    <color name="line">#2C303C</color>
+    <color name="text">#FFFFFF</color>
+    <color name="muted">#A9ADBA</color>
+    <color name="accent">#FFC53D</color>
+    <color name="accent_soft">#33FFC53D</color>
+    <color name="accent_light">#FFD97A</color>
     <color name="on_accent">#1A1306</color>
-    <color name="music_scrim_top">#B30E0D12</color>
-    <color name="music_scrim_mid">#E60E0D12</color>
+    <color name="music_scrim_top">#B308090D</color>
+    <color name="music_scrim_mid">#E608090D</color>
 </resources>

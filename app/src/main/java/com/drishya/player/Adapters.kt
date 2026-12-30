@@ -28,17 +28,12 @@ class VideoRowAdapter(
     private val onClick: (Int) -> Unit,
     private val onLongClick: (Int) -> Unit,
     private val onMore: (Int) -> Unit,
-    private val homeCard: Boolean = false,
+    private val words: List<String> = emptyList(),
 ) : RecyclerView.Adapter<VideoRowAdapter.VH>() {
-
-    private val dateFormat = DateFormat.getDateInstance(DateFormat.LONG)
 
     class VH(v: View) : RecyclerView.ViewHolder(v) {
         val thumb: ImageView = v.findViewById(R.id.thumb)
-        val badge: TextView = v.findViewById(R.id.badge)
-        val duration: TextView = v.findViewById(R.id.duration)
-        val bar: View = v.findViewById(R.id.resume_bar)
-        val track: View = v.findViewById(R.id.resume_track)
+        val bar: ThinBar = v.findViewById(R.id.resume_bar)
         val name: TextView = v.findViewById(R.id.video_name)
         val meta: TextView = v.findViewById(R.id.video_meta)
         val more: ImageButton = v.findViewById(R.id.item_more)
@@ -47,21 +42,6 @@ class VideoRowAdapter(
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): VH {
         val row = LayoutInflater.from(parent.context).inflate(R.layout.item_video_row, parent, false)
-        if (homeCard) {
-            val scale = row.resources.displayMetrics.density
-            fun dp(v: Int) = (v * scale + .5f).toInt()
-            row.layoutParams = (row.layoutParams as RecyclerView.LayoutParams).apply {
-                marginStart = dp(16)
-                marginEnd = dp(16)
-                topMargin = dp(3)
-                bottomMargin = dp(3)
-            }
-            row.setBackgroundResource(R.drawable.bg_home_video_card)
-            val ripple = row.context.obtainStyledAttributes(intArrayOf(android.R.attr.selectableItemBackground))
-            row.foreground = ripple.getDrawable(0)
-            ripple.recycle()
-            row.setPaddingRelative(dp(10), dp(8), dp(4), dp(8))
-        }
         val vh = VH(row)
         vh.thumb.clipToOutline = true
         // Hold the thumbnail for a short moving preview; a tap still opens the video.
@@ -69,13 +49,6 @@ class VideoRowAdapter(
         PreviewPeek.attach(vh.thumb) {
             if (selecting()) { vh.itemView.performLongClick(); null }
             else videos.getOrNull(vh.bindingAdapterPosition)
-        }
-        if (homeCard) {
-            (vh.thumb.parent as View).layoutParams = (vh.thumb.parent as View).layoutParams.apply {
-                val scale = row.resources.displayMetrics.density
-                width = (87 * scale + .5f).toInt()
-                height = (54 * scale + .5f).toInt()
-            }
         }
         return vh
     }
@@ -88,21 +61,18 @@ class VideoRowAdapter(
         h.itemView.translationX = 0f
         val v = videos[position]
         val key = v.uri.toString()
-        h.name.text = v.title
-        h.duration.text = formatTime(v.durationMs)
-        h.meta.text = listOf(v.quality.orEmpty(), formatSize(v.sizeBytes), if (homeCard) "" else v.folder)
-            .filter { it.isNotEmpty() }.joinToString(" · ")
-        h.badge.visibility = if (isNew(v)) View.VISIBLE else View.GONE
-        val saved = resume.getLong(key, 0L)
-        if (saved > 5000 && v.durationMs > 0) {
-            h.bar.visibility = View.VISIBLE
-            h.bar.pivotX = 0f
-            h.bar.scaleX = (saved.toFloat() / v.durationMs).coerceIn(0.02f, 1f)
-            h.track.visibility = View.VISIBLE
-        } else {
-            h.bar.visibility = View.GONE
-            h.track.visibility = View.GONE
+        val c = h.itemView.context
+        h.name.text = VideoPages.marked(v.title, words, Neo.pink(c))
+        val meta = listOf(v.quality.orEmpty(), if (v.durationMs > 0) formatTime(v.durationMs) else "", formatSize(v.sizeBytes)).filter { it.isNotEmpty() }.joinToString(" · ")
+        h.meta.text = if (!isNew(v)) meta else android.text.SpannableStringBuilder(c.getString(R.string.pg_new)).apply {
+            setSpan(android.text.style.ForegroundColorSpan(Neo.yellow(c)), 0, length, 0)
+            append(" · $meta")
         }
+        val saved = resume.getLong(key, 0L)
+        val part = saved > 5000 && v.durationMs > 0
+        h.bar.visibility = if (part) View.VISIBLE else View.GONE
+        if (part) h.bar.part = saved.toFloat() / v.durationMs
+        h.more.contentDescription = c.getString(R.string.more) + ", " + v.title
         Glide.with(h.thumb).load(v.uri).centerCrop().placeholder(R.drawable.bg_thumb).into(h.thumb)
 
         if (selecting()) {
@@ -227,8 +197,8 @@ class QueueAdapter(
         val isCurrent = position == current
         h.title.text = it.title
         h.title.setTextColor(if (isCurrent) UiColors.accent(h.itemView.context) else UiColors.text(h.itemView.context))
-        h.title.setTypeface(null, if (isCurrent) Typeface.BOLD else Typeface.NORMAL)
-        h.sub.text = if (isCurrent) "▶  $nowPlaying" else it.sub
+        h.title.typeface = Fonts.body(h.itemView.context, 600)
+        h.sub.text = if (isCurrent) nowPlaying else it.sub
         if (it.uri.scheme == "content" || it.uri.scheme == "file") {
             Glide.with(h.thumb).load(it.uri).centerCrop().placeholder(R.drawable.bg_thumb).into(h.thumb)
         } else {
@@ -236,22 +206,6 @@ class QueueAdapter(
             h.thumb.setImageDrawable(null)
         }
         h.itemView.setOnClickListener { onClick(h.bindingAdapterPosition) }
-    }
-}
-
-/** Width, height lo chinnadhi tisukuni square ga untundi (max 340dp) — music cover kosam. */
-class SquareFrameLayout @JvmOverloads constructor(
-    context: Context,
-    attrs: AttributeSet? = null,
-) : FrameLayout(context, attrs) {
-    override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
-        val w = MeasureSpec.getSize(widthMeasureSpec)
-        val h = MeasureSpec.getSize(heightMeasureSpec)
-        val max = (340 * resources.displayMetrics.density).toInt()
-        var size = if (h > 0) minOf(w, h) else w
-        size = minOf(size, max)
-        val spec = MeasureSpec.makeMeasureSpec(size, MeasureSpec.EXACTLY)
-        super.onMeasure(spec, spec)
     }
 }
 
@@ -488,27 +442,6 @@ class ShelfAdapter(
     }
 }
 
-/** List lo chinna section heading ("All videos"). */
-class SectionTitleAdapter(private val title: String, private val small: Boolean = false) : RecyclerView.Adapter<RecyclerView.ViewHolder>() {
-    override fun onCreateViewHolder(parent: ViewGroup, viewType: Int) =
-        object : RecyclerView.ViewHolder(
-            LayoutInflater.from(parent.context).inflate(R.layout.item_section_title, parent, false)
-        ) {}
-
-    override fun getItemCount() = 1
-
-    override fun onBindViewHolder(h: RecyclerView.ViewHolder, position: Int) {
-        (h.itemView as TextView).apply {
-            text = title
-            if (small) {  // design: "VIDEOS · 3" in small spaced capitals
-                textSize = 12f
-                letterSpacing = 0.1f
-                setTextColor(UiColors.muted(context))
-            }
-        }
-    }
-}
-
 // ---------------------------------------------------------------- Home 1A: full-bleed hero carousel
 
 class HeroAdapter(
@@ -639,214 +572,13 @@ class QuickLinksAdapter(
 }
 
 
-/** Music list paina "Shuffle all" pedda button. */
-class ShuffleHeaderAdapter(private val label: String, private val onClick: () -> Unit) :
-    RecyclerView.Adapter<RecyclerView.ViewHolder>() {
-    override fun onCreateViewHolder(parent: ViewGroup, viewType: Int) =
-        object : RecyclerView.ViewHolder(
-            LayoutInflater.from(parent.context).inflate(R.layout.item_shuffle_header, parent, false)
-        ) {}
-
-    override fun getItemCount() = 1
-
-    override fun onBindViewHolder(h: RecyclerView.ViewHolder, position: Int) {
-        val b = h.itemView.findViewById<TextView>(R.id.shuffle_btn)
-        b.text = label
-        b.setOnClickListener { onClick() }
-    }
-}
-
 // ---------------------------------------------------------------- Candy "Me" page
 
-data class MeTile(val label: String, val icon: Int, val onClick: () -> Unit)
 data class MeRow(
     val label: String, val icon: Int, val value: String = "", val toggle: Boolean? = null,
     val segments: List<String> = emptyList(), val segIndex: Int = -1, val onSegment: ((Int) -> Unit)? = null,
     val onClick: (() -> Unit)? = null,
 )
-data class MeGroup(val title: String, val rows: List<MeRow>)
-
-/** Profile card, 4 quick tiles, then grouped settings cards (label · value › or a switch). */
-class MeAdapter(
-    private val name: String,
-    private val sub: String,
-    private val tiles: List<MeTile>,
-    private val groups: List<MeGroup>,
-) : RecyclerView.Adapter<RecyclerView.ViewHolder>() {
-
-    override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): RecyclerView.ViewHolder {
-        val col = android.widget.LinearLayout(parent.context)
-        col.orientation = android.widget.LinearLayout.VERTICAL
-        col.layoutParams = RecyclerView.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
-        return object : RecyclerView.ViewHolder(col) {}
-    }
-
-    override fun getItemCount() = 1
-
-    override fun onBindViewHolder(h: RecyclerView.ViewHolder, position: Int) {
-        val col = h.itemView as android.widget.LinearLayout
-        val c = col.context
-        val d = c.resources.displayMetrics.density
-        fun dp(v: Int) = (v * d).toInt()
-        val text = UiColors.text(c)
-        val muted = UiColors.muted(c)
-        val accent = UiColors.accent(c)
-        val onAccent = UiColors.onAccent(c)
-        fun drawable(id: Int) = androidx.core.content.ContextCompat.getDrawable(c, id)
-        col.removeAllViews()
-        col.setPadding(dp(20), dp(4), dp(20), dp(12))
-
-        // Design: a plain "Me" heading and one line under it
-        col.addView(Afterlight.text(c, name, 26f, text, true).apply { letterSpacing = -.02f })
-        col.addView(Afterlight.text(c, sub, 13f, muted).apply { setPadding(0, dp(2), 0, 0) })
-
-        // Settings groups
-        groups.forEach { g ->
-            col.addView(TextView(c).apply {
-                this.text = g.title.uppercase(); textSize = 12f; letterSpacing = .1f
-                setTypeface(null, Typeface.BOLD); setTextColor(muted)
-            }, android.widget.LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
-                topMargin = dp(20); bottomMargin = dp(8)
-            })
-            val box = android.widget.LinearLayout(c).apply {
-                orientation = android.widget.LinearLayout.VERTICAL
-                background = android.graphics.drawable.GradientDrawable().apply {
-                    setColor(UiColors.surface(c)); setStroke(dp(1), UiColors.line(c)); cornerRadius = dp(20).toFloat()
-                }
-                clipToOutline = true
-            }
-            g.rows.forEachIndexed { i, r ->
-                if (i > 0) box.addView(View(c).apply { setBackgroundColor(UiColors.line(c)) },
-                    android.widget.LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(1)))
-                if (r.segments.isNotEmpty()) {
-                    // Design: "Theme" with Dark / Light / System side by side
-                    val seg = android.widget.LinearLayout(c).apply {
-                        orientation = android.widget.LinearLayout.VERTICAL
-                        setPadding(dp(16), dp(14), dp(16), dp(14))
-                    }
-                    seg.addView(TextView(c).apply { this.text = r.label; textSize = 15f; setTypeface(null, Typeface.BOLD); setTextColor(text) })
-                    val group = android.widget.LinearLayout(c).apply {
-                        setPadding(dp(4), dp(4), dp(4), dp(4))
-                        background = android.graphics.drawable.GradientDrawable().apply { setColor(UiColors.background(c)); cornerRadius = dp(14).toFloat() }
-                    }
-                    r.segments.forEachIndexed { k, name ->
-                        val on = k == r.segIndex
-                        group.addView(TextView(c).apply {
-                            this.text = name; textSize = 14f; setTypeface(null, Typeface.BOLD)
-                            gravity = android.view.Gravity.CENTER
-                            setTextColor(if (on) onAccent else text)
-                            background = if (on) android.graphics.drawable.GradientDrawable().apply { setColor(accent); cornerRadius = dp(10).toFloat() } else null
-                            isFocusable = true
-                            isSelected = on
-                            setOnClickListener { if (!on) r.onSegment?.invoke(k) }
-                        }, android.widget.LinearLayout.LayoutParams(0, dp(40), 1f).apply { if (k > 0) marginStart = dp(4) })
-                    }
-                    seg.addView(group, android.widget.LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, -2).apply { topMargin = dp(10) })
-                    box.addView(seg)
-                    return@forEachIndexed
-                }
-                val row = android.widget.LinearLayout(c).apply {
-                    orientation = android.widget.LinearLayout.HORIZONTAL
-                    gravity = android.view.Gravity.CENTER_VERTICAL
-                    minimumHeight = dp(62)
-                    setPadding(dp(16), dp(10), dp(16), dp(10))
-                    r.onClick?.let { action ->
-                        background = drawable(R.drawable.bg_row_ripple)
-                        isFocusable = true
-                        setOnClickListener { action() }
-                    }
-                }
-                row.addView(ImageView(c).apply {
-                    setImageResource(r.icon)
-                    imageTintList = android.content.res.ColorStateList.valueOf(text)
-                    background = android.graphics.drawable.GradientDrawable().apply { setColor(UiColors.surface2(c)); cornerRadius = dp(12).toFloat() }
-                    setPadding(dp(9), dp(9), dp(9), dp(9))
-                    importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
-                }, android.widget.LinearLayout.LayoutParams(dp(36), dp(36)).apply {
-                    marginEnd = dp(14)
-                })
-                val copy = android.widget.LinearLayout(c).apply {
-                    orientation = android.widget.LinearLayout.VERTICAL
-                }
-                copy.addView(TextView(c).apply {
-                    this.text = r.label; textSize = 15f
-                    setTypeface(null, Typeface.BOLD); setTextColor(text)
-                })
-                if (r.value.isNotEmpty()) copy.addView(TextView(c).apply {
-                    this.text = r.value; textSize = 12f; setTextColor(muted)
-                    setPadding(0, dp(3), 0, 0)
-                })
-                row.addView(copy, android.widget.LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
-                if (r.toggle != null) {
-                    val on = r.toggle == true
-                    val track = android.widget.FrameLayout(c).apply {
-                        background = drawable(if (on) R.drawable.bg_switch_on else R.drawable.bg_switch_off)
-                        setPadding(dp(3), dp(3), dp(3), dp(3))
-                    }
-                    track.addView(View(c).apply { background = drawable(R.drawable.bg_switch_knob) },
-                        android.widget.FrameLayout.LayoutParams(dp(22), dp(22),
-                            if (on) android.view.Gravity.END else android.view.Gravity.START))
-                    row.addView(track, android.widget.LinearLayout.LayoutParams(dp(48), dp(28)).apply {
-                        marginStart = dp(12)
-                    })
-                } else if (r.onClick != null) {
-                    row.addView(ImageView(c).apply {
-                        setImageResource(R.drawable.ic_chevron_down)
-                        rotation = -90f
-                        imageTintList = android.content.res.ColorStateList.valueOf(muted)
-                        importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
-                    }, android.widget.LinearLayout.LayoutParams(dp(16), dp(16)).apply { marginStart = dp(12) })
-                }
-                box.addView(row, android.widget.LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
-            }
-            col.addView(box)
-        }
-        // Four balanced touch targets; keep complete labels in every locale.
-        val config = c.resources.configuration
-        val columns = if (config.screenWidthDp / config.fontScale.coerceAtLeast(1f) < 342) 2 else 4
-        if (tiles.isNotEmpty() && false) tiles.chunked(columns).forEachIndexed { rowIndex, shortcuts ->
-            val tileRow = android.widget.LinearLayout(c).apply {
-                orientation = android.widget.LinearLayout.HORIZONTAL
-            }
-            shortcuts.forEachIndexed { i, t ->
-                val tile = android.widget.LinearLayout(c).apply {
-                    orientation = android.widget.LinearLayout.VERTICAL
-                    gravity = android.view.Gravity.CENTER
-                    background = drawable(R.drawable.bg_tile)
-                    foreground = drawable(android.R.drawable.list_selector_background)
-                    isFocusable = true
-                    contentDescription = t.label
-                    setOnClickListener { t.onClick() }
-                }
-                tile.addView(ImageView(c).apply {
-                    setImageResource(t.icon)
-                    imageTintList = android.content.res.ColorStateList.valueOf(UiColors.icon(c))
-                    background = drawable(R.drawable.bg_command_tile)
-                    setPadding(dp(7), dp(7), dp(7), dp(7))
-                    importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
-                }, android.widget.LinearLayout.LayoutParams(dp(34), dp(34)))
-                tile.addView(TextView(c).apply {
-                    this.text = t.label; textSize = 12f
-                    setTypeface(null, Typeface.BOLD); setTextColor(text)
-                    gravity = android.view.Gravity.CENTER
-                    maxLines = 2
-                    ellipsize = android.text.TextUtils.TruncateAt.END
-                    importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
-                    setPadding(dp(3), 0, dp(3), 0)
-                }, android.widget.LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
-                    topMargin = dp(6)
-                })
-                val lp = android.widget.LinearLayout.LayoutParams(0, dp(90), 1f)
-                if (i > 0) lp.marginStart = dp(7)
-                tileRow.addView(tile, lp)
-            }
-            col.addView(tileRow, android.widget.LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT,
-            ).apply { topMargin = dp(if (rowIndex == 0) 14 else 7) })
-        }
-    }
-}
-
 // ---------------------------------------------------------------- Home B: Poster Wall
 
 /** Big banner: the last unfinished (or newest) video with Resume and Info. */
@@ -885,50 +617,6 @@ class BannerAdapter(
         v.findViewById<View>(R.id.bn_card).setOnClickListener { onPlay() }
         v.findViewById<View>(R.id.bn_resume).setOnClickListener { onPlay() }
         v.findViewById<View>(R.id.bn_info).setOnClickListener { onInfo() }
-    }
-}
-
-/** Section heading with an optional action on the right ("Recently added · See all"). */
-class SectionAdapter(
-    private val title: String,
-    private val action: String?,
-    private val mutedAction: Boolean = false,
-    private val onAction: () -> Unit,
-) : RecyclerView.Adapter<RecyclerView.ViewHolder>() {
-    override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): RecyclerView.ViewHolder {
-        val c = parent.context
-        val d = c.resources.displayMetrics.density
-        val row = android.widget.LinearLayout(c)
-        row.orientation = android.widget.LinearLayout.HORIZONTAL
-        row.gravity = android.view.Gravity.CENTER_VERTICAL
-        row.setPadding((20 * d).toInt(), (22 * d).toInt(), (12 * d).toInt(), (4 * d).toInt())
-        row.layoutParams = RecyclerView.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
-        row.addView(TextView(c).apply {
-            textSize = 19f
-            typeface = Fonts.heading(c)
-            setTextColor(UiColors.text(c))
-            maxLines = 1
-        }, android.widget.LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
-        row.addView(TextView(c).apply {
-            textSize = 13f
-            setTypeface(null, Typeface.BOLD)
-            setTextColor(UiColors.accent(c))
-            setPadding((8 * d).toInt(), (6 * d).toInt(), (8 * d).toInt(), (6 * d).toInt())
-        })
-        return object : RecyclerView.ViewHolder(row) {}
-    }
-
-    override fun getItemCount() = 1
-
-    override fun onBindViewHolder(h: RecyclerView.ViewHolder, position: Int) {
-        val row = h.itemView as android.widget.LinearLayout
-        (row.getChildAt(0) as TextView).text = title
-        val a = row.getChildAt(1) as TextView
-        a.text = action ?: ""
-        a.visibility = if (action == null) View.GONE else View.VISIBLE
-        a.setTextColor(if (mutedAction) UiColors.muted(a.context) else UiColors.accent(a.context))
-        a.setTypeface(null, if (mutedAction) Typeface.NORMAL else Typeface.BOLD)
-        a.setOnClickListener { onAction() }
     }
 }
 
@@ -1084,75 +772,6 @@ class SongContinueAdapter(
 }
 
 
-/** Folders tab: "248 videos in 9 folders · 38.4 GB" with a bar showing which folders use the space. */
-class FolderSummaryAdapter(
-    private val videos: Int,
-    private val folders: Int,
-    private val totalBytes: Long,
-    private val top: List<Pair<String, Long>>,
-) : RecyclerView.Adapter<RecyclerView.ViewHolder>() {
-    override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): RecyclerView.ViewHolder {
-        val c = parent.context
-        val d = c.resources.displayMetrics.density
-        fun dp(v: Int) = (v * d + .5f).toInt()
-        val outer = android.widget.FrameLayout(c).apply {
-            layoutParams = RecyclerView.LayoutParams(-1, -2)
-            setPadding(dp(16), dp(4), dp(16), dp(6))
-        }
-        val card = android.widget.LinearLayout(c).apply {
-            orientation = android.widget.LinearLayout.VERTICAL
-            setPadding(dp(16), dp(14), dp(16), dp(14))
-            setBackgroundResource(R.drawable.bg_home_video_card)
-        }
-        outer.addView(card, android.widget.FrameLayout.LayoutParams(-1, -2))
-        return object : RecyclerView.ViewHolder(outer) {}
-    }
-
-    override fun getItemCount() = 1
-
-    override fun onBindViewHolder(h: RecyclerView.ViewHolder, position: Int) {
-        val c = h.itemView.context
-        val d = c.resources.displayMetrics.density
-        fun dp(v: Int) = (v * d + .5f).toInt()
-        val card = (h.itemView as ViewGroup).getChildAt(0) as android.widget.LinearLayout
-        card.removeAllViews()
-        val head = android.widget.LinearLayout(c).apply { gravity = android.view.Gravity.CENTER_VERTICAL }
-        head.addView(TextView(c).apply {
-            text = c.getString(R.string.folders_summary, videos, folders)
-            textSize = 15f; setTypeface(null, Typeface.BOLD); setTextColor(UiColors.text(c))
-        }, android.widget.LinearLayout.LayoutParams(0, -2, 1f))
-        head.addView(TextView(c).apply {
-            text = formatSize(totalBytes); textSize = 13f; setTextColor(UiColors.muted(c))
-        })
-        card.addView(head)
-        val colours = intArrayOf(UiColors.accent(c), 0xFF5D86F2.toInt(), 0xFF3FB950.toInt())
-        val bar = android.widget.LinearLayout(c).apply { clipToOutline = true; background = android.graphics.drawable.GradientDrawable().apply { cornerRadius = dp(4).toFloat() } }
-        val legend = android.widget.LinearLayout(c).apply { gravity = android.view.Gravity.CENTER_VERTICAL }
-        var used = 0L
-        top.take(3).forEachIndexed { i, (name, bytes) ->
-            used += bytes
-            bar.addView(View(c).apply { setBackgroundColor(colours[i]) },
-                android.widget.LinearLayout.LayoutParams(0, -1, bytes.toFloat().coerceAtLeast(1f)).apply { marginEnd = dp(3) })
-            legend.addView(View(c).apply {
-                background = android.graphics.drawable.GradientDrawable().apply { shape = android.graphics.drawable.GradientDrawable.OVAL; setColor(colours[i]) }
-            }, android.widget.LinearLayout.LayoutParams(dp(8), dp(8)).apply { marginEnd = dp(5) })
-            legend.addView(TextView(c).apply {
-                text = name; textSize = 12f; setTextColor(UiColors.muted(c)); maxLines = 1
-                ellipsize = android.text.TextUtils.TruncateAt.END; maxWidth = dp(92)
-            }, android.widget.LinearLayout.LayoutParams(-2, -2).apply { marginEnd = dp(12) })
-        }
-        val rest = (totalBytes - used).coerceAtLeast(0L)
-        if (rest > 0) {
-            bar.addView(View(c).apply { setBackgroundColor(UiColors.line(c)) },
-                android.widget.LinearLayout.LayoutParams(0, -1, rest.toFloat()))
-            legend.addView(TextView(c).apply { text = c.getString(R.string.other_folders); textSize = 12f; setTextColor(UiColors.muted(c)) })
-        }
-        card.addView(bar, android.widget.LinearLayout.LayoutParams(-1, dp(8)).apply { topMargin = dp(10) })
-        card.addView(legend, android.widget.LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(8) })
-        h.itemView.contentDescription = c.getString(R.string.folders_summary, videos, folders) + ", " + formatSize(totalBytes)
-    }
-}
-
 
 /** Folders tab rows, as in the design: the tile colour follows the folder kind. */
 class FolderRowAdapter(private val rows: List<Row>) : RecyclerView.Adapter<FolderRowAdapter.VH>() {
@@ -1193,139 +812,3 @@ class FolderRowAdapter(private val rows: List<Row>) : RecyclerView.Adapter<Folde
 }
 
 
-/** Playlists page, as designed: a Favourites card, a two-column grid of playlists, and a dashed "New playlist" button. */
-class PlaylistsPageAdapter(
-    private val favCount: Int,
-    private val favSub: String,
-    private val lists: List<PlaylistCard>,
-    private val onFavourites: () -> Unit,
-    private val onNew: () -> Unit,
-) : RecyclerView.Adapter<RecyclerView.ViewHolder>() {
-    data class PlaylistCard(val name: String, val sub: String, val thumbs: List<Uri>, val onClick: () -> Unit, val onLongClick: () -> Unit)
-
-    private val rows get() = (lists.size + 1) / 2
-    override fun getItemCount() = 3 + rows  // favourites, header, grid rows, new button
-    override fun getItemViewType(position: Int) = when {
-        position == 0 -> 0
-        position == 1 -> 1
-        position == itemCount - 1 -> 3
-        else -> 2
-    }
-
-    private fun dp(c: Context, v: Int) = (v * c.resources.displayMetrics.density + .5f).toInt()
-
-    override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): RecyclerView.ViewHolder {
-        val c = parent.context
-        val v: View = when (viewType) {
-            0 -> android.widget.LinearLayout(c).apply {
-                gravity = android.view.Gravity.CENTER_VERTICAL
-                setBackgroundResource(R.drawable.bg_fav_card)
-                setPadding(dp(c, 14), dp(c, 14), dp(c, 10), dp(c, 14))
-                isFocusable = true
-                foreground = c.obtainStyledAttributes(intArrayOf(android.R.attr.selectableItemBackground)).let { a -> a.getDrawable(0).also { a.recycle() } }
-                addView(ImageView(c).apply {
-                    setImageResource(R.drawable.ic_star)
-                    imageTintList = android.content.res.ColorStateList.valueOf(UiColors.onAccent(c))
-                    background = android.graphics.drawable.GradientDrawable().apply { setColor(UiColors.accent(c)); cornerRadius = dp(c, 16).toFloat() }
-                    setPadding(dp(c, 14), dp(c, 14), dp(c, 14), dp(c, 14))
-                }, android.widget.LinearLayout.LayoutParams(dp(c, 52), dp(c, 52)))
-                addView(android.widget.LinearLayout(c).apply {
-                    orientation = android.widget.LinearLayout.VERTICAL
-                    addView(TextView(c).apply { textSize = 16f; setTypeface(null, Typeface.BOLD); setTextColor(UiColors.text(c)) })
-                    addView(TextView(c).apply { textSize = 13f; setTextColor(UiColors.muted(c)); setPadding(0, dp(c, 2), 0, 0) })
-                }, android.widget.LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = dp(c, 14) })
-                addView(ImageView(c).apply {
-                    setImageResource(R.drawable.ic_chevron_down); rotation = -90f
-                    imageTintList = android.content.res.ColorStateList.valueOf(UiColors.muted(c))
-                }, android.widget.LinearLayout.LayoutParams(dp(c, 18), dp(c, 18)))
-            }.let { card -> android.widget.FrameLayout(c).apply { setPadding(dp(c, 16), dp(c, 4), dp(c, 16), 0); addView(card) } }
-            1 -> android.widget.LinearLayout(c).apply {
-                gravity = android.view.Gravity.BOTTOM
-                setPadding(dp(c, 20), dp(c, 20), dp(c, 20), dp(c, 10))
-                addView(TextView(c).apply { textSize = 19f; typeface = Fonts.heading(c); setTextColor(UiColors.text(c)) },
-                    android.widget.LinearLayout.LayoutParams(0, -2, 1f))
-                addView(TextView(c).apply { textSize = 13f; setTextColor(UiColors.muted(c)) })
-            }
-            3 -> android.widget.FrameLayout(c).apply {
-                setPadding(dp(c, 16), dp(c, 14), dp(c, 16), dp(c, 12))
-                addView(TextView(c).apply {
-                    gravity = android.view.Gravity.CENTER
-                    textSize = 15f; setTypeface(null, Typeface.BOLD); setTextColor(UiColors.text(c))
-                    setBackgroundResource(R.drawable.bg_dashed_button)
-                    text = "+  " + c.getString(R.string.new_playlist)
-                    isFocusable = true
-                }, android.widget.FrameLayout.LayoutParams(-1, dp(c, 52)))
-            }
-            else -> android.widget.LinearLayout(c).apply { setPadding(dp(c, 16), 0, dp(c, 4), dp(c, 12)) }
-        }
-        v.layoutParams = RecyclerView.LayoutParams(-1, -2)
-        return object : RecyclerView.ViewHolder(v) {}
-    }
-
-    private fun card(c: Context, p: PlaylistCard): View {
-        val box = android.widget.LinearLayout(c).apply {
-            orientation = android.widget.LinearLayout.VERTICAL
-            setBackgroundResource(R.drawable.bg_home_video_card)
-            setPadding(dp(c, 10), dp(c, 10), dp(c, 10), dp(c, 10))
-            isFocusable = true
-            contentDescription = p.name + ", " + p.sub
-            setOnClickListener { p.onClick() }
-            setOnLongClickListener { p.onLongClick(); true }
-        }
-        val mosaic = android.widget.GridLayout(c).apply {
-            columnCount = 2; rowCount = 2
-            clipToOutline = true
-            background = android.graphics.drawable.GradientDrawable().apply { setColor(UiColors.surface2(c)); cornerRadius = dp(c, 14).toFloat() }
-        }
-        box.addView(mosaic, android.widget.LinearLayout.LayoutParams(-1, -2))
-        mosaic.post {
-            val w = mosaic.width
-            if (w <= 0) return@post
-            val cellW = (w - dp(c, 2)) / 2
-            val cellH = (w * 10 / 16 - dp(c, 2)) / 2
-            for (i in 0 until 4) {
-                val iv = ImageView(c).apply { scaleType = ImageView.ScaleType.CENTER_CROP; setBackgroundColor(UiColors.surface2(c)) }
-                mosaic.addView(iv, android.widget.GridLayout.LayoutParams().apply {
-                    width = cellW; height = cellH
-                    setMargins(if (i % 2 == 1) dp(c, 2) else 0, if (i >= 2) dp(c, 2) else 0, 0, 0)
-                })
-                p.thumbs.getOrNull(i)?.let { Glide.with(iv).load(it).centerCrop().into(iv) }
-            }
-        }
-        box.addView(TextView(c).apply {
-            text = p.name; textSize = 14f; setTypeface(null, Typeface.BOLD); setTextColor(UiColors.text(c)); maxLines = 1
-            ellipsize = android.text.TextUtils.TruncateAt.END; setPadding(0, dp(c, 8), 0, 0)
-        })
-        box.addView(TextView(c).apply { text = p.sub; textSize = 12f; setTextColor(UiColors.muted(c)); setPadding(0, dp(c, 2), 0, 0) })
-        return box
-    }
-
-    override fun onBindViewHolder(h: RecyclerView.ViewHolder, position: Int) {
-        val c = h.itemView.context
-        when (getItemViewType(position)) {
-            0 -> {
-                val card = (h.itemView as ViewGroup).getChildAt(0) as android.widget.LinearLayout
-                val words = card.getChildAt(1) as android.widget.LinearLayout
-                (words.getChildAt(0) as TextView).setText(R.string.favourites)
-                (words.getChildAt(1) as TextView).text = favSub
-                card.setOnClickListener { onFavourites() }
-            }
-            1 -> {
-                val row = h.itemView as ViewGroup
-                (row.getChildAt(0) as TextView).setText(R.string.my_playlists)
-                (row.getChildAt(1) as TextView).text = lists.size.toString()
-            }
-            3 -> ((h.itemView as ViewGroup).getChildAt(0)).setOnClickListener { onNew() }
-            else -> {
-                val row = h.itemView as android.widget.LinearLayout
-                row.removeAllViews()
-                val i = (position - 2) * 2
-                for (k in 0..1) {
-                    val p = lists.getOrNull(i + k)
-                    val lp = android.widget.LinearLayout.LayoutParams(0, -2, 1f).apply { marginEnd = dp(c, 12) }
-                    row.addView(if (p != null) card(c, p) else View(c), lp)
-                }
-            }
-        }
-    }
-}

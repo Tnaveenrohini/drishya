@@ -101,10 +101,10 @@ class SplashScreenActivity : AppCompatActivity() {
         }
         val words = android.widget.LinearLayout(this).apply { orientation = android.widget.LinearLayout.VERTICAL }
         words.addView(android.widget.TextView(this).apply {
-            setText(R.string.splash_welcome); textSize = 11f; setTextColor(0xFFABA5B5.toInt())
+            setText(R.string.splash_welcome); textSize = 11f; setTextColor(0xFFA9ADBA.toInt())
         })
         words.addView(android.widget.TextView(this).apply {
-            text = last.title; textSize = 14f; setTextColor(0xFFF6F1E7.toInt()); maxLines = 1
+            text = last.title; textSize = 14f; setTextColor(0xFFFFFFFF.toInt()); maxLines = 1
             ellipsize = android.text.TextUtils.TruncateAt.END; typeface = Fonts.body(this@SplashScreenActivity, 700)
         })
         card.addView(words, android.widget.LinearLayout.LayoutParams(0, -2, 1f))

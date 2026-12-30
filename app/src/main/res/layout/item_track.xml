@@ -5,14 +5,14 @@
     android:background="?attr/selectableItemBackground"
     android:gravity="center_vertical"
     android:orientation="horizontal"
-    android:paddingStart="16dp"
-    android:paddingTop="10dp"
-    android:paddingEnd="4dp"
-    android:paddingBottom="10dp">
+    android:paddingStart="20dp"
+    android:paddingTop="6dp"
+    android:paddingEnd="10dp"
+    android:paddingBottom="6dp">
 
     <FrameLayout
-        android:layout_width="68dp"
-        android:layout_height="68dp">
+        android:layout_width="52dp"
+        android:layout_height="52dp">
 
         <ImageView
             android:id="@+id/t_art"
@@ -22,18 +22,12 @@
             android:contentDescription="@null"
             android:scaleType="centerCrop" />
 
-        <com.drishya.player.EqBarsView
-            android:id="@+id/t_eq"
-            android:layout_width="44dp"
-            android:layout_height="30dp"
-            android:layout_gravity="center"
-            android:visibility="gone" />
     </FrameLayout>
 
     <LinearLayout
         android:layout_width="0dp"
         android:layout_height="wrap_content"
-        android:layout_marginStart="16dp"
+        android:layout_marginStart="14dp"
         android:layout_weight="1"
         android:orientation="vertical">
 
@@ -44,18 +38,28 @@
             android:ellipsize="end"
             android:maxLines="1"
             android:textColor="?attr/flikkText"
-            android:textSize="18sp" />
+            android:fontFamily="@font/inter"
+            android:textStyle="bold"
+            android:textSize="16sp" />
 
         <TextView
             android:id="@+id/t_sub"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="4dp"
+            android:layout_marginTop="2dp"
             android:ellipsize="middle"
             android:maxLines="1"
             android:textColor="?attr/flikkMuted"
+            android:fontFamily="@font/inter"
             android:textSize="14sp" />
     </LinearLayout>
+
+    <com.drishya.player.EqBarsView
+        android:id="@+id/t_eq"
+        android:layout_width="26dp"
+        android:layout_height="22dp"
+        android:layout_marginEnd="6dp"
+        android:visibility="gone" />
 
     <ImageButton
         android:id="@+id/t_more"
@@ -65,6 +69,6 @@
         android:contentDescription="@string/more"
         android:padding="11dp"
         android:scaleType="fitCenter"
-        android:src="@drawable/ic_more"
-        android:tint="?attr/flikkIcon" />
+        android:src="@drawable/pi_dots"
+        android:tint="?attr/flikkMuted" />
 </LinearLayout>

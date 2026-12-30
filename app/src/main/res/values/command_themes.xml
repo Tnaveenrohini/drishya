@@ -21,7 +21,7 @@
         <item name="flikkLine">@color/command_line</item>
         <item name="flikkText">@color/command_text</item>
         <item name="flikkMuted">@color/command_muted</item>
-        <item name="flikkIcon">@color/command_accent</item>
+        <item name="flikkIcon">@color/command_text</item>
         <item name="materialAlertDialogTheme">@style/ThemeOverlay.Flikk.CommandDialog</item>
     </style>
     <style name="ThemeOverlay.Flikk.CommandDialog" parent="ThemeOverlay.Flikk.Dialog">
@@ -58,7 +58,7 @@
         <item name="flikkLine">@color/ocean_line</item>
         <item name="flikkText">@color/ocean_text</item>
         <item name="flikkMuted">@color/ocean_muted</item>
-        <item name="flikkIcon">@color/ocean_accent</item>
+        <item name="flikkIcon">@color/ocean_text</item>
         <item name="materialAlertDialogTheme">@style/ThemeOverlay.Flikk.CommandOceanDialog</item>
         <item name="flikkMusicScrimTop">#B3071526</item>
         <item name="flikkMusicScrimMid">#E6071526</item>

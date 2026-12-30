@@ -23,7 +23,7 @@ internal object AccentColour {
 
     data class Choice(val key: String, val swatch: Int, val bright: Int, val onBright: Int, val overlay: Int, val playerOverlay: Int)
 
-    private val gold = Choice(GOLD, 0xFFF5B83D.toInt(), 0xFFF5B83D.toInt(), 0xFF1A1306.toInt(), 0, 0)
+    private val gold = Choice(GOLD, 0xFFFFC53D.toInt(), 0xFFFFC53D.toInt(), 0xFF1A1306.toInt(), 0, 0)
 
     /** Presets first (gold + 7), then 24 hues for "Custom shade". */
     val choices: List<Choice> = listOf(gold) + listOf(

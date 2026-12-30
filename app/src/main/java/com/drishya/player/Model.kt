@@ -190,6 +190,17 @@ object Library {
         writeAll(c, all)
     }
 
+    /** Restore: adds what is missing, keeps everything already here. */
+    fun merge(c: Context, lists: Map<String, List<String>>) {
+        val all = readAll(c)
+        lists.forEach { (k, uris) -> all.getOrPut(k) { mutableListOf() }.let { have -> have += uris.filter { it !in have } } }
+        writeAll(c, all)
+    }
+
+    fun restorePlayed(c: Context, uri: String, at: Long) {
+        if (at > lastPlayed(c, uri)) prefs(c).edit().putLong(PLAYED + uri, at).apply()
+    }
+
     fun isFavourite(c: Context, uri: String) = readAll(c)[FAVOURITES]?.contains(uri) == true
 
     fun toggleFavourite(c: Context, uri: String) {

@@ -29,14 +29,12 @@ import androidx.media3.common.PlaybackParameters
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
-import androidx.media3.ui.DefaultTimeBar
-import androidx.media3.ui.TimeBar
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import java.util.concurrent.Executors
 
-/** Music player screen: blurred album art, queue, Track / Progress pill. */
+/** Music player screen: the reel with its progress ring, lyrics and the queue. */
 @OptIn(UnstableApi::class)
 class MusicActivity : AppCompatActivity() {
 
@@ -44,32 +42,18 @@ class MusicActivity : AppCompatActivity() {
         const val KEY_DUR = "dur"
     }
 
-    private lateinit var bgArt: ImageView
-    private lateinit var smallArt: ImageView
-    private lateinit var bigArt: ImageView
-    private lateinit var vinylBox: View
-    private lateinit var vinylRings: View
-    private lateinit var vinylHole: View
-    private var spin: android.animation.ObjectAnimator? = null
-    private val vinylPrefs by lazy { getSharedPreferences(Prefs.SETTINGS, MODE_PRIVATE) }
-    private lateinit var title: TextView
-    private lateinit var artist: TextView
+    private lateinit var reel: ReelView
+    private lateinit var line: PopcornLine
     private lateinit var bigTitle: TextView
     private lateinit var bigArtist: TextView
-    private lateinit var coverBox: View
     private lateinit var list: RecyclerView
     private lateinit var searchBox: EditText
-    private lateinit var queueBtn: ImageButton
+    private lateinit var queuePanel: View
     private lateinit var pill: TextView
     private lateinit var pos: TextView
     private lateinit var dur: TextView
-    private lateinit var timeBar: DefaultTimeBar
     private lateinit var playBtn: ImageButton
     private lateinit var favBtn: ImageButton
-    private lateinit var eqBars: EqBarsView
-    private lateinit var segTrack: TextView
-    private lateinit var segQueue: TextView
-    private var noArt = true
     private lateinit var shuffleBtn: ImageButton
     private lateinit var repeatBtn: ImageButton
 
@@ -94,9 +78,11 @@ class MusicActivity : AppCompatActivity() {
     private var lyricSong: String? = null
     private var requestedLyricSong: String? = null
     private var lyricLines = emptyList<LocalLrc.Line>()
-    private lateinit var lyricText: TextView
+    private lateinit var lyricList: RecyclerView
+    private lateinit var lyricHint: View
     private lateinit var lyricPanel: View
-    private lateinit var segLyrics: TextView
+    private var lyricNow = -1
+    private var lyricHeld = 0L
     private val lyricFile = registerForActivityResult(androidx.activity.result.contract.ActivityResultContracts.OpenDocument()) { uri ->
         val forSong = requestedLyricSong
         requestedLyricSong = null
@@ -108,21 +94,47 @@ class MusicActivity : AppCompatActivity() {
                 if (!isDestroyed && player?.currentMediaItem?.mediaId == forSong) {
                     lyricSong = forSong
                     lyricLines = parsed
-                    updateAfterlightLyrics()
+                    lyricNow = -2
+                    updateLyrics()
                 }
             }
         }
     }
 
-    private fun updateAfterlightLyrics() {
-        if (!lyricsOpen || !::lyricText.isInitialized) return
+    /** The line being sung is large and violet, and stays in the middle unless the list was just scrolled by hand. */
+    private fun updateLyrics() {
+        if (!lyricsOpen) return
         val p = player
-        val index = if (p?.currentMediaItem?.mediaId == lyricSong) LocalLrc.currentIndex(lyricLines, p?.currentPosition ?: 0L) else -1
-        val text = if (p?.currentMediaItem?.mediaId == lyricSong && lyricLines.isNotEmpty()) {
-            val first = index.coerceAtLeast(0)
-            lyricLines.drop(first).take(3).joinToString("\n\n") { it.text }
-        } else getString(R.string.afterlight_lyric_hint)
-        if (lyricText.text.toString() != text) lyricText.text = text
+        val mine = p?.currentMediaItem?.mediaId == lyricSong && lyricLines.isNotEmpty()
+        lyricList.visibility = if (mine) View.VISIBLE else View.GONE
+        lyricHint.visibility = if (mine) View.GONE else View.VISIBLE
+        if (!mine) { lyricNow = -2; return }
+        val now = LocalLrc.currentIndex(lyricLines, p?.currentPosition ?: 0L)
+        if (now == lyricNow) return
+        lyricNow = now
+        if (lyricList.adapter == null) lyricList.adapter = LyricAdapter()
+        lyricList.adapter?.notifyDataSetChanged()
+        if (android.os.SystemClock.uptimeMillis() - lyricHeld > 4_000L)
+            (lyricList.layoutManager as LinearLayoutManager).scrollToPositionWithOffset(now.coerceAtLeast(0), lyricList.height / 2 - dp(24))
+    }
+
+    private inner class LyricAdapter : RecyclerView.Adapter<RecyclerView.ViewHolder>() {
+        override fun getItemCount() = lyricLines.size
+        override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): RecyclerView.ViewHolder =
+            object : RecyclerView.ViewHolder(Neo.text(parent.context, "", 22f, weight = 700, lines = 0).apply {
+                setPadding(dp(20), dp(8), dp(20), dp(8))
+                layoutParams = RecyclerView.LayoutParams(-1, -2)
+                isFocusable = true
+            }) {}
+        override fun onBindViewHolder(h: RecyclerView.ViewHolder, position: Int) = with(h.itemView as TextView) {
+            val row = lyricLines[position]
+            val on = position == lyricNow
+            text = row.text
+            textSize = if (on) 30f else 22f
+            setTextColor(if (on) Neo.violet(context) else UiColors.muted(context))
+            isSelected = on
+            setOnClickListener { player?.seekTo(row.atMs) }
+        }
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -130,61 +142,52 @@ class MusicActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_music)
         UiKit.fitSystemBars(findViewById<android.view.ViewGroup>(android.R.id.content).getChildAt(0))
-        bgArt = findViewById(R.id.bg_art)
-        smallArt = findViewById(R.id.small_art)
-        bigArt = findViewById(R.id.big_art)
-        title = findViewById(R.id.m_title)
-        artist = findViewById(R.id.m_artist)
+        reel = findViewById(R.id.m_reel)
+        line = findViewById(R.id.m_line)
         bigTitle = findViewById(R.id.big_title)
         bigArtist = findViewById(R.id.big_artist)
-        coverBox = findViewById(R.id.cover_box)
         list = findViewById(R.id.m_list)
         searchBox = findViewById(R.id.m_search_box)
-        queueBtn = findViewById(R.id.m_queue_btn)
+        queuePanel = findViewById(R.id.m_queue_panel)
         pill = findViewById(R.id.m_pill)
         pos = findViewById(R.id.m_pos)
         dur = findViewById(R.id.m_dur)
-        timeBar = findViewById(R.id.m_timebar)
         playBtn = findViewById(R.id.m_play)
         shuffleBtn = findViewById(R.id.m_shuffle)
         repeatBtn = findViewById(R.id.m_repeat)
+        lyricPanel = findViewById(R.id.m_lyric_panel)
+        lyricList = findViewById(R.id.m_lyric_list)
+        lyricHint = findViewById(R.id.m_lyric_hint)
         list.layoutManager = LinearLayoutManager(this)
-        bigArt.clipToOutline = true
-        vinylBox = findViewById(R.id.vinyl_box)
-        vinylRings = findViewById(R.id.vinyl_rings)
-        vinylHole = findViewById(R.id.vinyl_hole)
-        applyVinyl()
-        smallArt.clipToOutline = true
-        title.isSelected = true   // marquee
-        artist.isSelected = true
+        lyricList.layoutManager = LinearLayoutManager(this)
+        lyricList.addOnScrollListener(object : RecyclerView.OnScrollListener() {
+            override fun onScrollStateChanged(rv: RecyclerView, state: Int) {
+                if (state == RecyclerView.SCROLL_STATE_DRAGGING) lyricHeld = android.os.SystemClock.uptimeMillis()
+            }
+        })
+        val violet = Neo.violet(this)
+        line.color = violet
+        playBtn.background = Neo.press(this, null, 38, violet)
+        playBtn.imageTintList = android.content.res.ColorStateList.valueOf(Neo.inkOn(violet))
+        searchBox.background = Neo.box(this, violet, 25)
+        findViewById<View>(R.id.m_upnext).background = Neo.press(this, UiColors.line(this), 30)
+        findViewById<ImageView>(R.id.m_upnext_art).apply { background = Neo.box(context, null, 22, UiColors.surface2(context)); clipToOutline = true }
+        findViewById<ViewGroup>(R.id.m_lyric_open).addView(Neo.pill(this, getString(R.string.afterlight_open_lyrics), UiColors.text(this), UiColors.line(this)) {
+            requestedLyricSong = player?.currentMediaItem?.mediaId
+            if (requestedLyricSong != null) lyricFile.launch(arrayOf("text/*", "application/octet-stream"))
+        })
+        val seek: (Float, Boolean) -> Unit = { part, done ->
+            val total = player?.duration?.takeIf { it != C.TIME_UNSET } ?: 0L
+            val at = (total * part).toLong()
+            scrubbing = !done
+            pos.text = formatTime(at)
+            if (done && total > 0) player?.seekTo(at)
+        }
+        reel.onSeek = seek
+        line.onSeek = seek
 
         playBtn.setOnClickListener { togglePlay() }
         findViewById<View>(R.id.m_close).setOnClickListener { finish() }
-        eqBars = findViewById(R.id.m_eqbars)
-        segTrack = findViewById(R.id.m_seg_track)
-        segQueue = findViewById(R.id.m_seg_queue)
-        segLyrics = findViewById(R.id.m_seg_lyrics)
-        lyricText = findViewById(R.id.m_lyric_text)
-        lyricPanel = findViewById(R.id.m_lyric_panel)
-        segLyrics.setOnClickListener {
-            showQueue = false
-            lyricsOpen = true
-            refreshPanels()
-        }
-        findViewById<View>(R.id.m_lyric_open).setOnClickListener {
-            requestedLyricSong = player?.currentMediaItem?.mediaId
-            if (requestedLyricSong != null) lyricFile.launch(arrayOf("text/*", "application/octet-stream"))
-        }
-        segTrack.setOnClickListener {
-            showQueue = false
-            lyricsOpen = false
-            refreshPanels()
-        }
-        segQueue.setOnClickListener {
-            showQueue = true
-            lyricsOpen = false
-            refreshPanels()
-        }
         // Design tools row: Equalizer, Sleep, Queue, Share; plus the Up next card
         findViewById<View>(R.id.m_tool_eq).setOnClickListener { eqDialog() }
         findViewById<View>(R.id.m_tool_sleep).setOnClickListener { sleepDialog() }
@@ -206,6 +209,7 @@ class MusicActivity : AppCompatActivity() {
             val id = player?.currentMediaItem?.mediaId ?: return@setOnClickListener
             Library.toggleFavourite(this, id)
             updateFav()
+            NeonIcons.play(favBtn)
         }
         // Record meeda swipe: left = next, right = previous, kindaki = close
         val swipe = android.view.GestureDetector(this, object : android.view.GestureDetector.SimpleOnGestureListener() {
@@ -226,12 +230,13 @@ class MusicActivity : AppCompatActivity() {
                 return false
             }
         })
-        vinylBox.setOnTouchListener { _, ev -> swipe.onTouchEvent(ev) }
+        reel.onOther = { ev -> swipe.onTouchEvent(ev) }
         findViewById<View>(R.id.m_prev).setOnClickListener {
             val p = player ?: return@setOnClickListener
             if (p.currentPosition > 3000 || !p.hasPreviousMediaItem()) p.seekTo(0) else p.seekToPreviousMediaItem()
         }
         findViewById<View>(R.id.m_next).setOnClickListener { player?.seekToNextMediaItem() }
+        NeonIcons.onTouch(shuffleBtn, findViewById(R.id.m_search), findViewById(R.id.m_more))
         shuffleBtn.setOnClickListener {
             setMode(if (PlayerHolder.playMode == PlayerHolder.MODE_SHUFFLE) PlayerHolder.MODE_ALL else PlayerHolder.MODE_SHUFFLE)
         }
@@ -243,10 +248,6 @@ class MusicActivity : AppCompatActivity() {
                     else -> PlayerHolder.MODE_ALL
                 }
             )
-        }
-        queueBtn.setOnClickListener {
-            showQueue = !showQueue
-            refreshPanels()
         }
         findViewById<View>(R.id.m_search).setOnClickListener {
             if (searchBox.visibility == View.VISIBLE) {
@@ -268,21 +269,6 @@ class MusicActivity : AppCompatActivity() {
             }
         })
         findViewById<View>(R.id.m_more).setOnClickListener { showMore(it) }
-        timeBar.addListener(object : TimeBar.OnScrubListener {
-            override fun onScrubStart(timeBar: TimeBar, position: Long) {
-                scrubbing = true
-            }
-
-            override fun onScrubMove(timeBar: TimeBar, position: Long) {
-                pos.text = formatTime(position)
-            }
-
-            override fun onScrubStop(timeBar: TimeBar, position: Long, canceled: Boolean) {
-                scrubbing = false
-                if (!canceled) player?.seekTo(position)
-            }
-        })
-
         attach()
         handleIntent(intent)
     }
@@ -308,7 +294,7 @@ class MusicActivity : AppCompatActivity() {
     override fun onStop() {
         super.onStop()
         handler.removeCallbacks(tick)
-        spin?.pause()
+        reel.spinning = false
         // Music: activity close ayina vinipistune untundi (notification lo controls)
         player?.removeListener(listener)
         player = null
@@ -378,37 +364,39 @@ class MusicActivity : AppCompatActivity() {
 
     private fun refreshPanels() {
         if (showQueue) lyricsOpen = false
-        coverBox.visibility = if (showQueue || lyricsOpen) View.GONE else View.VISIBLE
+        reel.visibility = if (showQueue || lyricsOpen) View.GONE else View.VISIBLE
+        line.visibility = if (showQueue || lyricsOpen) View.VISIBLE else View.GONE
         lyricPanel.visibility = if (lyricsOpen) View.VISIBLE else View.GONE
-        list.visibility = if (showQueue) View.VISIBLE else View.GONE
-        updateAfterlightLyrics()
-        queueBtn.imageTintList = android.content.res.ColorStateList.valueOf(
-            if (showQueue) UiColors.accent(this@MusicActivity) else UiColors.muted(this@MusicActivity)
-        )
+        queuePanel.visibility = if (showQueue) View.VISIBLE else View.GONE
+        lyricNow = -2
+        updateLyrics()
         if (showQueue) fillQueue()
-        findViewById<TextView>(R.id.m_tool_queue)?.let { q ->
-            q.background = Afterlight.shape(this, if (showQueue) UiColors.accent(this) else UiColors.surface(this), 16,
-                if (showQueue) null else UiColors.line(this))
-            val fg = if (showQueue) UiColors.onAccent(this) else UiColors.text(this)
-            q.setTextColor(fg); q.compoundDrawableTintList = android.content.res.ColorStateList.valueOf(fg)
+        val violet = Neo.violet(this)
+        findViewById<TextView>(R.id.m_tool_queue).apply {
+            val fg = if (showQueue) violet else UiColors.text(context)
+            isSelected = showQueue
+            setTextColor(fg); compoundDrawableTintList = android.content.res.ColorStateList.valueOf(fg)
         }
-        listOf(segTrack to (!showQueue && !lyricsOpen), segLyrics to lyricsOpen, segQueue to showQueue)
-            .forEach { (view, picked) ->
-                view.isSelected = picked
-                view.background = Afterlight.shape(this, if (picked) UiColors.accent(this) else android.graphics.Color.TRANSPARENT,
-                    22, if (picked) null else UiColors.line(this))
-                view.setTextColor(if (picked) UiColors.onAccent(this) else UiColors.text(this))
-            }
+        findViewById<ViewGroup>(R.id.m_segments).apply {
+            removeAllViews()
+            addView(Neo.segments(context, listOf(getString(R.string.pg_song), getString(R.string.pg_lyrics)),
+                if (showQueue) -1 else if (lyricsOpen) 1 else 0, violet, solid = false) { i ->
+                showQueue = false
+                lyricsOpen = i == 1
+                refreshPanels()
+            }, android.widget.FrameLayout.LayoutParams(minOf(dp(210), resources.displayMetrics.widthPixels - dp(150)), -2, android.view.Gravity.CENTER))
+        }
     }
 
     private fun updateUpNext(p: Player) {
         val card = findViewById<View>(R.id.m_upnext) ?: return
         val i = p.nextMediaItemIndex
         if (i == C.INDEX_UNSET || i == p.currentMediaItemIndex) { card.visibility = View.GONE; return }
-        val m = p.getMediaItemAt(i).mediaMetadata
-        val words = listOfNotNull(m.title?.toString(), m.artist?.toString()?.takeIf { it.isNotBlank() })
+        val item = p.getMediaItemAt(i)
+        val name = item.mediaMetadata.title?.toString().orEmpty()
         card.visibility = View.VISIBLE
-        findViewById<TextView>(R.id.m_upnext_title).text = words.joinToString(" · ")
+        findViewById<TextView>(R.id.m_upnext_title).text = name
+        findViewById<ImageView>(R.id.m_upnext_art).let { if (it.tag != item.mediaId) loadArt(item.mediaId, name, it) }
     }
 
     private fun refreshNowPlaying() {
@@ -418,8 +406,6 @@ class MusicActivity : AppCompatActivity() {
         val t = (m.title ?: item.mediaMetadata.title)?.toString().orEmpty()
         val a = (m.artist ?: item.mediaMetadata.artist)?.toString()?.takeIf { it.isNotBlank() }
             ?: getString(R.string.unknown_artist)
-        if (title.text.toString() != t) title.text = t
-        if (artist.text.toString() != a) artist.text = a
         if (bigTitle.text.toString() != t) bigTitle.text = t
         bigTitle.isSelected = true
         bigArtist.text = a
@@ -429,26 +415,7 @@ class MusicActivity : AppCompatActivity() {
         val bmp = bytes?.let {
             try { BitmapFactory.decodeByteArray(it, 0, it.size) } catch (_: Throwable) { null }
         }
-        if (bmp != null) {
-            noArt = false
-            setArt(smallArt, bmp, 0)
-            setArt(bigArt, bmp, 0)
-            bgArt.setImageBitmap(blur(bmp))
-        } else {
-            noArt = true
-            setArt(smallArt, null, dp(16))
-            if (vinylOn()) {
-                // Art lekapothe: Flikk label unna vinyl record
-                bigArt.setPadding(0, 0, 0, 0)
-                bigArt.scaleType = ImageView.ScaleType.FIT_CENTER
-                bigArt.imageTintList = null
-                bigArt.setImageResource(R.drawable.art_vinyl_label)
-            } else {
-                setArt(bigArt, null, dp(72))
-            }
-            bgArt.setImageDrawable(null)
-        }
-        vinylHole.visibility = if (vinylOn() && !noArt) View.VISIBLE else View.GONE
+        reel.art = bmp
     }
 
     private fun dp(v: Int) = (v * resources.displayMetrics.density).toInt()
@@ -456,75 +423,19 @@ class MusicActivity : AppCompatActivity() {
     private fun updateFav() {
         val id = player?.currentMediaItem?.mediaId ?: return
         val on = Library.isFavourite(this, id)
-        favBtn.setImageResource(if (on) R.drawable.ic_favorite else R.drawable.ic_favorite_border)
+        favBtn.setImageResource(if (on) R.drawable.neon_fav_on else R.drawable.neon_fav)
     }
 
-    // ---------------------------------------------------------------- vinyl spin
+    // ---------------------------------------------------------------- reel
 
-    private fun vinylOn() = vinylPrefs.getBoolean("vinyl", true)
+    private fun spinOn() = settings.getBoolean("vinyl", true) && android.animation.ValueAnimator.areAnimatorsEnabled()
 
-    private val roundOutline = object : android.view.ViewOutlineProvider() {
-        override fun getOutline(view: View, outline: android.graphics.Outline) {
-            outline.setOval(0, 0, view.width, view.height)
-        }
-    }
-
-    private fun applyVinyl() {
-        val on = vinylOn()
-        bigArt.outlineProvider = if (on) roundOutline else android.view.ViewOutlineProvider.BACKGROUND
-        bigArt.invalidateOutline()
-        vinylRings.visibility = if (on) View.VISIBLE else View.GONE
-        vinylHole.visibility = if (on && !noArt) View.VISIBLE else View.GONE
-        if (!on) {
-            spin?.cancel()
-            spin = null
-            vinylBox.rotation = 0f
-        }
-        updateSpin()
-    }
-
-    /** Paata play avuthunte record thirugutundi, pause chesthe aagutundi. */
-    private fun updateSpin() {
-        if (!vinylOn()) return
-        val playing = player?.isPlaying == true
-        val a = spin ?: android.animation.ObjectAnimator.ofFloat(vinylBox, View.ROTATION, 0f, 360f).apply {
-            duration = 16_000L
-            repeatCount = android.animation.ValueAnimator.INFINITE
-            interpolator = android.view.animation.LinearInterpolator()
-            spin = this
-        }
-        when {
-            playing && !a.isStarted -> a.start()
-            playing && a.isPaused -> a.resume()
-            !playing && a.isRunning -> a.pause()
-        }
-    }
-
-    private fun setArt(view: ImageView, bmp: Bitmap?, placeholderPad: Int) {
-        if (bmp != null) {
-            view.setPadding(0, 0, 0, 0)
-            view.scaleType = ImageView.ScaleType.CENTER_CROP
-            view.imageTintList = null
-            view.setImageBitmap(bmp)
-        } else {
-            view.setPadding(placeholderPad, placeholderPad, placeholderPad, placeholderPad)
-            view.scaleType = ImageView.ScaleType.FIT_CENTER
-            view.imageTintList = android.content.res.ColorStateList.valueOf(UiColors.muted(this@MusicActivity))
-            view.setImageResource(R.drawable.ic_music)
-        }
-    }
-
-    /** Chinna bitmap ni peddhaga chupisthe natural blur vastundi. */
-    private fun blur(src: Bitmap): Bitmap {
-        val w = 24
-        val h = (src.height * w / src.width.coerceAtLeast(1)).coerceAtLeast(1)
-        return Bitmap.createScaledBitmap(src, w, h, true)
-    }
+    /** The reel turns only while the song plays. */
+    private fun updateSpin() { reel.spinning = spinOn() && player?.isPlaying == true }
 
     private fun updatePlayIcon() {
         val playing = player?.isPlaying == true
-        playBtn.setImageResource(if (playing) R.drawable.ic_pause else R.drawable.ic_play)
-        if (::eqBars.isInitialized && eqBars.playing != playing) eqBars.playing = playing
+        playBtn.setImageResource(if (playing) R.drawable.pi_pause else R.drawable.pi_play)
     }
 
     private fun togglePlay() {
@@ -550,12 +461,12 @@ class MusicActivity : AppCompatActivity() {
 
     private fun updateModeIcons() {
         val mode = PlayerHolder.playMode
-        val on = UiColors.accent(this@MusicActivity)
+        val on = Neo.violet(this)
         val off = UiColors.muted(this@MusicActivity)
         shuffleBtn.imageTintList = android.content.res.ColorStateList.valueOf(
             if (mode == PlayerHolder.MODE_SHUFFLE) on else off
         )
-        repeatBtn.setImageResource(if (mode == PlayerHolder.MODE_ONE) R.drawable.ic_repeat_one else R.drawable.ic_repeat)
+        repeatBtn.setImageResource(if (mode == PlayerHolder.MODE_ONE) R.drawable.ic_repeat_one else R.drawable.pi_rep)
         repeatBtn.imageTintList = android.content.res.ColorStateList.valueOf(
             if (mode == PlayerHolder.MODE_OFF || mode == PlayerHolder.MODE_ONCE) off else on
         )
@@ -567,19 +478,19 @@ class MusicActivity : AppCompatActivity() {
     }
 
     private fun updateProgress() {
-        updateAfterlightLyrics()
+        updateLyrics()
         val p = player ?: return
         val d = p.duration
         val position = p.currentPosition
         if (d != C.TIME_UNSET && d > 0) {
-            timeBar.setDuration(d)
             dur.text = formatTime(d)
         }
         if (!scrubbing) {
-            timeBar.setPosition(position)
+            val part = if (d != C.TIME_UNSET && d > 0) position.toFloat() / d else 0f
+            reel.part = part
+            line.part = part
             pos.text = formatTime(position)
         }
-        timeBar.setBufferedPosition(p.bufferedPosition)
 
         // Track: 1 / 2 · Progress: 0:22 / 3:11 (queue motham)
         val count = p.mediaItemCount
@@ -631,18 +542,16 @@ class MusicActivity : AppCompatActivity() {
             val m = r.item.mediaMetadata
             val current = r.index == p.currentMediaItemIndex
             h.title.text = m.title
-            h.title.setTypeface(null, if (current) android.graphics.Typeface.BOLD else android.graphics.Typeface.NORMAL)
+            h.title.setTextColor(if (current) Neo.violet(this@MusicActivity) else UiColors.text(this@MusicActivity))
+            h.itemView.isSelected = current
             val d = itemDuration(p, r.index)
             val a = m.artist?.toString()?.takeIf { it.isNotBlank() } ?: getString(R.string.unknown_artist)
             h.sub.text = if (d > 0) "${formatTime(d)} · $a" else a
             if (current) {
                 h.eq.visibility = View.VISIBLE
                 h.eq.playing = p.isPlaying
-                h.art.setImageDrawable(null)
-            } else {
-                h.eq.visibility = View.GONE
-                loadArt(r.item.mediaId, h.art)
-            }
+            } else h.eq.visibility = View.GONE
+            loadArt(r.item.mediaId, m.title?.toString().orEmpty(), h.art)
             h.itemView.setOnClickListener {
                 if (!current) {
                     p.seekTo(r.index, 0)
@@ -668,17 +577,13 @@ class MusicActivity : AppCompatActivity() {
     }
 
     /** Song lo unna album art ni background lo chadhivi cache chestham. */
-    private fun loadArt(id: String, into: ImageView) {
+    private fun loadArt(id: String, name: String, into: ImageView) {
         into.tag = id
         artCache.get(id)?.let {
-            into.setPadding(0, 0, 0, 0)
-            into.imageTintList = null
             into.setImageBitmap(it)
             return
         }
-        into.setPadding(dp(18), dp(18), dp(18), dp(18))
-        into.imageTintList = android.content.res.ColorStateList.valueOf(UiColors.muted(this@MusicActivity))
-        into.setImageResource(R.drawable.ic_music)
+        into.setImageDrawable(CoverArt(name))
         val uri = Uri.parse(id)
         if (uri.scheme != "content" && uri.scheme != "file") return
         artIo.execute {
@@ -697,11 +602,7 @@ class MusicActivity : AppCompatActivity() {
             if (bmp != null) {
                 artCache.put(id, bmp)
                 runOnUiThread {
-                    if (into.tag == id) {
-                        into.setPadding(0, 0, 0, 0)
-                        into.imageTintList = null
-                        into.setImageBitmap(bmp)
-                    }
+                    if (into.tag == id) into.setImageBitmap(bmp)
                 }
             }
         }
@@ -713,7 +614,7 @@ class MusicActivity : AppCompatActivity() {
         PopupMenu(this, anchor).apply {
             menuInflater.inflate(R.menu.music_more, menu)
             setForceShowIcon(true)
-            menu.findItem(R.id.mm_vinyl)?.isChecked = vinylOn()
+            menu.findItem(R.id.mm_vinyl)?.isChecked = settings.getBoolean("vinyl", true)
             val curId = player?.currentMediaItem?.mediaId
             if (curId != null && Library.isFavourite(this@MusicActivity, curId)) {
                 menu.findItem(R.id.mm_fav)?.setTitle(R.string.remove_favourite)
@@ -721,16 +622,15 @@ class MusicActivity : AppCompatActivity() {
             val onItem: (android.view.MenuItem) -> Boolean = {
                 when (it.itemId) {
                     R.id.mm_vinyl -> {
-                        vinylPrefs.edit().putBoolean("vinyl", !vinylOn()).apply()
-                        applyVinyl()
-                        refreshNowPlaying()
+                        settings.edit().putBoolean("vinyl", !settings.getBoolean("vinyl", true)).apply()
+                        updateSpin()
                     }
                     R.id.mm_fav -> player?.currentMediaItem?.mediaId?.let { id ->
                         Library.toggleFavourite(this@MusicActivity, id)
                         updateFav()
                     }
-                    R.id.mm_search -> findViewById<View>(R.id.m_search).performClick()
-                    R.id.mm_lyrics -> segLyrics.performClick()
+                    R.id.mm_search -> { showQueue = true; refreshPanels(); if (searchBox.visibility != View.VISIBLE) findViewById<View>(R.id.m_search).performClick() }
+                    R.id.mm_lyrics -> { showQueue = false; lyricsOpen = true; refreshPanels() }
                     R.id.mm_sleep -> sleepDialog()
                     R.id.mm_eq -> eqDialog()
                     R.id.mm_boost -> boostDialog()

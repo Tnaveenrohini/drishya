@@ -264,6 +264,7 @@ object DownloadStore {
             .setTitle(info.name)
             .setDescription(DownloadTags.line(c, info.name)?.let { "Filmi Play · $it" } ?: "Filmi Play")
             .setMimeType(info.mime)
+            .setAllowedOverMetered(!WifiOnly.on(c))
             .addRequestHeader("User-Agent", "LotusPlay/2 (Android)")
             .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
             .setDestinationInExternalPublicDir(Environment.DIRECTORY_MOVIES, "LotusPlay/${info.name}")
@@ -328,17 +329,51 @@ class FetchService : Service() {
         fun removeJob(c: Context, id: String) {
             completedDownloads(c).edit().remove(id).apply()
             jobs.remove(id)
+            // A job that is still waiting for Wi-Fi has no timer of its own to notice this.
+            WifiOnly.nudge()
         }
     }
 
     private val handler = Handler(Looper.getMainLooper())
     private val queue = ArrayDeque<Pair<Job, String>>()
     private var current: Pair<Job, Transformer>? = null
+    private var currentUrl = ""
     private val holder = ProgressHolder()
 
-    private val poll = object : Runnable {
+    /** "Wi-Fi only": on mobile data the running job goes back to the front of the queue and starts again on Wi-Fi. */
+    private val network: () -> Unit = { onNetwork() }
+
+    private fun onNetwork() {
+        val (job, t) = current ?: (null to null)
+        if (WifiOnly.blocked(this)) {
+            if (job != null && t != null) {
+                handler.removeCallbacks(poll)
+                t.cancel()
+                File(cacheDir, "fetch_${job.id}.mp4").delete()
+                job.progress = 0
+                queue.addFirst(job to currentUrl)
+                current = null
+                next()
+            }
+        } else if (current == null && queue.isNotEmpty()) next()
+        if (current == null && queue.isNotEmpty() && queue.none { jobs.containsKey(it.first.id) }) next()
+    }
+
+    override fun onCreate() {
+        super.onCreate()
+        WifiOnly.watch(this, network)
+    }
+
+    private val poll: Runnable = object : Runnable {
         override fun run() {
             val (job, t) = current ?: return
+            if (!jobs.containsKey(job.id)) { // cancelled from the Downloads page
+                t.cancel()
+                File(cacheDir, "fetch_${job.id}.mp4").delete()
+                current = null
+                next()
+                return
+            }
             if (t.getProgress(holder) == Transformer.PROGRESS_STATE_AVAILABLE) {
                 job.progress = holder.progress
                 notifyProgress(job)
@@ -369,6 +404,11 @@ class FetchService : Service() {
     }
 
     private fun next() {
+        queue.removeAll { !jobs.containsKey(it.first.id) }
+        if (queue.isNotEmpty() && WifiOnly.blocked(this)) {
+            getSystemService(NotificationManager::class.java).notify(NOTIF_ID, notification(getString(R.string.dl_wait_wifi), 0, true))
+            return
+        }
         val item = queue.removeFirstOrNull()
         if (item == null) {
             stopForeground(STOP_FOREGROUND_REMOVE)
@@ -377,7 +417,7 @@ class FetchService : Service() {
         }
         val (job, url) = item
         val out = File(cacheDir, "fetch_${job.id}.mp4")
-        val t = Transformer.Builder(this)
+        val t = MediaExport.transformer(this)
             .addListener(object : Transformer.Listener {
                 override fun onCompleted(composition: Composition, exportResult: ExportResult) {
                     handler.removeCallbacks(poll)
@@ -407,6 +447,7 @@ class FetchService : Service() {
             })
             .build()
         current = job to t
+        currentUrl = url
         try {
             t.start(EditedMediaItem.Builder(MediaItem.fromUri(url)).build(), out.absolutePath)
             handler.postDelayed(poll, 800)
@@ -464,6 +505,7 @@ class FetchService : Service() {
     }
 
     override fun onDestroy() {
+        WifiOnly.unwatch(network)
         handler.removeCallbacksAndMessages(null)
         current?.let { (job, transformer) ->
             transformer.cancel()

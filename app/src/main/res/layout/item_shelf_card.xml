@@ -44,7 +44,7 @@
             android:background="@drawable/bg_command_duration"
             android:paddingHorizontal="6dp"
             android:paddingVertical="2dp"
-            android:textColor="#F6F1E7"
+            android:textColor="#FFFFFF"
             android:textSize="11sp"
             android:textStyle="bold" />
 

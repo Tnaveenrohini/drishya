@@ -23,10 +23,10 @@ internal object Afterlight {
     val lime get() = AccentColour.bright      // primary action (app colour)
     val iris get() = AccentColour.light       // selection outline
     val ink get() = AccentColour.onBright     // text on the accent
-    private val warm = 0xFFF6F1E7.toInt()
-    private val muted = 0xFFB8B1A4.toInt()
-    private val card = 0xFF1A1820.toInt()
-    private val hairline = 0xFF34303D.toInt()
+    private val warm = 0xFFFFFFFF.toInt()
+    private val muted = 0xFFA9ADBA.toInt()
+    private val card = 0xFF15171F.toInt()
+    private val hairline = 0xFF2C303C.toInt()
     /** The accent at a low alpha, for the selected row's fill. */
     private fun accentTint(alpha: Int) = (lime and 0x00FFFFFF) or (alpha shl 24)
 
@@ -103,7 +103,7 @@ internal object Afterlight {
                 radio.isChecked = active
                 row.isSelected = active
                 row.background = shape(c, if (active) accentTint(if (side) 0x24 else 0x1A) else Color.TRANSPARENT, 18,
-                    if (active) lime else if (side) 0x38F6F1E7 else hairline)
+                    if (active) lime else if (side) 0x38FFFFFF else hairline)
             }
         }
         fun confirm() {
@@ -132,7 +132,7 @@ internal object Afterlight {
                     if (option.drawable != null) setImageDrawable(option.drawable.mutate()) else setImageResource(option.icon!!)
                     imageTintList = android.content.res.ColorStateList.valueOf(tint)
                     setPadding(dp(c, 10), dp(c, 10), dp(c, 10), dp(c, 10))
-                    background = shape(c, if (option.danger) 0x24FF8A80 else 0xFF26232E.toInt(), 12)
+                    background = shape(c, if (option.danger) 0x24FF8A80 else 0xFF1E212B.toInt(), 12)
                 }, LinearLayout.LayoutParams(dp(c, 40), dp(c, 40)).apply { marginEnd = dp(c, 14) })
             }
             option.swatch?.let { col ->
@@ -150,7 +150,7 @@ internal object Afterlight {
                 row.addView(text(c, c.getString(R.string.afterlight_current), 10f, iris, true).apply {
                     letterSpacing = 0.06f
                     setPadding(dp(c, 8), dp(c, 3), dp(c, 8), dp(c, 3))
-                    background = shape(c, 0xFF26232E.toInt(), 8)
+                    background = shape(c, 0xFF1E212B.toInt(), 8)
                 })
             }
             if (menu) row.addView(android.widget.ImageView(c).apply {

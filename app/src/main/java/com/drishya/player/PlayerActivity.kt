@@ -111,6 +111,7 @@ class PlayerActivity : AppCompatActivity() {
         const val EXTRA_SIZES = "sizes"
         internal const val RESUME_MIN_MS = 5_000L
         private const val KEY_SIZE = "size"
+        private const val MAIN = -1
         private val SPEEDS = floatArrayOf(0.5f, 0.75f, 1f, 1.25f, 1.5f, 2f, 3f)
     }
 
@@ -125,7 +126,8 @@ class PlayerActivity : AppCompatActivity() {
     private lateinit var bottomBox: View
     private lateinit var posText: TextView
     private lateinit var durText: TextView
-    private lateinit var timeBar: DefaultTimeBar
+    private lateinit var timeBar: PopcornLine
+    private var lineMs = 0L
     private lateinit var btnPlay: ImageButton
     private lateinit var btnMute: ImageButton
     private lateinit var hud: TextView
@@ -321,6 +323,8 @@ class PlayerActivity : AppCompatActivity() {
     // ================================================================ lifecycle
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        // A video is watched on a dark screen, whichever theme the rest of the app has.
+        delegate.localNightMode = androidx.appcompat.app.AppCompatDelegate.MODE_NIGHT_YES
         ThemeColors.apply(this)
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_player)
@@ -380,12 +384,7 @@ class PlayerActivity : AppCompatActivity() {
 
         ViewCompat.setOnApplyWindowInsetsListener(controls) { _, insets ->
             val c = insets.getInsets(WindowInsetsCompat.Type.displayCutout())
-            // Glass bars: move the whole bar away from the camera cutout (not its contents)
-            topBar.setPadding(dp(6), 0, dp(6), 0)
-            (topBar.layoutParams as ViewGroup.MarginLayoutParams).let { lp ->
-                lp.setMargins(dp(12) + c.left, dp(10) + c.top, dp(12) + c.right, 0)
-                topBar.layoutParams = lp
-            }
+            topBar.setPadding(dp(20) + c.left, dp(16) + c.top, dp(20) + c.right, 0)
             cutout = c
             placeBottomBox()
             insets
@@ -402,7 +401,6 @@ class PlayerActivity : AppCompatActivity() {
         castCtx = Cast.context(this)
         btnCast.visibility = if (castCtx != null) View.VISIBLE else View.GONE
         btnCast.setOnClickListener { castClicked() }
-        findViewById<View>(R.id.btn_queue).setOnClickListener { openQueue() }
         findViewById<View>(R.id.btn_more).setOnClickListener { openSettings() }
         // middle + bottom
         btnLock.setOnClickListener { lock() }
@@ -413,38 +411,35 @@ class PlayerActivity : AppCompatActivity() {
         btnPlay.setOnClickListener { togglePlay(); bumpHide() }
         btnMute.setOnClickListener { toggleMute(); bumpHide() }
         setupGlassControls()
-        arrangeAfterlightLandscape()
+        arrangeControls()
         unlockPill.setOnLongClickListener { unlock(); true }
         unlockPill.setOnClickListener { showUnlock() }
         panelDim.setOnClickListener { closePanels() }
         onBackPressedDispatcher.addCallback(this, backCallback)
 
-        timeBar.addListener(object : TimeBar.OnScrubListener {
-            override fun onScrubStart(timeBar: TimeBar, position: Long) {
-                scrubbing = true
-                handler.removeCallbacks(autoHide)
-                startPreview(position)
-            }
-
-            override fun onScrubMove(timeBar: TimeBar, position: Long) {
+        timeBar.color = UiColors.accent(this)
+        timeBar.track = 0x59FFFFFF
+        timeBar.ground = 0xFF08090D.toInt()
+        timeBar.onSeek = { part, done ->
+            val position = (lineMs * part).toLong()
+            if (!done) {
                 posText.text = formatTime(position)
-                movePreview(position)
-            }
-
-            override fun onScrubStop(timeBar: TimeBar, position: Long, canceled: Boolean) {
+                if (!scrubbing) {
+                    scrubbing = true
+                    handler.removeCallbacks(autoHide)
+                    startPreview(position)
+                } else movePreview(position)
+            } else {
                 scrubbing = false
                 stopPreview()
                 val remote = castSession?.remoteMediaClient
-                if (!canceled && remote != null) {
-                    remote.seek(MediaSeekOptions.Builder().setPosition(position).build())
-                } else if (!canceled) player?.seekTo(position)
+                if (lineMs > 0) {
+                    if (remote != null) remote.seek(MediaSeekOptions.Builder().setPosition(position).build())
+                    else player?.seekTo(position)
+                }
                 bumpHide()
             }
-        })
-
-        val panelWidth = min(dp(460), (resources.displayMetrics.widthPixels * 0.9f).toInt())
-        panelSettings.layoutParams = panelSettings.layoutParams.apply { width = panelWidth }
-        panelQueue.layoutParams = panelQueue.layoutParams.apply { width = panelWidth }
+        }
 
         setupGestures()
         handleIntent(intent)
@@ -548,7 +543,7 @@ class PlayerActivity : AppCompatActivity() {
         if (!BuildConfig.DEBUG || !i.hasExtra("debug_panel")) return
         val tab = i.getIntExtra("debug_panel", 0)
         handler.postDelayed({
-            if (tab == 9) showInfo() else { settingsTab = tab; openSettings() }
+            if (tab == 9) showInfo() else openSettings(tab)
         }, 1500)
     }
 
@@ -709,11 +704,10 @@ class PlayerActivity : AppCompatActivity() {
             gravity = android.view.Gravity.CENTER_VERTICAL
             background = Afterlight.shape(this@PlayerActivity, 0xE6141219.toInt(), 24, 0x33FFFFFF)
             setPadding(dp(16), dp(5), dp(5), dp(5))
-            elevation = dp(6).toFloat()
         }
         pill.addView(TextView(this).apply {
             text = getString(if (ask) R.string.resume_saved_at else R.string.resume_from, formatTime(saved))
-            setTextColor(0xFFF6F1E7.toInt()); textSize = 13f
+            setTextColor(0xFFFFFFFF.toInt()); textSize = 13f
             setTypeface(typeface, android.graphics.Typeface.BOLD)
         })
         pill.addView(TextView(this).apply {
@@ -736,7 +730,7 @@ class PlayerActivity : AppCompatActivity() {
                 handler.post(hideResumePill)
             }
         }, LinearLayout.LayoutParams(-2, dp(40)).apply { marginStart = dp(12) })
-        host.addView(pill, FrameLayout.LayoutParams(-2, -2, android.view.Gravity.TOP or android.view.Gravity.CENTER_HORIZONTAL).apply {
+        host.addView(pill, host.indexOfChild(panelDim), FrameLayout.LayoutParams(-2, -2, android.view.Gravity.TOP or android.view.Gravity.CENTER_HORIZONTAL).apply {
             topMargin = dp(76)
         })
         resumePill = pill
@@ -763,7 +757,7 @@ class PlayerActivity : AppCompatActivity() {
     /** Size, colour and outline/box of subtitles, from Settings → Subtitle style. */
     private fun applySubtitleStyle(inPip: Boolean = isInPictureInPictureMode) {
         val color = settings.getInt(PREF_SUB_COLOR, 0).coerceIn(0, 2)
-        val fg = intArrayOf(0xFFFFFFFF.toInt(), 0xFFFFE066.toInt(), 0xFFFFD27A.toInt())[color]
+        val fg = intArrayOf(0xFFFFFFFF.toInt(), 0xFFFFE066.toInt(), 0xFFFFD97A.toInt())[color]
         val wasInPip = pipCaptionPresentation
         pipCaptionPresentation = inPip
         if (inPip) {
@@ -1092,7 +1086,6 @@ class PlayerActivity : AppCompatActivity() {
             refreshGlass()
             bumpHide()
         }
-        findViewById<View>(R.id.chip_speed).setOnClickListener(cycleSpeed)
         findViewById<View>(R.id.q_speed).setOnClickListener(cycleSpeed)
         findViewById<View>(R.id.chip_cc).setOnClickListener { trackDialog(C.TRACK_TYPE_TEXT, R.string.subtitle_track) }
         findViewById<View>(R.id.chip_audio).setOnClickListener { trackDialog(C.TRACK_TYPE_AUDIO, R.string.audio_track) }
@@ -1104,12 +1097,11 @@ class PlayerActivity : AppCompatActivity() {
             refreshGlass()
             bumpHide()
         }
-        // quick-row icons: 16dp, white
         listOf(R.id.btn_lock, R.id.q_speed, R.id.q_sleep, R.id.q_bg, R.id.btn_pip, R.id.btn_fit, R.id.q_surround).forEach { id ->
             val tv = findViewById<TextView>(id)
             val dr = tv.compoundDrawablesRelative[0]?.mutate() ?: return@forEach
             dr.setTint(0xFFFFFFFF.toInt())
-            dr.setBounds(0, 0, dp(16), dp(16))
+            dr.setBounds(0, 0, dp(20), dp(20))
             tv.setCompoundDrawablesRelative(dr, null, null, null)
         }
     }
@@ -1196,17 +1188,16 @@ class PlayerActivity : AppCompatActivity() {
     /** Glass chips state: speed text, Background / Sleep / Surround pink when on, prev/next/queue only with a playlist. */
     private fun refreshGlass() {
         val sp = speedText(player?.playbackParameters?.speed ?: 1f)
-        findViewById<TextView>(R.id.chip_speed).text = sp
         findViewById<TextView>(R.id.q_speed).text = sp
         fun state(id: Int, on: Boolean) {
             val tv = findViewById<TextView>(id) ?: return
-            tv.background = ContextCompat.getDrawable(this, if (on) R.drawable.glass_chip_on else R.drawable.glass_chip_off)
-            val fg = if (on) UiColors.onAccent(this@PlayerActivity) else 0xFFFFFFFF.toInt()
+            tv.setBackgroundResource(if (on) R.drawable.player_pill_on else R.drawable.player_pill_off)
+            tv.isSelected = on
+            val fg = if (on) UiColors.accent(this@PlayerActivity) else 0xFFFFFFFF.toInt()
             tv.setTextColor(fg)
             tv.compoundDrawablesRelative[0]?.setTint(fg)
         }
         val fast = abs((player?.playbackParameters?.speed ?: 1f) - 1f) > 0.01f
-        state(R.id.chip_speed, fast)
         state(R.id.q_speed, fast)
         state(R.id.q_bg, bgPlay)
         state(R.id.q_sleep, PlayerHolder.sleepActive())
@@ -1215,7 +1206,6 @@ class PlayerActivity : AppCompatActivity() {
         val many = (p?.mediaItemCount ?: 0) > 1
         findViewById<View>(R.id.btn_prev).visibility = if (many) View.VISIBLE else View.GONE
         findViewById<View>(R.id.btn_next).visibility = if (many) View.VISIBLE else View.GONE
-        findViewById<View>(R.id.btn_queue).visibility = if (many) View.VISIBLE else View.GONE
         // 1080p · AC3 5.1 · te
         val vf = p?.videoFormat
         val af = p?.audioFormat
@@ -1277,32 +1267,33 @@ class PlayerActivity : AppCompatActivity() {
             val rd = remote.streamDuration
             val rp = remote.approximateStreamPosition
             if (rd > 0) {
-                timeBar.setDuration(rd)
+                lineMs = rd
                 durText.text = formatTime(rd)
             }
             if (!scrubbing) {
-                timeBar.setPosition(rp)
+                timeBar.part = if (rd > 0) rp.toFloat() / rd else 0f
                 posText.text = formatTime(rp)
             }
-            btnPlay.setImageResource(if (remote.isPlaying) R.drawable.ic_pause else R.drawable.ic_play)
+            btnPlay.setImageResource(if (remote.isPlaying) R.drawable.pi_pause else R.drawable.pi_play)
             return
         }
         val dur = p.duration
         val pos = p.currentPosition
         if (dur != C.TIME_UNSET && dur > 0) {
-            timeBar.setDuration(dur)
+            lineMs = dur
             durText.text = formatTime(dur)
         }
         if (!scrubbing) {
-            timeBar.setPosition(pos)
+            timeBar.part = if (dur > 0) pos.toFloat() / dur else 0f
             posText.text = formatTime(pos)
         }
-        timeBar.setBufferedPosition(p.bufferedPosition)
+        timeBar.buffered = if (dur > 0) p.bufferedPosition.toFloat() / dur else 0f
+        if (dur != markMs) updateMarkers()
     }
 
     private fun updatePlayIcon() {
         val playing = player?.isPlaying == true
-        btnPlay.setImageResource(if (playing) R.drawable.ic_pause else R.drawable.ic_play)
+        btnPlay.setImageResource(if (playing) R.drawable.pi_pause else R.drawable.pi_play)
     }
 
     private fun togglePlay() {
@@ -1333,7 +1324,7 @@ class PlayerActivity : AppCompatActivity() {
         } else {
             p.volume = if (savedVolume > 0f) savedVolume else 1f
         }
-        btnMute.setImageResource(if (muted) R.drawable.ic_volume_off else R.drawable.ic_volume)
+        btnMute.setImageResource(if (muted) R.drawable.pi_mute else R.drawable.pi_spk)
     }
 
     // ================================================================ panels
@@ -1346,42 +1337,34 @@ class PlayerActivity : AppCompatActivity() {
         controls.visibility = View.GONE
         panelDim.visibility = View.VISIBLE
         panel.visibility = View.VISIBLE
-        // Keep scrolling content inside the rounded card
-        panel.clipToOutline = true
-        if (panel === panelSettings) {
-            // See-through (design): the video stays in view and keeps playing; tap it to close.
-            panelDim.setBackgroundColor(android.graphics.Color.TRANSPARENT)
-            paintGlass()
-            (panel.layoutParams as FrameLayout.LayoutParams).let { lp ->
-                val land = resources.configuration.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE
-                lp.gravity = if (land) Gravity.END else Gravity.BOTTOM
-                lp.width = if (land) min(dp(340), (resources.displayMetrics.widthPixels * 0.6f).toInt()) else ViewGroup.LayoutParams.MATCH_PARENT
-                lp.height = if (land) ViewGroup.LayoutParams.MATCH_PARENT else (resources.displayMetrics.heightPixels * 0.62f).toInt()
-                lp.setMargins(dp(10), dp(10), dp(10) + cutout.right, dp(10) + cutout.bottom)
-                panel.layoutParams = lp
-            }
-            panel.alpha = 0f; panel.scaleX = 1f; panel.scaleY = 1f
-            val land = resources.configuration.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE
-            if (land) panel.translationX = dp(60).toFloat() else panel.translationY = dp(60).toFloat()
-            panel.animate().alpha(1f).translationX(0f).translationY(0f).setDuration(260)
-                .setInterpolator(android.view.animation.PathInterpolator(0.2f, 0f, 0f, 1f)).start()
-        } else {
-            panelDim.setBackgroundColor(0x99000000.toInt())
-            panel.alpha = 0f
-            panel.scaleX = 0.94f
-            panel.scaleY = 0.94f
-            panel.animate().alpha(1f).scaleX(1f).scaleY(1f).setDuration(180).start()
+        val land = landscapeNow()
+        // Turned sideways the video stays in view beside the panel; upright the panel comes up from below.
+        panelDim.setBackgroundColor(if (land) android.graphics.Color.TRANSPARENT else 0x80000000.toInt())
+        (panel.layoutParams as FrameLayout.LayoutParams).let { lp ->
+            val m = resources.displayMetrics
+            lp.gravity = if (land) Gravity.END else Gravity.BOTTOM
+            lp.width = if (land) min(dp(380) + cutout.right, (m.widthPixels * 0.62f).toInt()) else ViewGroup.LayoutParams.MATCH_PARENT
+            lp.height = if (land) ViewGroup.LayoutParams.MATCH_PARENT else (m.heightPixels * 0.62f).toInt()
+            panel.layoutParams = lp
         }
+        panel.setPadding(0, 0, if (land) cutout.right else 0, 0)
+        paintPanel(panel)
+        panel.alpha = 0f; panel.translationX = 0f; panel.translationY = 0f
+        if (land) panel.translationX = dp(60).toFloat() else panel.translationY = dp(60).toFloat()
+        panel.animate().alpha(1f).translationX(0f).translationY(0f).setDuration(260)
+            .setInterpolator(android.view.animation.PathInterpolator(0.2f, 0f, 0f, 1f)).start()
         backCallback.isEnabled = true
     }
 
-    /** 0 clear, 1 light, 2 dim: how much of the video shows through the settings panel. */
-    private fun glassLevel() = settings.getInt("panel_glass", 1).coerceIn(0, 2)
+    /** 0 clear, 1 light, 2 solid: how much of the video shows through the panel. */
+    private fun glassLevel() = settings.getInt("panel_glass", 2).coerceIn(0, 2)
 
-    private fun paintGlass() {
-        val fill = intArrayOf(0x2E0E0D12, 0x660E0D12, 0xA60E0D12.toInt())[glassLevel()]
-        panelSettings.background = android.graphics.drawable.GradientDrawable().apply {
-            setColor(fill); cornerRadius = dp(22).toFloat(); setStroke(dp(1), 0x38FFFFFF)
+    private fun paintPanel(panel: View) {
+        val fill = intArrayOf(0x8008090D.toInt(), 0xBF08090D.toInt(), 0xFF08090D.toInt())[glassLevel()]
+        val r = dp(24).toFloat()
+        panel.background = android.graphics.drawable.GradientDrawable().apply {
+            setColor(fill)
+            cornerRadii = if (landscapeNow()) FloatArray(8) else floatArrayOf(r, r, r, r, 0f, 0f, 0f, 0f)
         }
     }
 
@@ -1399,6 +1382,7 @@ class PlayerActivity : AppCompatActivity() {
     }
 
     private fun openQueue() {
+        findViewById<ViewGroup>(R.id.queue_head).apply { removeAllViews(); addView(panelHead(getString(R.string.pg_up_next)) { openSettings() }) }
         fillQueue()
         openPanel(panelQueue)
         player?.currentMediaItemIndex?.let { queueList.scrollToPosition(it) }
@@ -1413,7 +1397,7 @@ class PlayerActivity : AppCompatActivity() {
                 m.mediaMetadata.artist?.toString()?.takeIf { it.isNotBlank() },
                 if (size > 0) formatSize(size) else null,
             ).joinToString(" · ")
-            QueueItem(Uri.parse(m.mediaId), m.mediaMetadata.title?.toString() ?: "", sub)
+            QueueItem(Uri.parse(m.mediaId), displayTitle(m.mediaMetadata.title)?.toString().orEmpty(), sub)
         }
         queueList.adapter = QueueAdapter(items, p.currentMediaItemIndex, getString(R.string.now_playing)) { i ->
             if (i in 0 until p.mediaItemCount && i != p.currentMediaItemIndex) {
@@ -1425,108 +1409,11 @@ class PlayerActivity : AppCompatActivity() {
         }
     }
 
-    private fun panelTitle(text: String, big: Boolean = false) = TextView(this).apply {
-        this.text = text
-        setTextColor(if (big) 0xFFBBBBBB.toInt() else 0xFFFFFFFF.toInt())
-        textSize = if (big) 22f else 17f
-        setTypeface(typeface, Typeface.BOLD)
-        setPadding(0, dp(if (big) 4 else 22), 0, dp(12))
-    }
-
-    private fun divider() = View(this).apply {
-        setBackgroundColor(0x26FFFFFF)
-        layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(1)).apply {
-            topMargin = dp(14)
-        }
-    }
-
-    /** Icon paina, label kinda — Share / Audio only / Info / Trim laga. */
-    private fun iconTile(icon: Int, label: String, active: Boolean = false, onClick: () -> Unit): View {
-        val tile = LinearLayout(this)
-        tile.orientation = LinearLayout.VERTICAL
-        tile.gravity = Gravity.CENTER
-        tile.setPadding(0, dp(8), 0, dp(8))
-        tile.isClickable = true
-        tile.setOnClickListener { onClick() }
-        val img = ImageView(this)
-        img.setImageResource(icon)
-        img.imageTintList = ColorStateList.valueOf(if (active) UiColors.onAccent(this@PlayerActivity) else 0xFFFFFFFF.toInt())
-        if (active) img.background = ContextCompat.getDrawable(this, R.drawable.glass_mode_on)
-        img.setPadding(dp(9), dp(9), dp(9), dp(9))
-        tile.addView(img, LinearLayout.LayoutParams(dp(44), dp(44)))
-        val tv = TextView(this)
-        tv.text = label
-        tv.setTextColor(0xFFFFFFFF.toInt())
-        tv.textSize = 12.5f
-        tv.gravity = Gravity.CENTER
-        tv.maxLines = 2
-        tv.setPadding(0, dp(6), 0, 0)
-        tile.addView(tv)
-        return tile
-    }
-
-    private fun tileRows(tiles: List<View>, perRow: Int = 4): List<LinearLayout> =
-        tiles.chunked(perRow).map { chunk ->
-            val row = LinearLayout(this)
-            row.orientation = LinearLayout.HORIZONTAL
-            chunk.forEach { row.addView(it, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)) }
-            repeat(perRow - chunk.size) {
-                row.addView(View(this), LinearLayout.LayoutParams(0, 1, 1f))
-            }
-            row
-        }
-
-    private fun openSettings() {
+    private fun openSettings(page: Int = MAIN) {
+        settingsTab = page
         buildSettings()
         openPanel(panelSettings)
     }
-
-    // ---------------------------------------------------------------- settings panel building blocks
-
-    /** Chinna grey CAPS label: SPEED, SOUND … */
-    private fun sectionLabel(text: String) = TextView(this).apply {
-        this.text = text.uppercase()
-        setTextColor(0xFF8A8A8A.toInt())
-        textSize = 11.5f
-        letterSpacing = 0.14f
-        setTypeface(typeface, Typeface.BOLD)
-        setPadding(dp(4), dp(22), 0, dp(8))
-    }
-
-    /** Rounded dark card — prathi section okka card lo. */
-    private fun card(): LinearLayout = LinearLayout(this).apply {
-        orientation = LinearLayout.VERTICAL
-        background = ContextCompat.getDrawable(this@PlayerActivity, R.drawable.glass_card)
-        setPadding(dp(10), dp(10), dp(10), dp(10))
-    }
-
-    private fun chip(label: String, on: Boolean, onClick: () -> Unit) = TextView(this).apply {
-        text = label
-        setTextColor(if (on) UiColors.onAccent(this@PlayerActivity) else 0xFFFFFFFF.toInt())
-        textSize = 14f
-        gravity = Gravity.CENTER
-        if (on) setTypeface(typeface, Typeface.BOLD)
-        background = ContextCompat.getDrawable(this@PlayerActivity, if (on) R.drawable.glass_chip_on else R.drawable.glass_chip_off)
-        isClickable = true
-        setOnClickListener { onClick() }
-    }
-
-    /** Chips ni samanga grid ga (perRow prathi line). */
-    private fun chipGrid(chips: List<View>, perRow: Int): List<LinearLayout> =
-        chips.chunked(perRow).mapIndexed { r, chunk ->
-            LinearLayout(this).apply {
-                orientation = LinearLayout.HORIZONTAL
-                chunk.forEachIndexed { i, v ->
-                    addView(v, LinearLayout.LayoutParams(0, dp(40), 1f).apply {
-                        if (i > 0) marginStart = dp(8)
-                        if (r > 0) topMargin = dp(8)
-                    })
-                }
-                repeat(perRow - chunk.size) {
-                    addView(View(this@PlayerActivity), LinearLayout.LayoutParams(0, 1, 1f).apply { marginStart = dp(8) })
-                }
-            }
-        }
 
     private fun surroundName(m: Int) = getString(
         when (m) {
@@ -1573,373 +1460,241 @@ class PlayerActivity : AppCompatActivity() {
         showHud(getString(R.string.phone_effects_none), 1800)
     }
 
-    /** Which tab of the settings panel is open: 0 Sound, 1 Subtitles, 2 Video, 3 Tools. */
-    private var settingsTab = 0
+    /** Which page of the options panel is open: [MAIN], or 0 Sound, 1 Subtitles, 2 Picture, 3 Tools. */
+    private var settingsTab = MAIN
 
     private fun landscapeNow() =
         resources.configuration.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE
 
-    private fun roundFill(color: Int, radiusDp: Int) = android.graphics.drawable.GradientDrawable().apply {
-        setColor(color); cornerRadius = dp(radiusDp).toFloat()
-    }
-
-    /** Small pill used for speed, surround modes and subtitle look: one line, never wraps. */
-    private fun pill(label: String, on: Boolean, onClick: () -> Unit) = TextView(this).apply {
-        text = label
-        textSize = 12f
-        maxLines = 1
-        isSingleLine = true
-        ellipsize = android.text.TextUtils.TruncateAt.END
-        gravity = Gravity.CENTER
-        setPadding(dp(2), 0, dp(2), 0)
-        setTypeface(typeface, Typeface.BOLD)
-        setTextColor(if (on) UiColors.onAccent(this@PlayerActivity) else 0xFFFFFFFF.toInt())
-        background = android.graphics.drawable.GradientDrawable().apply {
-            cornerRadius = dp(15).toFloat()
-            if (on) setColor(UiColors.accent(this@PlayerActivity)) else { setColor(0x14FFFFFF); setStroke(dp(1), 0x38FFFFFF) }
-        }
-        isClickable = true
-        setOnClickListener { onClick() }
-    }
-
-    /** One row of equal pills. */
-    private fun pillRow(pills: List<View>, gapDp: Int = 4, topDp: Int = 0) = LinearLayout(this).apply {
-        orientation = LinearLayout.HORIZONTAL
-        pills.forEachIndexed { i, v ->
-            addView(v, LinearLayout.LayoutParams(0, dp(30), 1f).apply { if (i > 0) marginStart = dp(gapDp) })
-        }
-        layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(topDp) }
-    }
-
-    private fun smallLabel(text: String) = TextView(this).apply {
-        this.text = text.uppercase()
-        setTextColor(0xB3FFFFFF.toInt())
-        textSize = 10.5f
-        letterSpacing = 0.1f
-        setTypeface(typeface, Typeface.BOLD)
-        setPadding(dp(2), dp(14), 0, dp(6))
-    }
-
-    /** Settings button: round icon on top, label (and current value) underneath, all the same size. */
-    private fun psTile(icon: Int, label: String, value: String? = null, active: Boolean = false, onClick: () -> Unit): View {
-        val tile = LinearLayout(this)
-        tile.orientation = LinearLayout.VERTICAL
-        tile.gravity = Gravity.CENTER_HORIZONTAL
-        tile.setPadding(dp(2), dp(10), dp(2), dp(9))
-        tile.background = roundFill(0x12FFFFFF, 16)
-        tile.isClickable = true
-        tile.setOnClickListener { onClick() }
-        tile.contentDescription = label
-        val img = ImageView(this)
-        img.setImageResource(icon)
-        img.imageTintList = ColorStateList.valueOf(if (active) UiColors.onAccent(this) else 0xFFFFFFFF.toInt())
-        img.background = roundFill(if (active) UiColors.accent(this) else 0x1FFFFFFF, 20)
-        img.setPadding(dp(10), dp(10), dp(10), dp(10))
-        tile.addView(img, LinearLayout.LayoutParams(dp(40), dp(40)))
-        tile.addView(TextView(this).apply {
-            text = label
-            setTextColor(0xFFFFFFFF.toInt())
-            textSize = 11f
-            setTypeface(typeface, Typeface.BOLD)
-            gravity = Gravity.CENTER
-            maxLines = 2
-            ellipsize = android.text.TextUtils.TruncateAt.END
-            setPadding(0, dp(6), 0, 0)
-        })
-        if (!value.isNullOrBlank()) tile.addView(TextView(this).apply {
-            text = value
-            setTextColor(0xB3FFFFFF.toInt())
-            textSize = 10f
-            gravity = Gravity.CENTER
-            maxLines = 1
-            ellipsize = android.text.TextUtils.TruncateAt.END
-        })
-        return tile
-    }
-
-    /** Tiles in a grid: 3 a row in landscape, 4 in portrait; the last row keeps the same tile width. */
-    private fun psGrid(tiles: List<View>): LinearLayout {
-        val cols = if (landscapeNow()) 3 else 4
-        val box = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        tiles.chunked(cols).forEachIndexed { r, chunk ->
-            val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-            chunk.forEachIndexed { i, v ->
-                row.addView(v, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f).apply { if (i > 0) marginStart = dp(8) })
-            }
-            repeat(cols - chunk.size) {
-                row.addView(View(this), LinearLayout.LayoutParams(0, 1, 1f).apply { marginStart = dp(8) })
-            }
-            box.addView(row, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
-                if (r > 0) topMargin = dp(8)
-            })
-        }
-        return box
-    }
-
     private fun onOff(on: Boolean) = getString(if (on) R.string.on else R.string.off)
+
+    /** Title of a panel page: a back arrow when it was opened from another page, always a close button. */
+    private fun panelHead(title: String, back: (() -> Unit)?) = Neo.row(this).apply {
+        setPadding(dp(if (back != null) 10 else 24), dp(12), dp(14), dp(4))
+        back?.let { b -> addView(Neo.iconButton(context, R.drawable.pi_back, getString(R.string.back), UiColors.text(context)) { b() }, LinearLayout.LayoutParams(dp(44), dp(44))) }
+        addView(Neo.head(context, title, 21f), LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = dp(if (back != null) 6 else 0) })
+        addView(Neo.iconButton(context, R.drawable.pi_close, getString(R.string.close), UiColors.text(context)) { closePanels() }, LinearLayout.LayoutParams(dp(44), dp(44)))
+    }
+
+    private fun small(c: LinearLayout, text: String) =
+        c.addView(Neo.text(this, text, 14f, UiColors.muted(this)), LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(12); bottomMargin = dp(8) })
+
+    /** Outlined choices; the picked one has the accent colour. They wrap when the words are long. */
+    private fun choices(c: LinearLayout, labels: List<String>, picked: Int, row: Int = 0, pick: (Int) -> Unit) {
+        val accent = UiColors.accent(this)
+        val perRow = if (row > 0) row else if (labels.size > 5 || labels.sumOf { it.length } > 34) (labels.size + 1) / 2 else labels.size
+        labels.withIndex().chunked(perRow).forEachIndexed { r, part ->
+            c.addView(Neo.row(this).apply {
+                part.forEachIndexed { n, (i, l) ->
+                    val on = i == picked
+                    addView(Neo.text(context, l, 14f, if (on) accent else UiColors.text(context), 600).apply {
+                        gravity = Gravity.CENTER
+                        setPadding(dp(4), 0, dp(4), 0)
+                        background = Neo.press(context, if (on) accent else UiColors.line(context), 22)
+                        isSelected = on; isFocusable = true
+                        Neo.asButton(this)
+                        setOnClickListener { pick(i) }
+                    }, LinearLayout.LayoutParams(0, dp(44), 1f).apply { if (n > 0) marginStart = dp(6) })
+                }
+                repeat(perRow - part.size) { addView(View(context), LinearLayout.LayoutParams(0, 1, 1f).apply { marginStart = dp(6) }) }
+            }, LinearLayout.LayoutParams(-1, -2).apply { if (r > 0) topMargin = dp(6) })
+        }
+    }
+
+    /** One option: coloured icon, name, and its present value on the right. */
+    private fun option(c: LinearLayout, icon: Int, color: Int, label: Int, value: String? = null, act: () -> Unit) =
+        c.addView(Neo.row(this).apply {
+            minimumHeight = dp(52)
+            background = Neo.press(context, null, 14)
+            isFocusable = true
+            addView(Neo.icon(context, icon, color), LinearLayout.LayoutParams(dp(24), dp(24)))
+            addView(Neo.text(context, getString(label), 16f, weight = 600, lines = 2), LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = dp(14); marginEnd = dp(10) })
+            if (value != null) addView(Neo.text(context, value, 14f, UiColors.muted(context)).apply { maxWidth = dp(150) })
+            else addView(Neo.icon(context, R.drawable.pi_next, UiColors.muted(context)), LinearLayout.LayoutParams(dp(18), dp(18)))
+            Neo.asButton(this)
+            setOnClickListener { act() }
+        }, LinearLayout.LayoutParams(-1, -2))
+
+    private fun optionSwitch(c: LinearLayout, icon: Int, color: Int, label: Int, on: Boolean, sub: String? = null, act: () -> Unit) =
+        c.addView(Neo.toggle(this, icon, color, getString(label), on, sub) { act(); buildSettings() })
+
+    /** The language now playing or shown; "Off" when there is none. */
+    private fun trackName(type: Int): String {
+        val p = player ?: return getString(R.string.off)
+        if (p.trackSelectionParameters.disabledTrackTypes.contains(type)) return getString(R.string.off)
+        p.currentTracks.groups.filter { it.type == type }.forEachIndexed { n, g ->
+            for (i in 0 until g.length) if (g.isTrackSelected(i)) {
+                val f = g.getTrackFormat(i)
+                return f.label ?: f.language?.takeIf { it != "und" }?.let { Locale.forLanguageTag(it).displayLanguage } ?: getString(R.string.track_n, n + 1)
+            }
+        }
+        return getString(R.string.off)
+    }
 
     private fun buildSettings() {
         val c = panelSettingsContent
         c.removeAllViews()
-        c.setPadding(dp(14), dp(12), dp(14), dp(20))
-        val accent = UiColors.accent(this)
-        val onAccent = UiColors.onAccent(this)
-
-        // Header: title · see-through · close
-        val head = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
-        head.addView(TextView(this).apply {
-            text = getString(R.string.playback_settings)
-            setTextColor(0xFFFFFFFF.toInt())
-            textSize = 17f
-            maxLines = 1
-            ellipsize = android.text.TextUtils.TruncateAt.END
-            typeface = Fonts.heading(this@PlayerActivity)
-        }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
-        listOf("◌" to R.string.glass_clear, "◐" to R.string.glass_light, "●" to R.string.glass_dim).forEachIndexed { i, (sym, name) ->
-            head.addView(pill(sym, glassLevel() == i) {
-                settings.edit().putInt("panel_glass", i).apply()
-                paintGlass()
-                buildSettings()
-            }.apply {
-                contentDescription = getString(R.string.glass_title) + ": " + getString(name)
-                textSize = 11f
-            }, LinearLayout.LayoutParams(dp(26), dp(26)).apply { marginStart = dp(4) })
+        val page = settingsTab
+        val title = when (page) {
+            0 -> R.string.section_sound
+            1 -> R.string.section_subtitles
+            2 -> R.string.pg_picture
+            3 -> R.string.ps_tab_tools
+            else -> R.string.pg_options
         }
-        head.addView(ImageView(this).apply {
-            setImageResource(R.drawable.ic_close)
-            imageTintList = ColorStateList.valueOf(0xFFFFFFFF.toInt())
-            background = roundFill(0x24FFFFFF, 15)
-            setPadding(dp(8), dp(8), dp(8), dp(8))
-            contentDescription = getString(R.string.close)
-            isClickable = true
-            setOnClickListener { closePanels() }
-        }, LinearLayout.LayoutParams(dp(30), dp(30)).apply { marginStart = dp(10) })
-        c.addView(head)
+        c.addView(panelHead(getString(title), if (page == MAIN) null else ({ openPage(MAIN) })))
+        val list = Neo.column(this).apply { setPadding(dp(24), 0, dp(24), dp(24) + cutout.bottom) }
+        c.addView(list)
+        when (page) {
+            0 -> settingsSound(list)
+            1 -> settingsSubtitles(list)
+            2 -> settingsVideo(list)
+            3 -> settingsTools(list)
+            else -> settingsMain(list)
+        }
+        if (glassLevel() < 2) shadeText(c)
+    }
 
-        // Speed
-        c.addView(smallLabel(getString(R.string.speed)))
+    private fun openPage(page: Int) {
+        settingsTab = page
+        buildSettings()
+        panelSettings.scrollTo(0, 0)
+    }
+
+    private fun settingsMain(c: LinearLayout) {
+        small(c, getString(R.string.speed))
         val current = player?.playbackParameters?.speed ?: 1f
-        c.addView(pillRow(SPEEDS.map { sp ->
-            val label = if (sp == sp.toInt().toFloat()) "${sp.toInt()}x" else "$sp"
-            pill(label, abs(sp - current) < 0.01f) {
-                player?.playbackParameters = PlaybackParameters(sp)
-                showHud("${sp}x")
-                buildSettings()
+        val row = Neo.column(this)
+        choices(row, SPEEDS.map { speedText(it).replace(".0×", "×") }, SPEEDS.indexOfFirst { abs(it - current) < 0.01f }, SPEEDS.size) { i ->
+            player?.playbackParameters = PlaybackParameters(SPEEDS[i])
+            buildSettings()
+        }
+        c.addView(android.widget.HorizontalScrollView(this).apply {
+            isHorizontalScrollBarEnabled = false
+            (row.getChildAt(0) as ViewGroup).let { r ->
+                for (i in 0 until r.childCount) r.getChildAt(i).let { v -> v.layoutParams = LinearLayout.LayoutParams(dp(62), dp(44)).apply { if (i > 0) marginStart = dp(6) } }
             }
-        }))
-
-        // Tabs
-        val tabs = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            setPadding(dp(4), dp(4), dp(4), dp(4))
-            background = roundFill(0x40000000, 14)
-        }
-        listOf(R.string.section_sound, R.string.section_subtitles, R.string.section_video, R.string.ps_tab_tools).forEachIndexed { i, s ->
-            val on = settingsTab == i
-            tabs.addView(TextView(this).apply {
-                text = getString(s)
-                textSize = 12f
-                maxLines = 1
-                ellipsize = android.text.TextUtils.TruncateAt.END
-                gravity = Gravity.CENTER
-                setTypeface(typeface, Typeface.BOLD)
-                setTextColor(if (on) onAccent else 0xFFFFFFFF.toInt())
-                background = if (on) roundFill(accent, 10) else null
-                isClickable = true
-                setOnClickListener { settingsTab = i; buildSettings() }
-            }, LinearLayout.LayoutParams(0, dp(32), 1f))
-        }
-        c.addView(tabs, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(12); bottomMargin = dp(8) })
-
-        when (settingsTab) {
-            0 -> settingsSound(c)
-            1 -> settingsSubtitles(c)
-            2 -> settingsVideo(c)
-            else -> settingsTools(c)
-        }
-        shadeText(c)
+            addView(row)
+            // Bring the picked speed into view.
+            post { scrollTo(dp(68 * (SPEEDS.indexOfFirst { abs(it - current) < 0.01f } - 2).coerceAtLeast(0)), 0) }
+        })
+        c.addView(View(this), LinearLayout.LayoutParams(1, dp(8)))
+        option(c, R.drawable.pi_cc, Neo.cyan(this), R.string.section_subtitles, trackName(C.TRACK_TYPE_TEXT)) { trackDialog(C.TRACK_TYPE_TEXT, R.string.subtitle_track) }
+        option(c, R.drawable.pi_globe, Neo.violet(this), R.string.audio_language, trackName(C.TRACK_TYPE_AUDIO)) { trackDialog(C.TRACK_TYPE_AUDIO, R.string.audio_track) }
+        option(c, R.drawable.pi_moon, Neo.pink(this), R.string.sleep_timer, onOff(PlayerHolder.sleepActive())) { sleepDialog() }
+        val left = player?.let { it.mediaItemCount - it.currentMediaItemIndex - 1 } ?: 0
+        if ((player?.mediaItemCount ?: 0) > 1)
+            option(c, R.drawable.pi_queue, Neo.green(this), R.string.pg_up_next, resources.getQuantityString(R.plurals.pl_videos, left, left)) { openQueue() }
+        c.addView(Neo.dashes(this), LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(8); bottomMargin = dp(8) })
+        option(c, R.drawable.pi_spk, Neo.orange(this), R.string.section_sound) { openPage(0) }
+        option(c, R.drawable.pi_pencil, Neo.cyan(this), R.string.pg_sub_look) { openPage(1) }
+        option(c, R.drawable.pi_film, Neo.yellow(this), R.string.pg_picture) { openPage(2) }
+        option(c, R.drawable.pi_tune, Neo.green(this), R.string.ps_tab_tools) { openPage(3) }
     }
 
     private fun settingsSound(c: LinearLayout) {
         val sm = PlayerHolder.surround
         val on = sm > 0
-        val card = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-            setPadding(dp(10), dp(10), dp(10), dp(10))
-            background = roundFill(0x12FFFFFF, 16)
+        optionSwitch(c, R.drawable.pi_sur, Neo.pink(this), R.string.surround_title, on,
+            if (on) getString(R.string.surround_on, surroundName(sm)) else getString(R.string.surround_desc_off)) {
+            applySurround(if (on) PlayerHolder.SURROUND_OFF else PlayerHolder.SURROUND_MOVIE)
         }
-        card.addView(ImageView(this).apply {
-            setImageResource(R.drawable.ic_surround)
-            imageTintList = ColorStateList.valueOf(if (on) UiColors.onAccent(this@PlayerActivity) else 0xFFFFFFFF.toInt())
-            background = roundFill(if (on) UiColors.accent(this@PlayerActivity) else 0x24FFFFFF, 19)
-            setPadding(dp(9), dp(9), dp(9), dp(9))
-        }, LinearLayout.LayoutParams(dp(38), dp(38)))
-        val words = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(10), 0, dp(8), 0) }
-        words.addView(TextView(this).apply {
-            text = getString(R.string.surround_title)
-            setTextColor(0xFFFFFFFF.toInt()); textSize = 13f; setTypeface(typeface, Typeface.BOLD)
-        })
-        words.addView(TextView(this).apply {
-            text = if (on) getString(R.string.surround_on, surroundName(sm)) else getString(R.string.surround_desc_off)
-            setTextColor(0xBFFFFFFF.toInt()); textSize = 11f; maxLines = 2
-        })
-        card.addView(words, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
-        card.addView(android.widget.FrameLayout(this).apply {
-            background = roundFill(if (on) UiColors.accent(this@PlayerActivity) else 0x47FFFFFF, 12)
-            contentDescription = getString(R.string.surround_title)
-            isClickable = true
-            setOnClickListener {
-                applySurround(if (on) PlayerHolder.SURROUND_OFF else PlayerHolder.SURROUND_MOVIE)
-                buildSettings()
-            }
-            addView(View(this@PlayerActivity).apply {
-                background = roundFill(if (on) UiColors.onAccent(this@PlayerActivity) else 0xFFFFFFFF.toInt(), 9)
-            }, android.widget.FrameLayout.LayoutParams(dp(18), dp(18)).apply {
-                gravity = Gravity.CENTER_VERTICAL or (if (on) Gravity.END else Gravity.START)
-                setMargins(dp(3), 0, dp(3), 0)
-            })
-        }, LinearLayout.LayoutParams(dp(42), dp(24)))
-        c.addView(card)
         val modes = listOf(PlayerHolder.SURROUND_MOVIE, PlayerHolder.SURROUND_MUSIC, PlayerHolder.SURROUND_VOICE,
             PlayerHolder.SURROUND_NIGHT, PlayerHolder.SURROUND_3D)
-        c.addView(pillRow(modes.map { m ->
-            pill(surroundName(m), m == sm) {
-                applySurround(if (m == sm) PlayerHolder.SURROUND_OFF else m)
-                buildSettings()
-            }
-        }, topDp = 8))
-        c.addView(smallLabel(getString(R.string.ps_audio)))
-        c.addView(psGrid(listOf(
-            psTile(R.drawable.ic_music, getString(R.string.audio_track)) { trackDialog(C.TRACK_TYPE_AUDIO, R.string.audio_track) },
-            psTile(R.drawable.ic_equalizer, getString(R.string.equalizer), onOff(PlayerHolder.eqPreset >= 0),
-                active = PlayerHolder.eqPreset >= 0) { equalizerDialog() },
-            psTile(R.drawable.ic_volume, getString(R.string.volume_boost), onOff(PlayerHolder.boostLevel > 0),
-                active = PlayerHolder.boostLevel > 0) { boostDialog() },
-            psTile(R.drawable.ic_timer, getString(R.string.audio_delay)) { audioDelayDialog() },
-        )))
-        val phone = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-            setPadding(dp(12), dp(10), dp(10), dp(10))
-            background = roundFill(0x12FFFFFF, 14)
-            isClickable = true
-            setOnClickListener { openPhoneEffects() }
+        choices(c, modes.map { surroundName(it) }, modes.indexOf(sm)) { i ->
+            applySurround(if (modes[i] == sm) PlayerHolder.SURROUND_OFF else modes[i])
+            buildSettings()
         }
-        phone.addView(ImageView(this).apply {
-            setImageResource(R.drawable.ic_tune); imageTintList = ColorStateList.valueOf(0xFFFFFFFF.toInt())
-        }, LinearLayout.LayoutParams(dp(20), dp(20)))
-        val pt = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(10), 0, dp(6), 0) }
-        pt.addView(TextView(this).apply {
-            text = getString(R.string.phone_effects); setTextColor(0xFFFFFFFF.toInt()); textSize = 12.5f; setTypeface(typeface, Typeface.BOLD)
-        })
-        pt.addView(TextView(this).apply {
-            text = getString(R.string.phone_effects_sub); setTextColor(0xB3FFFFFF.toInt()); textSize = 10.5f
-        })
-        phone.addView(pt, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
-        phone.addView(ImageView(this).apply {
-            setImageResource(R.drawable.ic_chev_right); imageTintList = ColorStateList.valueOf(0xFFFFFFFF.toInt())
-        }, LinearLayout.LayoutParams(dp(16), dp(16)))
-        c.addView(phone, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(8) })
+        c.addView(View(this), LinearLayout.LayoutParams(1, dp(8)))
+        option(c, R.drawable.pi_globe, Neo.violet(this), R.string.audio_track, trackName(C.TRACK_TYPE_AUDIO)) { trackDialog(C.TRACK_TYPE_AUDIO, R.string.audio_track) }
+        option(c, R.drawable.pi_eq, Neo.green(this), R.string.equalizer, onOff(PlayerHolder.eqPreset >= 0)) { equalizerDialog() }
+        option(c, R.drawable.pi_spk, Neo.orange(this), R.string.volume_boost, onOff(PlayerHolder.boostLevel > 0)) { boostDialog() }
+        option(c, R.drawable.pi_clock, Neo.cyan(this), R.string.audio_delay) { audioDelayDialog() }
+        c.addView(Neo.line(this, R.drawable.pi_tune, UiColors.muted(this), getString(R.string.phone_effects), getString(R.string.phone_effects_sub)) { openPhoneEffects() })
     }
 
     private fun settingsSubtitles(c: LinearLayout) {
-        c.addView(psGrid(listOf(
-            psTile(R.drawable.ic_subtitle, getString(R.string.subtitle_track)) { trackDialog(C.TRACK_TYPE_TEXT, R.string.subtitle_track) },
-            psTile(R.drawable.ic_add, getString(R.string.load_subtitles)) { pickSubtitle.launch(arrayOf("*/*")) },
-            psTile(R.drawable.ic_ai, getString(R.string.ai_subs),
-                active = SubtitleService.state == SubtitleService.RUNNING) { aiSubtitlesDialog() },
-            psTile(R.drawable.ic_timer, getString(R.string.subtitle_delay)) { subtitleDelayDialog() },
-            psTile(R.drawable.ic_language, getString(R.string.tr_tile)) { translateSubtitles() },
-        )))
-        c.addView(smallLabel(getString(R.string.sub_style)))
-        val sz = settings.getInt(PREF_SUB_SIZE, 1)
-        val col = settings.getInt(PREF_SUB_COLOR, 0)
-        val bgx = settings.getInt(PREF_SUB_BG, 0)
+        option(c, R.drawable.pi_cc, Neo.cyan(this), R.string.subtitle_track, trackName(C.TRACK_TYPE_TEXT)) { trackDialog(C.TRACK_TYPE_TEXT, R.string.subtitle_track) }
+        option(c, R.drawable.pi_plusline, Neo.green(this), R.string.load_subtitles) { pickSubtitle.launch(arrayOf("*/*")) }
+        option(c, R.drawable.ic_ai, Neo.violet(this), R.string.ai_subs,
+            if (SubtitleService.state == SubtitleService.RUNNING) onOff(true) else null) { aiSubtitlesDialog() }
+        option(c, R.drawable.pi_chat, Neo.pink(this), R.string.tr_tile) { translateSubtitles() }
+        option(c, R.drawable.pi_clock, Neo.orange(this), R.string.subtitle_delay) { subtitleDelayDialog() }
         fun pick(key: String, v: Int) {
             settings.edit().putInt(key, v).apply()
             applySubtitleStyle()
             buildSettings()
         }
-        c.addView(pillRow(listOf(R.string.sub_small, R.string.sub_medium, R.string.sub_large, R.string.sub_huge).mapIndexed { i, l ->
-            pill(getString(l), sz == i) { pick(PREF_SUB_SIZE, i) }
-        }))
-        c.addView(pillRow(listOf(R.string.sub_white, R.string.sub_yellow, R.string.sub_violet).mapIndexed { i, l ->
-            pill(getString(l), col == i) { pick(PREF_SUB_COLOR, i) }
-        }, topDp = 8))
-        c.addView(pillRow(listOf(R.string.sub_outline, R.string.sub_box, R.string.sub_shadow).mapIndexed { i, l ->
-            pill(getString(l), bgx == i) { pick(PREF_SUB_BG, i) }
-        }, topDp = 8))
+        small(c, getString(R.string.sub_style))
+        choices(c, listOf(R.string.sub_small, R.string.sub_medium, R.string.sub_large, R.string.sub_huge).map { getString(it) }, settings.getInt(PREF_SUB_SIZE, 1)) { pick(PREF_SUB_SIZE, it) }
+        c.addView(View(this), LinearLayout.LayoutParams(1, dp(8)))
+        choices(c, listOf(R.string.sub_white, R.string.sub_yellow, R.string.sub_violet).map { getString(it) }, settings.getInt(PREF_SUB_COLOR, 0)) { pick(PREF_SUB_COLOR, it) }
+        c.addView(View(this), LinearLayout.LayoutParams(1, dp(8)))
+        choices(c, listOf(R.string.sub_outline, R.string.sub_box, R.string.sub_shadow).map { getString(it) }, settings.getInt(PREF_SUB_BG, 0)) { pick(PREF_SUB_BG, it) }
     }
 
     private fun settingsVideo(c: LinearLayout) {
-        c.addView(psGrid(listOf(
-            psTile(R.drawable.ic_resize, getString(R.string.resize)) { cycleResize() },
-            psTile(R.drawable.ic_lock, getString(R.string.lock)) { closePanels(); lock() },
-            psTile(R.drawable.ic_360, getString(R.string.mode_360), onOff(is360), active = is360) { toggle360(); buildSettings() },
-            psTile(R.drawable.ic_info, getString(R.string.info)) { showInfo() },
-            psTile(R.drawable.ic_diagnostics, getString(R.string.playback_doctor)) { openPlaybackDoctor() },
-            psTile(R.drawable.ic_music, getString(R.string.audio_only), onOff(audioOnly), active = audioOnly) { toggleAudioOnly(); buildSettings() },
-        )))
+        option(c, R.drawable.pi_fit, Neo.cyan(this), R.string.resize) { cycleResize() }
+        option(c, R.drawable.pi_lock, Neo.yellow(this), R.string.lock) { closePanels(); lock() }
+        optionSwitch(c, R.drawable.ic_360, Neo.violet(this), R.string.mode_360, is360) { toggle360() }
+        optionSwitch(c, R.drawable.pi_head, Neo.orange(this), R.string.audio_only, audioOnly) { toggleAudioOnly() }
+        option(c, R.drawable.pi_info, Neo.green(this), R.string.info) { showInfo() }
+        option(c, R.drawable.ic_diagnostics, Neo.pink(this), R.string.playback_doctor) { openPlaybackDoctor() }
+        small(c, getString(R.string.pg_panel_see))
+        choices(c, listOf(R.string.glass_clear, R.string.glass_light, R.string.off).map { getString(it) }, glassLevel()) { i ->
+            settings.edit().putInt("panel_glass", i).apply()
+            paintPanel(panelSettings)
+            buildSettings()
+        }
     }
 
     private fun settingsTools(c: LinearLayout) {
         val marks = currentId()?.let { Bookmarks.list(this, it).size } ?: 0
-        c.addView(psGrid(listOf(
-            psTile(R.drawable.ic_moon, getString(R.string.sleep_timer), onOff(PlayerHolder.sleepActive()),
-                active = PlayerHolder.sleepActive()) { sleepDialog() },
-            psTile(R.drawable.ic_headphones, getString(R.string.background_play), onOff(bgPlay), active = bgPlay) {
-                toggleBackground(); buildSettings()
-            },
-            psTile(R.drawable.ic_ab, getString(R.string.ab_repeat), active = abA != C.TIME_UNSET) { abStep(); buildSettings() },
-            psTile(R.drawable.ic_bookmark, getString(R.string.add_bookmark)) { addBookmark(); buildSettings() },
-            psTile(R.drawable.ic_bookmarks, getString(R.string.bookmarks), if (marks > 0) marks.toString() else null) { bookmarksDialog() },
-            psTile(R.drawable.ic_cut, getString(R.string.trim)) { trimDialog() },
-            psTile(R.drawable.ic_share, getString(R.string.share)) { shareCurrent() },
-            psTile(R.drawable.ic_subtitle, getString(R.string.nex_scene_search)) { startSceneSearch() },
-            psTile(R.drawable.ic_library, getString(R.string.nex_scene_grid)) { startSceneGrid() },
-        )))
+        optionSwitch(c, R.drawable.pi_head, Neo.orange(this), R.string.background_play, bgPlay) { toggleBackground() }
+        option(c, R.drawable.ic_ab, Neo.violet(this), R.string.ab_repeat, onOff(abA != C.TIME_UNSET)) { abStep(); buildSettings() }
+        option(c, R.drawable.pi_flag, Neo.yellow(this), R.string.add_bookmark) { addBookmark(); buildSettings() }
+        option(c, R.drawable.pi_star, Neo.pink(this), R.string.bookmarks, marks.toString()) { bookmarksDialog() }
+        option(c, R.drawable.ic_cut, Neo.green(this), R.string.trim) { trimDialog() }
+        option(c, R.drawable.pi_search, Neo.cyan(this), R.string.nex_scene_search) { startSceneSearch() }
+        option(c, R.drawable.pi_album, Neo.violet(this), R.string.nex_scene_grid) { startSceneGrid() }
+        option(c, R.drawable.pi_share, Neo.orange(this), R.string.share) { shareCurrent() }
 
-        c.addView(smallLabel(getString(R.string.ps_play_order)))
-        val mode = PlayerHolder.playMode
-        c.addView(psGrid(listOf(
-            Triple(PlayerHolder.MODE_ALL, R.drawable.ic_repeat, R.string.mode_all),
-            Triple(PlayerHolder.MODE_ONE, R.drawable.ic_repeat_one, R.string.mode_one),
-            Triple(PlayerHolder.MODE_ONCE, R.drawable.ic_play_once, R.string.mode_once),
-            Triple(PlayerHolder.MODE_SHUFFLE, R.drawable.ic_shuffle, R.string.mode_shuffle),
-        ).map { (m, icon, label) ->
-            psTile(icon, getString(label), active = m == mode) {
+        small(c, getString(R.string.ps_play_order))
+        val order = listOf(PlayerHolder.MODE_ALL to R.string.mode_all, PlayerHolder.MODE_ONE to R.string.mode_one,
+            PlayerHolder.MODE_ONCE to R.string.mode_once, PlayerHolder.MODE_SHUFFLE to R.string.mode_shuffle)
+        order.forEachIndexed { i, (m, label) ->
+            val on = m == PlayerHolder.playMode
+            option(c, intArrayOf(R.drawable.pi_rep, R.drawable.ic_repeat_one, R.drawable.pi_play, R.drawable.pi_shuffle)[i],
+                if (on) UiColors.accent(this) else UiColors.muted(this), label, if (on) onOff(true) else "") {
                 PlayerHolder.applyPlayMode(m)
                 settings.edit().putInt("play_mode", m).apply()
                 showHud(getString(label))
                 buildSettings()
             }
-        }))
+        }
 
         currentKey()?.let { key ->
-            c.addView(smallLabel(getString(R.string.skip_section)))
-            c.addView(pillRow(listOf(
-                pill(getString(R.string.skip_set_intro), Episodes.intro(this, key) > 0) {
-                    val pos = player?.currentPosition ?: 0L
-                    Episodes.setIntro(this, key, pos)
-                    showHud(getString(R.string.skip_intro_saved, formatTime(pos)))
-                    buildSettings()
-                },
-                pill(getString(R.string.skip_set_credits), Episodes.credits(this, key) > 0) {
-                    val p = player ?: return@pill
-                    val d = p.duration
-                    if (d == C.TIME_UNSET || d <= 0) return@pill
-                    val before = (d - p.currentPosition).coerceAtLeast(0L)
-                    Episodes.setCredits(this, key, before)
-                    showHud(getString(R.string.skip_credits_saved, formatTime(before)))
-                    buildSettings()
-                },
-                pill(getString(R.string.skip_clear), false) {
-                    Episodes.clear(this, key)
-                    showHud(getString(R.string.skip_cleared))
-                    buildSettings()
-                },
-            )))
+            small(c, getString(R.string.skip_section))
+            option(c, R.drawable.pi_skip, Neo.cyan(this), R.string.skip_set_intro, onOff(Episodes.intro(this, key) > 0)) {
+                val pos = player?.currentPosition ?: 0L
+                Episodes.setIntro(this, key, pos)
+                showHud(getString(R.string.skip_intro_saved, formatTime(pos)))
+                buildSettings()
+            }
+            option(c, R.drawable.pi_skip, Neo.pink(this), R.string.skip_set_credits, onOff(Episodes.credits(this, key) > 0)) {
+                val p = player ?: return@option
+                val d = p.duration
+                if (d == C.TIME_UNSET || d <= 0) return@option
+                val before = (d - p.currentPosition).coerceAtLeast(0L)
+                Episodes.setCredits(this, key, before)
+                showHud(getString(R.string.skip_credits_saved, formatTime(before)))
+                buildSettings()
+            }
+            option(c, R.drawable.pi_close, UiColors.muted(this), R.string.skip_clear, "") {
+                Episodes.clear(this, key)
+                showHud(getString(R.string.skip_cleared))
+                buildSettings()
+            }
         }
     }
 
@@ -2012,6 +1767,8 @@ class PlayerActivity : AppCompatActivity() {
     }
 
     /** Time bar meeda bookmark + A/B gurthulu. */
+    private var markMs = 0L
+
     private fun updateMarkers() {
         val id = currentId()
         val marks = ArrayList<Long>()
@@ -2019,7 +1776,8 @@ class PlayerActivity : AppCompatActivity() {
         if (abA != C.TIME_UNSET) marks += abA
         if (abB != C.TIME_UNSET) marks += abB
         marks.sort()
-        timeBar.setAdGroupTimesMs(marks.toLongArray(), BooleanArray(marks.size), marks.size)
+        markMs = player?.duration ?: 0L
+        timeBar.marks = if (markMs > 0) marks.map { (it.toFloat() / markMs).coerceIn(0f, 1f) } else emptyList()
     }
 
     // ================================================================ seek preview
@@ -2196,12 +1954,6 @@ class PlayerActivity : AppCompatActivity() {
             .show()
     }
 
-    private data class PlayerSlot(val view: View, val parent: ViewGroup, val index: Int,
-                                  val params: ViewGroup.LayoutParams)
-    private var playerSlots: List<PlayerSlot> = emptyList()
-    private var landscapeRail: LinearLayout? = null
-    private var landscapeFit: LinearLayout? = null
-    private var quickRowVisibility = View.VISIBLE
 
     override fun onConfigurationChanged(newConfig: android.content.res.Configuration) {
         super.onConfigurationChanged(newConfig)
@@ -2237,11 +1989,11 @@ class PlayerActivity : AppCompatActivity() {
         if (want && base != null) {
             val panel = portrait ?: PortraitPanel(this).also { pp ->
                 pp.setActions(listOf(
-                    PortraitPanel.Action(R.drawable.ic_run, R.string.pp_speed) { findViewById<View>(R.id.q_speed).performClick() },
-                    PortraitPanel.Action(R.drawable.ic_audio_speaker, R.string.pp_audio) { findViewById<View>(R.id.chip_audio).performClick() },
-                    PortraitPanel.Action(R.drawable.ic_cc_box, R.string.pp_subtitles) { findViewById<View>(R.id.chip_cc).performClick() },
-                    PortraitPanel.Action(R.drawable.ic_moon, R.string.pp_sleep) { findViewById<View>(R.id.q_sleep).performClick() },
-                    PortraitPanel.Action(R.drawable.ic_pip, R.string.pp_pip) { findViewById<View>(R.id.btn_pip).performClick() },
+                    PortraitPanel.Action(R.drawable.pi_speed, R.string.pp_speed) { findViewById<View>(R.id.q_speed).performClick() },
+                    PortraitPanel.Action(R.drawable.pi_globe, R.string.pp_audio) { findViewById<View>(R.id.chip_audio).performClick() },
+                    PortraitPanel.Action(R.drawable.pi_cc, R.string.pp_subtitles) { findViewById<View>(R.id.chip_cc).performClick() },
+                    PortraitPanel.Action(R.drawable.pi_moon, R.string.pp_sleep) { findViewById<View>(R.id.q_sleep).performClick() },
+                    PortraitPanel.Action(R.drawable.pi_pip, R.string.pp_pip) { findViewById<View>(R.id.btn_pip).performClick() },
                 ))
                 portrait = pp
             }
@@ -2250,14 +2002,7 @@ class PlayerActivity : AppCompatActivity() {
             } else (panel.view.layoutParams as FrameLayout.LayoutParams).let { it.topMargin = boxH; panel.view.layoutParams = it }
             bindPortrait()
         } else portrait?.view?.let { base?.removeView(it) }
-        arrangeAfterlightLandscape()
-        val inPanel = portrait?.view?.parent != null
-        findViewById<View>(R.id.afterlight_quick_actions)?.visibility = if (inPanel) View.GONE else quickRowVisibility
-        (titleView.parent as? View)?.visibility = if (inPanel) View.GONE else View.VISIBLE
-        listOf(R.id.chip_cc, R.id.chip_audio, R.id.btn_minimize).forEach { id ->
-            findViewById<View>(id)?.visibility = if (inPanel) View.GONE else View.VISIBLE
-        }
-        if (inPanel) sizeTransport(big = false)
+        arrangeControls()
     }
 
     private fun bindPortrait() {
@@ -2266,89 +2011,55 @@ class PlayerActivity : AppCompatActivity() {
         pp.bind(titleView.text, findViewById<TextView>(R.id.player_meta).text, player, null)
     }
 
-    /** Move the same controls rather than creating duplicate seek listeners or playback state. */
-    private fun arrangeAfterlightLandscape() {
-        val conf = resources.configuration
-        val wide = (conf.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE &&
-            conf.screenWidthDp >= 470) || portrait?.view?.parent != null
-        if (wide == playerSlots.isNotEmpty()) return
-        val floor = bottomBox as? LinearLayout ?: return
-        val bar = topBar as? LinearLayout ?: return
-        val base = controls as? FrameLayout ?: return
-        val quickScroll = findViewById<View>(R.id.afterlight_quick_actions) ?: return
-        if (!wide) {
-            val saved = playerSlots
-            saved.forEach { (it.view.parent as? ViewGroup)?.removeView(it.view) }
-            saved.groupBy { it.parent }.values.forEach { group ->
-                group.sortedBy { it.index }.forEach { slot ->
-                    slot.parent.addView(slot.view, slot.index.coerceAtMost(slot.parent.childCount), slot.params)
-                }
-            }
-            landscapeRail?.let { base.removeView(it) }
-            landscapeFit?.let { floor.removeView(it) }
-            landscapeRail = null
-            landscapeFit = null
-            floor.setBackgroundResource(R.drawable.glass_float_card)
-            floor.elevation = dp(8).toFloat()
-            floorMode = false
-            placeBottomBox()
-            sizeTransport(big = false)
-            titleView.textSize = 15f
-            ((titleView.parent as? View)?.parent as? LinearLayout)?.gravity = android.view.Gravity.CENTER_VERTICAL
-            quickScroll.visibility = quickRowVisibility
-            playerSlots = emptyList()
-            return
-        }
-        val titleBlock = titleView.parent as? LinearLayout ?: return
-        val transport = titleBlock.parent as? LinearLayout ?: return
-        val seekGroup = posText.parent as? LinearLayout ?: return
-        // Design: title in the top bar, transport centred on the video, seek bar and quick pills at the bottom.
-        quickRowVisibility = quickScroll.visibility
-        val moving = listOf(titleBlock, seekGroup, transport)
-        playerSlots = moving.map { node ->
-            val parent = node.parent as ViewGroup
-            PlayerSlot(node, parent, parent.indexOfChild(node), node.layoutParams)
-        }
-        moving.forEach { (it.parent as ViewGroup).removeView(it) }
-        titleView.textSize = 16f
-        bar.addView(titleBlock, 2, LinearLayout.LayoutParams(0, -2, 2f).apply {
-            marginStart = dp(8); marginEnd = dp(4)
-        })
-        floor.addView(seekGroup, 0, LinearLayout.LayoutParams(-1, -2))
-        floor.background = android.graphics.drawable.GradientDrawable(
-            android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
-            intArrayOf(0x00000000, 0x59000000, 0xB3000000.toInt()))
-        floor.elevation = 0f
-        floorMode = true
-        placeBottomBox()
-        transport.gravity = android.view.Gravity.CENTER
-        base.addView(transport, FrameLayout.LayoutParams(-2, -2, android.view.Gravity.CENTER))
-        sizeTransport(big = true)
-        quickScroll.visibility = quickRowVisibility
-    }
-
     private var cutout = androidx.core.graphics.Insets.NONE
-    private var floorMode = false
+    private var titleRow: LinearLayout? = null
 
     /**
-     * Portrait/compact: a floating glass card with a margin all round.
-     * Landscape floor: edge to edge with the shade reaching the screen sides and bottom
-     * (a margin there left a hard-edged black box), the controls kept clear of the cutout by padding.
+     * Sideways: title in the top bar, buttons over the middle, seek line and quick pills below.
+     * Upright there is no room beside six buttons, so the title sits above the seek line;
+     * with [PortraitPanel] under the video, the panel already has the title and the quick buttons.
      */
-    private var cardPadding: IntArray? = null
+    private fun arrangeControls() {
+        val inPanel = portrait?.view?.parent != null
+        val land = landscapeNow()
+        val title = findViewById<View>(R.id.title_block)
+        val bar = topBar as LinearLayout
+        val floor = bottomBox as LinearLayout
+        val spare = bar.findViewWithTag<View>("spare") ?: View(this).apply { tag = "spare" }.also { bar.addView(it, 2, LinearLayout.LayoutParams(0, 1, 1f)) }
+        // Upright: title, mute and rotate share a row, which leaves the whole width to the seek line.
+        val row = titleRow ?: Neo.row(this).also { titleRow = it; floor.addView(it, 0, LinearLayout.LayoutParams(-1, -2)) }
+        val seekRow = findViewById<LinearLayout>(R.id.seek_row)
+        val home: ViewGroup = if (land || inPanel) bar else row
+        val buttons: ViewGroup = if (land || inPanel) seekRow else row
+        if (title.parent !== home) {
+            (title.parent as ViewGroup).removeView(title)
+            if (home === bar) bar.addView(title, 2, LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = dp(14); marginEnd = dp(6) })
+            else row.addView(title, 0, LinearLayout.LayoutParams(0, -2, 1f))
+        }
+        listOf(R.id.btn_mute, R.id.btn_rotate).forEach { id ->
+            val v = findViewById<View>(id)
+            if (v.parent !== buttons) { (v.parent as ViewGroup).removeView(v); buttons.addView(v) }
+        }
+        spare.visibility = if (home === bar && !inPanel) View.GONE else View.VISIBLE
+        title.visibility = if (inPanel) View.GONE else View.VISIBLE
+        findViewById<View>(R.id.quick_row).visibility = if (inPanel) View.GONE else View.VISIBLE
+        listOf(R.id.chip_cc, R.id.chip_audio, R.id.btn_minimize, R.id.btn_mute).forEach { findViewById<View>(it).visibility = if (inPanel) View.GONE else View.VISIBLE }
+        val round = if (inPanel) 48 else 56
+        fun size(id: Int, d: Int, gap: Int) = findViewById<View>(id).let { v ->
+            v.layoutParams = (v.layoutParams as LinearLayout.LayoutParams).apply { width = dp(d); height = dp(d); marginStart = dp(gap); marginEnd = dp(gap) }
+        }
+        val gap = if (land) 17 else 8
+        size(R.id.btn_prev, 48, gap); size(R.id.btn_next, 48, gap)
+        size(R.id.btn_rew, round, gap); size(R.id.btn_fwd, round, gap)
+        size(R.id.btn_play, if (inPanel) 68 else 84, gap)
+        dp(if (inPanel) 19 else 24).let { btnPlay.setPadding(it, it, it, it) }
+        placeBottomBox()
+    }
 
     private fun placeBottomBox() {
         val c = cutout
-        val pad = cardPadding ?: intArrayOf(bottomBox.paddingLeft, bottomBox.paddingTop, bottomBox.paddingRight, bottomBox.paddingBottom)
-            .also { cardPadding = it }
-        (bottomBox.layoutParams as ViewGroup.MarginLayoutParams).let { lp ->
-            if (floorMode) lp.setMargins(0, 0, 0, 0)
-            else lp.setMargins(dp(12) + c.left, 0, dp(12) + c.right, dp(12) + c.bottom)
-            lp.width = ViewGroup.LayoutParams.MATCH_PARENT
-            bottomBox.layoutParams = lp
-        }
-        if (floorMode) bottomBox.setPadding(dp(24) + c.left, dp(56), dp(24) + c.right, dp(14) + c.bottom)
-        else bottomBox.setPadding(pad[0], pad[1], pad[2], pad[3])
+        bottomBox.setPadding(dp(20) + c.left, dp(if (landscapeNow()) 40 else 20), dp(20) + c.right,
+            if (portrait?.view?.parent != null) dp(6) else dp(18) + c.bottom)
     }
 
     /** "Trip day 2.mp4" → "Trip day 2": the design shows names without video file extensions. */
@@ -2356,20 +2067,6 @@ class PlayerActivity : AppCompatActivity() {
         val str = t?.toString() ?: return t
         val ext = str.substringAfterLast('.', "").lowercase()
         return if (ext in setOf("mp4", "mkv", "avi", "webm", "mov", "m4v", "3gp", "ts", "flv", "wmv")) str.substringBeforeLast('.') else t
-    }
-
-    /** Landscape: 84dp play with 52dp skip buttons; portrait keeps the compact card sizes. */
-    private fun sizeTransport(big: Boolean) {
-        fun size(v: View, d: Int, gap: Int) {
-            (v.layoutParams as? LinearLayout.LayoutParams)?.let {
-                it.width = dp(d); it.height = dp(d); it.marginStart = dp(gap); it.marginEnd = dp(gap)
-                v.layoutParams = it
-            }
-        }
-        size(btnPlay, if (big) 84 else 56, if (big) 28 else 12)
-        btnPlay.setPadding(dp(if (big) 25 else 16), dp(if (big) 25 else 16), dp(if (big) 25 else 16), dp(if (big) 25 else 16))
-        btnPlay.setBackgroundResource(if (big) R.drawable.bg_gold_circle else R.drawable.glass_play_white)
-        listOf(R.id.btn_rew, R.id.btn_fwd).forEach { id -> findViewById<TextView>(id)?.let { size(it, if (big) 52 else 44, 0) } }
     }
 
     private class TrackChoice(val label: String, val detail: String, val group: Tracks.Group, val index: Int)
@@ -2496,7 +2193,7 @@ class PlayerActivity : AppCompatActivity() {
                     .build()
             )
             .build()
-        val t = Transformer.Builder(this)
+        val t = MediaExport.transformer(this)
             .addListener(object : Transformer.Listener {
                 override fun onCompleted(composition: Composition, exportResult: ExportResult) {
                     handler.removeCallbacks(exportPoll)
@@ -2862,28 +2559,21 @@ class PlayerActivity : AppCompatActivity() {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(22), dp(6), dp(22), 0)
         }
-        fun label(t: String) = TextView(this).apply {
-            text = t.uppercase()
-            setTextColor(0xFF8A8A8A.toInt())
-            textSize = 11.5f
-            letterSpacing = 0.14f
-            setTypeface(typeface, Typeface.BOLD)
+        fun label(t: String) = Neo.text(this, t, 14f, UiColors.muted(this)).apply {
             setPadding(0, dp(14), 0, dp(8))
         }
         val langBox = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         val modelBox = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         fun drawLang() {
             langBox.removeAllViews()
-            chipGrid(langs.map { (code, name) -> chip(name, code == lang) { lang = code; drawLang() } }, 3)
-                .forEach { langBox.addView(it) }
+            choices(langBox, langs.map { it.second }, langs.indexOfFirst { it.first == lang }, 3) { lang = langs[it].first; drawLang() }
         }
         fun drawModel() {
             modelBox.removeAllViews()
             val names = mapOf("tiny" to R.string.ai_fast, "base" to R.string.ai_better, "small" to R.string.ai_best)
-            chipGrid(ModelStore.models.map { m ->
-                val ok = if (ModelStore.ready(this, m)) " ✓" else " · ${m.sizeMb}MB"
-                chip(getString(names[m.id]!!) + ok, m.id == model) { model = m.id; drawModel() }
-            }, 3).forEach { modelBox.addView(it) }
+            choices(modelBox, ModelStore.models.map { m ->
+                getString(names[m.id]!!) + if (ModelStore.ready(this, m)) " ✓" else " · ${m.sizeMb}MB"
+            }, ModelStore.models.indexOfFirst { it.id == model }, 1) { model = ModelStore.models[it].id; drawModel() }
         }
         drawLang()
         drawModel()
@@ -3136,7 +2826,7 @@ class PlayerActivity : AppCompatActivity() {
         }
         text.text = "${(fraction * 100).roundToInt()}%"
         // The fill is white: once it reaches the number, the number turns dark.
-        text.setTextColor(if (fraction > 0.86f) 0xFF1A1820.toInt() else 0xFFFFFFFF.toInt())
+        text.setTextColor(if (fraction > 0.86f) 0xFF15171F.toInt() else 0xFFFFFFFF.toInt())
         text.setShadowLayer(if (fraction > 0.86f) 0f else 3f, 0f, 0f, 0x99000000.toInt())
         handler.removeCallbacks(hideLevels)
         handler.postDelayed(hideLevels, 900)

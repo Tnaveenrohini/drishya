@@ -94,7 +94,9 @@ object TorrentEngine {
                             PublicTorrentTrackers.onResult(app, error.trackerUrl(), null)
                         }
                         AlertType.TORRENT_FINISHED -> {
-                            val h = (alert as TorrentAlert<*>).handle()
+                            // The alert's own handle is freed with the alert, but publish() uses it later on
+                            // another thread, so ask the session for one that belongs to us.
+                            val h = s.find((alert as TorrentAlert<*>).handle().infoHash()) ?: return
                             val hex = hexOf(h)
                             if (hex.isEmpty() || readyFiles.containsKey(hex)) return
                             h.unsetFlags(TorrentFlags.AUTO_MANAGED)
@@ -120,7 +122,16 @@ object TorrentEngine {
             }
         }
         sm = s
+        WifiOnly.watch(app, network)
+        onNetwork()
         return s
+    }
+
+    /** "Wi-Fi only": the whole session waits on mobile data; torrents the user paused stay paused. */
+    private val network: () -> Unit = { onNetwork() }
+
+    private fun onNetwork() {
+        sm?.let { s -> runCatching { if (WifiOnly.blocked(app)) s.pause() else if (s.isPaused) s.resume() } }
     }
 
     private fun sources(): List<String> =
@@ -552,9 +563,7 @@ object TorrentEngine {
             )
         }
         val open = Intent(app, DownloaderActivity::class.java)
-            .putExtra(DownloaderActivity.EXTRA_TAB, DownloaderActivity.TAB_TORRENT)
         val watch = Intent(app, DownloaderActivity::class.java)
-            .putExtra(DownloaderActivity.EXTRA_TAB, DownloaderActivity.TAB_TORRENT)
             .putExtra(EXTRA_PLAY_HASH, hex)
             .setAction("play_$hex")
         val flags = PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
@@ -696,7 +705,7 @@ class TorrentService : Service() {
         .setContentIntent(
             PendingIntent.getActivity(
                 this, 1,
-                Intent(this, DownloaderActivity::class.java).putExtra(DownloaderActivity.EXTRA_TAB, DownloaderActivity.TAB_TORRENT),
+                Intent(this, DownloaderActivity::class.java),
                 PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
             )
         )

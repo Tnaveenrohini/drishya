@@ -326,19 +326,19 @@ class CompareVideoActivity : AppCompatActivity() {
                 background = Afterlight.shape(this@CompareVideoActivity, accent, 10)
             }, android.widget.FrameLayout.LayoutParams(dp(32), dp(32)).apply { leftMargin = dp(12); topMargin = dp(12) })
             val name = TextView(this).apply {
-                textSize = 12f; typeface = Fonts.body(context, 600); setTextColor(0xFFF6F1E7.toInt())
+                textSize = 12f; typeface = Fonts.body(context, 600); setTextColor(0xFFFFFFFF.toInt())
                 maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END
                 setPadding(dp(10), dp(6), dp(10), dp(6))
-                background = Afterlight.shape(this@CompareVideoActivity, 0xBF0E0D12.toInt(), 10)
+                background = Afterlight.shape(this@CompareVideoActivity, 0xBF08090D.toInt(), 10)
                 visibility = View.GONE
             }
             names[i] = name
             frame.addView(name, android.widget.FrameLayout.LayoutParams(-2, -2).apply { leftMargin = dp(52); topMargin = dp(12); rightMargin = dp(12) })
             val hint = TextView(this).apply {
                 setText(if (i == 0) R.string.compare_pick_left else R.string.compare_pick_right)
-                textSize = 14f; typeface = Fonts.body(context, 600); setTextColor(0xFFF6F1E7.toInt())
+                textSize = 14f; typeface = Fonts.body(context, 600); setTextColor(0xFFFFFFFF.toInt())
                 setPadding(dp(14), dp(8), dp(14), dp(8))
-                background = Afterlight.shape(this@CompareVideoActivity, 0x990E0D12.toInt(), 18, 0x40FFFFFF)
+                background = Afterlight.shape(this@CompareVideoActivity, 0x9908090D.toInt(), 18, 0x40FFFFFF)
             }
             hints[i] = hint
             frame.addView(hint, android.widget.FrameLayout.LayoutParams(-2, -2, Gravity.CENTER))
@@ -422,7 +422,7 @@ class CompareVideoActivity : AppCompatActivity() {
         content.addView(status)
         return ScrollView(this).apply {
             isFillViewport = true
-            setBackgroundColor(0xFF0E0D12.toInt())
+            setBackgroundColor(0xFF08090D.toInt())
             addView(content)
         }
     }
