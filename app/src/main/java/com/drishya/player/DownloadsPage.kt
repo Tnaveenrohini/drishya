@@ -257,7 +257,7 @@ internal class DownloadsPage(
 
     private fun buildField() {
         field.apply {
-            id = R.id.dl_url
+            id = View.generateViewId()
             background = null
             hint = str(R.string.pg_dl_paste_any)
             setHintTextColor(UiColors.muted(a))

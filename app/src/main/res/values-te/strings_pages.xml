@@ -102,7 +102,6 @@
     <string name="tf_eta_nap">హాయిగా నిద్రపోండి (%1$d గంటలు)</string>
     <string name="tf_meta_line">పీర్స్‌ని వెతుకుతోంది…</string>
     <string name="tf_st_check">చెక్ చేస్తోంది</string>
-    <string name="tf_st_meta">వెతుకుతోంది</string>
     <string name="tf_peers">%1$d పీర్స్ షేర్ చేస్తున్నారు</string>
     <string name="tf_play_partial">ఇప్పటివరకు వచ్చింది ప్లే అవుతోంది</string>
     <string name="tf_note">షేర్ చేసే హక్కు ఉన్నవి మాత్రమే డౌన్‌లోడ్ చేయండి.</string>

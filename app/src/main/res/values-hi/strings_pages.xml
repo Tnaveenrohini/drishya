@@ -102,7 +102,6 @@
     <string name="tf_eta_nap">लंबी नींद ले लें (%1$d घंटे)</string>
     <string name="tf_meta_line">पीयर्स ढूँढ रहे हैं…</string>
     <string name="tf_st_check">जाँच हो रही है</string>
-    <string name="tf_st_meta">ढूँढ रहे हैं</string>
     <string name="tf_peers">%1$d पीयर्स शेयर कर रहे हैं</string>
     <string name="tf_play_partial">जितना आया है उतना चल रहा है</string>
     <string name="tf_note">वही डाउनलोड करें जिसे शेयर करने की अनुमति हो।</string>

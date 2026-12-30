@@ -102,7 +102,6 @@
     <string name="tf_eta_nap">நன்றாகத் தூங்குங்கள் (%1$d மணி)</string>
     <string name="tf_meta_line">பியர்களைத் தேடுகிறது…</string>
     <string name="tf_st_check">சரிபார்க்கிறது</string>
-    <string name="tf_st_meta">தேடுகிறது</string>
     <string name="tf_peers">%1$d பியர்கள் பகிர்கிறார்கள்</string>
     <string name="tf_play_partial">இதுவரை வந்தது இயங்குகிறது</string>
     <string name="tf_note">பகிர உரிமை உள்ளதை மட்டும் பதிவிறக்கவும்.</string>
