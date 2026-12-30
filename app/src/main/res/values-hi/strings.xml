@@ -108,7 +108,7 @@
     <string name="reset">रीसेट</string>
     <string name="done">ठीक है</string>
     <string name="nav_local">लोकल</string>
-    <string name="nav_me">मैं</string>
+    <string name="nav_me">सेटिंग</string>
     <string name="scan_videos">वीडियो स्कैन करें</string>
     <string name="sort_date">तारीख़ के अनुसार</string>
     <string name="sort_name">नाम के अनुसार</string>
@@ -725,4 +725,5 @@
     <string name="tl_peers">पीयर</string>
     <string name="tl_watch">देखें</string>
     <string name="tl_options">विकल्प</string>
+    <string name="tab_home">होम</string>
 </resources>

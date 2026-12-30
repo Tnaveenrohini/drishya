@@ -713,7 +713,7 @@ class PlayerActivity : AppCompatActivity() {
         }
         pill.addView(TextView(this).apply {
             text = getString(if (ask) R.string.resume_saved_at else R.string.resume_from, formatTime(saved))
-            setTextColor(0xFFF6F1E7.toInt()); textSize = 13f
+            setTextColor(0xFFFFFFFF.toInt()); textSize = 13f
             setTypeface(typeface, android.graphics.Typeface.BOLD)
         })
         pill.addView(TextView(this).apply {
@@ -763,7 +763,7 @@ class PlayerActivity : AppCompatActivity() {
     /** Size, colour and outline/box of subtitles, from Settings → Subtitle style. */
     private fun applySubtitleStyle(inPip: Boolean = isInPictureInPictureMode) {
         val color = settings.getInt(PREF_SUB_COLOR, 0).coerceIn(0, 2)
-        val fg = intArrayOf(0xFFFFFFFF.toInt(), 0xFFFFE066.toInt(), 0xFFFFD27A.toInt())[color]
+        val fg = intArrayOf(0xFFFFFFFF.toInt(), 0xFFFFE066.toInt(), 0xFFFFD97A.toInt())[color]
         val wasInPip = pipCaptionPresentation
         pipCaptionPresentation = inPip
         if (inPip) {
@@ -1379,7 +1379,7 @@ class PlayerActivity : AppCompatActivity() {
     private fun glassLevel() = settings.getInt("panel_glass", 1).coerceIn(0, 2)
 
     private fun paintGlass() {
-        val fill = intArrayOf(0x2E0E0D12, 0x660E0D12, 0xA60E0D12.toInt())[glassLevel()]
+        val fill = intArrayOf(0x2E08090D, 0x6608090D, 0xA608090D.toInt())[glassLevel()]
         panelSettings.background = android.graphics.drawable.GradientDrawable().apply {
             setColor(fill); cornerRadius = dp(22).toFloat(); setStroke(dp(1), 0x38FFFFFF)
         }
@@ -3136,7 +3136,7 @@ class PlayerActivity : AppCompatActivity() {
         }
         text.text = "${(fraction * 100).roundToInt()}%"
         // The fill is white: once it reaches the number, the number turns dark.
-        text.setTextColor(if (fraction > 0.86f) 0xFF1A1820.toInt() else 0xFFFFFFFF.toInt())
+        text.setTextColor(if (fraction > 0.86f) 0xFF15171F.toInt() else 0xFFFFFFFF.toInt())
         text.setShadowLayer(if (fraction > 0.86f) 0f else 3f, 0f, 0f, 0x99000000.toInt())
         handler.removeCallbacks(hideLevels)
         handler.postDelayed(hideLevels, 900)

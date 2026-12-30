@@ -23,8 +23,8 @@ internal class KidsGridAdapter(
 ) : RecyclerView.Adapter<RecyclerView.ViewHolder>() {
 
     private val skies = intArrayOf(0xFF2D4A7A.toInt(), 0xFF7A3D5C.toInt(), 0xFF2E6B5E.toInt(), 0xFF3B2D6B.toInt(), 0xFF6B4A2D.toInt(), 0xFF2D5E7A.toInt())
-    private val suns = intArrayOf(0xFFFFD27A.toInt(), 0xFFFFE08A.toInt(), 0xFFFFC173.toInt(), 0xFFF6F1E7.toInt(), 0xFFFFD27A.toInt(), 0xFFFFE08A.toInt())
-    private val hills = intArrayOf(0xFF3FB950.toInt(), 0xFFF7913D.toInt(), 0xFF8EAAF7.toInt(), 0xFF5D86F2.toInt(), 0xFFF5B83D.toInt(), 0xFF3FB950.toInt())
+    private val suns = intArrayOf(0xFFFFD97A.toInt(), 0xFFFFE08A.toInt(), 0xFFFFC173.toInt(), 0xFFFFFFFF.toInt(), 0xFFFFD97A.toInt(), 0xFFFFE08A.toInt())
+    private val hills = intArrayOf(0xFF3FB950.toInt(), 0xFFF7913D.toInt(), 0xFF8EAAF7.toInt(), 0xFF5D86F2.toInt(), 0xFFFFC53D.toInt(), 0xFF3FB950.toInt())
     private val sunX = floatArrayOf(.75f, .25f, .56f, .81f, .3f, .7f)
 
     override fun getItemCount() = 1 + (videos.size + 1) / 2
@@ -77,9 +77,9 @@ internal class KidsGridAdapter(
             background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(0xEBFFFFFF.toInt()) }
         }, FrameLayout.LayoutParams(dp(c, 40), dp(c, 40), Gravity.CENTER))
         if (v.durationMs > 0) pic.addView(TextView(c).apply {
-            text = formatTime(v.durationMs); textSize = 11f; typeface = Fonts.body(c, 600); setTextColor(0xFFF6F1E7.toInt())
+            text = formatTime(v.durationMs); textSize = 11f; typeface = Fonts.body(c, 600); setTextColor(0xFFFFFFFF.toInt())
             setPadding(dp(c, 6), dp(c, 1), dp(c, 6), dp(c, 1))
-            background = Afterlight.shape(c, 0xBF0E0D12.toInt(), 6)
+            background = Afterlight.shape(c, 0xBF08090D.toInt(), 6)
         }, FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM or Gravity.END).apply { setMargins(0, 0, dp(c, 8), dp(c, 8)) })
         box.addView(pic, LinearLayout.LayoutParams(-1, -2))
         box.addView(TextView(c).apply {

@@ -178,20 +178,20 @@ internal class ContinueCarouselAdapter(
             Glide.with(img).load(v.uri).centerCrop().into(img)
             v.quality?.takeIf { it.isNotBlank() }?.let { q ->
                 pic.addView(TextView(c).apply {
-                    text = q; textSize = 12f; typeface = Fonts.body(c, 700); setTextColor(0xFFF6F1E7.toInt())
-                    setPadding(c.dp(8), c.dp(2), c.dp(8), c.dp(2)); background = Afterlight.shape(c, 0xB80E0D12.toInt(), 8)
+                    text = q; textSize = 12f; typeface = Fonts.body(c, 700); setTextColor(0xFFFFFFFF.toInt())
+                    setPadding(c.dp(8), c.dp(2), c.dp(8), c.dp(2)); background = Afterlight.shape(c, 0xB808090D.toInt(), 8)
                 }, FrameLayout.LayoutParams(-2, -2).apply { leftMargin = c.dp(12); topMargin = c.dp(12) })
             }
             pic.addView(ImageView(c).apply {
-                setImageResource(R.drawable.ic_close); imageTintList = ColorStateList.valueOf(0xFFF6F1E7.toInt())
+                setImageResource(R.drawable.ic_close); imageTintList = ColorStateList.valueOf(0xFFFFFFFF.toInt())
                 setPadding(c.dp(8), c.dp(8), c.dp(8), c.dp(8))
-                background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(0xB30E0D12.toInt()) }
+                background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(0xB308090D.toInt()) }
                 contentDescription = c.getString(R.string.cw_remove)
                 isFocusable = true; setOnClickListener { remove(v) }
             }, FrameLayout.LayoutParams(c.dp(32), c.dp(32), Gravity.END or Gravity.TOP).apply { setMargins(0, c.dp(10), c.dp(10), 0) })
             if (v.durationMs > 0) pic.addView(TextView(c).apply {
-                text = formatTime(v.durationMs); textSize = 12f; typeface = Fonts.body(c, 600); setTextColor(0xFFF6F1E7.toInt())
-                setPadding(c.dp(7), c.dp(2), c.dp(7), c.dp(2)); background = Afterlight.shape(c, 0xB80E0D12.toInt(), 7)
+                text = formatTime(v.durationMs); textSize = 12f; typeface = Fonts.body(c, 600); setTextColor(0xFFFFFFFF.toInt())
+                setPadding(c.dp(7), c.dp(2), c.dp(7), c.dp(2)); background = Afterlight.shape(c, 0xB808090D.toInt(), 7)
             }, FrameLayout.LayoutParams(-2, -2, Gravity.END or Gravity.BOTTOM).apply { setMargins(0, 0, c.dp(10), c.dp(12)) })
             val bar = FrameLayout(c).apply { setBackgroundColor(0x4DFFFFFF) }
             bar.addView(View(c).apply { setBackgroundColor(accent) },
@@ -418,7 +418,7 @@ internal class SongRecordAdapter(
             p.style = Paint.Style.STROKE; p.strokeWidth = r / 30f
             var rr = r - r / 10f
             var i = 0
-            while (rr > r * .45f) { p.color = if (i++ % 2 == 0) 0xFF221F29.toInt() else 0xFF1A1820.toInt(); canvas.drawCircle(cx, cy, rr, p); rr -= r / 14f }
+            while (rr > r * .45f) { p.color = if (i++ % 2 == 0) 0xFF221F29.toInt() else 0xFF15171F.toInt(); canvas.drawCircle(cx, cy, rr, p); rr -= r / 14f }
             p.color = 0x33FFFFFF; p.strokeWidth = r / 18f
             canvas.drawArc(cx - r * .8f, cy - r * .8f, cx + r * .8f, cy + r * .8f, 200f, 40f, false, p)
         }

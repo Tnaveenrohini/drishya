@@ -122,7 +122,7 @@
     <string name="reset">రీసెట్</string>
     <string name="done">సరే</string>
     <string name="nav_local">లోకల్</string>
-    <string name="nav_me">నేను</string>
+    <string name="nav_me">సెట్టింగ్స్</string>
     <string name="scan_videos">వీడియోల కోసం స్కాన్</string>
     <string name="sort_date">తేదీ ప్రకారం</string>
     <string name="sort_name">పేరు ప్రకారం</string>
@@ -753,4 +753,5 @@
     <string name="tl_peers">పీర్స్</string>
     <string name="tl_watch">చూడండి</string>
     <string name="tl_options">ఆప్షన్స్</string>
+    <string name="tab_home">హోమ్</string>
 </resources>

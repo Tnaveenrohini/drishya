@@ -141,7 +141,7 @@ class PlaybackSettingsActivity : AppCompatActivity() {
         val on = settings.getBoolean(key, def)
         val track = FrameLayout(this).apply {
             background = Afterlight.shape(context, if (on) accent else 0xFF3A3644.toInt(), 14)
-            addView(View(context).apply { background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(if (on) onAccent else 0xFFF6F1E7.toInt()) } },
+            addView(View(context).apply { background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(if (on) onAccent else 0xFFFFFFFF.toInt()) } },
                 FrameLayout.LayoutParams(dp(22), dp(22), Gravity.CENTER_VERTICAL or if (on) Gravity.END else Gravity.START).apply { setMargins(dp(3), 0, dp(3), 0) })
         }
         val b = box(head(icon, title, sub, track.also { it.layoutParams = LinearLayout.LayoutParams(dp(48), dp(28)) }))
@@ -249,7 +249,7 @@ class PlaybackSettingsActivity : AppCompatActivity() {
         val on = settings.getInt("surround", 0) > 0
         val track = FrameLayout(this).apply {
             background = Afterlight.shape(context, if (on) accent else 0xFF3A3644.toInt(), 14)
-            addView(View(context).apply { background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(if (on) onAccent else 0xFFF6F1E7.toInt()) } },
+            addView(View(context).apply { background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(if (on) onAccent else 0xFFFFFFFF.toInt()) } },
                 FrameLayout.LayoutParams(dp(22), dp(22), Gravity.CENTER_VERTICAL or if (on) Gravity.END else Gravity.START).apply { setMargins(dp(3), 0, dp(3), 0) })
             layoutParams = LinearLayout.LayoutParams(dp(48), dp(28))
         }

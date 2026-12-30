@@ -31,19 +31,19 @@ object NewPlaylistDialog {
         val dp = { n: Int -> Afterlight.dp(a, n) }
         val accent = UiColors.accent(a)
         val on = if (ColorUtils.calculateContrast(0xFF1A1306.toInt(), accent) >= ColorUtils.calculateContrast(Color.WHITE, accent)) 0xFF1A1306.toInt() else Color.WHITE
-        val ink = 0xFFF6F1E7.toInt(); val muted = 0xFFABA5B5.toInt(); val line = 0xFF34303D.toInt()
+        val ink = 0xFFFFFFFF.toInt(); val muted = 0xFFA9ADBA.toInt(); val line = 0xFF2C303C.toInt()
         val dialog = Dialog(a)
         dialog.requestWindowFeature(Window.FEATURE_NO_TITLE)
         val root = FrameLayout(a).apply { setBackgroundColor(0xA8060509.toInt()); setOnClickListener { dialog.dismiss() } }
         val card = LinearLayout(a).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(18), dp(20), dp(18), dp(16))
-            background = Afterlight.shape(a, 0xFF1A1820.toInt(), 28, line)
+            background = Afterlight.shape(a, 0xFF15171F.toInt(), 28, line)
             isClickable = true
         }
         // head: 2×2 cover and the title
         val head = LinearLayout(a).apply { gravity = Gravity.CENTER_VERTICAL }
-        val cover = LinearLayout(a).apply { orientation = LinearLayout.VERTICAL; background = Afterlight.shape(a, 0xFF0E0D12.toInt(), 16); clipToOutline = true }
+        val cover = LinearLayout(a).apply { orientation = LinearLayout.VERTICAL; background = Afterlight.shape(a, 0xFF08090D.toInt(), 16); clipToOutline = true }
         val tints = intArrayOf(0xFF40261C.toInt(), 0xFF2E2540.toInt(), 0xFF1E3326.toInt(), 0xFF3A2A17.toInt())
         for (r in 0..1) {
             val row = LinearLayout(a)
@@ -117,7 +117,7 @@ object NewPlaylistDialog {
             val name = input.text.toString()
             val ok = name.isNotBlank()
             count.text = "${name.length}/$MAX"
-            box.background = Afterlight.shape(a, 0xFF0E0D12.toInt(), 16).apply { setStroke(dp(2), if (name.isNotEmpty()) accent else line) }
+            box.background = Afterlight.shape(a, 0xFF08090D.toInt(), 16).apply { setStroke(dp(2), if (name.isNotEmpty()) accent else line) }
             chipViews.forEach { ch ->
                 val sel = ch.text.toString() == name.trim()
                 ch.setTextColor(if (sel) accent else ink)

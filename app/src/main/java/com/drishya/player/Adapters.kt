@@ -28,17 +28,12 @@ class VideoRowAdapter(
     private val onClick: (Int) -> Unit,
     private val onLongClick: (Int) -> Unit,
     private val onMore: (Int) -> Unit,
-    private val homeCard: Boolean = false,
+    private val words: List<String> = emptyList(),
 ) : RecyclerView.Adapter<VideoRowAdapter.VH>() {
-
-    private val dateFormat = DateFormat.getDateInstance(DateFormat.LONG)
 
     class VH(v: View) : RecyclerView.ViewHolder(v) {
         val thumb: ImageView = v.findViewById(R.id.thumb)
-        val badge: TextView = v.findViewById(R.id.badge)
-        val duration: TextView = v.findViewById(R.id.duration)
-        val bar: View = v.findViewById(R.id.resume_bar)
-        val track: View = v.findViewById(R.id.resume_track)
+        val bar: ThinBar = v.findViewById(R.id.resume_bar)
         val name: TextView = v.findViewById(R.id.video_name)
         val meta: TextView = v.findViewById(R.id.video_meta)
         val more: ImageButton = v.findViewById(R.id.item_more)
@@ -47,21 +42,6 @@ class VideoRowAdapter(
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): VH {
         val row = LayoutInflater.from(parent.context).inflate(R.layout.item_video_row, parent, false)
-        if (homeCard) {
-            val scale = row.resources.displayMetrics.density
-            fun dp(v: Int) = (v * scale + .5f).toInt()
-            row.layoutParams = (row.layoutParams as RecyclerView.LayoutParams).apply {
-                marginStart = dp(16)
-                marginEnd = dp(16)
-                topMargin = dp(3)
-                bottomMargin = dp(3)
-            }
-            row.setBackgroundResource(R.drawable.bg_home_video_card)
-            val ripple = row.context.obtainStyledAttributes(intArrayOf(android.R.attr.selectableItemBackground))
-            row.foreground = ripple.getDrawable(0)
-            ripple.recycle()
-            row.setPaddingRelative(dp(10), dp(8), dp(4), dp(8))
-        }
         val vh = VH(row)
         vh.thumb.clipToOutline = true
         // Hold the thumbnail for a short moving preview; a tap still opens the video.
@@ -69,13 +49,6 @@ class VideoRowAdapter(
         PreviewPeek.attach(vh.thumb) {
             if (selecting()) { vh.itemView.performLongClick(); null }
             else videos.getOrNull(vh.bindingAdapterPosition)
-        }
-        if (homeCard) {
-            (vh.thumb.parent as View).layoutParams = (vh.thumb.parent as View).layoutParams.apply {
-                val scale = row.resources.displayMetrics.density
-                width = (87 * scale + .5f).toInt()
-                height = (54 * scale + .5f).toInt()
-            }
         }
         return vh
     }
@@ -88,21 +61,18 @@ class VideoRowAdapter(
         h.itemView.translationX = 0f
         val v = videos[position]
         val key = v.uri.toString()
-        h.name.text = v.title
-        h.duration.text = formatTime(v.durationMs)
-        h.meta.text = listOf(v.quality.orEmpty(), formatSize(v.sizeBytes), if (homeCard) "" else v.folder)
-            .filter { it.isNotEmpty() }.joinToString(" · ")
-        h.badge.visibility = if (isNew(v)) View.VISIBLE else View.GONE
-        val saved = resume.getLong(key, 0L)
-        if (saved > 5000 && v.durationMs > 0) {
-            h.bar.visibility = View.VISIBLE
-            h.bar.pivotX = 0f
-            h.bar.scaleX = (saved.toFloat() / v.durationMs).coerceIn(0.02f, 1f)
-            h.track.visibility = View.VISIBLE
-        } else {
-            h.bar.visibility = View.GONE
-            h.track.visibility = View.GONE
+        val c = h.itemView.context
+        h.name.text = VideoPages.marked(v.title, words, Neo.pink(c))
+        val meta = listOf(v.quality.orEmpty(), if (v.durationMs > 0) formatTime(v.durationMs) else "", formatSize(v.sizeBytes)).filter { it.isNotEmpty() }.joinToString(" · ")
+        h.meta.text = if (!isNew(v)) meta else android.text.SpannableStringBuilder(c.getString(R.string.pg_new)).apply {
+            setSpan(android.text.style.ForegroundColorSpan(Neo.yellow(c)), 0, length, 0)
+            append(" · $meta")
         }
+        val saved = resume.getLong(key, 0L)
+        val part = saved > 5000 && v.durationMs > 0
+        h.bar.visibility = if (part) View.VISIBLE else View.GONE
+        if (part) h.bar.part = saved.toFloat() / v.durationMs
+        h.more.contentDescription = c.getString(R.string.more) + ", " + v.title
         Glide.with(h.thumb).load(v.uri).centerCrop().placeholder(R.drawable.bg_thumb).into(h.thumb)
 
         if (selecting()) {

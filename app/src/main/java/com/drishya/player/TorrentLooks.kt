@@ -263,7 +263,7 @@ internal class TorrentArt(c: Context, private val kind: Kind, var color: Int) : 
         c.drawCircle(end, ly, 5f, fill(shade))
     }
 
-    private companion object {
+    companion object {
         val KERNEL: Path = PathParser.createPathFromPathData("M-7 3a5 5 0 0 1 -1 -9a5.5 5.5 0 0 1 10 -1.5a5 5 0 0 1 6 6.5a4.6 4.6 0 0 1 -5 6.5a5.5 5.5 0 0 1 -10 -2.5z")!!
         val CREASE: Path = PathParser.createPathFromPathData("M-2 -1.5q2 .5 2.5 2.5")!!
         val TUB: Path = PathParser.createPathFromPathData("M22 66L42 220Q43 226 50 226H150Q157 226 158 220L178 66")!!

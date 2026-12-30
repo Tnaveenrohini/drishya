@@ -1,8 +1,8 @@
 package com.drishya.player
 
-/** One resolution at a time; the Unwatched flag is independent. */
+/** One of 4K, 1080p and Long at a time; the Unwatched flag is independent. */
 internal enum class VideoFilterChip(val quality: String? = null) {
-    ALL, UNWATCHED, HD("1080p"), UHD("4K"),
+    ALL, UNWATCHED, UHD("4K"), HD("1080p"), LONG,
 }
 
 internal data class VideoSearchFilters(
@@ -28,9 +28,11 @@ internal data class VideoSearchFilters(
         title: String,
         folder: String,
         quality: String?,
+        durationMs: Long = 0L,
         isUnwatched: () -> Boolean,
     ): Boolean {
-        if (resolution != null && !resolution.quality.equals(quality, ignoreCase = true)) return false
+        if (resolution == VideoFilterChip.LONG) { if (durationMs < LONG_MS) return false }
+        else if (resolution != null && !resolution.quality.equals(quality, ignoreCase = true)) return false
         if (!terms.all { term ->
                 title.contains(term, ignoreCase = true) || folder.contains(term, ignoreCase = true)
             }) return false
@@ -38,6 +40,7 @@ internal data class VideoSearchFilters(
     }
 
     companion object {
+        private const val LONG_MS = 20 * 60_000L
         private val whitespace = Regex("\\s+")
         fun terms(query: String): List<String> = query.trim().split(whitespace).filter(String::isNotEmpty)
     }

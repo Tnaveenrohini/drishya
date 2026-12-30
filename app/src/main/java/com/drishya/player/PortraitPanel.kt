@@ -17,16 +17,16 @@ import com.bumptech.glide.Glide
 internal class PortraitPanel(private val c: Context) {
     class Action(val icon: Int, val label: Int, val run: () -> Unit)
 
-    val view = ScrollView(c).apply { setBackgroundColor(0xFF0E0D12.toInt()); isFillViewport = true }
+    val view = ScrollView(c).apply { setBackgroundColor(0xFF08090D.toInt()); isFillViewport = true }
     private val col = LinearLayout(c).apply { orientation = LinearLayout.VERTICAL }
     private val title = TextView(c).apply {
-        textSize = 20f; typeface = Fonts.heading(c); setTextColor(0xFFF6F1E7.toInt()); letterSpacing = -.02f
+        textSize = 20f; typeface = Fonts.heading(c); setTextColor(0xFFFFFFFF.toInt()); letterSpacing = -.02f
         maxLines = 2; ellipsize = android.text.TextUtils.TruncateAt.END
     }
-    private val meta = TextView(c).apply { textSize = 13f; typeface = Fonts.body(c); setTextColor(0xFFABA5B5.toInt()) }
+    private val meta = TextView(c).apply { textSize = 13f; typeface = Fonts.body(c); setTextColor(0xFFA9ADBA.toInt()) }
     private val actions = LinearLayout(c)
     private val nextHead = LinearLayout(c).apply { gravity = Gravity.BOTTOM }
-    private val nextFrom = TextView(c).apply { textSize = 12f; typeface = Fonts.body(c); setTextColor(0xFFABA5B5.toInt()) }
+    private val nextFrom = TextView(c).apply { textSize = 12f; typeface = Fonts.body(c); setTextColor(0xFFA9ADBA.toInt()) }
     private val list = LinearLayout(c).apply { orientation = LinearLayout.VERTICAL }
 
     private fun dp(n: Int) = Afterlight.dp(c, n)
@@ -37,7 +37,7 @@ internal class PortraitPanel(private val c: Context) {
         col.addView(meta, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(4) })
         col.addView(actions, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(18) })
         nextHead.addView(TextView(c).apply {
-            setText(R.string.pp_up_next); textSize = 17f; typeface = Fonts.heading(c); setTextColor(0xFFF6F1E7.toInt())
+            setText(R.string.pp_up_next); textSize = 17f; typeface = Fonts.heading(c); setTextColor(0xFFFFFFFF.toInt())
         }, LinearLayout.LayoutParams(0, -2, 1f))
         nextHead.addView(nextFrom)
         col.addView(nextHead, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(24) })
@@ -54,12 +54,12 @@ internal class PortraitPanel(private val c: Context) {
                 isFocusable = true; setOnClickListener { a.run() }
             }
             box.addView(ImageView(c).apply {
-                setImageResource(a.icon); imageTintList = ColorStateList.valueOf(0xFFF6F1E7.toInt())
+                setImageResource(a.icon); imageTintList = ColorStateList.valueOf(0xFFFFFFFF.toInt())
                 setPadding(dp(13), dp(13), dp(13), dp(13))
-                background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(0xFF1A1820.toInt()); setStroke(dp(1), 0xFF34303D.toInt()) }
+                background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(0xFF15171F.toInt()); setStroke(dp(1), 0xFF2C303C.toInt()) }
             }, LinearLayout.LayoutParams(dp(48), dp(48)))
             box.addView(TextView(c).apply {
-                setText(a.label); textSize = 12f; typeface = Fonts.body(c, 600); setTextColor(0xFFABA5B5.toInt()); gravity = Gravity.CENTER
+                setText(a.label); textSize = 12f; typeface = Fonts.body(c, 600); setTextColor(0xFFA9ADBA.toInt()); gravity = Gravity.CENTER
                 maxLines = 1
             }, LinearLayout.LayoutParams(-2, -2).apply { topMargin = dp(6) })
             actions.addView(box, LinearLayout.LayoutParams(0, -2, 1f))
@@ -92,10 +92,10 @@ internal class PortraitPanel(private val c: Context) {
             val name = item.mediaMetadata.title?.toString().orEmpty()
             words.addView(TextView(c).apply {
                 text = name.substringBeforeLast('.').ifBlank { name }; textSize = 14f; typeface = Fonts.body(c, 600)
-                setTextColor(0xFFF6F1E7.toInt()); maxLines = 2; ellipsize = android.text.TextUtils.TruncateAt.END
+                setTextColor(0xFFFFFFFF.toInt()); maxLines = 2; ellipsize = android.text.TextUtils.TruncateAt.END
             })
             item.mediaMetadata.subtitle?.let { s ->
-                words.addView(TextView(c).apply { text = s; textSize = 12f; typeface = Fonts.body(c); setTextColor(0xFFABA5B5.toInt()) },
+                words.addView(TextView(c).apply { text = s; textSize = 12f; typeface = Fonts.body(c); setTextColor(0xFFA9ADBA.toInt()) },
                     LinearLayout.LayoutParams(-2, -2).apply { topMargin = dp(2) })
             }
             row.addView(words, LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = dp(12) })

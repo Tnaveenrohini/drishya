@@ -81,6 +81,8 @@ object WatchStats {
 
     private fun key(at: Calendar) = String.format(Locale.US, "%04d%02d", at.get(Calendar.YEAR), at.get(Calendar.MONTH) + 1)
 
+    fun thisMonth() = key(Calendar.getInstance())
+
     /** Newest first, at most a year. */
     fun months(c: Context): List<String> = prefs(c).all.keys.filter { it.length == 6 }.sortedDescending().take(12)
 
@@ -194,7 +196,7 @@ internal object Recap {
                 text = label; textSize = 15f; typeface = Fonts.body(a, 700); gravity = Gravity.CENTER; isFocusable = true; maxLines = 1
                 ellipsize = TextUtils.TruncateAt.END; setPadding(dp(10), 0, dp(10), 0)
                 setTextColor(if (main) PopcornArt.INK else Color.WHITE)
-                background = Afterlight.shape(a, if (main) PopcornArt.YELLOW else 0xFF26232E.toInt(), 25)
+                background = Afterlight.shape(a, if (main) PopcornArt.YELLOW else 0xFF1E212B.toInt(), 25)
                 setOnClickListener { act() }
             }, LinearLayout.LayoutParams(0, dp(50), 1f).apply { if (row.childCount > 0) marginStart = dp(8) })
         }

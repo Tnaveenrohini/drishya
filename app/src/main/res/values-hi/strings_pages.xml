@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="pg_new_here">फ़ोन में नए</string>
+    <string name="pg_in_folders">वीडियो, %1$d फ़ोल्डर में</string>
+    <string name="pg_newest">नए पहले</string>
+    <string name="pg_by_name">नाम A से Z</string>
+    <string name="pg_longest">लंबे पहले</string>
+    <string name="pg_biggest">बड़े पहले</string>
+    <string name="pg_sort">क्रम</string>
+    <string name="pg_long">लंबे</string>
+    <string name="pg_new">नया</string>
+    <string name="pg_play_all">सब चलाएं</string>
+    <string name="pg_no_videos">अभी कोई वीडियो नहीं</string>
+    <string name="pg_no_videos_sub">एक रिकॉर्ड करें या फ़िल्म डाउनलोड करें। वह यहाँ अपने आप दिखेगी।</string>
+    <string name="pg_open_downloads">डाउनलोड खोलें</string>
+    <string name="pg_no_songs">अभी कोई गाना नहीं</string>
+    <string name="pg_no_songs_sub">इस फ़ोन के गाने यहाँ दिखेंगे।</string>
+    <string name="pg_empty_list">यहाँ अभी कुछ नहीं</string>
+    <string name="pg_of">%1$s / %2$s</string>
+    <string name="pg_voice">बोलकर खोजें</string>
+    <string name="pg_clear">हटाएं</string>
+    <string name="pg_looks">रूप</string>
+    <string name="pg_looks_sub">रंग, बैकग्राउंड, ऐप आइकन</string>
+    <string name="pg_private">प्राइवेट</string>
+    <string name="pg_month">महीना</string>
+    <string name="pg_watched">%1$s देखा</string>
+    <string name="pg_space">जगह खाली करें</string>
+    <string name="pg_space_sub">डुप्लीकेट और रीसायकल बिन</string>
+    <string name="pg_backup">बैकअप</string>
+    <string name="pg_backup_sub">प्लेलिस्ट, रुकी जगह और सेटिंग</string>
+    <string name="pg_pc">PC और नेटवर्क वीडियो</string>
+    <string name="pg_about">ऐप के बारे में</string>
+    <string name="pg_licences">ओपन सोर्स लाइसेंस</string>
+    <string name="pg_colour">रंग</string>
+    <string name="pg_more_colours">और रंग</string>
+    <string name="pg_dl_page">डाउनलोड पेज</string>
+    <string name="pg_background">बैकग्राउंड</string>
+    <string name="pg_your_photo">आपकी फ़ोटो</string>
+    <string name="pg_this_month">इस महीने</string>
+    <string name="pg_this_week">इस हफ़्ते</string>
+    <string name="pg_most">सबसे ज़्यादा देखे</string>
+    <string name="pg_watched_in">%1$s में देखा</string>
+    <string name="pg_welcome">आपका फ़ोन,\nआपका थिएटर</string>
+    <string name="pg_w1">इस फ़ोन के वीडियो और गाने ढूंढता है</string>
+    <string name="pg_w2">सब कुछ इसी फ़ोन में रहता है</string>
+    <string name="pg_w3">अकाउंट की ज़रूरत नहीं</string>
+    <string name="pg_w_allow">वीडियो और संगीत की अनुमति दें</string>
+    <string name="pg_enter_pin">अपना PIN डालें</string>
+    <string name="pg_pin_filled">4 में से %1$d डाले</string>
+    <string name="pg_more">और</string>
+    <string name="pg_more_sub">गति, आवाज़ की भाषा, स्क्रीन घूमना, डिकोडर</string>
+    <string name="pg_swipe">रोशनी और आवाज़ के लिए स्वाइप</string>
+    <string name="pg_up_next">आगे</string>
+    <string name="pg_song">गाना</string>
+    <string name="pg_lyrics">बोल</string>
+    <plurals name="pg_films">
+        <item quantity="one">यानी %d पूरी फ़िल्म</item>
+        <item quantity="other">यानी %d पूरी फ़िल्में</item>
+    </plurals>
+    <plurals name="pg_songs">
+        <item quantity="one">%d गाना</item>
+        <item quantity="other">%d गाने</item>
+    </plurals>
+</resources>

@@ -28,11 +28,11 @@ object PermissionIntro {
         if (root.findViewWithTag<View>(TAG) != null) return
         val dp = { n: Int -> Afterlight.dp(a, n) }
         val accent = UiColors.accent(a)
-        val muted = 0xFFABA5B5.toInt()
-        val text = 0xFFF6F1E7.toInt()
+        val muted = 0xFFA9ADBA.toInt()
+        val text = 0xFFFFFFFF.toInt()
         val page = FrameLayout(a).apply {
             tag = TAG
-            setBackgroundColor(0xFF0E0D12.toInt())
+            setBackgroundColor(0xFF08090D.toInt())
             isClickable = true; isFocusable = true
             setOnApplyWindowInsetsListener { v, ins -> v.setPadding(0, ins.systemWindowInsetTop, 0, ins.systemWindowInsetBottom); ins }
         }
@@ -79,7 +79,7 @@ object PermissionIntro {
         }, LinearLayout.LayoutParams(-1, dp(54)))
         col.addView(TextView(a).apply {
             setText(R.string.perm_choose); textSize = 15f; typeface = Fonts.body(a, 600); setTextColor(text)
-            gravity = Gravity.CENTER; background = Afterlight.shape(a, 0, 27, 0xFF34303D.toInt())
+            gravity = Gravity.CENTER; background = Afterlight.shape(a, 0, 27, 0xFF2C303C.toInt())
             ellipsize = TextUtils.TruncateAt.END; maxLines = 1
             isFocusable = true; setOnClickListener { choose() }
         }, LinearLayout.LayoutParams(-1, dp(54)).apply { topMargin = dp(10) })

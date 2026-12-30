@@ -1517,7 +1517,7 @@ class DownloaderActivity : AppCompatActivity() {
             tag = "site_badge"
             gravity = Gravity.CENTER_VERTICAL
             setPadding(dp(10), dp(4), dp(10), dp(4))
-            background = Afterlight.shape(this@DownloaderActivity, 0xB30E0D12.toInt(), 12, 0x33FFFFFF)
+            background = Afterlight.shape(this@DownloaderActivity, 0xB308090D.toInt(), 12, 0x33FFFFFF)
         }
         badge.addView(View(this).apply {
             background = android.graphics.drawable.GradientDrawable().apply {
@@ -1525,7 +1525,7 @@ class DownloaderActivity : AppCompatActivity() {
             }
         }, LinearLayout.LayoutParams(dp(8), dp(8)))
         badge.addView(TextView(this).apply {
-            text = site; textSize = 11f; setTypeface(typeface, Typeface.BOLD); setTextColor(0xFFF6F1E7.toInt())
+            text = site; textSize = 11f; setTypeface(typeface, Typeface.BOLD); setTextColor(0xFFFFFFFF.toInt())
             setPadding(dp(6), 0, 0, 0)
         })
         boxView.addView(badge, android.widget.FrameLayout.LayoutParams(-2, -2, Gravity.TOP or Gravity.START).apply { setMargins(dp(12), dp(12), 0, 0) })

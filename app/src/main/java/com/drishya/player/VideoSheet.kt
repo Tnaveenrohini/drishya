@@ -48,8 +48,8 @@ object VideoSheet {
         pic.addView(img, FrameLayout.LayoutParams(-1, -1))
         runCatching { Glide.with(img).load(v.uri).centerCrop().into(img) }
         if (v.durationMs > 0) pic.addView(TextView(a).apply {
-            text = formatTime(v.durationMs); textSize = 10f; typeface = Fonts.body(a, 600); setTextColor(0xFFF6F1E7.toInt())
-            setPadding(dp(4), dp(1), dp(4), dp(1)); background = Afterlight.shape(a, 0xC70E0D12.toInt(), 5)
+            text = formatTime(v.durationMs); textSize = 10f; typeface = Fonts.body(a, 600); setTextColor(0xFFFFFFFF.toInt())
+            setPadding(dp(4), dp(1), dp(4), dp(1)); background = Afterlight.shape(a, 0xC708090D.toInt(), 5)
         }, FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM or Gravity.END).apply { setMargins(0, 0, dp(4), dp(4)) })
         head.addView(pic, LinearLayout.LayoutParams(dp(96), dp(54)))
         val words = LinearLayout(a).apply { orientation = LinearLayout.VERTICAL }

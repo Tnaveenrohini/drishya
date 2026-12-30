@@ -36,13 +36,13 @@ internal object DownloadsLook {
         val ready: Uri?, val toggle: (() -> Unit)?, val torrent: Boolean, val peers: Int, val size: Long, val hash: String,
     )
 
-    private const val TEXT = 0xFFF6F1E7.toInt()
-    private const val MUTED = 0xFFABA5B5.toInt()
-    private const val SURF = 0xFF1A1820.toInt()
-    private const val SURF2 = 0xFF26232E.toInt()
-    private const val LINE = 0xFF34303D.toInt()
+    private const val TEXT = 0xFFFFFFFF.toInt()
+    private const val MUTED = 0xFFA9ADBA.toInt()
+    private const val SURF = 0xFF15171F.toInt()
+    private const val SURF2 = 0xFF1E212B.toInt()
+    private const val LINE = 0xFF2C303C.toInt()
     private const val TRACK = 0xFF2A2731.toInt()
-    private const val BG = 0xFF0E0D12.toInt()
+    private const val BG = 0xFF08090D.toInt()
 
     /** Which kind of address the add box takes: 0 link, 1 magnet, 2 .torrent file. */
     private var kind = 0
@@ -155,7 +155,7 @@ internal object DownloadsLook {
         val row = LinearLayout(c).apply {
             gravity = Gravity.CENTER_VERTICAL
             setPadding(dp(c, 14), 0, dp(c, 8), 0)
-            background = Afterlight.shape(c, 0x8C0E0D12.toInt(), 14)
+            background = Afterlight.shape(c, 0x8C08090D.toInt(), 14)
         }
         row.addView(ImageView(c).apply {
             setImageResource(R.drawable.ic_speed_gauge); imageTintList = ColorStateList.valueOf(TEXT)
@@ -306,7 +306,7 @@ internal object DownloadsLook {
             thumb.addView(ImageView(c).apply {
                 setImageResource(R.drawable.ic_down_small); imageTintList = ColorStateList.valueOf(TEXT)
                 setPadding(dp(c, 4), dp(c, 4), dp(c, 4), dp(c, 4))
-                background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(0xC70E0D12.toInt()) }
+                background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(0xC708090D.toInt()) }
             }, FrameLayout.LayoutParams(dp(c, 22), dp(c, 22), Gravity.BOTTOM or Gravity.END).apply { setMargins(0, 0, dp(c, 5), dp(c, 5)) })
             top.addView(thumb, LinearLayout.LayoutParams(dp(c, 104), dp(c, 64)))
             val words = LinearLayout(c).apply { orientation = LinearLayout.VERTICAL }
@@ -441,7 +441,7 @@ internal object DownloadsLook {
         pic.addView(ImageView(c).apply {
             setImageResource(R.drawable.ic_play); imageTintList = ColorStateList.valueOf(TEXT)
             setPadding(dp(c, 11), dp(c, 11), dp(c, 11), dp(c, 11))
-            background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(0x990E0D12.toInt()); setStroke(dp(c, 1), 0x40FFFFFF) }
+            background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(0x9908090D.toInt()); setStroke(dp(c, 1), 0x40FFFFFF) }
         }, FrameLayout.LayoutParams(dp(c, 38), dp(c, 38), Gravity.CENTER))
         box.addView(pic, LinearLayout.LayoutParams(-1, dp(c, 100)))
         box.addView(text(c, item.name.substringBeforeLast('.').ifBlank { item.name }, 13f, TEXT, 600).apply {
@@ -543,7 +543,7 @@ internal object DownloadsLook {
     /** The design's placeholder landscape behind thumbnails. */
     private class Hills(c: Context, private val color: Int) : View(c) {
         private val p = Paint(Paint.ANTI_ALIAS_FLAG).apply { this.color = color }
-        private val sun = Paint(Paint.ANTI_ALIAS_FLAG).apply { this.color = 0xB3F5B83D.toInt() }
+        private val sun = Paint(Paint.ANTI_ALIAS_FLAG).apply { this.color = 0xB3FFC53D.toInt() }
         override fun onDraw(canvas: Canvas) {
             val w = width.toFloat(); val h = height.toFloat()
             canvas.drawCircle(w * .73f, h * .28f, h * .14f, sun)

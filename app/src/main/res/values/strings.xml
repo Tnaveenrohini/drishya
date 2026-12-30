@@ -127,7 +127,7 @@
     <string name="reset">Reset</string>
     <string name="done">Done</string>
     <string name="nav_local">Local</string>
-    <string name="nav_me">Me</string>
+    <string name="nav_me">Settings</string>
     <string name="scan_videos">Scan for videos</string>
     <string name="sort_date">By date</string>
     <string name="sort_name">By name</string>

@@ -108,7 +108,7 @@
     <string name="reset">மீட்டமை</string>
     <string name="done">சரி</string>
     <string name="nav_local">லோக்கல்</string>
-    <string name="nav_me">நான்</string>
+    <string name="nav_me">அமைப்புகள்</string>
     <string name="scan_videos">வீடியோக்களை ஸ்கேன் செய்</string>
     <string name="sort_date">தேதி வாரியாக</string>
     <string name="sort_name">பெயர் வாரியாக</string>
@@ -728,4 +728,5 @@
     <string name="tl_peers">பியர்கள்</string>
     <string name="tl_watch">பார்க்க</string>
     <string name="tl_options">விருப்பங்கள்</string>
+    <string name="tab_home">முகப்பு</string>
 </resources>

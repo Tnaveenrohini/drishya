@@ -28,7 +28,7 @@ internal class PlaylistHeaderAdapter(
             layoutParams = RecyclerView.LayoutParams(-1, -2)
         }
         val tints = intArrayOf(0xFF2E2540.toInt(), 0xFF3A2A17.toInt(), 0xFF1E3326.toInt(), 0xFF40261C.toInt())
-        val grid = LinearLayout(c).apply { orientation = LinearLayout.VERTICAL; background = Afterlight.shape(c, 0xFF0E0D12.toInt(), 22); clipToOutline = true }
+        val grid = LinearLayout(c).apply { orientation = LinearLayout.VERTICAL; background = Afterlight.shape(c, 0xFF08090D.toInt(), 22); clipToOutline = true }
         for (r in 0..1) {
             val row = LinearLayout(c)
             for (k in 0..1) {
