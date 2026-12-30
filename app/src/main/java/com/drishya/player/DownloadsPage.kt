@@ -799,8 +799,8 @@ internal class DownloadsPage(
         graphBox.visibility = if (on) View.VISIBLE else View.GONE
         if (!on) return
         spGraph.graph(LongArray(60 - speeds.size) + speeds.toLongArray(), moving = rate > 0)
-        spValue.text = str(R.string.fp_dl_speed, formatSize(rate))
-        spLine.text = str(when (TorrentText.speedLevel(rate)) {
+        spValue.line = str(R.string.fp_dl_speed, formatSize(rate))
+        spLine.line = str(when (TorrentText.speedLevel(rate)) {
             0 -> R.string.tf_sp0
             1 -> R.string.tf_sp1
             2 -> R.string.tf_sp2
@@ -808,6 +808,11 @@ internal class DownloadsPage(
             else -> R.string.tf_sp4
         })
     }
+
+    /** Sets the words only when they differ: the page is refreshed each second, and TalkBack hears every set. */
+    private var TextView.line: CharSequence
+        get() = text
+        set(v) { if (!android.text.TextUtils.equals(text, v)) text = v }
 
     private fun View.shownIf(on: Boolean) { visibility = if (on) View.VISIBLE else View.GONE }
 
@@ -823,7 +828,7 @@ internal class DownloadsPage(
         listOf(str(R.string.tf_all, now.size), str(R.string.tf_way, way), str(R.string.tf_ready, ready)).forEachIndexed { i, label ->
             val on = i == filter
             chips[i].apply {
-                text = label
+                line = label
                 isSelected = on
                 setTextColor(if (on) UiColors.accent(a) else UiColors.text(a))
                 background = Neo.press(a, if (on) UiColors.accent(a) else UiColors.line(a), 22)
@@ -843,7 +848,7 @@ internal class DownloadsPage(
         var left = if (all) Int.MAX_VALUE else FEW
         val visible = wanted.filter { it.state != St.READY || left-- > 0 }
         seeAll.shownIf(wanted.count { it.state == St.READY } > FEW)
-        seeAll.text = str(if (all) R.string.fp_dl_show_less else R.string.fp_dl_see_all)
+        seeAll.line = str(if (all) R.string.fp_dl_show_less else R.string.fp_dl_see_all)
 
         fun shape(j: Job) = when { j.key == hero -> "hero "; j.state == St.READY -> "ready "; j.state == St.FAILED -> "failed "; else -> "" } + j.key
         val order = visible.sortedByDescending { it.key == hero }
@@ -873,8 +878,8 @@ internal class DownloadsPage(
             set(Calendar.HOUR_OF_DAY, 0); set(Calendar.MINUTE, 0); set(Calendar.SECOND, 0); set(Calendar.MILLISECOND, 0)
         }.timeInMillis
         val got = TorrentStats.today(a) + now.filter { it.key.startsWith("d") && it.state == St.READY && it.at >= midnight }.sumOf { it.size }
-        today.text = if (got > 0) str(R.string.pg_dl_today, formatSize(got)) else ""
-        free.text = runCatching { str(R.string.pg_dl_free, formatSize(StatFs(Environment.getExternalStorageDirectory().path).availableBytes)) }.getOrDefault("")
+        today.line = if (got > 0) str(R.string.pg_dl_today, formatSize(got)) else ""
+        free.line = runCatching { str(R.string.pg_dl_free, formatSize(StatFs(Environment.getExternalStorageDirectory().path).availableBytes)) }.getOrDefault("")
     }
 
     private fun celebrate() {
@@ -1150,25 +1155,25 @@ internal class DownloadsPage(
 
         fun bind(j: Job) {
             job = j
-            title.text = j.name
+            title.line = j.name
             val size = if (j.size > 0) formatSize(j.size) else null
             val paused = j.state == St.PAUSED
             val left = timeLeft(j)
             when {
                 j.state == St.READY -> {
-                    meta.text = listOfNotNull(str(R.string.pg_dl_ready), size, DownloadTags.line(a, j.raw)).joinToString(" · ")
+                    meta.line = listOfNotNull(str(R.string.pg_dl_ready), size, DownloadTags.line(a, j.raw)).joinToString(" · ")
                     if (j.uri != null && j.uri != pictured) {
                         pictured = j.uri
                         picture?.let { p -> runCatching { Glide.with(p).load(j.uri).centerCrop().into(p) } }
                     }
                 }
-                j.state == St.FAILED -> meta.text = str(R.string.dl_failed)
+                j.state == St.FAILED -> meta.line = str(R.string.dl_failed)
                 hero -> {
-                    meta.text = listOfNotNull(TorrentText.resolution(j.raw), j.ext, size, if (j.torrent) null else DownloadTags.line(a, j.raw)).joinToString(" · ")
-                    speed.text = if (j.rate > 0 || j.torrent) str(R.string.fp_dl_speed, formatSize(j.rate)) else "–"
-                    time.text = left ?: "–"
-                    extra.text = j.peers.toString()
-                    note.text = j.stopped ?: listOfNotNull(
+                    meta.line = listOfNotNull(TorrentText.resolution(j.raw), j.ext, size, if (j.torrent) null else DownloadTags.line(a, j.raw)).joinToString(" · ")
+                    speed.line = if (j.rate > 0 || j.torrent) str(R.string.fp_dl_speed, formatSize(j.rate)) else "–"
+                    time.line = left ?: "–"
+                    extra.line = j.peers.toString()
+                    note.line = j.stopped ?: listOfNotNull(
                         if (look != TorrentLook.POPCORN && j.torrent) TorrentText.eta(a, j.left, j.rate) else null,
                         if (j.torrent && (look == TorrentLook.POPCORN || look == TorrentLook.RACE)) str(R.string.tf_peers, j.peers) else null,
                         if (look == TorrentLook.POPCORN) size else null,
@@ -1177,7 +1182,7 @@ internal class DownloadsPage(
                 }
                 else -> {
                     val part = if (look == TorrentLook.GRAPH) null else "${j.pct}%"
-                    meta.text = when {
+                    meta.line = when {
                         j.stopped != null -> listOfNotNull(part, j.stopped, size)
                         j.rate > 0 -> listOfNotNull(part, str(R.string.fp_dl_speed, formatSize(j.rate)), left)
                         j.torrent -> listOfNotNull(part, str(R.string.tf_eta_unknown))
@@ -1189,7 +1194,7 @@ internal class DownloadsPage(
             art?.bind(j.pct, if (paused) TorrentArt.State.PAUSED else TorrentArt.State.RUNNING,
                 moving = hero && look != TorrentLook.TICKET && j.stopped == null, color = shade)
             ticket?.color = shade
-            big.text = "${j.pct}%"
+            big.line = "${j.pct}%"
             val (icon, word) = when {
                 j.state == St.READY -> R.drawable.neon_play to R.string.tf_watch
                 j.state == St.FAILED -> R.drawable.pi_close to R.string.dl_remove
@@ -1198,7 +1203,7 @@ internal class DownloadsPage(
                 else -> R.drawable.neon_pause to R.string.pause
             }
             action.contentDescription = "${str(word)}, ${j.name}"
-            mainText.text = str(word)
+            mainText.line = str(word)
             card.contentDescription = listOf(title.text, if (hero) "${j.pct}%, ${note.text}" else meta.text).joinToString(", ")
             if (icon != shownIcon) {
                 shownIcon = icon

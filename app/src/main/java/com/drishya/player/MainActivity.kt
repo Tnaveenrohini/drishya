@@ -70,6 +70,8 @@ class MainActivity : AppCompatActivity() {
     private lateinit var miniSub: TextView
     private lateinit var selectBar: View
     private lateinit var bottomNav: BottomNavigationView
+    private var typing = false // the keyboard is open: the tabs step aside
+    private var kidsShown = false
 
     private var rawVideos: List<Video> = emptyList()   // anni (private tho kalipi)
     private var allVideos: List<Video> = emptyList()   // private kakunda
@@ -388,6 +390,8 @@ class MainActivity : AppCompatActivity() {
             )
             val ime = insets.getInsets(androidx.core.view.WindowInsetsCompat.Type.ime())
             // Home hero unnappudu top padding ledu — poster screen paiki velthundi
+            typing = ime.bottom > bars.bottom
+            findViewById<View>(R.id.nav_dock).visibility = if (kidsShown || typing) View.GONE else View.VISIBLE
             v.setPadding(bars.left, if (heroTop) 0 else bars.top, bars.right, maxOf(bars.bottom, ime.bottom))
             if (bars.top != statusTop) {
                 statusTop = bars.top
@@ -1389,7 +1393,8 @@ class MainActivity : AppCompatActivity() {
         headerAppIcon.visibility = View.GONE
         // Kids mode: no bottom bar, no select / delete; the menu button becomes "exit" (PIN)
         val kids = KidsMode.on(this)
-        findViewById<View>(R.id.nav_dock).visibility = if (kids) View.GONE else View.VISIBLE
+        kidsShown = kids
+        findViewById<View>(R.id.nav_dock).visibility = if (kids || typing) View.GONE else View.VISIBLE
         if (kids) {
             btnSelect.visibility = View.GONE
             btnMenu.visibility = View.GONE
