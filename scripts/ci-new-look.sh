@@ -22,6 +22,8 @@ for exact in (True,False):
 PY
   if [ -s pt.txt ]; then echo "TAP $1 $(cat pt.txt)"; adb shell input tap $(cat pt.txt); sleep "${2:-2}"; return 0; fi; sleep 1; done
   echo "MISS $1: $(grep -oE '(text|content-desc)="[^"]+"' u.xml | cut -d'"' -f2 | tr '\n' '|' | cut -c1-500)"; return 1; }
+pt() { clear_anr; adb shell input tap $1 $2; sleep "${3:-2}"; }
+dump() { adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; echo "SEEN: $(adb shell cat /sdcard/u.xml | grep -oE '(text|content-desc)="[^"]+"' | cut -d'"' -f2 | tr '\n' '|' | cut -c1-600)"; }
 back() { adb shell input keyevent BACK; sleep 1.5; }
 own() { adb shell "chown -R $U:$U $D/files $D/shared_prefs; restorecon -R $D"; }
 theme() { echo "<?xml version='1.0' encoding='utf-8' standalone='yes' ?><map><int name=\"theme_mode\" value=\"$1\" />${2:+<string name=\"torrent_look\">$2</string>}</map>" > s.xml; adb push -q s.xml $D/shared_prefs/settings.xml; own; }
@@ -45,10 +47,11 @@ if [ "$PART" = pages ] || [ "$PART" = light ]; then
   open playback 6; shot ${P}_playback
 elif [ "$PART" = play ]; then
   theme 0; video 7; adb shell input tap 540 1000; sleep 1; shot play_1_up
-  adb shell input keyevent MEDIA_PAUSE; sleep 1; adb shell input tap 540 700; sleep 1; shot play_1_paused; tap Options || { adb shell input tap 540 700; sleep 1; tap Options; }; shot play_1_options; back
-  adb shell settings put system accelerometer_rotation 0; adb shell settings put system user_rotation 1; sleep 3; adb shell input tap 1200 300; sleep 1; shot play_2_land
-  tap Options || tap btn_more; shot play_2_options; for x in Sound Subtitles Picture Tools; do tap $x && shot play_2_$x; tap Back || back; done
-  back; adb shell settings put system user_rotation 0; sleep 2; adb shell am force-stop $PKG
+  adb shell input keyevent MEDIA_PAUSE; sleep 1; pt 2288 102 2; shot play_1_options
+  for x in Sound Subtitles Picture Tools; do tap $x 2 && { shot play_2_$x; back; }; done; dump
+  adb shell am force-stop $PKG
+
+
   open "" 6; shot play_3_home
   open song 8; shot play_4_song; adb shell input swipe 756 485 960 900 900; sleep 1; shot play_4_seek; tap Lyrics; shot play_4_lyrics; tap Song; tap Queue; shot play_4_queue; back; back; sleep 1; shot play_5_pill
   open allvideos 6; adb shell input swipe 540 900 541 901 900; sleep 1; shot play_6_hold; back
@@ -66,13 +69,12 @@ else
   /usr/bin/python3 scripts/ci-push-seed.py seed $PORTS > seed.log 2>&1 < /dev/null & SEED=$!
   python3 -m http.server 8088 -d media >/dev/null 2>&1 < /dev/null & WEB=$!
   if [ "$PART" = loads ]; then
-    tap Resume || adb shell input tap 267 1152; sleep 12; shot loads_2_going; adb shell am force-stop $PKG; open downloads 8; shot loads_3_restart; tap Resume 6
-    adb shell am start -n "$PKG/$A.DownloaderActivity" -a android.intent.action.SEND -t text/plain --es android.intent.extra.TEXT "https://raw.githubusercontent.com/mediaelement/mediaelement-files/master/big_buck_bunny.mp4" >/dev/null; sleep 9; shot loads_4_found; tap Download 7; shot loads_5_link; sleep 8; shot loads_5_link_done
-    back; sleep 2; shot loads_6_back; tap "Watch now" 7; shot loads_7_watch; back
-    tap Options; shot loads_8_options; back
-    adb shell input tap 540 700; sleep 2; shot loads_9_popcorn; back
-    adb shell svc wifi disable; sleep 1; tap "Download on Wi-Fi only"; sleep 5; shot loads_10_wait; tap "Download on Wi-Fi only"; adb shell svc wifi enable
-    adb shell "input keyevent HOME"; sleep 1; adb shell am start -n "$PKG/$A.DownloaderActivity" --ez paste true >/dev/null; sleep 4; shot loads_11_own; back; sleep 2; shot loads_12_left
+    pt 265 1152 14; shot loads_2_going; pt 265 1152 4; shot loads_2_paused; pt 265 1152 6
+    adb shell am start -n "$PKG/$A.DownloaderActivity" -a android.intent.action.SEND -t text/plain --es android.intent.extra.TEXT "https://raw.githubusercontent.com/mediaelement/mediaelement-files/master/big_buck_bunny.mp4" >/dev/null; sleep 9; pt 539 763 2; shot loads_5_link; sleep 10; shot loads_5_link_done
+    open downloads 9; shot loads_6_ready; pt 1000 1152 2; shot loads_8_options; back
+    pt 264 800 3; shot loads_9_popcorn; back; sleep 1
+    pt 993 217 2; shot loads_10_wifi; open downloads 9; pt 265 1152 5; adb shell svc wifi disable; sleep 6; shot loads_10_wait; adb shell svc wifi enable; sleep 8; shot loads_11_again
+    pt 784 1152 9; shot loads_7_watch
   else
     open downloads 9; adb shell input tap 267 1152; sleep 14; shot loads2_2; still 1
     for l in ring graph ticket race; do theme $M $l; open downloads 9; shot loads2_$l; done
