@@ -1,0 +1,81 @@
+name: New look
+on:
+  push:
+    branches: [ccr-3a1098f1-b4pp6p]
+    paths: [.github/workflows/new-look.yml]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 5f98c09f53b40cf996bee8a4f28f94a2256ea50e
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: gradle/actions/setup-gradle@v4
+      - run: |
+          chmod +x ./gradlew
+          ./gradlew :app:assembleDebug -PsmokeTest=true --no-daemon
+      - uses: actions/upload-artifact@v4
+        with:
+          name: emulator-apk
+          path: app/build/outputs/apk/debug/*.apk
+          retention-days: 5
+  shots:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [pages, light, play, loads, loads2]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: emulator-apk
+          path: apk
+      - run: find "$PWD/apk" -name '*.apk' | tee apks.txt
+      - name: Prepare
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+          which ffmpeg || (sudo apt-get update && sudo apt-get install -y ffmpeg)
+          sudo apt-get install -y python3-libtorrent
+          mkdir -p share
+          v() { ffmpeg -loglevel error -y -f lavfi -i "testsrc2=s=1920x1080:r=24,noise=alls=40:allf=t" -f lavfi -i "sine=f=300" -t $2 -c:v libx264 -preset ultrafast -b:v $3 -maxrate $3 -bufsize $3 -pix_fmt yuv420p -c:a aac "share/$1"; }
+          v "Goa trip full film 1080p.mkv" 120 14M & v "Pelli video 720p.mp4" 40 8M & v "Beach sunset 4K.mp4" 20 8M & wait
+          ls -la share
+          mkdir -p media
+          m() { ffmpeg -loglevel error -y -f lavfi -i "$2" -f lavfi -i "sine=f=$3" -t $4 -c:v libx264 -preset ultrafast -pix_fmt yuv420p -c:a aac -movflags +faststart "media/$1.mp4"; }
+          m "Goa trip full film" "gradients=s=1920x1080:c0=0x1B3A5C:c1=0xFF9A55:x0=0:y0=0:x1=0:y1=1080:speed=0.01:r=24" 300 90 &
+          m "Pelli video" "gradients=s=1280x720:c0=0x3A1746:c1=0xFFB44A:speed=0.02:r=24" 340 40 &
+          m "Beach sunset" "gradients=s=1280x720:c0=0x0C2338:c1=0xFF7A55:speed=0.02:r=24" 380 25 &
+          m "College day dance" "gradients=s=1280x720:c0=0x1F4A3A:c1=0xFFE08A:speed=0.02:r=24" 420 60 &
+          m "Birthday cake cut" "gradients=s=720x1280:c0=0x5C1B3A:c1=0xFFD98A:speed=0.02:r=24" 460 15 &
+          wait
+          for t in "Vennela paata" "Godari gattu" "Rain on the roof"; do ffmpeg -loglevel error -y -f lavfi -i "sine=f=300" -t 60 -metadata title="$t" -metadata artist="Studio Band" -metadata album="Vennela" "media/$t.mp3"; done
+          ls -la media
+          /usr/bin/python3 scripts/ci-push-seed.py make
+      - name: Screenshots on emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          profile: pixel_6
+          disable-animations: false
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
+          script: |
+            adb install -r "$(head -1 apks.txt)"
+            bash scripts/ci-new-look.sh ${{ matrix.part }}
