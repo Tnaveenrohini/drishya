@@ -50,7 +50,7 @@ adb shell ss -ltn | tr -d '\r' | awk '{print $4}' | sort -u | head -12 | sed 's/
 PORTS=""; i=7100; for q in $(adb shell ss -ltnp | tr -d '\r' | grep nexplay | awk '{print $4}' | sed 's/.*://' | sort -u); do adb forward tcp:$i tcp:$q; adb emu redir add tcp:$((i+50)):$q; PORTS="$PORTS $i $((i+50))"; i=$((i+1)); done; echo "PORTS $PORTS"
 (/usr/bin/python3 scripts/ci-push-seed.py seed $PORTS > seed.log 2>&1 &)
 t() { adb shell input tap $1 $2; sleep "${3:-1}"; }
-seedlog() { tail -2 seed.log | sed 's/^/SEED /'; }
+seedlog() { grep PEERS seed.log | tail -2 | sed 's/^/SEED /'; grep ALERT seed.log | tail -2 | sed 's/^/SEED /'; }
 pick() { t 895 212 2; t 540 $1 3; }
 # Saved torrents always open paused: resume the big one and the finished one.
 if [ "$PART" = te ]; then
