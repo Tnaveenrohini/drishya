@@ -2230,7 +2230,7 @@ class MainActivity : AppCompatActivity() {
                 SettingsPage.Tile(R.drawable.pi_lock, Neo.pink(this), getString(R.string.pg_private), nVideos(Privacy.all(this).size)) { unlockPrivate() },
                 SettingsPage.Tile(R.drawable.pi_clock, Neo.cyan(this), getString(R.string.tab_recent), nVideos(recent)) { openLocalTab(3); recentFromSettings = true },
                 SettingsPage.Tile(R.drawable.ic_popcorn, Neo.violet(this), getString(R.string.pg_month),
-                    getString(R.string.pg_watched, if (month < 60_000L) Neo.length(this, 0) else Neo.length(this, month))) { openMonth() },
+                    if (month < 60_000L) Neo.length(this, 0) else Neo.length(this, month)) { openMonth() },
             ),
             listOf(
                 SettingsPage.Line(R.drawable.pi_palette, Neo.yellow(this), getString(R.string.pg_looks), getString(R.string.pg_looks_sub)) { looksOpen = true; render() },

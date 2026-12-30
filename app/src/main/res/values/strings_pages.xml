@@ -23,7 +23,6 @@
     <string name="pg_looks_sub">Colour, background, app icon</string>
     <string name="pg_private">Private</string>
     <string name="pg_month">Month</string>
-    <string name="pg_watched">%1$s watched</string>
     <string name="pg_space">Free up space</string>
     <string name="pg_space_sub">Duplicates and recycle bin</string>
     <string name="pg_backup">Backup</string>

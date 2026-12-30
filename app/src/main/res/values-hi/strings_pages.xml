@@ -23,7 +23,6 @@
     <string name="pg_looks_sub">रंग, बैकग्राउंड, ऐप आइकन</string>
     <string name="pg_private">प्राइवेट</string>
     <string name="pg_month">महीना</string>
-    <string name="pg_watched">%1$s देखा</string>
     <string name="pg_space">जगह खाली करें</string>
     <string name="pg_space_sub">डुप्लीकेट और रीसायकल बिन</string>
     <string name="pg_backup">बैकअप</string>
