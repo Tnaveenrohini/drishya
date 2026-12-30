@@ -48,9 +48,9 @@
             android:fontFamily="@font/inter"
             android:letterSpacing="-0.02"
             android:maxLines="1"
-            android:text="@string/nav_local"
+            android:text="@string/title_videos"
             android:textColor="?attr/flikkText"
-            android:textSize="26sp"
+            android:textSize="30sp"
             android:textStyle="bold" />
 
         <ImageButton
@@ -65,7 +65,8 @@
             style="@style/PlayerIcon"
             android:tint="?attr/flikkIcon"
             android:contentDescription="@string/select_all"
-            android:src="@drawable/neon_select" />
+            android:src="@drawable/neon_select"
+            android:visibility="gone" />
 
         <ImageButton
             android:id="@+id/btn_menu"
