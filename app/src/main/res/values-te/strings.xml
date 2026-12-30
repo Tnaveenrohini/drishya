@@ -217,7 +217,7 @@
     <string name="fp_cast_unsupported">ఈ వీడియో కాస్ట్ చేయలేము</string>
     <string name="fp_cast_no_wifi">ఫోన్, TV ఒకే Wi-Fi లో ఉండాలి</string>
     <string name="time_left">%1$s మిగిలింది</string>
-    <string name="vinyl_mode">వినైల్ స్పిన్</string>
+    <string name="vinyl_mode">తిరిగే రీల్</string>
     <string name="chip_all">అన్నీ</string>
     <string name="chip_movies">సినిమాలు</string>
     <string name="chip_whatsapp">WhatsApp</string>

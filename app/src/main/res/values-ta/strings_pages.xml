@@ -61,4 +61,13 @@
         <item quantity="one">%d பாடல்</item>
         <item quantity="other">%d பாடல்கள்</item>
     </plurals>
+    <string name="pg_song_position">பாடலில் இடம்</string>
+    <string name="afterlight_lyric_hint">இந்தப் பாடலுக்கு LRC கோப்பைத் தேர்வு செய்யவும்.</string>
+    <string name="afterlight_open_lyrics">பாடல் வரிகள் கோப்பைத் திற</string>
+    <string name="pg_video_position">வீடியோவில் இடம்</string>
+    <string name="pg_surround">சரவுண்ட்</string>
+    <string name="pg_options">விருப்பங்கள்</string>
+    <string name="pg_picture">படம்</string>
+    <string name="pg_sub_look">வசனத் தோற்றம்</string>
+    <string name="pg_panel_see">பலகை ஒளிபுகுதன்மை</string>
 </resources>

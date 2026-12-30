@@ -61,4 +61,11 @@
         <item quantity="one">%d song</item>
         <item quantity="other">%d songs</item>
     </plurals>
+    <string name="pg_song_position">Position in the song</string>
+    <string name="pg_video_position">Position in the video</string>
+    <string name="pg_surround">Surround</string>
+    <string name="pg_options">Options</string>
+    <string name="pg_picture">Picture</string>
+    <string name="pg_sub_look">Subtitle look</string>
+    <string name="pg_panel_see">Panel see-through</string>
 </resources>

@@ -203,7 +203,7 @@
     <string name="fp_cast_unsupported">यह वीडियो कास्ट नहीं हो सकता</string>
     <string name="fp_cast_no_wifi">फ़ोन और TV एक ही Wi-Fi पर हों</string>
     <string name="time_left">%1$s बाकी</string>
-    <string name="vinyl_mode">विनाइल स्पिन</string>
+    <string name="vinyl_mode">घूमती रील</string>
     <string name="chip_all">सभी</string>
     <string name="chip_movies">फ़िल्में</string>
     <string name="chip_whatsapp">WhatsApp</string>

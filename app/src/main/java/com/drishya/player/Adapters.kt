@@ -197,8 +197,8 @@ class QueueAdapter(
         val isCurrent = position == current
         h.title.text = it.title
         h.title.setTextColor(if (isCurrent) UiColors.accent(h.itemView.context) else UiColors.text(h.itemView.context))
-        h.title.setTypeface(null, if (isCurrent) Typeface.BOLD else Typeface.NORMAL)
-        h.sub.text = if (isCurrent) "▶  $nowPlaying" else it.sub
+        h.title.typeface = Fonts.body(h.itemView.context, 600)
+        h.sub.text = if (isCurrent) nowPlaying else it.sub
         if (it.uri.scheme == "content" || it.uri.scheme == "file") {
             Glide.with(h.thumb).load(it.uri).centerCrop().placeholder(R.drawable.bg_thumb).into(h.thumb)
         } else {

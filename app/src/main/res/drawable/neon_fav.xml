@@ -2,7 +2,7 @@
 <!-- Filmi Play neon line icon: Favourite -->
 <animated-vector xmlns:android="http://schemas.android.com/apk/res/android" xmlns:aapt="http://schemas.android.com/aapt">
 <aapt:attr name="android:drawable">
-<vector android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24" android:tint="@color/neon_green">
+<vector android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24" android:tint="@color/neon_pink">
 <group android:name="heart" android:pivotX="12" android:pivotY="14">
 <path android:name="heart_0" android:pathData="M12 20.4C6 16 3.2 12.9 3.2 9.2A4.7 4.7 0 0 1 12 6.9a4.7 4.7 0 0 1 8.8 2.3c0 3.7-2.8 6.8-8.8 11.2z" android:fillColor="#00000000" android:strokeColor="#FFFFFF" android:strokeWidth="1.7" android:strokeLineCap="round" android:strokeLineJoin="round" />
 </group>

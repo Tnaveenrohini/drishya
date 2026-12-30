@@ -61,4 +61,13 @@
         <item quantity="one">%d పాట</item>
         <item quantity="other">%d పాటలు</item>
     </plurals>
+    <string name="pg_song_position">పాటలో స్థానం</string>
+    <string name="afterlight_lyric_hint">ఈ పాటకు LRC ఫైల్ ఎంచుకోండి.</string>
+    <string name="afterlight_open_lyrics">లిరిక్స్ ఫైల్ తెరవండి</string>
+    <string name="pg_video_position">వీడియోలో స్థానం</string>
+    <string name="pg_surround">సరౌండ్</string>
+    <string name="pg_options">ఆప్షన్లు</string>
+    <string name="pg_picture">చిత్రం</string>
+    <string name="pg_sub_look">సబ్‌టైటిల్ రూపం</string>
+    <string name="pg_panel_see">ప్యానెల్ పారదర్శకత</string>
 </resources>

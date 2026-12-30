@@ -270,6 +270,11 @@ class PopcornLine @JvmOverloads constructor(c: Context, attrs: AttributeSet? = n
         set(v) { val n = v.coerceIn(0f, 1f); if (n != field) { field = n; invalidate() } }
     var dragging = false
         private set
+    /** How far the video is loaded, and small ticks (bookmarks, A-B points), as parts of the whole. */
+    var buffered = 0f
+        set(v) { val n = v.coerceIn(0f, 1f); if (n != field) { field = n; invalidate() } }
+    var marks: List<Float> = emptyList()
+        set(v) { field = v; invalidate() }
     /** Second value is true when the finger lifts. */
     var onSeek: ((Float, Boolean) -> Unit)? = null
 
@@ -284,9 +289,16 @@ class PopcornLine @JvmOverloads constructor(c: Context, attrs: AttributeSet? = n
         p.strokeWidth = 4 * d
         p.color = track
         canvas.drawLine(r, y, width - r, y, p)
+        if (buffered > part) canvas.drawLine(r, y, r + (width - 2 * r) * buffered, y, p)
         p.color = color
         if (part > 0f) canvas.drawLine(r, y, x, y, p)
-        PopcornPiece.draw(canvas, x.coerceIn(12 * d, width - 12 * d), y, d * (if (dragging) 1.6f else 1.3f), ContextCompat.getColor(context, R.color.neon_yellow), ground, p)
+        if (marks.isNotEmpty()) {
+            p.color = UiColors.text(context)
+            p.strokeWidth = 3 * d
+            marks.forEach { m -> (r + (width - 2 * r) * m).let { canvas.drawLine(it, y - 6 * d, it, y + 6 * d, p) } }
+            p.strokeWidth = 4 * d
+        }
+        PopcornPiece.draw(canvas, x.coerceIn(17 * d, width - 17 * d), y, d * (if (dragging) 1.6f else 1.3f), ContextCompat.getColor(context, R.color.neon_yellow), ground, p)
     }
 
     override fun onTouchEvent(e: MotionEvent): Boolean {
@@ -305,6 +317,12 @@ class PopcornLine @JvmOverloads constructor(c: Context, attrs: AttributeSet? = n
     }
 
     override fun performClick(): Boolean = super.performClick()
+    override fun onInitializeAccessibilityNodeInfo(info: android.view.accessibility.AccessibilityNodeInfo) {
+        super.onInitializeAccessibilityNodeInfo(info)
+        if (onSeek != null) SeekAccess.describe(info, part)
+    }
+    override fun performAccessibilityAction(action: Int, args: android.os.Bundle?): Boolean =
+        onSeek != null && SeekAccess.act(action, part) { part = it; onSeek?.invoke(it, true) } || super.performAccessibilityAction(action, args)
 }
 
 /** The small outlined popcorn piece used as a knob. */

@@ -33,7 +33,7 @@
     <string name="afterlight_video">NEXPLAY / VIDEO</string>
     <string name="afterlight_artwork">Artwork</string>
     <string name="afterlight_lyrics">Lyrics</string>
-    <string name="afterlight_open_lyrics">Open local LRC</string>
+    <string name="afterlight_open_lyrics">Open a lyrics file</string>
     <string name="afterlight_lyric_hint">Choose an LRC file for this song.</string>
     <string name="afterlight_stereo">Stereo · 2.0</string>
     <string name="afterlight_surround">Surround · 5.1</string>

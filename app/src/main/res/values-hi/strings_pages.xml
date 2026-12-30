@@ -61,4 +61,13 @@
         <item quantity="one">%d गाना</item>
         <item quantity="other">%d गाने</item>
     </plurals>
+    <string name="pg_song_position">गाने में जगह</string>
+    <string name="afterlight_lyric_hint">इस गाने के लिए LRC फ़ाइल चुनें।</string>
+    <string name="afterlight_open_lyrics">बोल की फ़ाइल खोलें</string>
+    <string name="pg_video_position">वीडियो में जगह</string>
+    <string name="pg_surround">सराउंड</string>
+    <string name="pg_options">विकल्प</string>
+    <string name="pg_picture">तस्वीर</string>
+    <string name="pg_sub_look">सबटाइटल का रूप</string>
+    <string name="pg_panel_see">पैनल पारदर्शिता</string>
 </resources>

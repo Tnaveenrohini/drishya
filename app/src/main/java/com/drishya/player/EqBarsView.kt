@@ -16,7 +16,7 @@ class EqBarsView @JvmOverloads constructor(
     attrs: AttributeSet? = null,
 ) : View(context, attrs) {
 
-    private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = UiColors.accent(context) }
+    private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Neo.violet(context) }
     private var phase = 0f
     var playing = true
         set(value) {

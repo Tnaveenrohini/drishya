@@ -642,6 +642,7 @@ class MainActivity : AppCompatActivity() {
                     allTracks.map { it.uri.toString() }, allTracks.map { it.title }, 0, audio = true,
                     artists = allTracks.map { it.artist },
                 )
+                screen == "player" -> openPlayer(allVideos.take(5), 0)
                 screen == "pin" -> unlockPrivate()
                 screen == "kids" -> { KidsMode.enable(this, allVideos.map { it.folder }.toSet(), 0); enterKidsUi() }
                 screen == "kidsoff" -> { KidsMode.disable(this); render() }
