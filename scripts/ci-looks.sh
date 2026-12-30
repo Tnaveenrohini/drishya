@@ -53,7 +53,13 @@ t() { adb shell input tap $1 $2; sleep "${3:-1}"; }
 seedlog() { grep PEERS seed.log | tail -2 | sed 's/^/SEED /'; grep ALERT seed.log | tail -2 | sed 's/^/SEED /'; }
 pick() { t 895 212 2; t 540 $1 3; }
 # Saved torrents always open paused: resume the big one and the finished one.
-if [ "$PART" = te ]; then
+if [[ "$PART" = finish* ]]; then
+  # A movie finishes while another one is downloading. The app keeps its own crash note, so read that.
+  t 246 1563 15; [ "$PART" = finish ] && t 869 1891 5; t 869 2070 1
+  for z in 1 2 3; do sleep 2; shot f$z; done; sleep 6; shot f4; seedlog
+  echo "NOTE"; adb shell cat $D/shared_prefs/nexplay_crash_diagnostics.xml; echo; echo "EXIT"; adb shell dumpsys activity exit-info $PKG | head -40
+  echo "LOG"; adb logcat -d -v brief | grep -iE "AndroidRuntime|DEBUG  |NexTorrent|FATAL|lowmemory|nexplay.*died|libtorrent|Exception|System.err" | tail -80
+elif [ "$PART" = te ]; then
   t 240 1725 14; shot 1_popcorn; seedlog
   page ring; t 240 1629 12; shot 2_ring; page graph; t 840 1644 12; shot 3_graph; page ticket; t 876 1254 12; shot 4_ticket; page race; t 240 1791 12; shot 5_race; seedlog
   page popcorn 6; adb shell settings put system accelerometer_rotation 0; adb shell settings put system user_rotation 1; sleep 5; shot 7_land; adb shell input swipe 1200 900 1200 200 400; sleep 2; shot 7_land2; adb shell settings put system user_rotation 0

@@ -2,7 +2,7 @@ name: Torrent looks
 on:
   push:
     branches: [ccr-3a1098f1-b4pp6p]
-    paths: [scripts/ci-looks.sh, scripts/ci-push-seed.py, .github/workflows/torrent-looks.yml]
+    paths: [.github/workflows/torrent-looks.yml]
   workflow_dispatch:
 permissions:
   contents: read
