@@ -70,6 +70,8 @@ class MainActivity : AppCompatActivity() {
     private lateinit var miniSub: TextView
     private lateinit var selectBar: View
     private lateinit var bottomNav: BottomNavigationView
+    private var typing = false // the keyboard is open: the tabs step aside
+    private var kidsShown = false
 
     private var rawVideos: List<Video> = emptyList()   // anni (private tho kalipi)
     private var allVideos: List<Video> = emptyList()   // private kakunda
@@ -381,6 +383,8 @@ class MainActivity : AppCompatActivity() {
             )
             val ime = insets.getInsets(androidx.core.view.WindowInsetsCompat.Type.ime())
             // Home hero unnappudu top padding ledu — poster screen paiki velthundi
+            typing = ime.bottom > bars.bottom
+            findViewById<View>(R.id.nav_dock).visibility = if (kidsShown || typing) View.GONE else View.VISIBLE
             v.setPadding(bars.left, if (heroTop) 0 else bars.top, bars.right, maxOf(bars.bottom, ime.bottom))
             if (bars.top != statusTop) {
                 statusTop = bars.top
@@ -680,9 +684,9 @@ class MainActivity : AppCompatActivity() {
         val context = dock.context
         val surface = UiColors.surface(context)
         val stroke = androidx.core.graphics.ColorUtils.setAlphaComponent(UiColors.line(context), 228)
-        // Floating see-through bar: the list scrolls under it; the active tab gets a soft pill behind its icon.
+        // Floating bar: the list scrolls under it, and it is solid so the names on it stay readable.
         val glass = android.graphics.drawable.GradientDrawable().apply {
-            setColor(androidx.core.graphics.ColorUtils.setAlphaComponent(surface, 214))
+            setColor(androidx.core.graphics.ColorUtils.setAlphaComponent(surface, 255))
             cornerRadius = dockDp(26).toFloat()
             setStroke(dockDp(1).coerceAtLeast(1), androidx.core.graphics.ColorUtils.setAlphaComponent(UiColors.line(context), 150))
         }
@@ -757,6 +761,9 @@ class MainActivity : AppCompatActivity() {
         }
         updateDock(bottomNav.selectedItemId, animate = false)
     }
+
+    private fun nVideos(n: Int) = resources.getQuantityString(R.plurals.pl_videos, n, n)
+    private fun nSongs(n: Int) = resources.getQuantityString(R.plurals.pl_songs, n, n)
 
     private fun dockAccent() = DockAccent.read(settings.getString(DockAccent.PREF, null))
 
@@ -1368,7 +1375,8 @@ class MainActivity : AppCompatActivity() {
         headerAppIcon.visibility = if (wordmark) View.VISIBLE else View.GONE
         // Kids mode: no bottom bar, no select / delete; the menu button becomes "exit" (PIN)
         val kids = KidsMode.on(this)
-        findViewById<View>(R.id.nav_dock).visibility = if (kids) View.GONE else View.VISIBLE
+        kidsShown = kids
+        findViewById<View>(R.id.nav_dock).visibility = if (kids || typing) View.GONE else View.VISIBLE
         if (kids) {
             btnSelect.visibility = View.GONE
             btnMenu.visibility = View.GONE
@@ -1555,7 +1563,7 @@ class MainActivity : AppCompatActivity() {
         val more = listed.size > shown.size
         parts += SectionAdapter(
             getString(if (videoFilters.isDefault) R.string.all_videos else R.string.command_suggestions),
-            if (more) getString(R.string.see_all) else getString(R.string.count_videos, listed.size),
+            if (more) getString(R.string.see_all) else nVideos(listed.size),
             mutedAction = !more,
         ) { openLocalTab(1) }
         if (shown.isEmpty()) {
@@ -1652,12 +1660,12 @@ class MainActivity : AppCompatActivity() {
         val list = filterVideos(source, q, if (applyFilters) videoFilters else VideoSearchFilters())
         shownVideos = list
         if (list.isEmpty() && !exposeFilters && q.isNotEmpty()) {
-            subTitle.text = getString(R.string.count_videos, 0)
+            subTitle.text = nVideos(0)
             showEmpty(getString(R.string.command_no_matches), showButton = false)
             return
         }
         hideEmpty()
-        subTitle.text = getString(R.string.count_videos, list.size)
+        subTitle.text = nVideos(list.size)
         val rows = VideoRowAdapter(
             list, resumePrefs,
             isNew = { isNew(it) },
@@ -1710,7 +1718,7 @@ class MainActivity : AppCompatActivity() {
             val fresh = vids.count { isNew(it) }
             Row(
                 name,
-                getString(R.string.count_videos, vids.size) + " · " + formatSize(vids.sumOf { it.sizeBytes }),
+                nVideos(vids.size) + " · " + formatSize(vids.sumOf { it.sizeBytes }),
                 folderIcon(name),
                 onClick = {
                     closeSearch()
@@ -1746,7 +1754,7 @@ class MainActivity : AppCompatActivity() {
             val vids = pl.uris.mapNotNull { byUri[it] }
             PlaylistsPageAdapter.PlaylistCard(
                 name = pl.key,
-                sub = getString(R.string.count_videos, vids.size) +
+                sub = nVideos(vids.size) +
                     if (vids.isNotEmpty()) " · " + formatTime(vids.sumOf { it.durationMs }) else "",
                 thumbs = vids.take(4).map { it.uri },
                 onClick = { openPlaylist = pl.key; render() },
@@ -2080,7 +2088,7 @@ class MainActivity : AppCompatActivity() {
             return
         }
         hideEmpty()
-        subTitle.text = getString(R.string.count_songs, list.size)
+        subTitle.text = nSongs(list.size)
         val nowId = PlayerHolder.peek()?.currentMediaItem?.mediaId
         fun play(l: List<Track>, i: Int) = launchPlayer(
             l.map { it.uri.toString() }, l.map { it.title }, i,
@@ -2105,9 +2113,9 @@ class MainActivity : AppCompatActivity() {
     private fun showGroups(groups: Map<String, List<Track>>, icon: Int, open: (String) -> Unit) {
         hideEmpty()
         val sortedGroups = groups.toList().sortedBy { it.first.lowercase() }
-        subTitle.text = getString(R.string.count_songs, allTracks.size)
+        subTitle.text = nSongs(allTracks.size)
         recycler.adapter = RowAdapter(sortedGroups.map { (name, songs) ->
-            Row(name, getString(R.string.count_songs, songs.size), icon, onClick = { open(name) })
+            Row(name, nSongs(songs.size), icon, onClick = { open(name) })
         })
     }
 
@@ -2142,7 +2150,7 @@ class MainActivity : AppCompatActivity() {
             return
         }
         showVideos(list, query.trim().lowercase())
-        subTitle.text = getString(R.string.count_videos, list.size) + " · " + getString(R.string.private_note)
+        subTitle.text = nVideos(list.size) + " · " + getString(R.string.private_note)
     }
 
     private fun openPrivateNow() {
@@ -2238,21 +2246,21 @@ class MainActivity : AppCompatActivity() {
                         },
                         onSegment = { k -> setAppearance(listOf(AppAppearance.MIDNIGHT_VIOLET, AppAppearance.PURE_BLACK, AppAppearance.PEARL_GLASS, AppAppearance.FOLLOW_PHONE)[k]) },
                     ),
-                    MeRow(getString(R.string.app_colour), R.drawable.ic_tune, appColourLabel()) { chooseAppColour() },
-                    MeRow(getString(R.string.app_backdrop), R.drawable.ic_library, getString(currentBackdrop().label)) {
+                    MeRow(getString(R.string.app_colour), R.drawable.ic_palette, appColourLabel()) { chooseAppColour() },
+                    MeRow(getString(R.string.app_backdrop), R.drawable.ic_wallpaper, getString(currentBackdrop().label)) {
                         chooseWallpaper()
                     },
-                    MeRow(getString(R.string.app_icon_colour), R.drawable.ic_tune, getString(currentIconColour().label)) {
+                    MeRow(getString(R.string.app_icon_colour), R.drawable.ic_icon_colour, getString(currentIconColour().label)) {
                         chooseIconColour()
                     },
-                    MeRow(getString(R.string.launcher_icon), R.drawable.ic_tune, getString(IconPack.current(this).label)) {
+                    MeRow(getString(R.string.launcher_icon), R.drawable.ic_apps, getString(IconPack.current(this).label)) {
                         chooseIconPack()
                     },
-                    MeRow(getString(R.string.festival_looks), R.drawable.ic_tune, toggle = Festival.enabled(this)) {
+                    MeRow(getString(R.string.festival_looks), R.drawable.ic_celebrate, toggle = Festival.enabled(this)) {
                         settings.edit().putBoolean(Festival.PREF, !Festival.enabled(this)).apply()
                         render()
                     },
-                    MeRow(getString(R.string.dock_colour_title), R.drawable.ic_tune, getString(dockAccent().label)) {
+                    MeRow(getString(R.string.dock_colour_title), R.drawable.ic_dock, getString(dockAccent().label)) {
                         chooseDockAccent()
                     },
                     TorrentLook.current(this).takeIf { RemoteSwitches.torrent() }?.let { l -> MeRow(getString(R.string.tl_title), l.icon, getString(l.label)) { TorrentLook.choose(this) { render() } } },
@@ -2267,10 +2275,10 @@ class MainActivity : AppCompatActivity() {
                     },
                 )),
                 MeGroup(getString(R.string.title_videos), listOf(
-                    MeRow(getString(R.string.private_folder), R.drawable.ic_lock, getString(R.string.count_videos, Privacy.all(this).size)) { unlockPrivate() },
+                    MeRow(getString(R.string.private_folder), R.drawable.ic_lock, nVideos(Privacy.all(this).size)) { unlockPrivate() },
                     MeRow(getString(R.string.tab_recent), R.drawable.ic_timer) { openLocalTab(3) },
                     MeRow(getString(R.string.scan_videos), R.drawable.ic_refresh) { scanForVideos() },
-                    MeRow(getString(R.string.dup_title), R.drawable.ic_library, getString(R.string.dup_row_sub)) { findDuplicates() },
+                    MeRow(getString(R.string.dup_title), R.drawable.ic_copies, getString(R.string.dup_row_sub)) { findDuplicates() },
                     MeRow(getString(R.string.bin_title), R.drawable.ic_delete, getString(R.string.bin_sub)) { openRecycleBin() },
                 )),
                 MeGroup(getString(R.string.me_tools), listOf(
@@ -2279,14 +2287,14 @@ class MainActivity : AppCompatActivity() {
                         WifiOnly.set(this, !WifiOnly.on(this))
                         render()
                     },
-                    MeRow(getString(R.string.backup_title), R.drawable.ic_file_add, getString(R.string.backup_sub)) { backupMenu() },
+                    MeRow(getString(R.string.backup_title), R.drawable.ic_backup, getString(R.string.backup_sub)) { backupMenu() },
                     MeRow(getString(R.string.nas_title), R.drawable.ic_computer, getString(R.string.nas_sub)) { openNas() },
                 )),
                 MeGroup(getString(R.string.about), listOf(
                     MeRow(getString(R.string.about), R.drawable.ic_info, getString(R.string.version, version)),
                     MeRow(getString(R.string.privacy_policy_title), R.drawable.ic_lock) { showPrivacyPolicy() },
-                    MeRow(getString(R.string.crash_report_title), R.drawable.ic_info) { showCrashReport() },
-                    MeRow("Open-source licences", R.drawable.ic_info) { Legal.showLicences(this) },
+                    MeRow(getString(R.string.crash_report_title), R.drawable.ic_bug) { showCrashReport() },
+                    MeRow(getString(R.string.licences_title), R.drawable.ic_document) { Legal.showLicences(this) },
                 )),
             ),
         )

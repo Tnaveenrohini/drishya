@@ -80,7 +80,7 @@ object PlayerHolder {
         // smb:// (PC / NAS) + content / file / http anni okate factory lo
         val dataSources = DataSource.Factory { FlikkDataSource(app) }
         val p = ExoPlayer.Builder(app, renderers)
-            .setMediaSourceFactory(DefaultMediaSourceFactory(dataSources))
+            .setMediaSourceFactory(DefaultMediaSourceFactory(dataSources, FilmExtractors()))
             .setSeekBackIncrementMs(10_000)
             .setSeekForwardIncrementMs(10_000)
             .setAudioAttributes(

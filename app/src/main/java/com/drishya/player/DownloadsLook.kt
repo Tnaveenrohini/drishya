@@ -36,13 +36,32 @@ internal object DownloadsLook {
         val ready: Uri?, val toggle: (() -> Unit)?, val torrent: Boolean, val peers: Int, val size: Long, val hash: String,
     )
 
-    private const val TEXT = 0xFFF6F1E7.toInt()
-    private const val MUTED = 0xFFABA5B5.toInt()
-    private const val SURF = 0xFF1A1820.toInt()
-    private const val SURF2 = 0xFF26232E.toInt()
-    private const val LINE = 0xFF34303D.toInt()
-    private const val TRACK = 0xFF2A2731.toInt()
-    private const val BG = 0xFF0E0D12.toInt()
+    /** Words and icons drawn on a picture stay light in every theme. */
+    private const val ON_PIC = 0xFFF6F1E7.toInt()
+
+    private var TEXT = ON_PIC
+    private var MUTED = 0xFFABA5B5.toInt()
+    private var SURF = 0xFF1A1820.toInt()
+    private var SURF2 = 0xFF26232E.toInt()
+    private var LINE = 0xFF34303D.toInt()
+    private var TRACK = 0xFF2A2731.toInt()
+    private var BG = 0xFF0E0D12.toInt()
+    private var CARD_END = 0xFF15131B.toInt()
+    private var INNER = 0x8C0E0D12.toInt()
+
+    /** Every part of the page calls this first, so the page is light in the light theme. */
+    private fun theme(c: Context) {
+        val light = UiColors.isLight(c)
+        TEXT = if (light) UiColors.text(c) else ON_PIC
+        MUTED = if (light) UiColors.muted(c) else 0xFFABA5B5.toInt()
+        SURF = if (light) UiColors.surface(c) else 0xFF1A1820.toInt()
+        SURF2 = if (light) UiColors.surface2(c) else 0xFF26232E.toInt()
+        LINE = if (light) UiColors.line(c) else 0xFF34303D.toInt()
+        TRACK = if (light) UiColors.surface2(c) else 0xFF2A2731.toInt()
+        BG = if (light) UiColors.background(c) else 0xFF0E0D12.toInt()
+        CARD_END = if (light) UiColors.surface(c) else 0xFF15131B.toInt()
+        INNER = if (light) UiColors.surface2(c) else 0x8C0E0D12.toInt()
+    }
 
     /** Which kind of address the add box takes: 0 link, 1 magnet, 2 .torrent file. */
     private var kind = 0
@@ -89,6 +108,7 @@ internal object DownloadsLook {
     // ---------------------------------------------------------------- live speed card
 
     fun hero(c: Context, col: LinearLayout, items: List<Item>, open: () -> Unit) {
+        theme(c)
         val running = items.filter { it.ready == null }
         val active = running.filter { !it.paused }
         val total = active.sumOf { it.down }
@@ -98,7 +118,7 @@ internal object DownloadsLook {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(c, 16), dp(c, 16), dp(c, 16), dp(c, 16))
             background = GradientDrawable(GradientDrawable.Orientation.TL_BR,
-                intArrayOf(tint(c, 0x40), SURF, 0xFF15131B.toInt())).apply {
+                intArrayOf(if (UiColors.isLight(c)) ColorUtils.blendARGB(SURF, accent(c), .16f) else tint(c, 0x40), SURF, CARD_END)).apply {
                 cornerRadius = dp(c, 24).toFloat(); setStroke(dp(c, 1), tint(c, 0x40))
             }
             isClickable = true; isFocusable = true
@@ -118,7 +138,7 @@ internal object DownloadsLook {
             else -> c.getString(R.string.fp_dl_idle)
         }, 12f, accent(c), 600), LinearLayout.LayoutParams(-2, -2).apply { marginStart = dp(c, 4) })
         words.addView(live)
-        words.addView(text(c, size(c, total) + "/s", 34f, TEXT, 800).apply {
+        if (running.isNotEmpty()) words.addView(text(c, size(c, total) + "/s", 34f, TEXT, 800).apply {
             letterSpacing = -.02f; includeFontPadding = false
         }, LinearLayout.LayoutParams(-2, -2).apply { topMargin = dp(c, 6) })
         val wanted = running.sumOf { it.left }
@@ -130,14 +150,13 @@ internal object DownloadsLook {
             else -> c.getString(R.string.fp_dl_left, size(c, wanted))
         }, 13f, MUTED), LinearLayout.LayoutParams(-2, -2).apply { topMargin = dp(c, 2) })
         top.addView(words, LinearLayout.LayoutParams(0, -2, 1f))
-        val pct = if (running.isEmpty()) (if (items.isEmpty()) 0 else 100) else running.map { it.progress }.average().toInt()
-        top.addView(Ring(c, pct, accent(c)), LinearLayout.LayoutParams(dp(c, 84), dp(c, 84)).apply { marginStart = dp(c, 14) })
+        if (running.isNotEmpty()) top.addView(Ring(c, running.map { it.progress }.average().toInt(), accent(c)), LinearLayout.LayoutParams(dp(c, 84), dp(c, 84)).apply { marginStart = dp(c, 14) })
         card.addView(top)
-        card.addView(Spark(c, history.toList(), accent(c)), LinearLayout.LayoutParams(-1, dp(c, 34)).apply { topMargin = dp(c, 10) })
+        if (active.isNotEmpty()) card.addView(Spark(c, history.toList(), accent(c)), LinearLayout.LayoutParams(-1, dp(c, 34)).apply { topMargin = dp(c, 10) })
 
         val stats = LinearLayout(c).apply {
             setPadding(0, dp(c, 12), 0, 0)
-            background = TopLine(0x14FFFFFF)
+            background = TopLine(LINE)
         }
         val free = runCatching { StatFs(Environment.getExternalStorageDirectory().path).availableBytes }.getOrDefault(0L)
         listOf(
@@ -155,7 +174,7 @@ internal object DownloadsLook {
         val row = LinearLayout(c).apply {
             gravity = Gravity.CENTER_VERTICAL
             setPadding(dp(c, 14), 0, dp(c, 8), 0)
-            background = Afterlight.shape(c, 0x8C0E0D12.toInt(), 14)
+            background = Afterlight.shape(c, INNER, 14)
         }
         row.addView(ImageView(c).apply {
             setImageResource(R.drawable.ic_speed_gauge); imageTintList = ColorStateList.valueOf(TEXT)
@@ -171,6 +190,7 @@ internal object DownloadsLook {
     // ---------------------------------------------------------------- add box
 
     fun addBox(c: Context, col: LinearLayout, submit: (String) -> Unit, openQueue: () -> Unit) {
+        theme(c)
         col.setPadding(dp(c, 14), dp(c, 14), dp(c, 14), dp(c, 14))
         col.background = Afterlight.shape(c, SURF, 22, LINE)
         val field = EditText(c)
@@ -213,7 +233,7 @@ internal object DownloadsLook {
             background = Afterlight.shape(c, BG, 14, LINE)
         }
         field.apply {
-            textSize = 14f; typeface = Fonts.body(c); setTextColor(TEXT); setHintTextColor(0xFF8C8696.toInt())
+            textSize = 14f; typeface = Fonts.body(c); setTextColor(TEXT); setHintTextColor(MUTED)
             background = null; maxLines = 1; isSingleLine = true
             inputType = android.text.InputType.TYPE_TEXT_VARIATION_URI
         }
@@ -274,6 +294,7 @@ internal object DownloadsLook {
     }
 
     fun inProgress(c: Context, col: LinearLayout, items: List<Item>, openQueue: () -> Unit, openLinks: () -> Unit, watch: (String) -> Unit) {
+        theme(c)
         section(c, col, c.getString(R.string.fp_dl_in_progress_title), items.size)
         if (items.isEmpty()) {
             col.addView(text(c, c.getString(R.string.fp_dl_none_running), 13f, MUTED).apply {
@@ -304,7 +325,7 @@ internal object DownloadsLook {
                 }, FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM or Gravity.START).apply { setMargins(dp(c, 5), 0, 0, dp(c, 5)) })
             }
             thumb.addView(ImageView(c).apply {
-                setImageResource(R.drawable.ic_down_small); imageTintList = ColorStateList.valueOf(TEXT)
+                setImageResource(R.drawable.ic_down_small); imageTintList = ColorStateList.valueOf(ON_PIC)
                 setPadding(dp(c, 4), dp(c, 4), dp(c, 4), dp(c, 4))
                 background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(0xC70E0D12.toInt()) }
             }, FrameLayout.LayoutParams(dp(c, 22), dp(c, 22), Gravity.BOTTOM or Gravity.END).apply { setMargins(0, 0, dp(c, 5), dp(c, 5)) })
@@ -319,7 +340,7 @@ internal object DownloadsLook {
                 meta.addView(LinearLayout(c).apply {
                     gravity = Gravity.CENTER_VERTICAL
                     setPadding(dp(c, 8), dp(c, 2), dp(c, 8), dp(c, 2))
-                    background = Afterlight.shape(c, 0x14FFFFFF, 10, 0x1FFFFFFF)
+                    background = Afterlight.shape(c, SURF2, 10, LINE)
                     addView(android.view.View(c).apply {
                         background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(DownloadTags.colour(tag.first)) }
                     }, LinearLayout.LayoutParams(dp(c, 7), dp(c, 7)))
@@ -344,7 +365,7 @@ internal object DownloadsLook {
             val foot = LinearLayout(c).apply { gravity = Gravity.CENTER_VERTICAL }
             val status = listOfNotNull(
                 if (item.paused) c.getString(R.string.fp_dl_paused) else item.down.takeIf { it > 0 }?.let { speed(c, it) },
-                if (!item.paused && item.torrent && item.peers > 0) c.getString(R.string.fp_dl_peer_count, item.peers) else null,
+                if (!item.paused && item.torrent && item.peers > 0) c.resources.getQuantityString(R.plurals.fp_dl_peer_count, item.peers, item.peers) else null,
                 if (!item.paused) leftTime(item)?.let { c.getString(R.string.fp_dl_time_left, it) } else null,
             ).joinToString(" · ")
             foot.addView(TextView(c).apply {
@@ -355,7 +376,7 @@ internal object DownloadsLook {
                     if (status.isNotEmpty()) append(" · $status")
                 }
                 textSize = 12f; typeface = Fonts.body(c); setTextColor(MUTED)
-                maxLines = 1; ellipsize = TextUtils.TruncateAt.END
+                maxLines = 2; ellipsize = TextUtils.TruncateAt.END
             }, LinearLayout.LayoutParams(0, -2, 1f))
             if (item.torrent && item.hash.isNotEmpty() && !item.paused) {
                 foot.addView(text(c, c.getString(R.string.fp_dl_watch_now), 12f, accent(c), 700).apply {
@@ -397,6 +418,7 @@ internal object DownloadsLook {
     }
 
     fun ready(c: Context, col: LinearLayout, items: List<Item>, play: (Uri) -> Unit, redraw: () -> Unit) {
+        theme(c)
         val more = if (items.size > 4) c.getString(if (showAllReady) R.string.fp_dl_show_less else R.string.fp_dl_see_all) else null
         section(c, col, c.getString(R.string.fp_dl_ready), items.size, more) {
             showAllReady = !showAllReady
@@ -439,7 +461,7 @@ internal object DownloadsLook {
             background = Afterlight.shape(c, accent(c), 6)
         }, FrameLayout.LayoutParams(-2, -2, Gravity.TOP or Gravity.START).apply { setMargins(dp(c, 7), dp(c, 7), 0, 0) })
         pic.addView(ImageView(c).apply {
-            setImageResource(R.drawable.ic_play); imageTintList = ColorStateList.valueOf(TEXT)
+            setImageResource(R.drawable.ic_play); imageTintList = ColorStateList.valueOf(ON_PIC)
             setPadding(dp(c, 11), dp(c, 11), dp(c, 11), dp(c, 11))
             background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(0x990E0D12.toInt()); setStroke(dp(c, 1), 0x40FFFFFF) }
         }, FrameLayout.LayoutParams(dp(c, 38), dp(c, 38), Gravity.CENTER))
@@ -454,6 +476,7 @@ internal object DownloadsLook {
 
     /** Nothing here yet (design: Idea 4): a drawing and one line. */
     fun empty(c: Context, col: LinearLayout) {
+        theme(c)
         val box = LinearLayout(c).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_HORIZONTAL; setPadding(0, dp(c, 26), 0, dp(c, 8)) }
         box.addView(ImageView(c).apply { setImageResource(R.drawable.art_empty_downloads) }, LinearLayout.LayoutParams(dp(c, 200), dp(c, 155)))
         box.addView(TextView(c).apply {
@@ -467,6 +490,7 @@ internal object DownloadsLook {
     // ---------------------------------------------------------------- storage
 
     fun storage(c: Context, col: LinearLayout, ours: Long) {
+        theme(c)
         val st = runCatching { StatFs(Environment.getExternalStorageDirectory().path) }.getOrNull() ?: return
         val total = st.totalBytes.coerceAtLeast(1L)
         val free = st.availableBytes
@@ -500,8 +524,8 @@ internal object DownloadsLook {
 
     /** Progress ring with the percentage in the middle (design: 84dp, 8dp stroke). */
     private class Ring(c: Context, private val pct: Int, private val color: Int) : View(c) {
-        private val track = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; this.color = 0x1FFFFFFF }
-        private val arc = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeCap = Paint.Cap.ROUND; this.color = color }
+        private val track = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; this.color = TRACK }
+        private val arc = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeCap = Paint.Cap.ROUND; this.color = this@Ring.color }
         private val label = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             this.color = TEXT; textAlign = Paint.Align.CENTER; typeface = Fonts.heading(c)
         }
@@ -520,7 +544,7 @@ internal object DownloadsLook {
     /** Speed over the last few refreshes, as a filled line. */
     private class Spark(c: Context, private val points: List<Float>, private val color: Int) : View(c) {
         private val line = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            style = Paint.Style.STROKE; strokeWidth = Afterlight.dp(c, 2).toFloat(); strokeJoin = Paint.Join.ROUND; this.color = color
+            style = Paint.Style.STROKE; strokeWidth = Afterlight.dp(c, 2).toFloat(); strokeJoin = Paint.Join.ROUND; this.color = this@Spark.color
         }
         private val fill = Paint(Paint.ANTI_ALIAS_FLAG)
         override fun onDraw(canvas: Canvas) {
@@ -542,7 +566,7 @@ internal object DownloadsLook {
 
     /** The design's placeholder landscape behind thumbnails. */
     private class Hills(c: Context, private val color: Int) : View(c) {
-        private val p = Paint(Paint.ANTI_ALIAS_FLAG).apply { this.color = color }
+        private val p = Paint(Paint.ANTI_ALIAS_FLAG).apply { this.color = this@Hills.color }
         private val sun = Paint(Paint.ANTI_ALIAS_FLAG).apply { this.color = 0xB3F5B83D.toInt() }
         override fun onDraw(canvas: Canvas) {
             val w = width.toFloat(); val h = height.toFloat()

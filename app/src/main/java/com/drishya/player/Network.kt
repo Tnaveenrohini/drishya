@@ -213,14 +213,17 @@ class FlikkDataSource(context: Context) : DataSource {
     private val default = DefaultDataSource(context, true)
     private val smb = SmbDataSource(context)
     private var current: DataSource? = null
+    private val listeners = ArrayList<TransferListener>()
 
     override fun addTransferListener(transferListener: TransferListener) {
+        listeners += transferListener
         default.addTransferListener(transferListener)
         smb.addTransferListener(transferListener)
     }
 
     override fun open(dataSpec: DataSpec): Long {
-        val ds = if (dataSpec.uri.scheme == "smb") smb else default
+        val ds = if (dataSpec.uri.scheme == "smb") smb
+        else TorrentPart.of(dataSpec.uri)?.let { part -> TorrentDataSource(part).also { t -> listeners.forEach(t::addTransferListener) } } ?: default
         current = ds
         return ds.open(dataSpec)
     }

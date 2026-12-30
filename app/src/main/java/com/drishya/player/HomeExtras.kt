@@ -118,7 +118,7 @@ internal class FolderPosterAdapter(
         val m = (total / 60_000L) % 60
         val len = if (h > 0) c.getString(R.string.pl_len_hm, h, m) else c.getString(R.string.pl_len_m, m)
         words.addView(TextView(c).apply {
-            text = listOf(c.getString(R.string.count_videos, videos.size), formatSize(videos.sumOf { it.sizeBytes }), len).joinToString(" · ")
+            text = listOf(c.resources.getQuantityString(R.plurals.pl_videos, videos.size, videos.size), formatSize(videos.sumOf { it.sizeBytes }), len).joinToString(" · ")
             textSize = 12f; typeface = Fonts.body(c); setTextColor(UiColors.muted(c))
         })
         top.addView(words, LinearLayout.LayoutParams(0, -2, 1f))

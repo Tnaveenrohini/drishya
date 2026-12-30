@@ -102,8 +102,9 @@ object LinkProbe {
 
     /** Background thread lo call cheyyali. Direct video / HLS kaakapothe null. */
     fun probe(raw: String): LinkInfo? {
-        val url = raw.trim()
-        if (!url.startsWith("http://") && !url.startsWith("https://")) return null
+        // Android blocks plain http, and most sites serve the same file over https.
+        val url = raw.trim().let { if (it.startsWith("http://", true)) "https://" + it.drop(7) else it }
+        if (!url.startsWith("https://")) return null
         val lower = url.lowercase().substringBefore('?')
         if (lower.endsWith(".m3u8")) return hls(url)
         var conn: HttpURLConnection? = null

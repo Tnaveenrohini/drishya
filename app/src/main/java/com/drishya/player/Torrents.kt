@@ -722,7 +722,7 @@ class TorrentService : Service() {
         val b = baseBuilder()
             .setContentTitle(title)
             .setContentText(text)
-            .setSubText(if (paused) null else getString(R.string.fp_dl_peer_count, peers))
+            .setSubText(if (paused) null else resources.getQuantityString(R.plurals.fp_dl_peer_count, peers, peers))
             .setProgress(100, pct, false)
         if (count > 1) b.setStyle(NotificationCompat.InboxStyle().also { st -> lines.take(5).forEach { st.addLine(it) }; st.setSummaryText(text) })
         val action = if (paused) ACTION_RESUME else ACTION_PAUSE

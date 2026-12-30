@@ -16,7 +16,7 @@
     <string name="refresh">రిఫ్రెష్</string>
     <string name="language">భాష</string>
     <string name="language_system">ఫోన్ భాష</string>
-    <string name="count_videos">%d వీడియోలు</string>
+    <string name="licences_title">ఓపెన్ సోర్స్ లైసెన్సులు</string>
     <string name="count_summary">%1$d వీడియోలు · %2$d ఫోల్డర్లు</string>
 
     <string name="continue_watching">చూడటం కొనసాగించండి</string>
@@ -91,7 +91,10 @@
     <string name="tab_network">నెట్‌వర్క్</string>
     <string name="no_music">ఈ ఫోన్‌లో పాటలు ఏవీ దొరకలేదు.</string>
     <string name="need_audio_permission">మీ పాటలు చూపించడానికి Filmi Play కి అనుమతి ఇవ్వండి.</string>
-    <string name="count_songs">%d పాటలు</string>
+    <plurals name="pl_songs">
+        <item quantity="one">%d పాట</item>
+        <item quantity="other">%d పాటలు</item>
+    </plurals>
     <string name="unknown_artist">తెలియని ఆర్టిస్ట్</string>
 
     <string name="add_server">PC / NAS జోడించు</string>
@@ -436,7 +439,10 @@
     <string name="fp_dl_kind_magnet">మాగ్నెట్</string>
     <string name="fp_dl_kind_file">.torrent ఫైల్</string>
     <string name="fp_dl_in_progress_title">జరుగుతున్నవి</string>
-    <string name="fp_dl_peer_count">%1$d పీర్స్</string>
+    <plurals name="fp_dl_peer_count">
+        <item quantity="one">%1$d పీర్</item>
+        <item quantity="other">%1$d పీర్స్</item>
+    </plurals>
     <string name="fp_dl_time_left">%1$s మిగిలింది</string>
     <string name="fp_dl_watch_now">ఇప్పుడే చూడండి</string>
     <string name="fp_dl_ready">చూడటానికి రెడీ</string>
@@ -495,7 +501,7 @@
     <string name="compare_audio_b">ఆడియో: B</string>
     <string name="compare_swap">A / B మార్చు</string>
     <string name="wifi_addr_code">%1$s · కోడ్ %2$s</string>
-    <string name="menu_shrink_sub">16 MB లోపు · 480p · అసలు వీడియో అలాగే ఉంటుంది</string>
+    <string name="menu_shrink_sub">చిన్న 480p కాపీ · అసలు వీడియో అలాగే ఉంటుంది</string>
     <string name="menu_private_sub">మీ PIN వెనుక దాగి ఉంటుంది</string>
     <string name="cw_remove">Continue watching నుంచి తీసేయండి</string>
     <string name="song_now_playing">ఇప్పుడు ప్లే అవుతోంది</string>

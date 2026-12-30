@@ -21,7 +21,9 @@
     <string name="language_system">Phone default</string>
     <string name="language_english" translatable="false">English</string>
     <string name="language_telugu" translatable="false">తెలుగు</string>
-    <string name="count_videos">%d videos</string>
+    <string name="licences_title">Open-source licences</string>
+    <string name="social_off_title">Not available</string>
+    <string name="social_off_text">Downloading from Instagram, Facebook, X and Threads is turned off in this version. Direct video links (for example .mp4) still work.</string>
     <string name="count_summary">%1$d videos · %2$d folders</string>
 
     <string name="continue_watching">Continue watching</string>
@@ -96,7 +98,10 @@
     <string name="tab_network">Network</string>
     <string name="no_music">No music found on this phone.</string>
     <string name="need_audio_permission">Allow access so Filmi Play can show your music.</string>
-    <string name="count_songs">%d songs</string>
+    <plurals name="pl_songs">
+        <item quantity="one">%d song</item>
+        <item quantity="other">%d songs</item>
+    </plurals>
     <string name="unknown_artist">Unknown artist</string>
 
     <string name="add_server">Add PC / NAS</string>
@@ -359,7 +364,10 @@
     <string name="tf_wake">Wake up</string>
     <string name="tf_ready_line">Ready! Grab the popcorn</string>
     <string name="tf_watch">Watch</string>
-    <string name="tf_peers">%1$d friendly peers sharing</string>
+    <plurals name="tf_peers">
+        <item quantity="one">%1$d friendly peer sharing</item>
+        <item quantity="other">%1$d friendly peers sharing</item>
+    </plurals>
     <string name="tf_eta_blink">blink and it\'s done</string>
     <string name="tf_eta_coffee">about one coffee (%1$d min)</string>
     <string name="tf_eta_episode">about one episode (%1$d min)</string>
@@ -576,7 +584,10 @@
     <string name="fp_dl_kind_magnet">Magnet</string>
     <string name="fp_dl_kind_file">.torrent file</string>
     <string name="fp_dl_in_progress_title">In progress</string>
-    <string name="fp_dl_peer_count">%1$d peers</string>
+    <plurals name="fp_dl_peer_count">
+        <item quantity="one">%1$d peer</item>
+        <item quantity="other">%1$d peers</item>
+    </plurals>
     <string name="fp_dl_time_left">%1$s left</string>
     <string name="fp_dl_watch_now">Watch now</string>
     <string name="fp_dl_ready">Ready to watch</string>
@@ -635,7 +646,7 @@
     <string name="compare_audio_b">Audio: B</string>
     <string name="compare_swap">Swap A / B</string>
     <string name="wifi_addr_code">%1$s · code %2$s</string>
-    <string name="menu_shrink_sub">Under 16 MB · 480p · the original stays</string>
+    <string name="menu_shrink_sub">Smaller 480p copy · the original stays</string>
     <string name="menu_private_sub">Hidden behind your PIN</string>
     <string name="cw_remove">Remove from Continue watching</string>
     <string name="song_now_playing">NOW PLAYING</string>

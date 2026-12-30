@@ -15,7 +15,7 @@
     <string name="refresh">புதுப்பி</string>
     <string name="language">மொழி</string>
     <string name="language_system">போன் மொழி</string>
-    <string name="count_videos">%d வீடியோக்கள்</string>
+    <string name="licences_title">திறந்த மூல உரிமங்கள்</string>
     <string name="count_summary">%1$d வீடியோக்கள் · %2$d கோப்புறைகள்</string>
     <string name="continue_watching">தொடர்ந்து பாருங்கள்</string>
     <string name="paused_at">%s இல் நிறுத்தப்பட்டது</string>
@@ -79,7 +79,10 @@
     <string name="tab_network">நெட்வொர்க்</string>
     <string name="no_music">இந்த போனில் பாடல்கள் இல்லை.</string>
     <string name="need_audio_permission">உங்கள் பாடல்களைக் காட்ட Filmi Play-க்கு அனுமதி கொடுங்கள்.</string>
-    <string name="count_songs">%d பாடல்கள்</string>
+    <plurals name="pl_songs">
+        <item quantity="one">%d பாடல்</item>
+        <item quantity="other">%d பாடல்கள்</item>
+    </plurals>
     <string name="unknown_artist">தெரியாத கலைஞர்</string>
     <string name="add_server">PC / NAS சேர்</string>
     <string name="add_server_sub">Wi-Fi மூலம் கணினியிலுள்ள வீடியோக்களைப் பாருங்கள்</string>
@@ -411,7 +414,10 @@
     <string name="fp_dl_kind_magnet">மேக்னெட்</string>
     <string name="fp_dl_kind_file">.torrent கோப்பு</string>
     <string name="fp_dl_in_progress_title">நடப்பவை</string>
-    <string name="fp_dl_peer_count">%1$d பியர்கள்</string>
+    <plurals name="fp_dl_peer_count">
+        <item quantity="one">%1$d பியர்</item>
+        <item quantity="other">%1$d பியர்கள்</item>
+    </plurals>
     <string name="fp_dl_time_left">%1$s மீதம்</string>
     <string name="fp_dl_watch_now">இப்போது பார்</string>
     <string name="fp_dl_ready">பார்க்கத் தயார்</string>
@@ -470,7 +476,7 @@
     <string name="compare_audio_b">ஆடியோ: B</string>
     <string name="compare_swap">A / B மாற்று</string>
     <string name="wifi_addr_code">%1$s · குறியீடு %2$s</string>
-    <string name="menu_shrink_sub">16 MB க்குள் · 480p · அசல் அப்படியே இருக்கும்</string>
+    <string name="menu_shrink_sub">சிறிய 480p நகல் · அசல் அப்படியே இருக்கும்</string>
     <string name="menu_private_sub">உங்கள் PIN பின்னால் மறைக்கப்படும்</string>
     <string name="cw_remove">Continue watching இலிருந்து நீக்கு</string>
     <string name="song_now_playing">இப்போது இயங்குகிறது</string>

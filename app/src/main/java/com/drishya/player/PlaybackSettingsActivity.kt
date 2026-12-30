@@ -178,7 +178,7 @@ class PlaybackSettingsActivity : AppCompatActivity() {
         val labels = listOf("0.5×", "0.75×", "1×", "1.25×", "1.5×", "2×")
         val col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         col.addView(head(R.drawable.ic_speed_gauge, R.string.pb_speed, R.string.pb_speed_sub,
-            TextView(this).apply { text = labels[idx]; textSize = 20f; typeface = Fonts.heading(context); setTextColor(accent) }))
+            TextView(this).apply { text = labels[idx]; textSize = 20f; typeface = Fonts.body(context, 700); setTextColor(accent) }))
         val chips = LinearLayout(this)
         labels.forEachIndexed { i, l ->
             val sel = i == idx

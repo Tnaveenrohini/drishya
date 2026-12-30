@@ -82,9 +82,12 @@ internal class GlowView(c: Context) : View(c) {
     override fun onDraw(canvas: Canvas) {
         val w = width.toFloat(); val h = height.toFloat()
         val strength = if (UiColors.isLight(context)) 0x40 else 0x8C
-        p.shader = RadialGradient(w / 2, h * .48f, maxOf(w, h) * .62f,
+        // As wide and as tall as the box, so it fades out before the edges instead of being cut there.
+        val r = h / 2
+        p.shader = RadialGradient(w / 2, r, r,
             intArrayOf(ColorUtils.setAlphaComponent(colour, strength), ColorUtils.setAlphaComponent(colour, 0)), floatArrayOf(0f, 1f), Shader.TileMode.CLAMP)
-        canvas.drawRect(0f, 0f, w, h, p)
+        canvas.scale(w * 1.25f / h, 1f, w / 2, r)
+        canvas.drawCircle(w / 2, r, r, p)
     }
 }
 

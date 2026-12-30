@@ -15,7 +15,7 @@
     <string name="refresh">रीफ़्रेश</string>
     <string name="language">भाषा</string>
     <string name="language_system">फ़ोन की भाषा</string>
-    <string name="count_videos">%d वीडियो</string>
+    <string name="licences_title">ओपन सोर्स लाइसेंस</string>
     <string name="count_summary">%1$d वीडियो · %2$d फ़ोल्डर</string>
     <string name="continue_watching">देखना जारी रखें</string>
     <string name="paused_at">%s पर रोका गया</string>
@@ -79,7 +79,10 @@
     <string name="tab_network">नेटवर्क</string>
     <string name="no_music">इस फ़ोन में कोई गाना नहीं मिला।</string>
     <string name="need_audio_permission">अपने गाने दिखाने के लिए Filmi Play को अनुमति दें।</string>
-    <string name="count_songs">%d गाने</string>
+    <plurals name="pl_songs">
+        <item quantity="one">%d गाना</item>
+        <item quantity="other">%d गाने</item>
+    </plurals>
     <string name="unknown_artist">अज्ञात कलाकार</string>
     <string name="add_server">PC / NAS जोड़ें</string>
     <string name="add_server_sub">Wi-Fi से कंप्यूटर के वीडियो देखें</string>
@@ -408,7 +411,10 @@
     <string name="fp_dl_kind_magnet">मैग्नेट</string>
     <string name="fp_dl_kind_file">.torrent फ़ाइल</string>
     <string name="fp_dl_in_progress_title">चल रहे</string>
-    <string name="fp_dl_peer_count">%1$d पीयर्स</string>
+    <plurals name="fp_dl_peer_count">
+        <item quantity="one">%1$d पीयर</item>
+        <item quantity="other">%1$d पीयर्स</item>
+    </plurals>
     <string name="fp_dl_time_left">%1$s बाकी</string>
     <string name="fp_dl_watch_now">अभी देखें</string>
     <string name="fp_dl_ready">देखने को तैयार</string>
@@ -467,7 +473,7 @@
     <string name="compare_audio_b">ऑडियो: B</string>
     <string name="compare_swap">A / B बदलें</string>
     <string name="wifi_addr_code">%1$s · कोड %2$s</string>
-    <string name="menu_shrink_sub">16 MB से कम · 480p · असली वीडियो रहता है</string>
+    <string name="menu_shrink_sub">छोटी 480p कॉपी · असली वीडियो रहता है</string>
     <string name="menu_private_sub">आपके PIN के पीछे छिपा</string>
     <string name="cw_remove">Continue watching से हटाएँ</string>
     <string name="song_now_playing">अभी चल रहा</string>

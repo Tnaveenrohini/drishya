@@ -902,7 +902,7 @@ class DownloaderActivity : AppCompatActivity() {
                 extra.text = (st?.numPeers() ?: 0).toString()
                 note.text = stopped ?: listOfNotNull(
                     TorrentText.eta(ctx, total - (st?.totalWantedDone() ?: 0L), rate),
-                    if (look == TorrentLook.POPCORN || look == TorrentLook.RACE) getString(R.string.tf_peers, st?.numPeers() ?: 0) else null,
+                    if (look == TorrentLook.POPCORN || look == TorrentLook.RACE) (st?.numPeers() ?: 0).let { resources.getQuantityString(R.plurals.tf_peers, it, it) } else null,
                 ).joinToString(" · ")
             } else {
                 if (look == TorrentLook.GRAPH) big.setTextColor(shade)
@@ -1351,8 +1351,8 @@ class DownloaderActivity : AppCompatActivity() {
             // Social-media links: off unless switched on remotely, and only after the user agrees to the terms.
             if (!RemoteSwitches.socialDownloads()) {
                 MaterialAlertDialogBuilder(this)
-                    .setTitle("Not available")
-                    .setMessage("Downloading from Instagram, Facebook, X and Threads is turned off in this version. Direct video links (for example .mp4) still work.")
+                    .setTitle(R.string.social_off_title)
+                    .setMessage(R.string.social_off_text)
                     .setPositiveButton(android.R.string.ok, null)
                     .show()
                 return
