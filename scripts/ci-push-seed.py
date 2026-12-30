@@ -15,10 +15,10 @@ else:
     f = [x for x in glob.glob("share/*") if "Goa" in x][0]
     ti = [x for x in (lt.torrent_info(p) for p in glob.glob("tor/*.torrent")) if "Goa" in x.name()][0]
     h = ses.add_torrent({"ti": ti, "save_path": os.path.abspath("share"), "flags": lt.torrent_flags.seed_mode})
-    ses.set_ip_filter(lt.ip_filter())
+    h.set_upload_limit(350_000)
     while True:
         if h.status().num_peers == 0:
-            for port in map(int, sys.argv[2:]): h.connect_peer(("127.0.0.1", port))
-        time.sleep(4)
+            for port in map(int, sys.argv[2:3]): h.connect_peer(("127.0.0.1", port))
+        time.sleep(2)
         for a in ses.pop_alerts()[-3:]: print(a, flush=True)
         print("PEERS", h.status().num_peers, h.status().upload_rate, flush=True)

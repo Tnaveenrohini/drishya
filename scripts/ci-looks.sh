@@ -58,13 +58,13 @@ if [ "$PART" = te ]; then
   page ring; t 240 1629 12; shot 2_ring; page graph; t 840 1644 12; shot 3_graph; page ticket; t 876 1254 12; shot 4_ticket; page race; t 240 1791 12; shot 5_race; seedlog
   page popcorn 6; adb shell settings put system accelerometer_rotation 0; adb shell settings put system user_rotation 1; sleep 5; shot 7_land; adb shell input swipe 1200 900 1200 200 400; sleep 2; shot 7_land2; adb shell settings put system user_rotation 0
 else
-  t 246 1563 14; shot 1_popcorn; sleep 0.7; shot 1_popcorn_b; seedlog
+  t 246 1563 25; shot 1_popcorn; sleep 0.7; shot 1_popcorn_b; seedlog
   place tr_list; Y=${P#* }; echo "LIST $P"; adb shell input tap 869 1891; sleep 5; shot 1_two; t 869 2070 1; shot 1_done1; sleep 1; shot 1_done2; sleep 5; shot 1_popcorn_all
-  t 627 1731 2; shot 1_ready; t 95 1731 2
+  t 627 1731 2; shot 1_ready; t 95 769 3; seedlog
   pick 1070; shot 2_ring; pick 1246; sleep 20; shot 3_graph; pick 1417; shot 4_ticket; pick 1593; shot 5_race; sleep 0.3; shot 5_race_b; seedlog
   pick 895; t 973 1563 2; shot 0_options; adb shell input keyevent BACK; sleep 1; t 246 1563 3; shot 1_paused
-  t 246 1563 3; adb shell svc wifi disable; sleep 3; shot 1_nowifi; adb shell svc wifi enable; sleep 6
-  t 640 1563 9; shot 6_watch; adb shell input keyevent BACK; sleep 2
+  t 246 1563 3; t 1010 212 2; adb shell svc wifi disable; sleep 6; shot 1_nowifi; adb shell svc wifi enable; sleep 8; t 1010 212 4
+  t 640 1563 5; shot 6_watch; sleep 6; shot 6_watch2; adb shell input keyevent BACK; sleep 2
 fi
 adb shell am force-stop $PKG; adb shell am start -n "$PKG/$A.MainActivity" >/dev/null; sleep 8; t 405 2150 3; adb shell settings put global animator_duration_scale 5; adb shell input tap 135 2150; for z in 1 2 3 4; do adb exec-out screencap -p > v$z.png; done; adb shell settings put global animator_duration_scale 1
 ffmpeg -loglevel error -y -i v1.png -i v2.png -i v3.png -i v4.png -filter_complex "[0]crop=270:200:0:2080[a];[1]crop=270:200:0:2080[b];[2]crop=270:200:0:2080[c];[3]crop=270:200:0:2080[d];[a][b][c][d]hstack=4" pop/8_videos.png; echo "SHOT 8_videos"
