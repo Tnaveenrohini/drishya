@@ -41,7 +41,7 @@ U=$(adb shell stat -c %u $D | tr -d '\r'); adb shell mkdir -p $D/files/torrents
 put() { local h=$1 n=$2 f=$3; adb shell mkdir -p "$D/files/torrent-payloads/$h"; adb push -q "$f" "$D/files/torrent-payloads/$h/x"; adb shell "mv '$D/files/torrent-payloads/$h/x' '$D/files/torrent-payloads/$h/$n'"; adb push -q tor/$h.torrent $D/files/torrents/$h.torrent; }
 SRC=""
 for want in Goa Pelli Beach; do IFS='|' read -r h n <<< "$(grep $want tor/list.txt)"; s=$(stat -c %s "share/$n"); case $want in Goa) k=38;; Pelli) k=64;; Beach) k=100;; esac
-  head -c $((s*k/100)) "share/$n" > part.bin; [ $want = Beach ] && LATE="$h|$n" || { put $h "$n" part.bin; SRC="$SRC/data/user/0/$PKG/files/torrents/$h.torrent&#10;"; }; done
+  head -c $((s*k/100)) "share/$n" > part.bin; { put $h "$n" part.bin; SRC="$SRC/data/user/0/$PKG/files/torrents/$h.torrent&#10;"; }; done
 printf '<?xml version="1.0" encoding="utf-8" standalone="yes" ?>\n<map><string name="src">%s</string></map>\n' "$SRC" > t.xml; adb push -q t.xml $D/shared_prefs/torrents.xml; own
 adb logcat -c
 page "" 9
@@ -49,26 +49,25 @@ page "" 9
 adb shell ss -ltn | tr -d '\r' | awk '{print $4}' | sort -u | head -12 | sed 's/^/LISTEN /'
 PORTS=""; i=7100; for q in $(adb shell ss -ltnp | tr -d '\r' | grep nexplay | awk '{print $4}' | sed 's/.*://' | sort -u); do adb forward tcp:$i tcp:$q; adb emu redir add tcp:$((i+50)):$q; PORTS="$PORTS $i $((i+50))"; i=$((i+1)); done; echo "PORTS $PORTS"
 (/usr/bin/python3 scripts/ci-push-seed.py seed $PORTS > seed.log 2>&1 &)
-sleep 12; tail -4 seed.log | sed 's/^/SEED /'
-shot 1_popcorn
-if [ "$PART" = dark ]; then
-  place dl_look; adb shell input tap $P; sleep 2; shot 0_picker; adb shell input keyevent BACK; sleep 1
-  adb shell settings put global animator_duration_scale 0; tapt "Options"; sleep 2; shot 0_options; adb shell input keyevent BACK; sleep 1
-  tapt 'Pause"'; sleep 2; shot 1_popcorn_paused; tapt 'Resume"'; sleep 1; tapt "On the way"; sleep 2; shot 1_way; tapt "Ready "; sleep 2; shot 1_ready
-  adb shell settings put global animator_duration_scale 1
+t() { adb shell input tap $1 $2; sleep "${3:-1}"; }
+seedlog() { tail -2 seed.log | sed 's/^/SEED /'; }
+pick() { t 895 212 2; t 540 $1 3; }
+# Saved torrents always open paused: resume the big one and the finished one.
+if [ "$PART" = te ]; then
+  t 240 1725 14; shot 1_popcorn; seedlog
+  page ring; t 240 1629 12; shot 2_ring; page graph; t 840 1644 12; shot 3_graph; page ticket; t 876 1254 12; shot 4_ticket; page race; t 240 1791 12; shot 5_race; seedlog
+  page popcorn 6; adb shell settings put system accelerometer_rotation 0; adb shell settings put system user_rotation 1; sleep 5; shot 7_land; adb shell input swipe 1200 900 1200 200 400; sleep 2; shot 7_land2; adb shell settings put system user_rotation 0
+else
+  t 246 1563 14; shot 1_popcorn; sleep 0.7; shot 1_popcorn_b; seedlog
+  place tr_list; Y=${P#* }; echo "LIST $P"; adb shell input tap 869 1891; sleep 5; shot 1_two; t 869 2070 1; shot 1_done1; sleep 1; shot 1_done2; sleep 5; shot 1_popcorn_all
+  t 627 1731 2; shot 1_ready; t 95 1731 2
+  pick 1070; shot 2_ring; pick 1246; sleep 20; shot 3_graph; pick 1417; shot 4_ticket; pick 1593; shot 5_race; sleep 0.3; shot 5_race_b; seedlog
+  pick 895; t 973 1563 2; shot 0_options; adb shell input keyevent BACK; sleep 1; t 246 1563 3; shot 1_paused
+  t 246 1563 3; adb shell svc wifi disable; sleep 3; shot 1_nowifi; adb shell svc wifi enable; sleep 6
+  t 640 1563 9; shot 6_watch; adb shell input keyevent BACK; sleep 2
 fi
-k=2; for l in ring graph ticket race; do page $l 11; adb shell ss -ltnp | tr -d '\r' | grep nexplay | awk '{print $4}' | sort -u | tr '\n' ' '; shot ${k}_$l; k=$((k+1)); done
-tail -3 seed.log | sed 's/^/SEED /'
-if [ "$PART" = dark ]; then
-  # through the picker, then a swipe
-  place dl_look; adb shell input tap $P; sleep 2; adb shell settings put global animator_duration_scale 0; tapt "Speed graph"; sleep 3; shot 6_picked_graph; place tr_list; echo "$P"
-  adb shell settings put global animator_duration_scale 1; page race 8; place tr_list; set -- $P; adb shell input swipe 800 $2 200 $2 300 & sleep 0.25; shot 6_swipe; wait; sleep 2; shot 6_bye
-  page ticket 8; adb shell input tap 300 1100; sleep 2; shot 6_open
-fi
-[ "$PART" = te ] && { page popcorn 6; adb shell settings put system accelerometer_rotation 0; adb shell settings put system user_rotation 1; sleep 5; shot 7_land; adb shell settings put system user_rotation 0; }
-# a finished one, and the row in Me
-IFS='|' read -r h n <<< "$LATE"; adb shell am force-stop $PKG; put $h "$n" "share/$n"; sed -i "s#</string>#/data/user/0/$PKG/files/torrents/$h.torrent</string>#" t.xml; adb push -q t.xml $D/shared_prefs/torrents.xml; page ring 1; for z in 1 2 3; do sleep 1; shot 8_done$z; done
-adb shell am force-stop $PKG; adb shell am start -n "$PKG/$A.MainActivity" --es debug_screen me >/dev/null; sleep 8; shot 9_me
+adb shell am force-stop $PKG; adb shell am start -n "$PKG/$A.MainActivity" >/dev/null; sleep 8; t 405 2150 3; adb shell settings put global animator_duration_scale 5; adb shell input tap 135 2150; for z in 1 2 3 4; do adb exec-out screencap -p > v$z.png; done; adb shell settings put global animator_duration_scale 1
+ffmpeg -loglevel error -y -i v1.png -i v2.png -i v3.png -i v4.png -filter_complex "[0]crop=270:200:0:2080[a];[1]crop=270:200:0:2080[b];[2]crop=270:200:0:2080[c];[3]crop=270:200:0:2080[d];[a][b][c][d]hstack=4" pop/8_videos.png; echo "SHOT 8_videos"
 echo "CRASHES:"; adb logcat -d -b crash | tail -40
 for f in pop/*.png; do ffmpeg -loglevel error -y -i "$f" -vf "scale=iw/2:-1" -q:v 3 "${f%.png}.jpg"; echo "IMG_BEGIN $(basename ${f%.png}.jpg)"; base64 -w 3000 "${f%.png}.jpg" | sed 's/^/IMG| /'; echo "IMG_END"; done
 exit 0

@@ -10,7 +10,7 @@ if sys.argv[1] == "make":
         open(f"tor/{h}.torrent", "wb").write(data); open("tor/list.txt", "a").write(f"{h}|{os.path.basename(f)}\n")
 else:
     ses = lt.session({"listen_interfaces": "0.0.0.0:6999", "enable_dht": False, "enable_lsd": False, "enable_upnp": False,
-                      "enable_natpmp": False, "upload_rate_limit": 320_000, "allow_multiple_connections_per_ip": True})
+                      "enable_natpmp": False, "upload_rate_limit": 320_000, "max_failcount": 1000, "min_reconnect_time": 1, "allow_multiple_connections_per_ip": True})
     ses.apply_settings({"alert_mask": lt.alert.category_t.peer_notification | lt.alert.category_t.error_notification})
     f = [x for x in glob.glob("share/*") if "Goa" in x][0]
     ti = [x for x in (lt.torrent_info(p) for p in glob.glob("tor/*.torrent")) if "Goa" in x.name()][0]
