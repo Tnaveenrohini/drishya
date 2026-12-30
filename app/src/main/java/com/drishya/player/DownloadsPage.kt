@@ -958,7 +958,7 @@ internal class DownloadsPage(
         private fun value(size: Float) = Neo.text(a, "", size).apply { typeface = Fonts.heading(a) }
 
         private fun stat(v: TextView, name: Int) = Neo.column(a).apply {
-            addView(v)
+            addView(v, LinearLayout.LayoutParams(-2, -2)) // wraps, so a longer number makes its own room
             addView(Neo.text(a, str(name), 13f, UiColors.muted(a)))
         }
 
