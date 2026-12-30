@@ -95,8 +95,8 @@ object TorrentEngine {
                         }
                         AlertType.TORRENT_FINISHED -> {
                             // The alert's own handle is freed with the alert, but publish() uses it later on
-                            // another thread, so keep a copy that belongs to us.
-                            val h = TorrentHandle(org.libtorrent4j.swig.torrent_handle((alert as TorrentAlert<*>).handle().swig()))
+                            // another thread, so ask the session for one that belongs to us.
+                            val h = s.find((alert as TorrentAlert<*>).handle().infoHash()) ?: return
                             val hex = hexOf(h)
                             if (hex.isEmpty() || readyFiles.containsKey(hex)) return
                             h.unsetFlags(TorrentFlags.AUTO_MANAGED)
