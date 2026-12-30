@@ -26,7 +26,7 @@
             android:layout_marginStart="6dp"
             android:text="@string/downloader"
             android:textColor="?attr/flikkText"
-            android:fontFamily="@font/space_grotesk" android:textSize="22sp"
+            android:fontFamily="@font/inter" android:textSize="22sp"
             android:textStyle="bold" />
 
         <ImageButton

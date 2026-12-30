@@ -4,12 +4,12 @@ import android.content.Context
 import android.graphics.Typeface
 import androidx.core.content.res.ResourcesCompat
 
-/** The design's two typefaces: Space Grotesk for headings and the wordmark, Inter for everything else. */
+/** The design's typeface: Inter, bold for headings. (The splash wordmark keeps Space Grotesk.) */
 object Fonts {
     private var head: Typeface? = null
     private val inter = HashMap<Int, Typeface>()
 
-    fun heading(c: Context): Typeface = head ?: (runCatching { ResourcesCompat.getFont(c, R.font.space_grotesk_700) }.getOrNull()
+    fun heading(c: Context): Typeface = head ?: (runCatching { ResourcesCompat.getFont(c, R.font.inter_700) }.getOrNull()
         ?: Typeface.DEFAULT_BOLD).also { head = it }
 
     fun body(c: Context, weight: Int = 400): Typeface = inter.getOrPut(weight) {

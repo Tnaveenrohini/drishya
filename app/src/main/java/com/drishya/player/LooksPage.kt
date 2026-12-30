@@ -33,9 +33,8 @@ internal object LooksPage {
         }
     }
 
-    private fun title(c: Context, t: String) = Neo.text(c, t, 16f, weight = 600).apply {
+    private fun title(c: Context, t: String) = Neo.head(c, t, 18f).apply {
         setPadding(Neo.dp(c, 20), 0, Neo.dp(c, 20), Neo.dp(c, 10))
-        androidx.core.view.ViewCompat.setAccessibilityHeading(this, true)
     }
 
     private fun strip(c: Context, views: List<View>, gap: Int) = HorizontalScrollView(c).apply {
@@ -61,16 +60,18 @@ internal object LooksPage {
 
     private fun tile(c: Context, t: Tile): View = Neo.column(c).apply {
         fun dp(n: Int) = Neo.dp(c, n)
-        gravity = Gravity.CENTER
-        layoutParams = LinearLayout.LayoutParams(dp(104), dp(104))
-        background = Neo.press(c, if (t.on) UiColors.accent(c) else UiColors.line(c), 20)
-        addView(ImageView(c).apply {
-            if (t.art != null) { setImageDrawable(t.art); background = Neo.box(c, null, 12); clipToOutline = true }
-            else { setImageResource(t.icon); imageTintList = android.content.res.ColorStateList.valueOf(t.color) }
-        }, LinearLayout.LayoutParams(dp(if (t.art != null) 48 else 32), dp(if (t.art != null) 48 else 32)))
-        addView(Neo.text(c, t.name, 14f, if (t.on) UiColors.accent(c) else UiColors.text(c), 600, 2).apply {
-            gravity = Gravity.CENTER; setPadding(dp(6), 0, dp(6), 0)
-        }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(8) })
+        gravity = Gravity.CENTER_HORIZONTAL
+        layoutParams = LinearLayout.LayoutParams(dp(104), -2)
+        val size = dp(if (t.art != null) 72 else 48)
+        addView(FrameLayout(c).apply {
+            background = Neo.box(c, if (t.on) UiColors.accent(c) else UiColors.line(c), 22)
+            addView(ImageView(c).apply {
+                if (t.art != null) { setImageDrawable(t.art); background = Neo.box(c, null, 16); clipToOutline = true }
+                else { setImageResource(t.icon); imageTintList = android.content.res.ColorStateList.valueOf(t.color) }
+            }, FrameLayout.LayoutParams(size, size, Gravity.CENTER))
+        }, LinearLayout.LayoutParams(-1, dp(104)))
+        addView(Neo.text(c, t.name, 14f, if (t.on) UiColors.accent(c) else UiColors.text(c), 600, 2).apply { gravity = Gravity.CENTER },
+            LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(8) })
         isSelected = t.on
         isFocusable = true
         Neo.asButton(this)

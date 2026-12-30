@@ -676,7 +676,7 @@
             android:paddingBottom="12dp"
             android:text="@string/playlist_title"
             android:textColor="#FFFFFF"
-            android:fontFamily="@font/space_grotesk" android:textSize="22sp"
+            android:fontFamily="@font/inter" android:textSize="22sp"
             android:textStyle="bold" />
 
         <View

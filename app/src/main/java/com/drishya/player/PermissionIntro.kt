@@ -1,18 +1,16 @@
 package com.drishya.player
 
 import android.app.Activity
-import android.content.res.ColorStateList
-import android.text.TextUtils
-import android.view.Gravity
+import android.content.Context
+import android.graphics.Canvas
+import android.graphics.Paint
+import android.graphics.Path
 import android.view.View
 import android.view.ViewGroup
 import android.widget.FrameLayout
-import android.widget.ImageView
 import android.widget.LinearLayout
-import android.widget.TextView
-import androidx.core.graphics.ColorUtils
 
-/** First launch (design: Permission artboard): explains access before Android's own dialog appears. */
+/** First launch: says what the app does and why it asks, before Android's own question appears. */
 object PermissionIntro {
     private const val TAG = "filmi_permission_intro"
 
@@ -26,65 +24,61 @@ object PermissionIntro {
     fun show(a: Activity, allow: () -> Unit, choose: () -> Unit) {
         val root = a.findViewById<ViewGroup>(android.R.id.content)
         if (root.findViewWithTag<View>(TAG) != null) return
-        val dp = { n: Int -> Afterlight.dp(a, n) }
-        val accent = UiColors.accent(a)
-        val muted = 0xFFA9ADBA.toInt()
-        val text = 0xFFFFFFFF.toInt()
+        fun dp(n: Int) = Neo.dp(a, n)
         val page = FrameLayout(a).apply {
             tag = TAG
-            setBackgroundColor(0xFF08090D.toInt())
+            setBackgroundColor(UiColors.background(a))
             isClickable = true; isFocusable = true
-            setOnApplyWindowInsetsListener { v, ins -> v.setPadding(0, ins.systemWindowInsetTop, 0, ins.systemWindowInsetBottom); ins }
+            @Suppress("DEPRECATION")
+            setOnApplyWindowInsetsListener { v, ins -> v.setPadding(ins.systemWindowInsetLeft, ins.systemWindowInsetTop, ins.systemWindowInsetRight, ins.systemWindowInsetBottom); ins }
         }
-        val col = LinearLayout(a).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(dp(28), dp(64), dp(28), dp(34))
-        }
-        col.addView(ImageView(a).apply { setImageResource(R.drawable.ic_logo) },
-            LinearLayout.LayoutParams(dp(96), dp(96)).apply { gravity = Gravity.CENTER_HORIZONTAL })
-        col.addView(TextView(a).apply {
-            setText(R.string.perm_title); textSize = 30f; typeface = Fonts.heading(a); setTextColor(text)
-            gravity = Gravity.CENTER; letterSpacing = -.02f; setLineSpacing(0f, 1.05f)
-        }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(28) })
-        col.addView(TextView(a).apply {
-            setText(R.string.perm_sub); textSize = 15f; typeface = Fonts.body(a); setTextColor(muted)
-            gravity = Gravity.CENTER; setLineSpacing(0f, 1.3f)
-        }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(10) })
+        val col = Neo.column(a).apply { setPadding(dp(20), dp(44), dp(20), dp(22)) }
+        col.addView(Theatre(a), LinearLayout.LayoutParams(-1, dp(240)))
+        col.addView(Neo.head(a, a.getString(R.string.pg_welcome), 36f).apply { maxLines = 3 }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(28); bottomMargin = dp(12) })
         listOf(
-            Triple(R.drawable.ic_lock, R.string.perm_point1, R.string.perm_point1_sub),
-            Triple(R.drawable.ic_folder, R.string.perm_point2, R.string.perm_point2_sub),
-            Triple(R.drawable.ic_check, R.string.perm_point3, R.string.perm_point3_sub),
-        ).forEachIndexed { i, (icon, title, sub) ->
-            val row = LinearLayout(a)
-            row.addView(ImageView(a).apply {
-                setImageResource(icon)
-                imageTintList = ColorStateList.valueOf(accent)
-                background = Afterlight.shape(a, ColorUtils.setAlphaComponent(accent, 0x29), 10)
-                setPadding(dp(7), dp(7), dp(7), dp(7))
-            }, LinearLayout.LayoutParams(dp(32), dp(32)))
-            val words = LinearLayout(a).apply { orientation = LinearLayout.VERTICAL }
-            words.addView(TextView(a).apply { setText(title); textSize = 15f; typeface = Fonts.body(a, 600); setTextColor(text) })
-            words.addView(TextView(a).apply {
-                setText(sub); textSize = 13f; typeface = Fonts.body(a); setTextColor(muted); setLineSpacing(0f, 1.25f)
-            }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(2) })
-            row.addView(words, LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = dp(12) })
-            col.addView(row, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(if (i == 0) 30 else 16) })
+            Triple(R.drawable.pi_film, Neo.pink(a), R.string.pg_w1),
+            Triple(R.drawable.pi_lock, Neo.yellow(a), R.string.pg_w2),
+            Triple(R.drawable.pi_info, Neo.cyan(a), R.string.pg_w3),
+        ).forEach { (icon, color, words) ->
+            col.addView(Neo.row(a).apply {
+                addView(Neo.icon(a, icon, color), LinearLayout.LayoutParams(dp(24), dp(24)))
+                addView(Neo.text(a, a.getString(words), 16f, lines = 3), LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = dp(15) })
+            }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(18) })
         }
-        col.addView(View(a), LinearLayout.LayoutParams(-1, 0, 1f))
-        val onAccent = if (ColorUtils.calculateContrast(0xFF1A1306.toInt(), accent) >= ColorUtils.calculateContrast(0xFFFFFFFF.toInt(), accent)) 0xFF1A1306.toInt() else 0xFFFFFFFF.toInt()
-        col.addView(TextView(a).apply {
-            setText(R.string.perm_allow); textSize = 16f; typeface = Fonts.body(a, 700); setTextColor(onAccent)
-            gravity = Gravity.CENTER; background = Afterlight.shape(a, accent, 27)
-            isFocusable = true; setOnClickListener { allow() }
-        }, LinearLayout.LayoutParams(-1, dp(54)))
-        col.addView(TextView(a).apply {
-            setText(R.string.perm_choose); textSize = 15f; typeface = Fonts.body(a, 600); setTextColor(text)
-            gravity = Gravity.CENTER; background = Afterlight.shape(a, 0, 27, 0xFF2C303C.toInt())
-            ellipsize = TextUtils.TruncateAt.END; maxLines = 1
-            isFocusable = true; setOnClickListener { choose() }
-        }, LinearLayout.LayoutParams(-1, dp(54)).apply { topMargin = dp(10) })
+        col.addView(View(a), LinearLayout.LayoutParams(-1, dp(28), 1f))
+        col.addView(Neo.filled(a, a.getString(R.string.pg_w_allow)) { allow() }, LinearLayout.LayoutParams(-1, dp(56)))
+        col.addView(Neo.text(a, a.getString(R.string.perm_choose), 15f, UiColors.muted(a), 600).apply {
+            gravity = android.view.Gravity.CENTER; background = Neo.press(a, null, 24); isFocusable = true; Neo.asButton(this)
+            setOnClickListener { choose() }
+        }, LinearLayout.LayoutParams(-1, dp(48)).apply { topMargin = dp(6) })
         page.addView(android.widget.ScrollView(a).apply { isFillViewport = true; addView(col) }, FrameLayout.LayoutParams(-1, -1))
         root.addView(page, FrameLayout.LayoutParams(-1, -1))
         page.requestApplyInsets()
+    }
+
+    /** A line-drawn screen, its curtain rail and a row of seats. */
+    private class Theatre(c: Context) : View(c) {
+        private val p = Paint(Paint.ANTI_ALIAS_FLAG).apply { strokeJoin = Paint.Join.ROUND; strokeCap = Paint.Cap.ROUND }
+        private val path = Path()
+        init { importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO }
+
+        override fun onDraw(canvas: Canvas) {
+            val k = minOf(width / 350f, height / 240f)
+            canvas.translate((width - 350 * k) / 2, 0f)
+            canvas.scale(k, k)
+            p.style = Paint.Style.STROKE
+            p.strokeWidth = 4f; p.color = Neo.violet(context); canvas.drawLine(20f, 6f, 330f, 6f, p)
+            p.style = Paint.Style.FILL; p.color = UiColors.surface(context); canvas.drawRect(40f, 14f, 310f, 144f, p)
+            p.style = Paint.Style.STROKE
+            p.strokeWidth = 2.5f; p.color = Neo.cyan(context); canvas.drawRect(40f, 14f, 310f, 144f, p)
+            p.color = Neo.yellow(context)
+            path.rewind(); path.moveTo(155f, 52f); path.lineTo(199f, 79f); path.lineTo(155f, 106f); path.close(); canvas.drawPath(path, p)
+            p.color = Neo.pink(context)
+            for (i in 0 until 6) {
+                val x = 28f + i * 52
+                path.rewind(); path.moveTo(x, 234f); path.lineTo(x, 200f); path.arcTo(x, 183f, x + 34, 217f, 180f, 180f, false); path.lineTo(x + 34, 234f)
+                canvas.drawPath(path, p)
+            }
+        }
     }
 }

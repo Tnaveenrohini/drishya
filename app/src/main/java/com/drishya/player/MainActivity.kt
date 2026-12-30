@@ -652,10 +652,10 @@ class MainActivity : AppCompatActivity() {
                 screen == "shrink" -> allVideos.firstOrNull()?.let { WhatsAppShrink.start(this, it) }
                 screen == "audio" -> allVideos.firstOrNull()?.let { SaveAudio.start(this, it) }
                 screen == "recap" -> {
-                    if (WatchStats.months(this).isEmpty()) for (d in 1..9) allVideos.forEach { v ->
-                        WatchStats.add(this, v.uri.toString(), 38 * 60_000L, java.util.Calendar.getInstance().apply { set(java.util.Calendar.DAY_OF_MONTH, d); set(java.util.Calendar.HOUR_OF_DAY, 21) })
+                    if (WatchStats.months(this).isEmpty()) for (d in 0..6) allVideos.take(5).forEachIndexed { n, v ->
+                        WatchStats.add(this, v.uri.toString(), (d * 7 + n * 13) % 29 * 60_000L, java.util.Calendar.getInstance().apply { add(java.util.Calendar.DAY_OF_YEAR, -d) })
                     }
-                    Recap.open(this)
+                    openMonth()
                 }
                 screen == "backup" -> Thread {
                     val f = java.io.File(filesDir, "debug-backup.json")
@@ -2217,7 +2217,7 @@ class MainActivity : AppCompatActivity() {
                 SettingsPage.Tile(R.drawable.pi_lock, Neo.pink(this), getString(R.string.pg_private), nVideos(Privacy.all(this).size)) { unlockPrivate() },
                 SettingsPage.Tile(R.drawable.pi_clock, Neo.cyan(this), getString(R.string.tab_recent), nVideos(recent)) { openLocalTab(3); recentFromSettings = true },
                 SettingsPage.Tile(R.drawable.ic_popcorn, Neo.violet(this), getString(R.string.pg_month),
-                    getString(R.string.pg_watched, if (month < 60_000L) Neo.length(this, 0) else Neo.length(this, month))) { Recap.open(this) },
+                    getString(R.string.pg_watched, if (month < 60_000L) Neo.length(this, 0) else Neo.length(this, month))) { openMonth() },
             ),
             listOf(
                 SettingsPage.Line(R.drawable.pi_palette, Neo.yellow(this), getString(R.string.pg_looks), getString(R.string.pg_looks_sub)) { looksOpen = true; render() },
@@ -2236,6 +2236,8 @@ class MainActivity : AppCompatActivity() {
     private var recentFromSettings = false
     private var nasFromSettings = false
     private var looksOpen = false
+
+    private fun openMonth() = MonthPage.open(this, allVideos, play = { openPlayer(listOf(it), 0) }, more = { videoMenu(it) })
 
     private fun spaceMenu() = Afterlight.menu(this, getString(R.string.pg_space), listOf(
         Afterlight.Option(getString(R.string.dup_title), getString(R.string.dup_row_sub), icon = R.drawable.pi_copy),

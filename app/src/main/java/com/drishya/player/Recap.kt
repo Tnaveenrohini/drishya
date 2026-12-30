@@ -31,7 +31,8 @@ import java.util.Locale
  * a video is remembered as a number, just to count different ones.
  */
 object WatchStats {
-    class Month(val ms: Long, val videos: Set<Int>, val days: Set<Int>, val parts: LongArray)
+    class Month(val ms: Long, val videos: Set<Int>, val days: Set<Int>, val parts: LongArray,
+                val perDay: Map<Int, Long> = emptyMap(), val perVideo: Map<Int, Long> = emptyMap())
 
     private const val STEP = 20_000L
     private const val COUNTS_AFTER = 15_000L
@@ -75,8 +76,13 @@ object WatchStats {
         val part = when (at.get(Calendar.HOUR_OF_DAY)) { in 5..11 -> 0; in 12..16 -> 1; in 17..20 -> 2; else -> 3 }
         m.parts[part] += ms
         val videos = if (ms >= COUNTS_AFTER) m.videos + video.hashCode() else m.videos
+        val day = at.get(Calendar.DAY_OF_MONTH)
+        val perDay = m.perDay + (day to (m.perDay[day] ?: 0L) + ms)
+        // Only the longest ones matter; a full list would grow without end.
+        val perVideo = (m.perVideo + (video.hashCode() to (m.perVideo[video.hashCode()] ?: 0L) + ms)).entries.sortedByDescending { it.value }.take(200)
         prefs(c).edit().putString(key, JSONObject().put("ms", m.ms + ms).put("videos", JSONArray(videos))
-            .put("days", JSONArray(m.days + at.get(Calendar.DAY_OF_MONTH))).put("parts", JSONArray(m.parts.toList())).toString()).apply()
+            .put("days", JSONArray(m.days + day)).put("parts", JSONArray(m.parts.toList()))
+            .put("day_ms", JSONObject(perDay.mapKeys { it.key.toString() })).put("video_ms", JSONObject(perVideo.associate { it.key.toString() to it.value })).toString()).apply()
     }
 
     private fun key(at: Calendar) = String.format(Locale.US, "%04d%02d", at.get(Calendar.YEAR), at.get(Calendar.MONTH) + 1)
@@ -90,8 +96,15 @@ object WatchStats {
         val o = JSONObject(prefs(c).getString(key, null)!!)
         fun ints(n: String) = o.getJSONArray(n).let { a -> (0 until a.length()).map { a.getInt(it) }.toSet() }
         val parts = o.getJSONArray("parts")
-        Month(o.getLong("ms"), ints("videos"), ints("days"), LongArray(4) { parts.optLong(it) })
+        Month(o.getLong("ms"), ints("videos"), ints("days"), LongArray(4) { parts.optLong(it) }, times(o, "day_ms"), times(o, "video_ms"))
     }.getOrElse { Month(0, emptySet(), emptySet(), LongArray(4)) }
+
+    private fun times(o: JSONObject, name: String): Map<Int, Long> = o.optJSONObject(name)?.let { t ->
+        t.keys().asSequence().mapNotNull { k -> k.toIntOrNull()?.let { it to t.optLong(k) } }.toMap()
+    } ?: emptyMap()
+
+    /** How long videos were played on that date. */
+    fun day(c: Context, at: Calendar): Long = month(c, key(at)).perDay[at.get(Calendar.DAY_OF_MONTH)] ?: 0L
 }
 
 /** Me > "My month in films": one card, ready to share as a picture. */
