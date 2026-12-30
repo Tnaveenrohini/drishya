@@ -48,7 +48,7 @@ if [ "$PART" = pages ] || [ "$PART" = light ]; then
 elif [ "$PART" = play ]; then
   theme 0; video 7; adb shell input tap 540 1000; sleep 1; shot play_1_up
   adb shell input keyevent MEDIA_PAUSE; sleep 1; pt 2288 102 2; shot play_1_options
-  for x in Sound Subtitles Picture Tools; do tap $x 2 && { shot play_2_$x; back; }; done; dump
+  for x in "Subtitle look" Picture Tools; do adb shell am force-stop $PKG; video 6; adb shell input keyevent MEDIA_PAUSE; sleep 1; pt 2288 102 2; adb shell input swipe 1900 900 1900 250 400; sleep 1; tap "$x" 2; shot "play_2_${x// /}"; done
   adb shell am force-stop $PKG
 
 
@@ -74,7 +74,7 @@ else
     open downloads 9; shot loads_6_ready; pt 1000 1152 2; shot loads_8_options; back
     pt 264 800 3; shot loads_9_popcorn; back; sleep 1
     pt 993 217 2; shot loads_10_wifi; open downloads 9; pt 265 1152 5; adb shell svc wifi disable; sleep 6; shot loads_10_wait; adb shell svc wifi enable; sleep 8; shot loads_11_again
-    pt 784 1152 9; shot loads_7_watch
+    pt 784 1152 12; shot loads_7_watch; sleep 6; shot loads_7_watch2; adb shell input swipe 400 2000 500 2000 200; open downloads 9; shot loads_12_before; pt 784 1152 9; shot loads_12_pausedwatch; sleep 5; shot loads_12_pausedwatch2
   else
     open downloads 9; adb shell input tap 267 1152; sleep 14; shot loads2_2; still 1
     for l in ring graph ticket race; do theme $M $l; open downloads 9; shot loads2_$l; done
