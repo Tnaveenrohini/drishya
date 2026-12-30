@@ -33,9 +33,12 @@ class TorrentPart private constructor(private val h: TorrentHandle, val file: Fi
     fun readyUntil(pos: Long): Long {
         if (!h.isValid) return pos
         val at = fs.mapFile(index, pos, 1)
-        if (!h.havePiece(at.piece())) return pos
+        if (!h.havePiece(at.piece())) return if (unchecked()) maxOf(pos, min(size, file.length())) else pos
         return min(size, pos + fs.pieceSize(at.piece()) - at.start())
     }
+
+    /** Paused since the app started: the engine has not looked at the files yet, so go by what is on the phone. */
+    private fun unchecked() = file.length() > 0 && runCatching { h.status().let { it.flags().and_(TorrentFlags.PAUSED).to_int() != 0 && it.numPieces() == 0 } }.getOrDefault(false)
 
     /** Fetch this place, and a little after it, before the rest. */
     fun hurry(pos: Long) {
@@ -45,7 +48,7 @@ class TorrentPart private constructor(private val h: TorrentHandle, val file: Fi
         for (i in 0 until 4) if (first + i <= last && !h.havePiece(first + i)) h.setPieceDeadline(first + i, i * 500)
     }
 
-    fun endMissing() = readyUntil(size - 1) != size
+    fun endMissing() = !h.isValid || !h.havePiece(piece(size - 1))
 
     companion object {
         /** Null for every other file, and for films that are complete. */
