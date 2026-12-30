@@ -94,7 +94,9 @@ object TorrentEngine {
                             PublicTorrentTrackers.onResult(app, error.trackerUrl(), null)
                         }
                         AlertType.TORRENT_FINISHED -> {
-                            val h = (alert as TorrentAlert<*>).handle()
+                            // The alert's own handle is freed with the alert, but publish() uses it later on
+                            // another thread, so keep a copy that belongs to us.
+                            val h = TorrentHandle(org.libtorrent4j.swig.torrent_handle((alert as TorrentAlert<*>).handle().swig()))
                             val hex = hexOf(h)
                             if (hex.isEmpty() || readyFiles.containsKey(hex)) return
                             h.unsetFlags(TorrentFlags.AUTO_MANAGED)
