@@ -13,7 +13,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 8846ecff961df000828a558ac16eeb82aaca132f
+          ref: 21bcdfccdbc33768d497ea7462e09b7cff31ce03
           persist-credentials: false
       - uses: actions/setup-java@v4
         with:
@@ -35,7 +35,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [loads]
+        part: [loads, play, pages]
     steps:
       - uses: actions/checkout@v4
         with:
