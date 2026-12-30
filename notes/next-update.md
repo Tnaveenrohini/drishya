@@ -13,4 +13,4 @@ Wait for the owner to say "update" before merging or releasing anything.
 | Fix: the app closed when a torrent finished while another was downloading | PR #24 | Ready; crash reproduced, then gone |
 | Videos icon no longer cut off at the top while it opens | PR #24 | Ready |
 | One Downloads page (Downloads tab and Downloader joined) | [Design](https://claude.ai/artifact/Y7SwcZXLbL7HmGbxRfanH4) | Design approved; code not started |
-| New look for all the other pages (Videos, Music, player, settings, private folder, first open); the Me tab is renamed Settings | [Design](https://claude.ai/artifact/AdEBBhJDg6Vd1RHZ7H5pt7) | Code done, on PR #24; waiting for "update ivvu" |
+| New look for all the other pages (Videos, Music, player, settings, private folder, first open); the Me tab is renamed Settings | [Design](https://claude.ai/artifact/AdEBBhJDg6Vd1RHZ7H5pt7) | Coded on PR #24, but the user does not like the look. Do not release it; new designs shown, waiting for a choice |
