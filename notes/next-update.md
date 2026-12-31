@@ -13,4 +13,5 @@ Wait for the owner to say "update" before merging or releasing anything.
 | Fix: the app closed when a torrent finished while another was downloading | PR #24 | Ready; crash reproduced, then gone |
 | Videos icon no longer cut off at the top while it opens | PR #24 | Ready |
 | **The look the user kept**: the app as it was at f5875f3, with its faults fixed | branch `claude/keep-look` | Fixes done, test APK sent. The next update is built from this branch, plus #23 and #21 |
+| Approved design on that base: 5 Home tools, Settings in place of Me, Music turntable (design A), All videos, Folders, Playlists, Downloads, Playback, Now playing | PR #25, branch `claude/keep-look` | Coded; pages checked in dark, some in light, black, Telugu and landscape. Not run on a real phone, nor as a release build |
 | One Downloads page and the new look for all pages | PR #24, commits after f5875f3 | Set aside: the user did not like it. Not deleted. Do not release |
