@@ -188,8 +188,6 @@
     <string name="previous">Previous</string>
     <string name="next">Next</string>
     <string name="play_pause">Play / Pause</string>
-    <string name="splash_tagline">MADE IN INDIA</string>
-    <string name="splash_version">Version %s</string>
     <string name="music_progress">Track: %1$d / %2$d  ·  Progress: %3$s / %4$s</string>
     <string name="queue">Queue</string>
     <string name="search_songs">Search songs…</string>
@@ -806,7 +804,6 @@
     <string name="theme_black_detail">Black background for AMOLED screens; saves battery</string>
     <string name="accent_wallpaper">Wallpaper colours</string>
     <string name="accent_wallpaper_detail">Picked from your phone wallpaper</string>
-    <string name="splash_welcome">Welcome back</string>
     <string name="audio_menu">Save audio only</string>
     <string name="audio_menu_sub">Song or speech as an M4A file in Music</string>
     <string name="audio_title">Saving audio</string>
@@ -904,4 +901,7 @@
     <string name="tl_peers">Peers</string>
     <string name="tl_watch">Watch now</string>
     <string name="tl_options">Options</string>
+    <!-- Opening page: the makers line. Names, so the same in every language. -->
+    <string name="splash_from" translatable="false">from</string>
+    <string name="splash_makers" translatable="false">NexWave Studio × Waverise</string>
 </resources>

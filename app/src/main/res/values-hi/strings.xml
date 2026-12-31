@@ -166,8 +166,6 @@
     <string name="previous">पिछला</string>
     <string name="next">अगला</string>
     <string name="play_pause">चलाएँ / रोकें</string>
-    <string name="splash_tagline">मेड इन इंडिया</string>
-    <string name="splash_version">वर्शन %s</string>
     <string name="music_progress">ट्रैक: %1$d / %2$d  ·  प्रगति: %3$s / %4$s</string>
     <string name="queue">कतार</string>
     <string name="search_songs">गाने खोजें…</string>
@@ -633,7 +631,6 @@
     <string name="theme_black_detail">AMOLED स्क्रीन के लिए काला बैकग्राउंड; बैटरी बचाता है</string>
     <string name="accent_wallpaper">वॉलपेपर रंग</string>
     <string name="accent_wallpaper_detail">फ़ोन वॉलपेपर से लिए गए</string>
-    <string name="splash_welcome">फिर से स्वागत है</string>
     <string name="audio_menu">सिर्फ़ ऑडियो सेव करें</string>
     <string name="audio_menu_sub">गाना या बातें M4A फ़ाइल में, Music में</string>
     <string name="audio_title">ऑडियो सेव हो रहा है</string>

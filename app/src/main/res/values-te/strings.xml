@@ -180,8 +180,6 @@
     <string name="previous">ముందుది</string>
     <string name="next">తర్వాతది</string>
     <string name="play_pause">ప్లే / పాజ్</string>
-    <string name="splash_tagline">మేడ్ ఇన్ ఇండియా</string>
-    <string name="splash_version">వెర్షన్ %s</string>
     <string name="music_progress">ట్రాక్: %1$d / %2$d  ·  ప్రోగ్రెస్: %3$s / %4$s</string>
     <string name="queue">క్యూ</string>
     <string name="search_songs">పాటలు వెతకండి…</string>
@@ -661,7 +659,6 @@
     <string name="theme_black_detail">AMOLED స్క్రీన్లకు నలుపు బ్యాక్‌గ్రౌండ్; బ్యాటరీ ఆదా</string>
     <string name="accent_wallpaper">వాల్‌పేపర్ రంగులు</string>
     <string name="accent_wallpaper_detail">ఫోన్ వాల్‌పేపర్ నుంచి తీసుకున్నవి</string>
-    <string name="splash_welcome">మళ్ళీ స్వాగతం</string>
     <string name="audio_menu">ఆడియో మాత్రమే సేవ్</string>
     <string name="audio_menu_sub">పాట లేదా మాటలు M4A ఫైల్‌గా Music లో</string>
     <string name="audio_title">ఆడియో సేవ్ అవుతోంది</string>

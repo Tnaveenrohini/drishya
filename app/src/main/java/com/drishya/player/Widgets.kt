@@ -120,36 +120,7 @@ object Widgets {
             .putLong("last_pos", pos).putLong("last_dur", dur)
         e.apply()
         continueWatching(c)
-        if (!finished) saveSplashFrame(c.applicationContext, uri, pos)
     }
-
-    @Volatile private var splashKey = ""
-
-    /** The splash screen shows the last video's frame, blurred; save it now so the splash opens instantly. */
-    private fun saveSplashFrame(c: Context, uri: String, pos: Long) {
-        val key = "$uri@${pos / 60_000}"
-        if (key == splashKey) return
-        splashKey = key
-        worker.execute {
-            runCatching {
-                val bmp = frame(c, Uri.parse(uri), pos, 360, 640, 0f) ?: return@runCatching
-                val f = java.io.File(c.filesDir, "splash_last.jpg")
-                f.outputStream().use { bmp.compress(Bitmap.CompressFormat.JPEG, 80, it) }
-            }
-        }
-    }
-
-    /** What the splash needs: title, position, length and the saved frame, if any. */
-    data class Last(val uri: Uri, val title: String, val pos: Long, val dur: Long, val frame: java.io.File?)
-
-    fun last(c: Context): Last? {
-        val p = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-        val uri = p.getString("last_uri", null)?.let(Uri::parse) ?: return null
-        val f = java.io.File(c.filesDir, "splash_last.jpg").takeIf { it.isFile }
-        return Last(uri, PlaybackService.cleanTitle(p.getString("last_title", "") ?: ""), p.getLong("last_pos", 0L), p.getLong("last_dur", 0L), f)
-    }
-
-    fun resumeIntent(c: Context, uri: Uri) = playIntent(c, uri)
 
     fun continueWatching(c: Context) = later(c, ContinueWidget::class.java) { buildContinue(it) }
 

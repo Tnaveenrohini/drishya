@@ -166,8 +166,6 @@
     <string name="previous">முந்தையது</string>
     <string name="next">அடுத்தது</string>
     <string name="play_pause">இயக்கு / நிறுத்து</string>
-    <string name="splash_tagline">மேட் இன் இந்தியா</string>
-    <string name="splash_version">பதிப்பு %s</string>
     <string name="music_progress">டிராக்: %1$d / %2$d  ·  முன்னேற்றம்: %3$s / %4$s</string>
     <string name="queue">வரிசை</string>
     <string name="search_songs">பாடல்களைத் தேடு…</string>
@@ -636,7 +634,6 @@
     <string name="theme_black_detail">AMOLED திரைகளுக்கு கருப்பு பின்னணி; பேட்டரி சேமிப்பு</string>
     <string name="accent_wallpaper">வால்பேப்பர் நிறங்கள்</string>
     <string name="accent_wallpaper_detail">போன் வால்பேப்பரிலிருந்து</string>
-    <string name="splash_welcome">மீண்டும் வரவேற்கிறோம்</string>
     <string name="audio_menu">ஆடியோ மட்டும் சேமி</string>
     <string name="audio_menu_sub">பாடல் அல்லது பேச்சு M4A கோப்பாக Music இல்</string>
     <string name="audio_title">ஆடியோ சேமிக்கப்படுகிறது</string>

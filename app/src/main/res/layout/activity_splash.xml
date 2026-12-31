@@ -1,31 +1,48 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Design: Splash artboard. 128dp icon, 40sp wordmark, tricolour, version line. -->
+<!-- Opening page "Stage light": the logo stands on a lit stage, then the name, a loading ring and the makers line. -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/splash_root" android:layout_width="match_parent"
-    android:layout_height="match_parent" android:background="#000000">
-    <LinearLayout android:id="@+id/splash_content" android:layout_width="wrap_content"
-        android:layout_height="wrap_content" android:gravity="center_horizontal"
-        android:layout_gravity="center" android:orientation="vertical">
-        <ImageView android:id="@+id/splash_icon" android:layout_width="128dp" android:layout_height="128dp"
-            android:contentDescription="@null" android:src="@drawable/ic_logo" />
-        <TextView android:id="@+id/splash_name" android:layout_width="wrap_content"
-            android:layout_height="wrap_content" android:layout_marginTop="26dp"
-            android:fontFamily="@font/space_grotesk" android:textStyle="bold" android:letterSpacing="-0.04"
-            android:includeFontPadding="false" android:text="@string/app_name"
-            android:textColor="#F6F1E7" android:textSize="40sp" />
-
-        <LinearLayout android:id="@+id/splash_bars" android:layout_width="wrap_content"
-            android:layout_height="3dp" android:layout_marginTop="18dp" android:orientation="horizontal">
-            <View android:id="@+id/splash_bar1" android:layout_width="32dp" android:layout_height="3dp"
-                android:background="@drawable/splash_bar_saffron" />
-            <View android:id="@+id/splash_bar2" android:layout_width="32dp" android:layout_height="3dp"
-                android:layout_marginStart="4dp" android:background="@drawable/splash_bar_white" />
-            <View android:id="@+id/splash_bar3" android:layout_width="32dp" android:layout_height="3dp"
-                android:layout_marginStart="4dp" android:background="@drawable/splash_bar_green" />
-        </LinearLayout>
+    android:layout_height="match_parent" android:background="#0B0B0E">
+    <com.drishya.player.StageView android:id="@+id/splash_stage"
+        android:layout_width="match_parent" android:layout_height="match_parent" />
+    <!-- The split sits on the edge of the stage (StageView.FLOOR). -->
+    <LinearLayout android:layout_width="match_parent" android:layout_height="match_parent"
+        android:baselineAligned="false" android:orientation="vertical" android:weightSum="1000">
+        <FrameLayout android:layout_width="match_parent" android:layout_height="0dp"
+            android:layout_weight="485" android:clipChildren="false">
+            <ImageView android:id="@+id/splash_icon" android:layout_width="174dp" android:layout_height="141dp"
+                android:layout_gravity="bottom|center_horizontal" android:contentDescription="@null"
+                android:src="@drawable/ic_mark" />
+        </FrameLayout>
+        <FrameLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="515">
+            <TextView android:id="@+id/splash_name" android:layout_width="wrap_content"
+                android:layout_height="wrap_content" android:layout_gravity="top|center_horizontal"
+                android:layout_marginTop="100dp" android:fontFamily="@font/space_grotesk" android:textStyle="bold"
+                android:letterSpacing="-0.035" android:includeFontPadding="false" android:text="@string/app_name"
+                android:textColor="#F6F1E7" android:textSize="38sp" />
+            <LinearLayout android:id="@+id/splash_foot" android:layout_width="match_parent"
+                android:layout_height="wrap_content" android:layout_gravity="bottom"
+                android:layout_marginBottom="28dp" android:gravity="center_horizontal" android:orientation="vertical">
+                <com.drishya.player.StageRing android:id="@+id/splash_ring"
+                    android:layout_width="40dp" android:layout_height="40dp" />
+                <LinearLayout android:id="@+id/splash_parts" android:layout_width="wrap_content"
+                    android:layout_height="wrap_content" android:layout_marginTop="26dp"
+                    android:gravity="center_vertical" android:orientation="horizontal">
+                    <TextView style="@style/SplashPart" android:text="@string/title_videos" />
+                    <View style="@style/SplashPartLine" />
+                    <TextView style="@style/SplashPart" android:text="@string/tab_music" />
+                    <View style="@style/SplashPartLine" />
+                    <TextView style="@style/SplashPart" android:text="@string/chip_downloads" />
+                </LinearLayout>
+                <TextView android:id="@+id/splash_from" android:layout_width="wrap_content"
+                    android:layout_height="wrap_content" android:layout_marginTop="40dp"
+                    android:fontFamily="@font/inter" android:text="@string/splash_from"
+                    android:textColor="#8F899A" android:textSize="12sp" />
+                <TextView android:id="@+id/splash_makers" android:layout_width="wrap_content"
+                    android:layout_height="wrap_content" android:layout_marginTop="2dp"
+                    android:fontFamily="@font/space_grotesk" android:textStyle="bold"
+                    android:text="@string/splash_makers" android:textColor="#F6F1E7" android:textSize="16sp" />
+            </LinearLayout>
+        </FrameLayout>
     </LinearLayout>
-    <TextView android:id="@+id/splash_version" android:layout_width="wrap_content"
-        android:layout_height="wrap_content" android:layout_gravity="bottom|center_horizontal"
-        android:layout_marginBottom="36dp" android:fontFamily="@font/inter"
-        android:textColor="#8C8696" android:textSize="12sp" />
 </FrameLayout>
