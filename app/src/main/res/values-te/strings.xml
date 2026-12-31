@@ -125,7 +125,7 @@
     <string name="reset">రీసెట్</string>
     <string name="done">సరే</string>
     <string name="nav_local">లోకల్</string>
-    <string name="nav_me">నేను</string>
+    <string name="nav_me">సెట్టింగ్స్</string>
     <string name="scan_videos">వీడియోల కోసం స్కాన్</string>
     <string name="sort_date">తేదీ ప్రకారం</string>
     <string name="sort_name">పేరు ప్రకారం</string>
@@ -437,7 +437,7 @@
     <string name="fp_dl_choose_file">ఫైల్ ఎంచుకోండి</string>
     <string name="fp_dl_link">లింక్</string>
     <string name="fp_dl_kind_magnet">మాగ్నెట్</string>
-    <string name="fp_dl_kind_file">.torrent ఫైల్</string>
+    <string name="fp_dl_kind_file">ఫైల్</string>
     <string name="fp_dl_in_progress_title">జరుగుతున్నవి</string>
     <plurals name="fp_dl_peer_count">
         <item quantity="one">%1$d పీర్</item>
@@ -508,7 +508,7 @@
     <string name="song_continue_playing">ప్లే కొనసాగించండి</string>
     <string name="cw_removed">Continue watching నుంచి తీసేశాం</string>
     <string name="fp_dl_empty_title">ఇంకా డౌన్‌లోడ్స్ లేవు</string>
-    <string name="fp_dl_empty_sub">పైన వీడియో లింక్ లేదా మాగ్నెట్ పేస్ట్ చేయండి. ఆఫ్‌లైన్‌లో చూడటానికి ఇక్కడ వస్తుంది.</string>
+    <string name="fp_dl_empty_sub">మీరు డౌన్‌లోడ్ చేసేవి ఇక్కడ కనిపిస్తాయి</string>
     <string name="pin_hint_fp">మీ 4 అంకెల PIN ఇవ్వండి లేదా ఫింగర్‌ప్రింట్ వాడండి</string>
     <string name="glass_title">ఎంత కనిపించాలి</string>
     <string name="glass_clear">క్లియర్</string>

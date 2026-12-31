@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Home tools, Music turntable, Settings, Folders -->
+<resources>
+    <string name="st_look">ऐप का लुक</string>
+    <string name="st_about">जानकारी</string>
+    <string name="ht_title">आपके पास कितना समय है?</string>
+    <string name="ht_min">%1$d मिनट</string>
+    <string name="ht_full">पूरी फ़िल्म</string>
+    <string name="ht_best">सबसे सही</string>
+    <string name="ht_too">ये भी सही बैठेंगे</string>
+    <string name="ht_fill">%1$d मिनट भरें</string>
+    <string name="ht_none">इतनी लंबाई के वीडियो अभी नहीं हैं</string>
+    <string name="hq_surprise">कुछ भी चलाएं</string>
+    <string name="hq_status">स्टेटस क्लिप</string>
+    <string name="hq_private">प्राइवेट</string>
+    <string name="hq_pc">PC वीडियो</string>
+    <string name="hq_pick">काटने के लिए वीडियो चुनें</string>
+    <string name="hd_downloading">डाउनलोड हो रहा है</string>
+    <string name="wk_title">आपका हफ़्ता</string>
+    <string name="wk_most">सबसे ज़्यादा %1$s को</string>
+    <string name="cl_free">%1$s खाली करें</string>
+    <string name="cl_clean">साफ़ करें</string>
+    <string name="all_songs">सभी गाने</string>
+    <string name="sg_play_next">इसके बाद चलाएं</string>
+    <string name="sg_added">इसके बाद यही चलेगा</string>
+    <string name="sg_love">पसंदीदा में जोड़ें</string>
+    <string name="sg_unlove">पसंदीदा से हटाएं</string>
+    <string name="time_of">%1$s / %2$s</string>
+    <string name="song_position">गाने की जगह</string>
+    <string name="vs_new">नए</string>
+    <string name="vs_earlier">पहले के</string>
+    <string name="fd_biggest">सबसे बड़े पहले</string>
+    <string name="fav_hint">यहां जोड़ने के लिए किसी वीडियो को दबाकर रखें</string>
+    <plurals name="ht_fit">
+        <item quantity="one">आपके समय के लिए 1 वीडियो</item>
+        <item quantity="other">आपके समय के लिए %1$d वीडियो</item>
+    </plurals>
+    <plurals name="cl_old">
+        <item quantity="one">1 पुराना WhatsApp वीडियो</item>
+        <item quantity="other">%1$d पुराने WhatsApp वीडियो</item>
+    </plurals>
+    <string name="up_next">इसके बाद</string>
+</resources>

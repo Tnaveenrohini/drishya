@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Home tools, Music turntable, Settings, Folders -->
+<resources>
+    <string name="st_look">ஆப் தோற்றம்</string>
+    <string name="st_about">பற்றி</string>
+    <string name="ht_title">உங்களுக்கு எவ்வளவு நேரம் இருக்கு?</string>
+    <string name="ht_min">%1$d நிமி</string>
+    <string name="ht_full">முழு படம்</string>
+    <string name="ht_best">சரியாகப் பொருந்துவது</string>
+    <string name="ht_too">இவையும் பொருந்தும்</string>
+    <string name="ht_fill">%1$d நிமி நிரப்பு</string>
+    <string name="ht_none">இந்த நீளத்தில் வீடியோ இன்னும் இல்லை</string>
+    <string name="hq_surprise">ஏதாவது ஒன்று</string>
+    <string name="hq_status">ஸ்டேட்டஸ் கிளிப்</string>
+    <string name="hq_private">பிரைவேட்</string>
+    <string name="hq_pc">PC வீடியோக்கள்</string>
+    <string name="hq_pick">வெட்ட ஒரு வீடியோவைத் தேர்ந்தெடுங்கள்</string>
+    <string name="hd_downloading">பதிவிறங்குகிறது</string>
+    <string name="wk_title">உங்கள் வாரம்</string>
+    <string name="wk_most">அதிகம் %1$s</string>
+    <string name="cl_free">%1$s காலி செய்யுங்கள்</string>
+    <string name="cl_clean">சுத்தம்</string>
+    <string name="all_songs">எல்லா பாடல்கள்</string>
+    <string name="sg_play_next">அடுத்து இயக்கு</string>
+    <string name="sg_added">அடுத்து இது இயங்கும்</string>
+    <string name="sg_love">பிடித்தவையில் சேர்</string>
+    <string name="sg_unlove">பிடித்தவையிலிருந்து நீக்கு</string>
+    <string name="time_of">%1$s / %2$s</string>
+    <string name="song_position">பாடலின் இடம்</string>
+    <string name="vs_new">புதியவை</string>
+    <string name="vs_earlier">முந்தையவை</string>
+    <string name="fd_biggest">பெரியவை முதலில்</string>
+    <string name="fav_hint">இங்கே சேர்க்க வீடியோவை அழுத்திப் பிடியுங்கள்</string>
+    <plurals name="ht_fit">
+        <item quantity="one">உங்கள் நேரத்துக்கு 1 வீடியோ</item>
+        <item quantity="other">உங்கள் நேரத்துக்கு %1$d வீடியோக்கள்</item>
+    </plurals>
+    <plurals name="cl_old">
+        <item quantity="one">1 பழைய WhatsApp வீடியோ</item>
+        <item quantity="other">%1$d பழைய WhatsApp வீடியோக்கள்</item>
+    </plurals>
+    <string name="up_next">அடுத்து</string>
+</resources>

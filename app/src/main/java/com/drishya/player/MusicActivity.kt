@@ -29,8 +29,6 @@ import androidx.media3.common.PlaybackParameters
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
-import androidx.media3.ui.DefaultTimeBar
-import androidx.media3.ui.TimeBar
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
@@ -63,7 +61,7 @@ class MusicActivity : AppCompatActivity() {
     private lateinit var pill: TextView
     private lateinit var pos: TextView
     private lateinit var dur: TextView
-    private lateinit var timeBar: DefaultTimeBar
+    private lateinit var wave: Waveform
     private lateinit var playBtn: ImageButton
     private lateinit var favBtn: ImageButton
     private lateinit var eqBars: EqBarsView
@@ -144,7 +142,7 @@ class MusicActivity : AppCompatActivity() {
         pill = findViewById(R.id.m_pill)
         pos = findViewById(R.id.m_pos)
         dur = findViewById(R.id.m_dur)
-        timeBar = findViewById(R.id.m_timebar)
+        wave = findViewById(R.id.m_wave)
         playBtn = findViewById(R.id.m_play)
         shuffleBtn = findViewById(R.id.m_shuffle)
         repeatBtn = findViewById(R.id.m_repeat)
@@ -270,20 +268,14 @@ class MusicActivity : AppCompatActivity() {
             }
         })
         findViewById<View>(R.id.m_more).setOnClickListener { showMore(it) }
-        timeBar.addListener(object : TimeBar.OnScrubListener {
-            override fun onScrubStart(timeBar: TimeBar, position: Long) {
-                scrubbing = true
-            }
-
-            override fun onScrubMove(timeBar: TimeBar, position: Long) {
-                pos.text = formatTime(position)
-            }
-
-            override fun onScrubStop(timeBar: TimeBar, position: Long, canceled: Boolean) {
-                scrubbing = false
-                if (!canceled) player?.seekTo(position)
-            }
-        })
+        wave.scrub = { f ->
+            scrubbing = true
+            player?.duration?.takeIf { it > 0 }?.let { pos.text = formatTime((it * f).toLong()) }
+        }
+        wave.seek = { f ->
+            scrubbing = false
+            player?.let { p -> p.duration.takeIf { it > 0 }?.let { p.seekTo((it * f).toLong()) } }
+        }
 
         attach()
         handleIntent(intent)
@@ -392,7 +384,7 @@ class MusicActivity : AppCompatActivity() {
             q.background = Afterlight.shape(this, if (showQueue) UiColors.accent(this) else UiColors.surface(this), 16,
                 if (showQueue) null else UiColors.line(this))
             val fg = if (showQueue) UiColors.onAccent(this) else UiColors.text(this)
-            q.setTextColor(fg); q.compoundDrawableTintList = android.content.res.ColorStateList.valueOf(fg)
+            q.setTextColor(fg); q.compoundDrawableTintList = android.content.res.ColorStateList.valueOf(if (showQueue) fg else getColor(R.color.neon_yellow))
         }
         listOf(segTrack to (!showQueue && !lyricsOpen), segLyrics to lyricsOpen, segQueue to showQueue)
             .forEach { (view, picked) ->
@@ -422,7 +414,7 @@ class MusicActivity : AppCompatActivity() {
             ?: getString(R.string.unknown_artist)
         if (title.text.toString() != t) title.text = t
         if (artist.text.toString() != a) artist.text = a
-        if (bigTitle.text.toString() != t) bigTitle.text = t
+        if (bigTitle.text.toString() != t) { bigTitle.text = t; wave.shape(t) }
         bigTitle.isSelected = true
         bigArtist.text = a
         updateUpNext(p)
@@ -574,14 +566,12 @@ class MusicActivity : AppCompatActivity() {
         val d = p.duration
         val position = p.currentPosition
         if (d != C.TIME_UNSET && d > 0) {
-            timeBar.setDuration(d)
             dur.text = formatTime(d)
         }
         if (!scrubbing) {
-            timeBar.setPosition(position)
+            wave.progress = if (d != C.TIME_UNSET && d > 0) position.toFloat() / d else 0f
             pos.text = formatTime(position)
         }
-        timeBar.setBufferedPosition(p.bufferedPosition)
 
         // Track: 1 / 2 · Progress: 0:22 / 3:11 (queue motham)
         val count = p.mediaItemCount

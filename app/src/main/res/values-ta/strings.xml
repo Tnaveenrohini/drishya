@@ -111,7 +111,7 @@
     <string name="reset">மீட்டமை</string>
     <string name="done">சரி</string>
     <string name="nav_local">லோக்கல்</string>
-    <string name="nav_me">நான்</string>
+    <string name="nav_me">அமைப்புகள்</string>
     <string name="scan_videos">வீடியோக்களை ஸ்கேன் செய்</string>
     <string name="sort_date">தேதி வாரியாக</string>
     <string name="sort_name">பெயர் வாரியாக</string>
@@ -412,7 +412,7 @@
     <string name="fp_dl_choose_file">கோப்பைத் தேர்வு செய்</string>
     <string name="fp_dl_link">இணைப்பு</string>
     <string name="fp_dl_kind_magnet">மேக்னெட்</string>
-    <string name="fp_dl_kind_file">.torrent கோப்பு</string>
+    <string name="fp_dl_kind_file">கோப்பு</string>
     <string name="fp_dl_in_progress_title">நடப்பவை</string>
     <plurals name="fp_dl_peer_count">
         <item quantity="one">%1$d பியர்</item>
@@ -483,7 +483,7 @@
     <string name="song_continue_playing">தொடர்ந்து இயக்கு</string>
     <string name="cw_removed">Continue watching இலிருந்து நீக்கப்பட்டது</string>
     <string name="fp_dl_empty_title">இன்னும் பதிவிறக்கங்கள் இல்லை</string>
-    <string name="fp_dl_empty_sub">மேலே வீடியோ இணைப்பு அல்லது மேக்னெட்டை ஒட்டவும். ஆஃப்லைனில் பார்க்க இங்கே வரும்.</string>
+    <string name="fp_dl_empty_sub">நீங்கள் பதிவிறக்குபவை இங்கே தெரியும்</string>
     <string name="pin_hint_fp">உங்கள் 4 இலக்க PIN அல்லது கைரேகையைப் பயன்படுத்துங்கள்</string>
     <string name="glass_title">ஊடுருவல்</string>
     <string name="glass_clear">தெளிவு</string>

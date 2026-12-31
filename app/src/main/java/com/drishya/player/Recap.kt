@@ -31,7 +31,7 @@ import java.util.Locale
  * a video is remembered as a number, just to count different ones.
  */
 object WatchStats {
-    class Month(val ms: Long, val videos: Set<Int>, val days: Set<Int>, val parts: LongArray)
+    class Month(val ms: Long, val videos: Set<Int>, val days: Set<Int>, val parts: LongArray, val perDay: Map<Int, Long> = emptyMap())
 
     private const val STEP = 20_000L
     private const val COUNTS_AFTER = 15_000L
@@ -75,7 +75,10 @@ object WatchStats {
         val part = when (at.get(Calendar.HOUR_OF_DAY)) { in 5..11 -> 0; in 12..16 -> 1; in 17..20 -> 2; else -> 3 }
         m.parts[part] += ms
         val videos = if (ms >= COUNTS_AFTER) m.videos + video.hashCode() else m.videos
-        prefs(c).edit().putString(key, JSONObject().put("ms", m.ms + ms).put("videos", JSONArray(videos))
+        val day = at.get(Calendar.DAY_OF_MONTH)
+        val perDay = JSONObject()
+        (m.perDay + (day to (m.perDay[day] ?: 0L) + ms)).forEach { (k, v) -> perDay.put(k.toString(), v) }
+        prefs(c).edit().putString(key, JSONObject().put("perDay", perDay).put("ms", m.ms + ms).put("videos", JSONArray(videos))
             .put("days", JSONArray(m.days + at.get(Calendar.DAY_OF_MONTH))).put("parts", JSONArray(m.parts.toList())).toString()).apply()
     }
 
@@ -84,15 +87,25 @@ object WatchStats {
     /** Newest first, at most a year. */
     fun months(c: Context): List<String> = prefs(c).all.keys.filter { it.length == 6 }.sortedDescending().take(12)
 
+    /** Watch time of the last seven days, oldest first, today last. */
+    fun week(c: Context): List<Pair<Calendar, Long>> {
+        val read = HashMap<String, Month>()
+        return (6 downTo 0).map { back ->
+            val day = Calendar.getInstance().apply { add(Calendar.DAY_OF_YEAR, -back) }
+            day to (read.getOrPut(key(day)) { month(c, key(day)) }.perDay[day.get(Calendar.DAY_OF_MONTH)] ?: 0L)
+        }
+    }
+
     fun month(c: Context, key: String): Month = runCatching {
         val o = JSONObject(prefs(c).getString(key, null)!!)
         fun ints(n: String) = o.getJSONArray(n).let { a -> (0 until a.length()).map { a.getInt(it) }.toSet() }
         val parts = o.getJSONArray("parts")
-        Month(o.getLong("ms"), ints("videos"), ints("days"), LongArray(4) { parts.optLong(it) })
+        Month(o.getLong("ms"), ints("videos"), ints("days"), LongArray(4) { parts.optLong(it) },
+            o.optJSONObject("perDay")?.let { d -> d.keys().asSequence().associate { it.toInt() to d.getLong(it) } }.orEmpty())
     }.getOrElse { Month(0, emptySet(), emptySet(), LongArray(4)) }
 }
 
-/** Me > "My month in films": one card, ready to share as a picture. */
+/** Settings > "My month in films": one card, ready to share as a picture. */
 internal object Recap {
     private const val W = 1080
     private const val H = 1350

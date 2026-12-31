@@ -227,10 +227,14 @@ internal class ContinueCarouselAdapter(
 }
 
 /** Waveform that fills with the song's progress; tap or drag to seek. Bars come from the title so they stay put. */
-internal class Waveform(c: Context) : View(c) {
+internal class Waveform @JvmOverloads constructor(c: Context, a: android.util.AttributeSet? = null) : View(c, a) {
     var progress = 0f
-        set(value) { field = value; invalidate() }
+        set(value) { if (!held) { field = value; invalidate() } }
     var seek: ((Float) -> Unit)? = null
+    /** Called while the finger moves, before [seek]. */
+    var scrub: ((Float) -> Unit)? = null
+    private var held = false
+    init { contentDescription = c.getString(R.string.song_position) }
     private var heights = FloatArray(40) { .5f }
     private val p = Paint(Paint.ANTI_ALIAS_FLAG)
 
@@ -259,9 +263,35 @@ internal class Waveform(c: Context) : View(c) {
         if (e.action == MotionEvent.ACTION_DOWN || e.action == MotionEvent.ACTION_MOVE || e.action == MotionEvent.ACTION_UP) {
             parent?.requestDisallowInterceptTouchEvent(true)
             val f = (e.x / width).coerceIn(0f, 1f)
-            progress = f
-            if (e.action == MotionEvent.ACTION_UP) seek?.invoke(f)
+            held = false; progress = f; held = e.action != MotionEvent.ACTION_UP
+            if (held) scrub?.invoke(f) else seek?.invoke(f)
+        } else if (e.action == MotionEvent.ACTION_CANCEL) {
+            // The page took the finger for scrolling: put the song where it was being dragged.
+            held = false; seek?.invoke(progress)
         }
+        return true
+    }
+
+    /** TalkBack: a slider that moves a twentieth of the song at a time. */
+    override fun onInitializeAccessibilityNodeInfo(info: android.view.accessibility.AccessibilityNodeInfo) {
+        super.onInitializeAccessibilityNodeInfo(info)
+        info.className = "android.widget.SeekBar"
+        info.rangeInfo = android.view.accessibility.AccessibilityNodeInfo.RangeInfo.obtain(
+            android.view.accessibility.AccessibilityNodeInfo.RangeInfo.RANGE_TYPE_PERCENT, 0f, 100f, progress * 100)
+        if (seek != null) {
+            info.addAction(android.view.accessibility.AccessibilityNodeInfo.AccessibilityAction.ACTION_SCROLL_FORWARD)
+            info.addAction(android.view.accessibility.AccessibilityNodeInfo.AccessibilityAction.ACTION_SCROLL_BACKWARD)
+        }
+    }
+
+    override fun performAccessibilityAction(action: Int, args: android.os.Bundle?): Boolean {
+        val step = when (action) {
+            android.view.accessibility.AccessibilityNodeInfo.ACTION_SCROLL_FORWARD -> .05f
+            android.view.accessibility.AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD -> -.05f
+            else -> return super.performAccessibilityAction(action, args)
+        }
+        progress = (progress + step).coerceIn(0f, 1f)
+        seek?.invoke(progress)
         return true
     }
 }

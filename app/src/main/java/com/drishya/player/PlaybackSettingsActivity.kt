@@ -17,7 +17,7 @@ import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.graphics.ColorUtils
 
-/** Me > Playback (design "Playback settings"): how every video plays. */
+/** Settings > Playback (design "Playback settings"): how every video plays. */
 class PlaybackSettingsActivity : AppCompatActivity() {
     private val settings by lazy { getSharedPreferences(Prefs.SETTINGS, MODE_PRIVATE) }
     private lateinit var list: LinearLayout
@@ -57,6 +57,7 @@ class PlaybackSettingsActivity : AppCompatActivity() {
     private fun build() {
         val y = (list.parent as? ScrollView)?.scrollY ?: 0
         list.removeAllViews()
+        shade = 0
         group(R.string.pb_g_open, listOf(
             seg(R.drawable.ic_resume_arrow, R.string.pb_resume, R.string.pb_resume_sub, PlaybackPrefs.RESUME, 0,
                 listOf(R.string.pb_always, R.string.pb_ask, R.string.pb_never)),
@@ -100,30 +101,26 @@ class PlaybackSettingsActivity : AppCompatActivity() {
     // ---------------------------------------------------------------- pieces
 
     private fun group(title: Int, rows: List<View>) {
-        list.addView(TextView(this).apply {
-            text = getString(title).uppercase(); textSize = 12f; typeface = Fonts.body(context, 700); letterSpacing = .08f; setTextColor(muted)
-            setPadding(dp(20), dp(22), dp(20), dp(8))
-        })
+        list.addView(Neo.text(this, getString(title), 19f, ink, 800, 2).apply { setPadding(dp(20), dp(20), dp(20), dp(10)) })
         val card = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             background = Afterlight.shape(context, UiColors.surface(context), 22, line); clipToOutline = true
         }
         rows.forEachIndexed { i, r ->
-            if (i > 0) card.addView(View(this).apply { setBackgroundColor(line) }, LinearLayout.LayoutParams(-1, dp(1)).apply { marginStart = dp(66) })
+            if (i > 0) card.addView(View(this).apply { setBackgroundColor(line) }, LinearLayout.LayoutParams(-1, dp(1)))
             card.addView(r)
         }
         list.addView(card, LinearLayout.LayoutParams(-1, -2).apply { marginStart = dp(16); marginEnd = dp(16) })
     }
 
-    private fun tile(icon: Int) = ImageView(this).apply {
-        setImageResource(icon); imageTintList = ColorStateList.valueOf(accent)
-        setPadding(dp(9), dp(9), dp(9), dp(9))
-        background = Afterlight.shape(context, ColorUtils.setAlphaComponent(accent, 0x24), 12)
-    }
+    /** Each row's icon has its own colour, in the design's order. */
+    private var shade = 0
+    private val shades = intArrayOf(R.color.neon_yellow, R.color.neon_cyan, R.color.neon_violet, R.color.neon_green, R.color.neon_pink, R.color.neon_orange)
+    private fun tile(icon: Int) = Neo.tile(this, icon, Neo.colour(this, shades[shade++ % shades.size]), 9, 12)
 
     private fun head(icon: Int, title: Int, sub: Int, right: View? = null): LinearLayout {
         val row = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL }
-        row.addView(tile(icon), LinearLayout.LayoutParams(dp(38), dp(38)))
+        row.addView(tile(icon), LinearLayout.LayoutParams(dp(40), dp(40)))
         val w = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         w.addView(TextView(this).apply { setText(title); textSize = 15f; typeface = Fonts.body(context, 600); setTextColor(ink) })
         w.addView(TextView(this).apply { setText(sub); textSize = 12f; typeface = Fonts.body(context); setTextColor(muted) },
@@ -160,7 +157,7 @@ class PlaybackSettingsActivity : AppCompatActivity() {
                 setTextColor(if (sel) onAccent else ink)
                 background = if (sel) Afterlight.shape(context, accent, 10) else null
                 isFocusable = true; setOnClickListener { onPick(i) }
-            }, LinearLayout.LayoutParams(0, dp(34), 1f).apply { if (i > 0) marginStart = dp(4) })
+            }, LinearLayout.LayoutParams(0, dp(42), 1f).apply { if (i > 0) marginStart = dp(4) })
         }
         return bar
     }
@@ -169,7 +166,7 @@ class PlaybackSettingsActivity : AppCompatActivity() {
         val col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         col.addView(head(icon, title, sub))
         col.addView(segBar(labels.map { getString(it) }, settings.getInt(key, def)) { i -> settings.edit().putInt(key, i).apply(); build() },
-            LinearLayout.LayoutParams(-1, -2).apply { setMargins(dp(52), dp(12), 0, 0) })
+            LinearLayout.LayoutParams(-1, -2).apply { setMargins(0, dp(12), 0, 0) })
         return box(col)
     }
 
@@ -185,11 +182,11 @@ class PlaybackSettingsActivity : AppCompatActivity() {
             chips.addView(TextView(this).apply {
                 text = l; textSize = 12f; typeface = Fonts.body(context, 600); gravity = Gravity.CENTER
                 setTextColor(if (sel) accent else ink)
-                background = Afterlight.shape(context, if (sel) ColorUtils.setAlphaComponent(accent, 0x29) else Color.TRANSPARENT, 16, if (sel) accent else line)
+                background = Afterlight.shape(context, if (sel) ColorUtils.setAlphaComponent(accent, 0x29) else Color.TRANSPARENT, 14, if (sel) accent else line)
                 isFocusable = true; setOnClickListener { settings.edit().putInt(PlaybackPrefs.SPEED, i).apply(); build() }
-            }, LinearLayout.LayoutParams(0, dp(32), 1f).apply { if (i > 0) marginStart = dp(4) })
+            }, LinearLayout.LayoutParams(0, dp(42), 1f).apply { if (i > 0) marginStart = dp(4) })
         }
-        col.addView(chips, LinearLayout.LayoutParams(-1, -2).apply { setMargins(dp(52), dp(12), 0, 0) })
+        col.addView(chips, LinearLayout.LayoutParams(-1, -2).apply { setMargins(0, dp(12), 0, 0) })
         return box(col)
     }
 
@@ -223,25 +220,25 @@ class PlaybackSettingsActivity : AppCompatActivity() {
             setPadding(dp(10), dp(3), dp(10), dp(3))
             if (boxed) background = Afterlight.shape(context, 0x99000000.toInt(), 6) else setShadowLayer(dp(3).toFloat(), 0f, dp(1).toFloat(), Color.BLACK)
         }, FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL).apply { bottomMargin = dp(10) })
-        col.addView(preview, LinearLayout.LayoutParams(-1, dp(96)).apply { setMargins(dp(52), dp(12), 0, 0) })
+        col.addView(preview, LinearLayout.LayoutParams(-1, dp(120)).apply { setMargins(0, dp(12), 0, 0) })
         val chips = LinearLayout(this)
         val labels = listOf(R.string.pb_small, R.string.pb_medium, R.string.pb_large)
         labels.forEachIndexed { i, l ->
             val sel = size == i
             chips.addView(chip(getString(l), sel) { settings.edit().putInt(PlayerActivity.PREF_SUB_SIZE, i).apply(); build() },
-                LinearLayout.LayoutParams(0, dp(32), 1f).apply { if (i > 0) marginStart = dp(8) })
+                LinearLayout.LayoutParams(0, dp(42), 1f).apply { if (i > 0) marginStart = dp(8) })
         }
         chips.addView(chip(getString(R.string.pb_box), boxed) {
             settings.edit().putInt(PlayerActivity.PREF_SUB_BG, if (boxed) 0 else 1).apply(); build()
-        }, LinearLayout.LayoutParams(0, dp(32), 1f).apply { marginStart = dp(8) })
-        col.addView(chips, LinearLayout.LayoutParams(-1, -2).apply { setMargins(dp(52), dp(10), 0, 0) })
+        }, LinearLayout.LayoutParams(0, dp(42), 1f).apply { marginStart = dp(8) })
+        col.addView(chips, LinearLayout.LayoutParams(-1, -2).apply { setMargins(0, dp(10), 0, 0) })
         return box(col)
     }
 
     private fun chip(label: String, sel: Boolean, act: () -> Unit) = TextView(this).apply {
         text = label; textSize = 12f; typeface = Fonts.body(context, 600); gravity = Gravity.CENTER
         setTextColor(if (sel) accent else ink)
-        background = Afterlight.shape(context, if (sel) ColorUtils.setAlphaComponent(accent, 0x29) else Color.TRANSPARENT, 16, if (sel) accent else line)
+        background = Afterlight.shape(context, if (sel) ColorUtils.setAlphaComponent(accent, 0x29) else Color.TRANSPARENT, 14, if (sel) accent else line)
         isFocusable = true; setOnClickListener { act() }
     }
 

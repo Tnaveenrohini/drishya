@@ -132,7 +132,7 @@
     <string name="reset">Reset</string>
     <string name="done">Done</string>
     <string name="nav_local">Local</string>
-    <string name="nav_me">Me</string>
+    <string name="nav_me">Settings</string>
     <string name="scan_videos">Scan for videos</string>
     <string name="sort_date">By date</string>
     <string name="sort_name">By name</string>
@@ -575,14 +575,14 @@
     <string name="fp_dl_peers">Peers</string>
     <string name="fp_dl_free">Free space</string>
     <string name="fp_dl_open">Open Downloader</string>
-    <string name="fp_dl_open_sub">Torrents · Links</string>
+    <string name="fp_dl_open_sub">Torrents and links</string>
     <string name="fp_dl_hint_link">Paste a video link</string>
     <string name="fp_dl_hint_magnet">Paste a magnet link</string>
     <string name="fp_dl_hint_file">Choose a .torrent file</string>
     <string name="fp_dl_choose_file">Choose file</string>
     <string name="fp_dl_link">Link</string>
     <string name="fp_dl_kind_magnet">Magnet</string>
-    <string name="fp_dl_kind_file">.torrent file</string>
+    <string name="fp_dl_kind_file">File</string>
     <string name="fp_dl_in_progress_title">In progress</string>
     <plurals name="fp_dl_peer_count">
         <item quantity="one">%1$d peer</item>
@@ -653,7 +653,7 @@
     <string name="song_continue_playing">CONTINUE PLAYING</string>
     <string name="cw_removed">Removed from Continue watching</string>
     <string name="fp_dl_empty_title">No downloads yet</string>
-    <string name="fp_dl_empty_sub">Paste a video link or a magnet above. It lands here, ready to watch offline.</string>
+    <string name="fp_dl_empty_sub">What you download shows up here</string>
     <string name="pin_hint_fp">Enter your 4-digit PIN or use fingerprint</string>
     <string name="glass_title">See-through</string>
     <string name="glass_clear">Clear</string>
