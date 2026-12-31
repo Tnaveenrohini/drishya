@@ -38,7 +38,7 @@ class SplashScreenActivity : AppCompatActivity() {
         animateIn()
     }
 
-    /** Opening: icon pops in, wordmark rises, tagline fades, the three bars draw left to right. */
+    /** Opening: icon pops in, wordmark rises, tagline fades, the tricolour draws left to right. */
     private fun animateIn() {
         val ease = android.view.animation.PathInterpolator(0.2f, 0f, 0f, 1f)
         val icon = findViewById<View>(R.id.splash_icon)
