@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Design: Splash artboard. 128dp icon, 40sp wordmark, tricolour, version line. -->
+<!-- Design: Splash artboard. 128dp icon, 40sp wordmark, three neon bars, version line. -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/splash_root" android:layout_width="match_parent"
-    android:layout_height="match_parent" android:background="#0D111C">
+    android:layout_height="match_parent" android:background="#000000">
     <LinearLayout android:id="@+id/splash_content" android:layout_width="wrap_content"
         android:layout_height="wrap_content" android:gravity="center_horizontal"
         android:layout_gravity="center" android:orientation="vertical">
@@ -17,11 +17,11 @@
         <LinearLayout android:id="@+id/splash_bars" android:layout_width="wrap_content"
             android:layout_height="3dp" android:layout_marginTop="18dp" android:orientation="horizontal">
             <View android:id="@+id/splash_bar1" android:layout_width="32dp" android:layout_height="3dp"
-                android:background="@drawable/splash_bar_saffron" />
+                android:background="@drawable/splash_bar_pink" />
             <View android:id="@+id/splash_bar2" android:layout_width="32dp" android:layout_height="3dp"
-                android:layout_marginStart="4dp" android:background="@drawable/splash_bar_white" />
+                android:layout_marginStart="4dp" android:background="@drawable/splash_bar_violet" />
             <View android:id="@+id/splash_bar3" android:layout_width="32dp" android:layout_height="3dp"
-                android:layout_marginStart="4dp" android:background="@drawable/splash_bar_green" />
+                android:layout_marginStart="4dp" android:background="@drawable/splash_bar_cyan" />
         </LinearLayout>
     </LinearLayout>
     <TextView android:id="@+id/splash_version" android:layout_width="wrap_content"

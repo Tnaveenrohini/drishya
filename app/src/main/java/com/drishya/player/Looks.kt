@@ -7,7 +7,7 @@ import java.util.Calendar
 
 /** Launcher icon styles. Classic keeps the old component name, so icons already on home screens keep working. */
 internal enum class IconPack(val key: String, val alias: String, val label: Int, val swatch: Int) {
-    CLASSIC("classic", "com.drishya.player.SplashActivity", R.string.icon_classic, 0xFF141826.toInt()),
+    CLASSIC("classic", "com.drishya.player.SplashActivity", R.string.icon_classic, 0xFF35D6FF.toInt()),
     DARK("dark", "com.drishya.player.IconDark", R.string.icon_dark, 0xFF000000.toInt()),
     GOLD("gold", "com.drishya.player.IconGold", R.string.icon_gold, 0xFFC99A3A.toInt());
 

@@ -20,11 +20,11 @@ class SplashScreenActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_splash)
         findViewById<View>(R.id.splash_root).setOnClickListener { openHome() }
-        // "Filmi" in the app colour, like the header (design)
+        // "Filmi" in the bright app colour: this page is black in every theme.
         findViewById<android.widget.TextView>(R.id.splash_name)?.let { name ->
             val app = getString(R.string.app_name)
             if (app.contains(' ')) name.text = android.text.SpannableString(app).apply {
-                setSpan(android.text.style.ForegroundColorSpan(UiColors.accent(this@SplashScreenActivity)), 0, app.indexOf(' '), 0)
+                setSpan(android.text.style.ForegroundColorSpan(AccentColour.current.swatch), 0, app.indexOf(' '), 0)
             }
         }
 
@@ -38,7 +38,7 @@ class SplashScreenActivity : AppCompatActivity() {
         animateIn()
     }
 
-    /** Opening: icon pops in, wordmark rises, tagline fades, the tricolour draws left to right. */
+    /** Opening: icon pops in, wordmark rises, tagline fades, the three bars draw left to right. */
     private fun animateIn() {
         val ease = android.view.animation.PathInterpolator(0.2f, 0f, 0f, 1f)
         val icon = findViewById<View>(R.id.splash_icon)
@@ -84,7 +84,7 @@ class SplashScreenActivity : AppCompatActivity() {
             root.addView(back, 0, android.widget.FrameLayout.LayoutParams(-1, -1))
             root.addView(View(this).apply {
                 background = android.graphics.drawable.GradientDrawable(android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
-                    intArrayOf(0x590D111C, 0xEB0D111C.toInt()))
+                    intArrayOf(0x59000000, 0xEB000000.toInt()))
             }, 1, android.widget.FrameLayout.LayoutParams(-1, -1))
             if (ValueAnimator.areAnimatorsEnabled()) {
                 back.scaleX = 1.15f; back.scaleY = 1.15f
