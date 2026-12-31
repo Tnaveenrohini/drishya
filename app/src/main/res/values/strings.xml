@@ -21,7 +21,9 @@
     <string name="language_system">Phone default</string>
     <string name="language_english" translatable="false">English</string>
     <string name="language_telugu" translatable="false">తెలుగు</string>
-    <string name="count_videos">%d videos</string>
+    <string name="licences_title">Open-source licences</string>
+    <string name="social_off_title">Not available</string>
+    <string name="social_off_text">Downloading from Instagram, Facebook, X and Threads is turned off in this version. Direct video links (for example .mp4) still work.</string>
     <string name="count_summary">%1$d videos · %2$d folders</string>
 
     <string name="continue_watching">Continue watching</string>
@@ -96,7 +98,10 @@
     <string name="tab_network">Network</string>
     <string name="no_music">No music found on this phone.</string>
     <string name="need_audio_permission">Allow access so Filmi Play can show your music.</string>
-    <string name="count_songs">%d songs</string>
+    <plurals name="pl_songs">
+        <item quantity="one">%d song</item>
+        <item quantity="other">%d songs</item>
+    </plurals>
     <string name="unknown_artist">Unknown artist</string>
 
     <string name="add_server">Add PC / NAS</string>
@@ -127,7 +132,7 @@
     <string name="reset">Reset</string>
     <string name="done">Done</string>
     <string name="nav_local">Local</string>
-    <string name="nav_me">Me</string>
+    <string name="nav_me">Settings</string>
     <string name="scan_videos">Scan for videos</string>
     <string name="sort_date">By date</string>
     <string name="sort_name">By name</string>
@@ -183,8 +188,6 @@
     <string name="previous">Previous</string>
     <string name="next">Next</string>
     <string name="play_pause">Play / Pause</string>
-    <string name="splash_tagline">MADE IN INDIA</string>
-    <string name="splash_version">Version %s</string>
     <string name="music_progress">Track: %1$d / %2$d  ·  Progress: %3$s / %4$s</string>
     <string name="queue">Queue</string>
     <string name="search_songs">Search songs…</string>
@@ -339,7 +342,6 @@
     <string name="tf_empty_title">I\'m hungry. Feed me a magnet!</string>
     <string name="tf_empty_sub">Paste a magnet link or pick a .torrent file</string>
     <string name="tf_empty_yum">Yum! Tap + to feed me</string>
-    <string name="tf_speed">Speed meter</string>
     <string name="tf_sp0">Parked. Engine\'s off</string>
     <string name="tf_sp1">Slow as a snail</string>
     <string name="tf_sp2">Cruising on a bicycle</string>
@@ -355,14 +357,15 @@
     <string name="tf_ready">Ready %1$d</string>
     <string name="tf_st_meta">Sniffing</string>
     <string name="tf_st_check">Checking</string>
-    <string name="tf_st_run">Running</string>
     <string name="tf_st_nap">Napping</string>
     <string name="tf_meta_line">Sniffing around for peers…</string>
-    <string name="tf_nap_line">%1$d%% · Taking a nap…</string>
     <string name="tf_wake">Wake up</string>
     <string name="tf_ready_line">Ready! Grab the popcorn</string>
     <string name="tf_watch">Watch</string>
-    <string name="tf_peers">%1$d friendly peers sharing</string>
+    <plurals name="tf_peers">
+        <item quantity="one">%1$d friendly peer sharing</item>
+        <item quantity="other">%1$d friendly peers sharing</item>
+    </plurals>
     <string name="tf_eta_blink">blink and it\'s done</string>
     <string name="tf_eta_coffee">about one coffee (%1$d min)</string>
     <string name="tf_eta_episode">about one episode (%1$d min)</string>
@@ -570,16 +573,19 @@
     <string name="fp_dl_peers">Peers</string>
     <string name="fp_dl_free">Free space</string>
     <string name="fp_dl_open">Open Downloader</string>
-    <string name="fp_dl_open_sub">Torrents · Links</string>
+    <string name="fp_dl_open_sub">Torrents and links</string>
     <string name="fp_dl_hint_link">Paste a video link</string>
     <string name="fp_dl_hint_magnet">Paste a magnet link</string>
     <string name="fp_dl_hint_file">Choose a .torrent file</string>
     <string name="fp_dl_choose_file">Choose file</string>
     <string name="fp_dl_link">Link</string>
     <string name="fp_dl_kind_magnet">Magnet</string>
-    <string name="fp_dl_kind_file">.torrent file</string>
+    <string name="fp_dl_kind_file">File</string>
     <string name="fp_dl_in_progress_title">In progress</string>
-    <string name="fp_dl_peer_count">%1$d peers</string>
+    <plurals name="fp_dl_peer_count">
+        <item quantity="one">%1$d peer</item>
+        <item quantity="other">%1$d peers</item>
+    </plurals>
     <string name="fp_dl_time_left">%1$s left</string>
     <string name="fp_dl_watch_now">Watch now</string>
     <string name="fp_dl_ready">Ready to watch</string>
@@ -638,14 +644,14 @@
     <string name="compare_audio_b">Audio: B</string>
     <string name="compare_swap">Swap A / B</string>
     <string name="wifi_addr_code">%1$s · code %2$s</string>
-    <string name="menu_shrink_sub">Under 16 MB · 480p · the original stays</string>
+    <string name="menu_shrink_sub">Smaller 480p copy · the original stays</string>
     <string name="menu_private_sub">Hidden behind your PIN</string>
     <string name="cw_remove">Remove from Continue watching</string>
     <string name="song_now_playing">NOW PLAYING</string>
     <string name="song_continue_playing">CONTINUE PLAYING</string>
     <string name="cw_removed">Removed from Continue watching</string>
     <string name="fp_dl_empty_title">No downloads yet</string>
-    <string name="fp_dl_empty_sub">Paste a video link or a magnet above. It lands here, ready to watch offline.</string>
+    <string name="fp_dl_empty_sub">What you download shows up here</string>
     <string name="pin_hint_fp">Enter your 4-digit PIN or use fingerprint</string>
     <string name="glass_title">See-through</string>
     <string name="glass_clear">Clear</string>
@@ -785,6 +791,10 @@
     <string name="greet_night_sub">Something short before sleep?</string>
     <string name="greet_sankranti">Happy Sankranti</string>
     <string name="greet_diwali">Happy Diwali</string>
+    <string name="greet_christmas">Merry Christmas</string>
+    <string name="greet_christmas_sub">Holiday films, all season</string>
+    <string name="greet_new_year">Happy New Year</string>
+    <string name="greet_new_year_sub">A new year of great watching</string>
     <string name="folder_label">FOLDER</string>
     <string name="swipe_playlist">Playlist</string>
     <string name="preview_label">PREVIEW</string>
@@ -798,7 +808,6 @@
     <string name="theme_black_detail">Black background for AMOLED screens; saves battery</string>
     <string name="accent_wallpaper">Wallpaper colours</string>
     <string name="accent_wallpaper_detail">Picked from your phone wallpaper</string>
-    <string name="splash_welcome">Welcome back</string>
     <string name="audio_menu">Save audio only</string>
     <string name="audio_menu_sub">Song or speech as an M4A file in Music</string>
     <string name="audio_title">Saving audio</string>
@@ -827,4 +836,76 @@
     <string name="dlq_best">BEST</string>
     <string name="dlq_note">Highest quality is picked for you. Change it once and the app remembers.</string>
     <string name="dlq_from">from %1$s</string>
+    <string name="pc_line">Popping your film. Lid is missing.</string>
+    <string name="pc_paused">The popcorn is taking a break.</string>
+    <string name="pc_ready">Ready! Grab the popcorn.</string>
+    <string name="pc_background">Keep going in background</string>
+    <string name="dl_wifi_only">Download on Wi-Fi only</string>
+    <string name="dl_wifi_on">Wi-Fi only is on. Link downloads already running are not changed.</string>
+    <string name="dl_wifi_off">Downloads can use mobile data too</string>
+    <string name="dl_wait_wifi">Waiting for Wi-Fi…</string>
+    <string name="state_on">On</string>
+    <string name="state_off">Off</string>
+    <string name="clip_title">Status clip or GIF</string>
+    <string name="clip_sub">Pick a moment and share it</string>
+    <string name="clip_preview">First picture of the clip</string>
+    <string name="clip_start">Where the clip starts</string>
+    <string name="clip_range">%1$s to %2$s</string>
+    <string name="clip_status">Status video</string>
+    <string name="clip_seconds">%1$d s</string>
+    <string name="clip_note_status">Up to 720p with sound. Saved to Movies / Filmi Play.</string>
+    <string name="clip_note_gif">Moving picture without sound. Saved to Pictures / Filmi Play.</string>
+    <string name="clip_make">Make and share</string>
+    <string name="clip_making">Making your clip…</string>
+    <string name="clip_saved">Clip saved</string>
+    <string name="clip_failed">Couldn\'t make the clip</string>
+    <string name="clip_failed_code">Couldn\'t make the clip %1$s</string>
+    <string name="recap_title">My month in films</string>
+    <string name="recap_sub">Your watch time as a card to share</string>
+    <string name="recap_watched">watched this month</string>
+    <string name="recap_morning">Mostly in the morning</string>
+    <string name="recap_afternoon">Mostly in the afternoon</string>
+    <string name="recap_evening">Mostly in the evening</string>
+    <string name="recap_night">Mostly at night</string>
+    <string name="recap_empty">Watch a video for a minute first. Counting has just started.</string>
+    <string name="recap_failed">Couldn\'t save the picture</string>
+    <string name="backup_title">Backup and restore</string>
+    <string name="backup_sub">Playlists, favourites and settings in one file</string>
+    <string name="backup_save">Save a backup</string>
+    <string name="backup_save_sub">Private videos and passwords are left out</string>
+    <string name="backup_restore">Restore from a file</string>
+    <string name="backup_restore_sub">Copy your videos to this phone first</string>
+    <string name="backup_saved">Backup saved</string>
+    <string name="backup_failed">Couldn\'t save the backup</string>
+    <string name="restore_failed">This file is not a Filmi Play backup</string>
+    <string name="restore_done">Restored. Videos matched: %1$d, not on this phone: %2$d</string>
+    <plurals name="recap_videos">
+        <item quantity="one">video</item>
+        <item quantity="other">videos</item>
+    </plurals>
+    <plurals name="recap_days">
+        <item quantity="one">day</item>
+        <item quantity="other">days</item>
+    </plurals>
+    <!-- Torrents page looks -->
+    <string name="tl_title">Torrents page look</string>
+    <string name="tl_popcorn">Popcorn tub</string>
+    <string name="tl_ring">Neon ring</string>
+    <string name="tl_graph">Speed graph</string>
+    <string name="tl_ticket">Cinema ticket</string>
+    <string name="tl_race">Race track</string>
+    <string name="tl_tub_full">of the tub is full</string>
+    <string name="tl_pop_speed">Popping speed</string>
+    <string name="tl_movie_time">Till movie time</string>
+    <string name="tl_speed">Speed</string>
+    <string name="tl_left">Time left</string>
+    <string name="tl_done">Done</string>
+    <string name="tl_flag">To the flag</string>
+    <string name="tl_show">Show in</string>
+    <string name="tl_peers">Peers</string>
+    <string name="tl_watch">Watch now</string>
+    <string name="tl_options">Options</string>
+    <!-- Opening page: the makers line. Names, so the same in every language. -->
+    <string name="splash_from" translatable="false">from</string>
+    <string name="splash_makers" translatable="false">NexWave Studio × Waverise</string>
 </resources>

@@ -29,8 +29,6 @@ import androidx.media3.common.PlaybackParameters
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
-import androidx.media3.ui.DefaultTimeBar
-import androidx.media3.ui.TimeBar
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
@@ -63,7 +61,7 @@ class MusicActivity : AppCompatActivity() {
     private lateinit var pill: TextView
     private lateinit var pos: TextView
     private lateinit var dur: TextView
-    private lateinit var timeBar: DefaultTimeBar
+    private lateinit var wave: Waveform
     private lateinit var playBtn: ImageButton
     private lateinit var favBtn: ImageButton
     private lateinit var eqBars: EqBarsView
@@ -144,7 +142,7 @@ class MusicActivity : AppCompatActivity() {
         pill = findViewById(R.id.m_pill)
         pos = findViewById(R.id.m_pos)
         dur = findViewById(R.id.m_dur)
-        timeBar = findViewById(R.id.m_timebar)
+        wave = findViewById(R.id.m_wave)
         playBtn = findViewById(R.id.m_play)
         shuffleBtn = findViewById(R.id.m_shuffle)
         repeatBtn = findViewById(R.id.m_repeat)
@@ -206,6 +204,7 @@ class MusicActivity : AppCompatActivity() {
             val id = player?.currentMediaItem?.mediaId ?: return@setOnClickListener
             Library.toggleFavourite(this, id)
             updateFav()
+            NeonIcons.play(favBtn)
         }
         // Record meeda swipe: left = next, right = previous, kindaki = close
         val swipe = android.view.GestureDetector(this, object : android.view.GestureDetector.SimpleOnGestureListener() {
@@ -232,6 +231,7 @@ class MusicActivity : AppCompatActivity() {
             if (p.currentPosition > 3000 || !p.hasPreviousMediaItem()) p.seekTo(0) else p.seekToPreviousMediaItem()
         }
         findViewById<View>(R.id.m_next).setOnClickListener { player?.seekToNextMediaItem() }
+        NeonIcons.onTouch(shuffleBtn, findViewById(R.id.m_search), findViewById(R.id.m_more))
         shuffleBtn.setOnClickListener {
             setMode(if (PlayerHolder.playMode == PlayerHolder.MODE_SHUFFLE) PlayerHolder.MODE_ALL else PlayerHolder.MODE_SHUFFLE)
         }
@@ -268,20 +268,14 @@ class MusicActivity : AppCompatActivity() {
             }
         })
         findViewById<View>(R.id.m_more).setOnClickListener { showMore(it) }
-        timeBar.addListener(object : TimeBar.OnScrubListener {
-            override fun onScrubStart(timeBar: TimeBar, position: Long) {
-                scrubbing = true
-            }
-
-            override fun onScrubMove(timeBar: TimeBar, position: Long) {
-                pos.text = formatTime(position)
-            }
-
-            override fun onScrubStop(timeBar: TimeBar, position: Long, canceled: Boolean) {
-                scrubbing = false
-                if (!canceled) player?.seekTo(position)
-            }
-        })
+        wave.scrub = { f ->
+            scrubbing = true
+            player?.duration?.takeIf { it > 0 }?.let { pos.text = formatTime((it * f).toLong()) }
+        }
+        wave.seek = { f ->
+            scrubbing = false
+            player?.let { p -> p.duration.takeIf { it > 0 }?.let { p.seekTo((it * f).toLong()) } }
+        }
 
         attach()
         handleIntent(intent)
@@ -390,7 +384,7 @@ class MusicActivity : AppCompatActivity() {
             q.background = Afterlight.shape(this, if (showQueue) UiColors.accent(this) else UiColors.surface(this), 16,
                 if (showQueue) null else UiColors.line(this))
             val fg = if (showQueue) UiColors.onAccent(this) else UiColors.text(this)
-            q.setTextColor(fg); q.compoundDrawableTintList = android.content.res.ColorStateList.valueOf(fg)
+            q.setTextColor(fg); q.compoundDrawableTintList = android.content.res.ColorStateList.valueOf(if (showQueue) fg else getColor(R.color.neon_yellow))
         }
         listOf(segTrack to (!showQueue && !lyricsOpen), segLyrics to lyricsOpen, segQueue to showQueue)
             .forEach { (view, picked) ->
@@ -420,7 +414,7 @@ class MusicActivity : AppCompatActivity() {
             ?: getString(R.string.unknown_artist)
         if (title.text.toString() != t) title.text = t
         if (artist.text.toString() != a) artist.text = a
-        if (bigTitle.text.toString() != t) bigTitle.text = t
+        if (bigTitle.text.toString() != t) { bigTitle.text = t; wave.shape(t) }
         bigTitle.isSelected = true
         bigArtist.text = a
         updateUpNext(p)
@@ -456,7 +450,7 @@ class MusicActivity : AppCompatActivity() {
     private fun updateFav() {
         val id = player?.currentMediaItem?.mediaId ?: return
         val on = Library.isFavourite(this, id)
-        favBtn.setImageResource(if (on) R.drawable.ic_favorite else R.drawable.ic_favorite_border)
+        favBtn.setImageResource(if (on) R.drawable.neon_fav_on else R.drawable.neon_fav)
     }
 
     // ---------------------------------------------------------------- vinyl spin
@@ -474,6 +468,14 @@ class MusicActivity : AppCompatActivity() {
         bigArt.outlineProvider = if (on) roundOutline else android.view.ViewOutlineProvider.BACKGROUND
         bigArt.invalidateOutline()
         vinylRings.visibility = if (on) View.VISIBLE else View.GONE
+        // The record stands free on a soft glow in the app colour; the square cover keeps its frame.
+        if (on) bigArt.background = null else bigArt.setBackgroundResource(R.drawable.afterlight_art)
+        val glow = UiColors.accent(this)
+        coverBox.background = if (!on) null else android.graphics.drawable.GradientDrawable().apply {
+            gradientType = android.graphics.drawable.GradientDrawable.RADIAL_GRADIENT
+            gradientRadius = dp(184).toFloat()
+            colors = intArrayOf(androidx.core.graphics.ColorUtils.setAlphaComponent(glow, 0x50), androidx.core.graphics.ColorUtils.setAlphaComponent(glow, 0))
+        }
         vinylHole.visibility = if (on && !noArt) View.VISIBLE else View.GONE
         if (!on) {
             spin?.cancel()
@@ -553,7 +555,7 @@ class MusicActivity : AppCompatActivity() {
         val on = UiColors.accent(this@MusicActivity)
         val off = UiColors.muted(this@MusicActivity)
         shuffleBtn.imageTintList = android.content.res.ColorStateList.valueOf(
-            if (mode == PlayerHolder.MODE_SHUFFLE) on else off
+            if (mode == PlayerHolder.MODE_SHUFFLE) getColor(R.color.neon_orange) else off
         )
         repeatBtn.setImageResource(if (mode == PlayerHolder.MODE_ONE) R.drawable.ic_repeat_one else R.drawable.ic_repeat)
         repeatBtn.imageTintList = android.content.res.ColorStateList.valueOf(
@@ -572,14 +574,12 @@ class MusicActivity : AppCompatActivity() {
         val d = p.duration
         val position = p.currentPosition
         if (d != C.TIME_UNSET && d > 0) {
-            timeBar.setDuration(d)
             dur.text = formatTime(d)
         }
         if (!scrubbing) {
-            timeBar.setPosition(position)
+            wave.progress = if (d != C.TIME_UNSET && d > 0) position.toFloat() / d else 0f
             pos.text = formatTime(position)
         }
-        timeBar.setBufferedPosition(p.bufferedPosition)
 
         // Track: 1 / 2 · Progress: 0:22 / 3:11 (queue motham)
         val count = p.mediaItemCount

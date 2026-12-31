@@ -70,6 +70,8 @@ class MainActivity : AppCompatActivity() {
     private lateinit var miniSub: TextView
     private lateinit var selectBar: View
     private lateinit var bottomNav: BottomNavigationView
+    private var typing = false // the keyboard is open: the tabs step aside
+    private var kidsShown = false
 
     private var rawVideos: List<Video> = emptyList()   // anni (private tho kalipi)
     private var allVideos: List<Video> = emptyList()   // private kakunda
@@ -80,6 +82,8 @@ class MainActivity : AppCompatActivity() {
     private var tab = 0
     private var openFolder: String? = null
     private var openPlaylist: String? = null
+    /** The open "How much time do you have?" page, or -1. */
+    private var timePick = -1
     private var query = ""
 
     // music sub-tabs: 0 Songs, 1 Albums, 2 Artists
@@ -126,6 +130,37 @@ class MainActivity : AppCompatActivity() {
         registerForActivityResult(ActivityResultContracts.GetContent()) { uri ->
             if (uri != null) importWallpaper(uri)
         }
+
+    private val backupLauncher =
+        registerForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
+            if (uri != null) Thread {
+                val ok = Backup.save(applicationContext, uri)
+                runOnUiThread { if (!isDestroyed) toast(getString(if (ok) R.string.backup_saved else R.string.backup_failed)) }
+            }.start()
+        }
+
+    private val restoreLauncher =
+        registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+            if (uri != null) Thread {
+                val r = Backup.restore(applicationContext, uri)
+                runOnUiThread {
+                    if (isDestroyed) return@runOnUiThread
+                    if (r == null) { toast(getString(R.string.restore_failed)); return@runOnUiThread }
+                    android.widget.Toast.makeText(this, getString(R.string.restore_done, r.found, r.missing), android.widget.Toast.LENGTH_LONG).show()
+                    recreate()
+                }
+            }.start()
+        }
+
+    private fun backupMenu() = Afterlight.menu(this, getString(R.string.backup_title), listOf(
+        Afterlight.Option(getString(R.string.backup_save), getString(R.string.backup_save_sub), icon = R.drawable.ic_file_add),
+        Afterlight.Option(getString(R.string.backup_restore), getString(R.string.backup_restore_sub), icon = R.drawable.ic_refresh),
+    )) { which ->
+        runCatching {
+            if (which == 0) backupLauncher.launch("filmi-play-backup-" + java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US).format(java.util.Date()) + ".json")
+            else restoreLauncher.launch(arrayOf("application/json", "application/octet-stream", "text/plain"))
+        }.onFailure { toast(getString(if (which == 0) R.string.backup_failed else R.string.restore_failed)) }
+    }
 
     private val permLauncher =
         registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
@@ -210,9 +245,7 @@ class MainActivity : AppCompatActivity() {
 
     /** WhatsApp cleaner: old forwarded videos (30+ days); watched ones come ticked. */
     private fun openCleaner() {
-        val cutoff = System.currentTimeMillis() / 1000 - 30L * 86400
-        val list = allVideos.filter { it.folder.contains("whatsapp", true) && it.dateAdded in 1 until cutoff }
-            .sortedByDescending { it.sizeBytes }
+        val list = oldWhatsApp()
         if (list.isEmpty()) {
             MaterialAlertDialogBuilder(this)
                 .setTitle(R.string.cleaner_title)
@@ -269,7 +302,7 @@ class MainActivity : AppCompatActivity() {
                 append("\n" + getString(R.string.cleaner_freed))
             }
             dialog?.getButton(android.content.DialogInterface.BUTTON_POSITIVE)?.let { b ->
-                b.text = getString(R.string.cleaner_move, sel.size, size)
+                b.text = if (Build.VERSION.SDK_INT >= 30) getString(R.string.cleaner_move, sel.size, size) else getString(R.string.delete)
                 b.isEnabled = sel.isNotEmpty()
             }
         }
@@ -319,7 +352,7 @@ class MainActivity : AppCompatActivity() {
         dialog = MaterialAlertDialogBuilder(this)
             .setTitle(R.string.cleaner_title)
             .setView(scroll)
-            .setPositiveButton(R.string.cleaner_move_short) { _, _ ->
+            .setPositiveButton(if (Build.VERSION.SDK_INT >= 30) R.string.cleaner_move_short else R.string.delete) { _, _ ->
                 val sel = list.filterIndexed { i, _ -> checked[i] }
                 if (sel.isNotEmpty()) askDelete(sel)
             }
@@ -350,6 +383,8 @@ class MainActivity : AppCompatActivity() {
             )
             val ime = insets.getInsets(androidx.core.view.WindowInsetsCompat.Type.ime())
             // Home hero unnappudu top padding ledu — poster screen paiki velthundi
+            typing = ime.bottom > bars.bottom
+            findViewById<View>(R.id.nav_dock).visibility = if (kidsShown || typing) View.GONE else View.VISIBLE
             v.setPadding(bars.left, if (heroTop) 0 else bars.top, bars.right, maxOf(bars.bottom, ime.bottom))
             if (bars.top != statusTop) {
                 statusTop = bars.top
@@ -368,6 +403,8 @@ class MainActivity : AppCompatActivity() {
         btnMenu = findViewById(R.id.btn_menu)
         searchBox = findViewById(R.id.search_box)
         bigTitle = findViewById(R.id.big_title)
+        paintWordmark() // the page opens with the name in place while the videos load
+        headerAppIcon.visibility = View.VISIBLE
         if (savedInstanceState == null && intent.getBooleanExtra("afterlight_intro", false)) {
             bigTitle.alpha = .32f
             bigTitle.translationY = dockDp(13).toFloat()
@@ -431,6 +468,7 @@ class MainActivity : AppCompatActivity() {
             }
         }
         btnSelect.setOnClickListener { startSelecting(null) }
+        NeonIcons.onTouch(btnSearch, btnSelect, btnMenu, findViewById(R.id.sel_delete))
         btnSearch.setOnClickListener { toggleSearch() }
         findViewById<View>(R.id.search_back).setOnClickListener { goBack() }
         findViewById<View>(R.id.sel_cancel).setOnClickListener { stopSelecting() }
@@ -456,6 +494,7 @@ class MainActivity : AppCompatActivity() {
             override fun onTabSelected(t: TabLayout.Tab) {
                 if (tabsRebuilding) return
                 foldersOpen = false
+                timePick = -1
                 closeSearch()
                 if (tabsMusic == true) {
                     musicTab = t.position
@@ -503,6 +542,7 @@ class MainActivity : AppCompatActivity() {
             foldersOpen = false
             openFolder = null
             openPlaylist = null
+            timePick = -1
             openServer = null
             smbEntries = null
             nasOpen = false
@@ -569,6 +609,17 @@ class MainActivity : AppCompatActivity() {
         }.start()
     }
 
+    /** "Filmi" in the app colour, "Play" in the text colour. */
+    private fun paintWordmark() {
+        val appName = getString(R.string.app_name)
+        bigTitle.textSize = 28f
+        bigTitle.typeface = Fonts.heading(this)
+        bigTitle.letterSpacing = -.03f
+        bigTitle.text = if (!appName.contains(' ')) appName else android.text.SpannableString(appName).apply {
+            setSpan(android.text.style.ForegroundColorSpan(UiColors.accent(this@MainActivity)), 0, appName.indexOf(' '), 0)
+        }
+    }
+
     private fun openDebugScreen() {
         if (applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE == 0) return
         val screen = intent.getStringExtra("debug_screen") ?: return
@@ -593,6 +644,21 @@ class MainActivity : AppCompatActivity() {
                 screen == "nas" -> openNas()
                 screen == "playback" -> PlaybackSettingsActivity.open(this)
                 screen == "newpl" -> askPlaylistName(allVideos.take(2).map { it.uri.toString() }) {}
+                screen == "clip" -> allVideos.firstOrNull()?.let { ClipMaker.open(this, it) }
+                screen == "shrink" -> allVideos.firstOrNull()?.let { WhatsAppShrink.start(this, it) }
+                screen == "audio" -> allVideos.firstOrNull()?.let { SaveAudio.start(this, it) }
+                screen == "recap" -> {
+                    if (WatchStats.months(this).isEmpty()) for (d in 1..9) allVideos.forEach { v ->
+                        WatchStats.add(this, v.uri.toString(), 38 * 60_000L, java.util.Calendar.getInstance().apply { set(java.util.Calendar.DAY_OF_MONTH, d); set(java.util.Calendar.HOUR_OF_DAY, 21) })
+                    }
+                    Recap.open(this)
+                }
+                screen == "backup" -> Thread {
+                    val f = java.io.File(filesDir, "debug-backup.json")
+                    val ok = Backup.save(this, Uri.fromFile(f))
+                    val r = Backup.restore(this, Uri.fromFile(f))
+                    android.util.Log.i("NexBackup", "saved=$ok found=${r?.found} missing=${r?.missing} bytes=${f.length()}")
+                }.start()
                 screen == "vmenu" -> allVideos.firstOrNull()?.let { videoMenu(it) }
                 screen == "hmenu" -> showHomeMenu(btnMenu)
                 screen == "widgets" -> previewWidgets()
@@ -612,12 +678,12 @@ class MainActivity : AppCompatActivity() {
 
     // ------------------------------------------------------------ Bottom bar: floating glass pill
 
-    private class DockItem(val id: Int, val icon: Int, val label: Int)
+    private class DockItem(val id: Int, val icon: Int, val label: Int, val color: Int)
 
     private val dockCells = ArrayList<LinearLayout>()
+    private val dockColors = HashMap<Int, Int>()
     private val dockIndicator = DockIndicator()
     private var lastDockSelection = View.NO_ID
-    private var dockIconMotion: android.animation.ObjectAnimator? = null
 
     private fun dockDp(v: Int) = (v * resources.displayMetrics.density + .5f).toInt()
 
@@ -633,9 +699,9 @@ class MainActivity : AppCompatActivity() {
         val context = dock.context
         val surface = UiColors.surface(context)
         val stroke = androidx.core.graphics.ColorUtils.setAlphaComponent(UiColors.line(context), 228)
-        // Floating see-through bar: the list scrolls under it; the active tab gets a soft pill behind its icon.
+        // Floating bar: the list scrolls under it, and it is solid so the names on it stay readable.
         val glass = android.graphics.drawable.GradientDrawable().apply {
-            setColor(androidx.core.graphics.ColorUtils.setAlphaComponent(surface, 214))
+            setColor(androidx.core.graphics.ColorUtils.setAlphaComponent(surface, 255))
             cornerRadius = dockDp(26).toFloat()
             setStroke(dockDp(1).coerceAtLeast(1), androidx.core.graphics.ColorUtils.setAlphaComponent(UiColors.line(context), 150))
         }
@@ -651,12 +717,13 @@ class MainActivity : AppCompatActivity() {
             androidx.core.graphics.ColorUtils.setAlphaComponent(UiColors.text(context), 36)
         )
         val items = listOf(
-            DockItem(R.id.nav_local, R.drawable.ic_library, R.string.title_videos),
-            DockItem(R.id.nav_music, R.drawable.ic_music, R.string.tab_music),
-            DockItem(R.id.nav_network, R.drawable.ic_download, R.string.chip_downloads),
-            DockItem(R.id.nav_me, R.drawable.ic_person, R.string.nav_me),
+            DockItem(R.id.nav_local, R.drawable.neon_videos, R.string.title_videos, R.color.neon_pink),
+            DockItem(R.id.nav_music, R.drawable.neon_music, R.string.tab_music, R.color.neon_violet),
+            DockItem(R.id.nav_network, R.drawable.neon_downloads, R.string.chip_downloads, R.color.neon_cyan),
+            DockItem(R.id.nav_me, R.drawable.neon_tune, R.string.nav_me, R.color.neon_yellow),
         )
         items.forEach { item ->
+            dockColors[item.id] = androidx.core.content.ContextCompat.getColor(context, item.color)
             val cell = LinearLayout(context).apply {
                 orientation = LinearLayout.VERTICAL
                 gravity = android.view.Gravity.CENTER
@@ -668,14 +735,14 @@ class MainActivity : AppCompatActivity() {
                 )
                 setOnClickListener {
                     if (bottomNav.selectedItemId != item.id) bottomNav.selectedItemId = item.id
-                    else animateDockIcon(getChildAt(0) as ImageView)
+                    else NeonIcons.play(getChildAt(0))
                 }
             }
             val icon = ImageView(context).apply {
                 setImageResource(item.icon)
                 importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
             }
-            cell.addView(icon, LinearLayout.LayoutParams(dockDp(22), dockDp(22)))
+            cell.addView(icon, LinearLayout.LayoutParams(dockDp(24), dockDp(24)))
             val label = TextView(context).apply {
                 text = getString(item.label)
                 gravity = android.view.Gravity.CENTER
@@ -710,31 +777,18 @@ class MainActivity : AppCompatActivity() {
         updateDock(bottomNav.selectedItemId, animate = false)
     }
 
-    private fun dockAccent() = DockAccent.read(settings.getString(DockAccent.PREF, null))
+    private fun nVideos(n: Int) = resources.getQuantityString(R.plurals.pl_videos, n, n)
+    private fun nSongs(n: Int) = resources.getQuantityString(R.plurals.pl_songs, n, n)
 
-    private fun animateDockIcon(icon: ImageView) {
-        if (!android.animation.ValueAnimator.areAnimatorsEnabled()) return
-        dockIconMotion?.cancel()
-        dockCells.forEach {
-            it.getChildAt(0).apply { scaleX = 1f; scaleY = 1f; translationY = 0f }
-        }
-        fun values(property: String, vararg stops: Float) =
-            android.animation.PropertyValuesHolder.ofFloat(property, *stops)
-        dockIconMotion = android.animation.ObjectAnimator.ofPropertyValuesHolder(
-            icon, values("scaleX", 1f, 1.15f, 1f), values("scaleY", 1f, 1.15f, 1f),
-            values("translationY", 0f, -dockDp(2).toFloat(), 0f),
-        ).apply {
-            duration = 260L
-            start()
-        }
-    }
+    private fun dockAccent() = DockAccent.read(settings.getString(DockAccent.PREF, null))
 
     private fun updateDock(selected: Int, animate: Boolean = true) {
         val context = findViewById<View>(R.id.nav_dock).context
-        val accent = dockAccent().color(this)   // the activity's theme carries the app colour
+        val chosen = dockAccent() // a colour picked in Settings wins; otherwise each tab has its own
         val muted = UiColors.muted(context)
-        val highlighted = androidx.core.graphics.ColorUtils.setAlphaComponent(accent, 0x29)
         dockCells.forEach { cell ->
+            val accent = dockColors[cell.tag as Int]?.takeIf { chosen == DockAccent.THEME } ?: chosen.color(this)
+            val highlighted = androidx.core.graphics.ColorUtils.setAlphaComponent(accent, 0x29)
             val active = cell.tag == selected
             cell.isSelected = active
             if (active && cell.width > 0 && cell.height > 0) {
@@ -747,7 +801,7 @@ class MainActivity : AppCompatActivity() {
                     highlighted, dockDp(15).toFloat(),
                     animate && moved,
                 )
-                if (animate && moved) animateDockIcon(cell.getChildAt(0) as ImageView)
+                if (animate && moved) NeonIcons.play(cell.getChildAt(0))
             }
             (cell.getChildAt(0) as ImageView).imageTintList =
                 android.content.res.ColorStateList.valueOf(if (active) accent else muted)
@@ -1112,6 +1166,11 @@ class MainActivity : AppCompatActivity() {
             render()
             return
         }
+        if (timePick >= 0) {
+            timePick = -1
+            render()
+            return
+        }
         if (openFolder != null && foldersOpen) {
             openFolder = null
             render()
@@ -1265,7 +1324,7 @@ class MainActivity : AppCompatActivity() {
     private fun renderNow() {
         val server = openServer
         val inside = openFolder != null || openPlaylist != null || server != null ||
-            openAlbum != null || openArtist != null || privateOpen || (nasOpen && section == Section.NETWORK)
+            timePick >= 0 || openAlbum != null || openArtist != null || privateOpen || (nasOpen && section == Section.NETWORK)
         backCallback.isEnabled = inside || foldersOpen || tab != 0 || selecting || searchActive || query.isNotBlank()
 
         setHeroTop(false)
@@ -1273,22 +1332,23 @@ class MainActivity : AppCompatActivity() {
         subTitle.visibility = View.VISIBLE
         selHeader.visibility = if (selecting) View.VISIBLE else View.GONE
         selectBar.visibility = if (selecting) View.VISIBLE else View.GONE
-        btnBack.visibility = if (inside) View.VISIBLE else View.GONE
         val local = section == Section.LOCAL
-        btnSelect.visibility = if ((local && (tab == 1 || tab == 3 || inside)) || privateOpen) View.VISIBLE else View.GONE
+        // All videos and Recently watched are pages of their own: back arrow, name, no chips.
+        val listPage = local && !inside && !foldersOpen && !KidsMode.on(this) && (tab == 1 || tab == 3)
+        btnBack.visibility = if (inside || listPage) View.VISIBLE else View.GONE
+        btnSelect.visibility = if ((local && timePick < 0 && (tab == 1 || tab == 3 || inside)) || privateOpen) View.VISIBLE else View.GONE
         btnMenu.visibility = if (local || section == Section.MUSIC) View.VISIBLE else View.GONE
         val music = section == Section.MUSIC
         val localVideoHeader = local && !inside && !selecting
         val commandHome = localVideoHeader && tab == 0
-        val canSearch = (local || music) && !selecting
-        val allVideoSearch = local && !inside && !selecting && tab == 1
-        val showSearch = canSearch && (allVideoSearch || searchActive)
+        val canSearch = (local || music) && !selecting && timePick < 0
+        val showSearch = canSearch && searchActive
         searchBox.visibility = if (showSearch) View.VISIBLE else View.GONE
         findViewById<View>(R.id.search_row).visibility = searchBox.visibility
         // A search started from the header takes the header's place: back arrow + field (design)
         if (searchActive && showSearch) header.visibility = View.GONE
         findViewById<View>(R.id.search_back).visibility = if (searchActive) View.VISIBLE else View.GONE
-        btnSearch.visibility = if (canSearch && !allVideoSearch) View.VISIBLE else View.GONE
+        btnSearch.visibility = if (canSearch) View.VISIBLE else View.GONE
         // Playlist page (design): just back and ⋮ — no search or pencil over the cover
         if (openPlaylist != null && !selecting && !searchActive) {
             btnSearch.visibility = View.GONE
@@ -1304,7 +1364,7 @@ class MainActivity : AppCompatActivity() {
             }
         }
         val searching = searchActive || query.isNotBlank()
-        tabs.visibility = if ((local || music) && !inside && !selecting && !searching) View.VISIBLE else View.GONE
+        tabs.visibility = if ((local || music) && !inside && !listPage && !selecting && !searching) View.VISIBLE else View.GONE
         if (selecting) selCount.text = getString(R.string.selected_count, selected.size)
 
         bigTitle.text = when {
@@ -1314,29 +1374,25 @@ class MainActivity : AppCompatActivity() {
             openAlbum != null -> openAlbum
             openArtist != null -> openArtist
             privateOpen -> getString(R.string.private_folder)
+            timePick >= 0 -> TimePick.label(this, timePick)
+            listPage -> getString(if (tab == 1) R.string.all_videos else R.string.tab_recent)
             section == Section.MUSIC -> getString(R.string.tab_music)
             section == Section.NETWORK && inside -> getString(R.string.tab_network)
             section == Section.NETWORK -> getString(R.string.app_name)
             section == Section.ME -> getString(R.string.app_name)
             else -> getString(R.string.app_name)
         }
-        val wordmark = !inside && !selecting && !music
+        val wordmark = !inside && !listPage && !selecting && !music
         bigTitle.textSize = if (wordmark) 28f else 24f
         bigTitle.typeface = Fonts.heading(this)
         bigTitle.letterSpacing = if (wordmark) -.03f else -.02f
-        val appName = getString(R.string.app_name)
-        if (wordmark && bigTitle.text.toString() == appName && appName.contains(' ')) {
-            // "Filmi" in the app colour, "Play" in the text colour
-            val first = appName.substringBefore(' ')
-            bigTitle.text = android.text.SpannableString(appName).apply {
-                setSpan(android.text.style.ForegroundColorSpan(UiColors.accent(this@MainActivity)), 0, first.length, 0)
-            }
-        }
+        if (wordmark && bigTitle.text.toString() == getString(R.string.app_name)) paintWordmark()
         // The Filmi Play icon sits beside the wordmark on every top-level page.
         headerAppIcon.visibility = if (wordmark) View.VISIBLE else View.GONE
         // Kids mode: no bottom bar, no select / delete; the menu button becomes "exit" (PIN)
         val kids = KidsMode.on(this)
-        findViewById<View>(R.id.nav_dock).visibility = if (kids) View.GONE else View.VISIBLE
+        kidsShown = kids
+        findViewById<View>(R.id.nav_dock).visibility = if (kids || typing) View.GONE else View.VISIBLE
         if (kids) {
             btnSelect.visibility = View.GONE
             btnMenu.visibility = View.GONE
@@ -1348,8 +1404,15 @@ class MainActivity : AppCompatActivity() {
                 bigTitle.text = getString(R.string.kids_short)
                 headerAppIcon.visibility = View.VISIBLE
             }
-        } else {
-            btnMenu.setImageResource(R.drawable.ic_more)
+        }
+        // Downloads and Settings carry their own big title, so the bar above them goes.
+        val ownTitle = !kids && ((section == Section.NETWORK && !inside) || (section == Section.ME && !privateOpen))
+        if (ownTitle) header.visibility = View.GONE
+        // On a page with a back arrow the count sits right under the page's name.
+        (subTitle.layoutParams as LinearLayout.LayoutParams).let {
+            val under = listPage || timePick >= 0
+            it.marginStart = dockDp(if (under) 66 else 20); it.topMargin = dockDp(if (under) -10 else 6)
+            subTitle.layoutParams = it
         }
         kidsExitPill().visibility = if (kids) View.VISIBLE else View.GONE
 
@@ -1396,6 +1459,7 @@ class MainActivity : AppCompatActivity() {
         val folder = openFolder
         val playlist = openPlaylist
         when {
+            timePick >= 0 -> showTimePage()
             folder != null -> showVideos(sorted(allVideos.filter { it.folder == folder }), q)
             playlist != null -> {
                 val vids = Library.videosOf(this, playlist, allVideos)
@@ -1486,6 +1550,9 @@ class MainActivity : AppCompatActivity() {
         hideEmpty()
         val parts = ArrayList<RecyclerView.Adapter<out RecyclerView.ViewHolder>>()
         if (videoFilters.isDefault) parts += GreetingAdapter(Festival.today(this))
+        if (videoFilters.isDefault && allVideos.any { it.durationMs > 0 }) {
+            parts += TimePick.home(allVideos, settings.getInt("time_pick", 1).coerceIn(TimePick.CHOICES.indices)) { openTimePage(it) }
+        }
         val ongoingVideo = PlayerHolder.miniVideo && (PlayerHolder.peek()?.mediaItemCount ?: 0) > 0
         val resumes = if (ongoingVideo || !videoFilters.isDefault) emptyList() else homeResumes()
         if (resumes.isNotEmpty()) {
@@ -1509,23 +1576,43 @@ class MainActivity : AppCompatActivity() {
         if (music != null && videoFilters.isDefault) {
             parts += SongRecordAdapter(music) { startActivity(Intent(this, MusicActivity::class.java)) }
         }
-        // Filters live on the All videos page; Home keeps to the design's four blocks.
+        if (videoFilters.isDefault) {
+            parts += LiveDownloadAdapter({ bottomNav.selectedItemId = R.id.nav_network }) { watchTorrent(it) }
+            parts += quickButtons(listOf(
+                Triple(R.drawable.neon_shuffle, R.string.hq_surprise, R.color.neon_orange),
+                Triple(R.drawable.ic_status, R.string.hq_status, R.color.neon_green),
+                Triple(R.drawable.ic_lock, R.string.hq_private, R.color.neon_pink),
+                Triple(R.drawable.ic_computer, R.string.hq_pc, R.color.neon_violet),
+            )) { i ->
+                when (i) {
+                    0 -> surprise(allVideos)
+                    1 -> pickStatusVideo()
+                    2 -> unlockPrivate()
+                    else -> openNas()
+                }
+            }
+        }
+        // Filters live on the All videos page.
         if (!videoFilters.isDefault) parts += videoFilterBar()
         val newest = allVideos.sortedByDescending { it.dateAdded }
         if (videoFilters.isDefault) {
             parts += ShelfAdapter(
                 getString(R.string.recently_added), newest.take(12), resumePrefs, portrait = false,
-                isNew = { isNew(it) }, onSeeAll = { openLocalTab(1) },
+                isNew = { isFresh(it) }, onSeeAll = { openLocalTab(1) },
                 onClick = { i -> openPlayer(newest.take(12), i) },
                 onLongClick = { i -> videoMenu(newest[i]) },
             )
+            val week = WatchStats.week(this)
+            if (week.sumOf { it.second } >= 60_000L) parts += weekCard(week) { Recap.open(this) }
+            val old = oldWhatsApp()
+            if (old.isNotEmpty()) parts += cleanCard(old.size, old.sumOf { it.sizeBytes }) { openCleaner() }
         }
         val listed = if (videoFilters.isDefault) sorted(allVideos) else filterVideos(newest, "", videoFilters)
         val shown = listed.take(HOME_LIST_LIMIT)
         val more = listed.size > shown.size
         parts += SectionAdapter(
             getString(if (videoFilters.isDefault) R.string.all_videos else R.string.command_suggestions),
-            if (more) getString(R.string.see_all) else getString(R.string.count_videos, listed.size),
+            if (more) getString(R.string.see_all) else nVideos(listed.size),
             mutedAction = !more,
         ) { openLocalTab(1) }
         if (shown.isEmpty()) {
@@ -1533,7 +1620,7 @@ class MainActivity : AppCompatActivity() {
         } else {
             parts += VideoRowAdapter(
                 shown, resumePrefs,
-                isNew = { isNew(it) },
+                isNew = { isFresh(it) },
                 selected = selected,
                 selecting = { false },
                 onClick = { i -> openPlayer(listed, i) },
@@ -1544,6 +1631,67 @@ class MainActivity : AppCompatActivity() {
         shownVideos = shown
         recycler.adapter = androidx.recyclerview.widget.ConcatAdapter(parts)
         subTitle.visibility = View.GONE
+    }
+
+    private fun openTimePage(i: Int) {
+        settings.edit().putInt("time_pick", i).apply()
+        timePick = i
+        render()
+    }
+
+    /** Videos that fit the time picked on Home: the longest first, big, then the rest. */
+    private fun showTimePage() {
+        hideEmpty()
+        val at = timePick
+        val fit = TimePick.fits(allVideos, at)
+        shownVideos = fit
+        subTitle.text = resources.getQuantityString(R.plurals.ht_fit, fit.size, fit.size)
+        val parts = ArrayList<RecyclerView.Adapter<out RecyclerView.ViewHolder>>()
+        parts += TimePick.chips(at) { openTimePage(it) }
+        if (fit.isEmpty()) {
+            parts += SectionTitleAdapter(getString(R.string.ht_none))
+        } else {
+            val best = fit.firstOrNull { isNew(it) } ?: fit.first()
+            val rest = fit - best
+            parts += TimePick.best(best) { from -> openPlayerFrom(listOf(best), 0, from) }
+            val minutes = TimePick.CHOICES[at]
+            parts += TimePick.buttons(
+                if (minutes == 0) null else Triple(R.drawable.ic_play, getString(R.string.ht_fill, minutes)) {
+                    openPlayer(TimePick.fill(fit, at) { !isNew(it) }, 0)
+                },
+                Triple(R.drawable.neon_shuffle, getString(R.string.hq_surprise)) { surprise(fit) })
+            if (rest.isNotEmpty()) {
+                parts += SectionAdapter(getString(R.string.ht_too), rest.size.toString(), mutedAction = true) {}
+                parts += VideoRowAdapter(rest, resumePrefs, isNew = { isFresh(it) }, selected = selected, selecting = { false },
+                    onClick = { i -> openPlayer(rest, i) }, onLongClick = { i -> videoMenu(rest[i]) }, onMore = { i -> videoMenu(rest[i]) })
+            }
+        }
+        recycler.adapter = androidx.recyclerview.widget.ConcatAdapter(parts)
+    }
+
+    /** Any video, one not watched yet if there is one. */
+    private fun surprise(from: List<Video>) {
+        val v = from.filter { isNew(it) }.randomOrNull() ?: from.randomOrNull() ?: return
+        openPlayer(listOf(v), 0)
+    }
+
+    private fun pickStatusVideo() {
+        val list = allVideos.sortedByDescending { it.dateAdded }.take(40)
+        Afterlight.menu(this, getString(R.string.hq_status), list.map {
+            Afterlight.Option(it.title, listOf(formatTime(it.durationMs), it.folder).joinToString(" · "), icon = R.drawable.ic_film)
+        }, subtitle = getString(R.string.hq_pick)) { i -> ClipMaker.open(this, list[i]) }
+    }
+
+    private fun watchTorrent(hash: String) {
+        startActivity(Intent(this, DownloaderActivity::class.java)
+            .putExtra(DownloaderActivity.EXTRA_TAB, DownloaderActivity.TAB_TORRENT)
+            .putExtra(TorrentEngine.EXTRA_PLAY_HASH, hash).setAction("play_$hash"))
+    }
+
+    /** WhatsApp videos that came more than 30 days ago, biggest first. */
+    private fun oldWhatsApp(): List<Video> {
+        val cutoff = System.currentTimeMillis() / 1000 - 30L * 86400
+        return allVideos.filter { it.folder.contains("whatsapp", true) && it.dateAdded in 1 until cutoff }.sortedByDescending { it.sizeBytes }
     }
 
     /** Home hero full screen on/off: root top padding + list top gap. */
@@ -1601,6 +1749,9 @@ class MainActivity : AppCompatActivity() {
         return Library.lastPlayed(this, key) == 0L && resumePrefs.getLong(key, 0L) == 0L
     }
 
+    /** Marked NEW in lists: not opened yet and added in the last 30 days. */
+    private fun isFresh(v: Video) = isNew(v) && v.dateAdded > System.currentTimeMillis() / 1000 - 30L * 86400
+
     private fun videoFilterBar() = VideoFilterBarAdapter(videoFilters) { chip ->
         videoFilters = videoFilters.toggle(chip)
         render()
@@ -1622,23 +1773,24 @@ class MainActivity : AppCompatActivity() {
         val list = filterVideos(source, q, if (applyFilters) videoFilters else VideoSearchFilters())
         shownVideos = list
         if (list.isEmpty() && !exposeFilters && q.isNotEmpty()) {
-            subTitle.text = getString(R.string.count_videos, 0)
+            subTitle.text = nVideos(0)
             showEmpty(getString(R.string.command_no_matches), showButton = false)
             return
         }
         hideEmpty()
-        subTitle.text = getString(R.string.count_videos, list.size)
-        val rows = VideoRowAdapter(
-            list, resumePrefs,
-            isNew = { isNew(it) },
+        subTitle.text = nVideos(list.size)
+        fun sectionRows(some: List<Video>) = VideoRowAdapter(
+            some, resumePrefs,
+            isNew = { isFresh(it) },
             selected = selected,
             selecting = { selecting },
-            onClick = { i ->
-                if (selecting) toggleSelected(list[i]) else openPlayer(list, i)
-            },
-            onLongClick = { i -> if (selecting) toggleSelected(list[i]) else startSelecting(list[i]) },
-            onMore = { i -> videoMenu(list[i]) },
+            onClick = { i -> if (selecting) toggleSelected(some[i]) else openPlayer(some, i) },
+            onLongClick = { i -> if (selecting) toggleSelected(some[i]) else startSelecting(some[i]) },
+            onMore = { i -> videoMenu(some[i]) },
         )
+        val rows = sectionRows(list)
+        val allPage = applyFilters && q.isEmpty() && tab == 1
+        if (allPage) subTitle.text = nVideos(list.size) + " · " + formatSize(list.sumOf { it.sizeBytes })
         if (q.isNotEmpty()) subTitle.visibility = View.GONE
         val folderHits = if (q.isNotEmpty() && !selecting && openFolder == null && openPlaylist == null) {
             folderRows(allVideos.filter { it.folder.contains(q, ignoreCase = true) })
@@ -1654,7 +1806,15 @@ class MainActivity : AppCompatActivity() {
             val parts = ArrayList<RecyclerView.Adapter<out RecyclerView.ViewHolder>>()
             if (exposeFilters) parts += videoFilterBar()
             if (q.isNotEmpty()) parts += SectionTitleAdapter(getString(R.string.search_videos, list.size).uppercase(), small = true)
-            parts += if (list.isEmpty()) SectionTitleAdapter(getString(R.string.command_no_matches)) else rows
+            // Newest first: the ones not opened yet stand on their own (design: New / Earlier).
+            val fresh = if (allPage && settings.getString("sort", "date") == "date") list.count { isFresh(it) } else 0
+            if (fresh in 1 until list.size) {
+                val (new, earlier) = list.partition { isFresh(it) }
+                parts += SectionAdapter(getString(R.string.vs_new), new.size.toString(), mutedAction = true) {}
+                parts += sectionRows(new)
+                parts += SectionAdapter(getString(R.string.vs_earlier), earlier.size.toString(), mutedAction = true) {}
+                parts += sectionRows(earlier)
+            } else parts += if (list.isEmpty()) SectionTitleAdapter(getString(R.string.command_no_matches)) else rows
             if (folderHits.isNotEmpty()) {
                 parts += SectionTitleAdapter(getString(R.string.search_folders, folderHits.size).uppercase(), small = true)
                 parts += FolderRowAdapter(folderHits)
@@ -1665,22 +1825,44 @@ class MainActivity : AppCompatActivity() {
 
     private fun showFolders() {
         hideEmpty()
-        val groups = allVideos.groupBy { it.folder }
         subTitle.visibility = View.GONE
-        val bySize = groups.map { (name, vids) -> name to vids.sumOf { it.sizeBytes } }.sortedByDescending { it.second }
+        val sizes = allVideos.groupBy { it.folder }.map { (name, vids) -> name to vids.sumOf { it.sizeBytes } }.sortedByDescending { it.second }
+        val colours = folderColours(sizes.map { it.first })
         recycler.adapter = androidx.recyclerview.widget.ConcatAdapter(
-            FolderSummaryAdapter(allVideos.size, groups.size, bySize.sumOf { it.second }, bySize.take(3)),
-            FolderRowAdapter(folderRows(allVideos)),
+            FolderSummaryAdapter(allVideos.size, sizes.size, sizes.sumOf { it.second }, sizes.take(3), colours),
+            SectionAdapter(getString(R.string.tab_folders), getString(R.string.fd_biggest), mutedAction = true) {},
+            FolderRowAdapter(folderRows(allVideos, colours)),
         )
     }
 
-    /** One row per folder: an icon for its kind, "24 videos · 3.2 GB" and how many are new. */
-    private fun folderRows(videos: List<Video>): List<Row> =
-        videos.groupBy { it.folder }.toList().sortedBy { it.first.lowercase() }.map { (name, vids) ->
-            val fresh = vids.count { isNew(it) }
+    /** Each folder's colour by its kind; folders of one kind still get different colours near the top. */
+    private fun folderColours(names: List<String>): Map<String, Int> {
+        val free = Neo.CYCLE.toMutableList()
+        return names.associateWith { name ->
+            val kind = when (folderIcon(name)) {
+                R.drawable.ic_film -> R.color.neon_cyan
+                R.drawable.ic_download -> R.color.neon_violet
+                R.drawable.ic_camera -> R.color.neon_yellow
+                R.drawable.ic_chat -> R.color.neon_green
+                R.drawable.ic_screen_rec -> R.color.neon_pink
+                else -> R.color.neon_orange
+            }
+            if (free.isEmpty()) free += Neo.CYCLE.toList()
+            val res = if (kind in free) kind else free.first()
+            free -= res
+            ContextCompat.getColor(this, res)
+        }
+    }
+
+    /** One row per folder, biggest first: an icon for its kind, "24 videos · 3.2 GB" and how many are new. */
+    private fun folderRows(videos: List<Video>, colours: Map<String, Int> = emptyMap()): List<Row> {
+        val groups = videos.groupBy { it.folder }.toList().sortedByDescending { (_, vids) -> vids.sumOf { it.sizeBytes } }
+        val paint = colours.ifEmpty { folderColours(groups.map { it.first }) }
+        return groups.map { (name, vids) ->
+            val fresh = vids.count { isFresh(it) }
             Row(
                 name,
-                getString(R.string.count_videos, vids.size) + " · " + formatSize(vids.sumOf { it.sizeBytes }),
+                nVideos(vids.size) + " · " + formatSize(vids.sumOf { it.sizeBytes }),
                 folderIcon(name),
                 onClick = {
                     closeSearch()
@@ -1689,8 +1871,11 @@ class MainActivity : AppCompatActivity() {
                     render()
                 },
                 badge = if (fresh > 0) getString(R.string.folder_new, fresh) else null,
+                colour = paint[name] ?: 0,
+                thumbs = vids.sortedByDescending { it.dateAdded }.take(2).map { it.uri },
             )
         }
+    }
 
     private fun folderIcon(name: String): Int {
         val n = name.lowercase()
@@ -1716,15 +1901,16 @@ class MainActivity : AppCompatActivity() {
             val vids = pl.uris.mapNotNull { byUri[it] }
             PlaylistsPageAdapter.PlaylistCard(
                 name = pl.key,
-                sub = getString(R.string.count_videos, vids.size) +
+                sub = nVideos(vids.size) +
                     if (vids.isNotEmpty()) " · " + formatTime(vids.sumOf { it.durationMs }) else "",
                 thumbs = vids.take(4).map { it.uri },
                 onClick = { openPlaylist = pl.key; render() },
                 onLongClick = { confirmDelete(pl.key) },
+                onPlay = if (vids.isEmpty()) null else ({ openPlayer(vids, 0) }),
             )
         }
         recycler.adapter = PlaylistsPageAdapter(
-            favCount, getString(R.string.fav_sub, favCount), cards,
+            if (favCount == 0) getString(R.string.fav_hint) else nVideos(favCount), cards,
             onFavourites = { openPlaylist = Library.FAVOURITES; render() },
             onNew = { askPlaylistName { name -> if (Library.create(this, name)) render() } },
         )
@@ -1844,6 +2030,7 @@ class MainActivity : AppCompatActivity() {
             Library.remove(this, inPlaylist, uri); render()
         }
         rows += VideoSheet.Row(R.drawable.ic_compress, getString(R.string.shrink_whatsapp), getString(R.string.menu_shrink_sub)) { WhatsAppShrink.start(this, v) }
+        rows += VideoSheet.Row(R.drawable.ic_status, getString(R.string.clip_title), getString(R.string.clip_sub)) { ClipMaker.open(this, v) }
         rows += VideoSheet.Row(R.drawable.ic_music, getString(R.string.audio_menu), getString(R.string.audio_menu_sub)) { SaveAudio.start(this, v) }
         rows += VideoSheet.Row(R.drawable.ic_lock, getString(if (isPriv) R.string.remove_private else R.string.move_private),
             if (isPriv) "" else getString(R.string.menu_private_sub)) {
@@ -2049,34 +2236,62 @@ class MainActivity : AppCompatActivity() {
             return
         }
         hideEmpty()
-        subTitle.text = getString(R.string.count_songs, list.size)
+        subTitle.text = nSongs(list.size)
         val nowId = PlayerHolder.peek()?.currentMediaItem?.mediaId
         fun play(l: List<Track>, i: Int) = launchPlayer(
             l.map { it.uri.toString() }, l.map { it.title }, i,
             audio = true, artists = l.map { it.artist }, durations = l.map { it.durationMs },
         )
-        val rows = RowAdapter(list.mapIndexed { i, t ->
-            Row(
-                t.title, "${artistOf(t)} · ${formatTime(t.durationMs)}", R.drawable.ic_music,
-                onClick = { play(list, i) },
-                letter = letterOf(t.title),
-                playing = t.uri.toString() == nowId,
-            )
-        })
+        val songsPage = q.isEmpty() && openAlbum == null && openArtist == null && musicTab == 0
+        if (songsPage) {
+            // The turntable shows the song itself, so the small bar would say it twice.
+            miniBar.visibility = View.GONE
+            subTitle.visibility = View.GONE
+            recycler.adapter = TurntablePage(list, { artistOf(it) }, { l, i -> play(l, i) },
+                { startActivity(Intent(this, MusicActivity::class.java)) }, { songMenu(it) },
+                getString(R.string.all_songs), nSongs(list.size)).adapter()
+            return
+        }
+        val rows = SongRows(list, { artistOf(it) }, { play(list, it) }) { songMenu(it) }
         recycler.adapter = if (list.size > 1) {
             androidx.recyclerview.widget.ConcatAdapter(
-                ShuffleHeaderAdapter(getString(R.string.shuffle_all, list.size)) { play(list.shuffled(), 0) },
+                TimePick.buttons(Triple(R.drawable.ic_play, getString(R.string.pl_play_all)) { play(list, 0) },
+                    Triple(R.drawable.neon_shuffle, getString(R.string.pl_shuffle)) { play(list.shuffled(), 0) }),
                 rows,
             )
         } else rows
     }
 
+    private fun songMenu(t: Track) {
+        val id = t.uri.toString()
+        val p = loadedSong()
+        val loved = Library.isFavourite(this, id)
+        val acts = ArrayList<Pair<Afterlight.Option, () -> Unit>>()
+        if (p != null && p.currentMediaItem?.mediaId != id) acts += Afterlight.Option(getString(R.string.sg_play_next), icon = R.drawable.ic_queue) to {
+            val meta = androidx.media3.common.MediaMetadata.Builder().setTitle(t.title).setArtist(artistOf(t))
+                .setMediaType(androidx.media3.common.MediaMetadata.MEDIA_TYPE_MUSIC)
+                .setExtras(Bundle().apply { putLong(MusicActivity.KEY_DUR, t.durationMs) }).build()
+            p.addMediaItem(p.currentMediaItemIndex + 1, androidx.media3.common.MediaItem.Builder().setUri(t.uri).setMediaId(id).setMediaMetadata(meta).build())
+            toast(getString(R.string.sg_added))
+            render()
+        }
+        acts += Afterlight.Option(getString(if (loved) R.string.sg_unlove else R.string.sg_love), icon = if (loved) R.drawable.ic_favorite else R.drawable.ic_favorite_border) to {
+            Library.toggleFavourite(this, id)
+            render()
+        }
+        acts += Afterlight.Option(getString(R.string.share), icon = R.drawable.ic_share) to {
+            startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("audio/*").putExtra(Intent.EXTRA_STREAM, t.uri)
+                .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION), null))
+        }
+        Afterlight.menu(this, t.title, acts.map { it.first }, subtitle = artistOf(t)) { acts[it].second() }
+    }
+
     private fun showGroups(groups: Map<String, List<Track>>, icon: Int, open: (String) -> Unit) {
         hideEmpty()
         val sortedGroups = groups.toList().sortedBy { it.first.lowercase() }
-        subTitle.text = getString(R.string.count_songs, allTracks.size)
-        recycler.adapter = RowAdapter(sortedGroups.map { (name, songs) ->
-            Row(name, getString(R.string.count_songs, songs.size), icon, onClick = { open(name) })
+        subTitle.text = nSongs(allTracks.size)
+        recycler.adapter = RowAdapter(sortedGroups.mapIndexed { i, (name, songs) ->
+            Row(name, nSongs(songs.size), icon, onClick = { open(name) }, colour = Neo.cycle(this, i))
         })
     }
 
@@ -2111,10 +2326,12 @@ class MainActivity : AppCompatActivity() {
             return
         }
         showVideos(list, query.trim().lowercase())
-        subTitle.text = getString(R.string.count_videos, list.size) + " · " + getString(R.string.private_note)
+        subTitle.text = nVideos(list.size) + " · " + getString(R.string.private_note)
     }
 
     private fun openPrivateNow() {
+        // Opened from Home: the private folder lives under Settings.
+        if (section != Section.ME) bottomNav.selectedItemId = R.id.nav_me
         privateOpen = true
         render()
     }
@@ -2164,7 +2381,7 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    // ------------------------------------------------------------ Me (settings)
+    // ------------------------------------------------------------ Settings
 
     private fun renderMe() {
         hideEmpty()
@@ -2183,72 +2400,74 @@ class MainActivity : AppCompatActivity() {
         } catch (_: Exception) {
             ""
         }
-        // Candy Me: profile card, quick tiles, grouped settings
+        // The look card on top, then the groups.
         recycler.adapter = MeAdapter(
             name = getString(R.string.nav_me),
             sub = getString(R.string.me_sub),
-            tiles = listOf(
-                MeTile(getString(R.string.tab_recent), R.drawable.ic_timer) { openLocalTab(3) },
-                MeTile(getString(R.string.chip_downloads), R.drawable.ic_download) {
-                    openDownloader(DownloaderActivity.TAB_LINK)
+            look = MeLook(
+                names = listOf(getString(R.string.theme_dark_short), getString(R.string.theme_black_short), getString(R.string.theme_light_short), getString(R.string.theme_system_short)),
+                selected = when (AppAppearance.current(this)) {
+                    AppAppearance.PURE_BLACK -> 1
+                    AppAppearance.PEARL_GLASS -> 2
+                    AppAppearance.FOLLOW_PHONE -> 3
+                    else -> 0
                 },
-                MeTile(getString(R.string.private_folder), R.drawable.ic_lock) { unlockPrivate() },
-                MeTile(getString(R.string.tab_playlists), R.drawable.ic_playlist) { openLocalTab(2) },
+                onTheme = { k -> setAppearance(listOf(AppAppearance.MIDNIGHT_VIOLET, AppAppearance.PURE_BLACK, AppAppearance.PEARL_GLASS, AppAppearance.FOLLOW_PHONE)[k]) },
+                colourName = appColourLabel(),
+                colours = AccentColour.presets.mapIndexed { k, a -> a.swatch to getString(presetNames[k]) },
+                colour = AccentColour.presets.indexOf(AccentColour.current),
+                onColour = { k -> useAppColour(AccentColour.presets[k]) },
+                onMoreColours = { chooseAppColour() },
             ),
             groups = listOf(
-                MeGroup(getString(R.string.appearance), listOf(
-                    MeRow(getString(R.string.afterlight_theme), R.drawable.ic_sun,
-                        segments = listOf(getString(R.string.theme_dark_short), getString(R.string.theme_black_short), getString(R.string.theme_light_short), getString(R.string.theme_system_short)),
-                        segIndex = when (AppAppearance.current(this)) {
-                            AppAppearance.PURE_BLACK -> 1
-                            AppAppearance.PEARL_GLASS -> 2
-                            AppAppearance.FOLLOW_PHONE -> 3
-                            else -> 0
-                        },
-                        onSegment = { k -> setAppearance(listOf(AppAppearance.MIDNIGHT_VIOLET, AppAppearance.PURE_BLACK, AppAppearance.PEARL_GLASS, AppAppearance.FOLLOW_PHONE)[k]) },
-                    ),
-                    MeRow(getString(R.string.app_colour), R.drawable.ic_tune, appColourLabel()) { chooseAppColour() },
-                    MeRow(getString(R.string.app_backdrop), R.drawable.ic_library, getString(currentBackdrop().label)) {
+                MeGroup("", listOfNotNull(
+                    MeRow(getString(R.string.app_backdrop), R.drawable.ic_wallpaper, tint = R.color.neon_cyan, value = getString(currentBackdrop().label)) {
                         chooseWallpaper()
                     },
-                    MeRow(getString(R.string.app_icon_colour), R.drawable.ic_tune, getString(currentIconColour().label)) {
+                    MeRow(getString(R.string.app_icon_colour), R.drawable.ic_icon_colour, tint = R.color.neon_green, value = getString(currentIconColour().label)) {
                         chooseIconColour()
                     },
-                    MeRow(getString(R.string.launcher_icon), R.drawable.ic_tune, getString(IconPack.current(this).label)) {
+                    MeRow(getString(R.string.launcher_icon), R.drawable.ic_apps, tint = R.color.neon_violet, value = getString(IconPack.current(this).label)) {
                         chooseIconPack()
                     },
-                    MeRow(getString(R.string.festival_looks), R.drawable.ic_tune, toggle = Festival.enabled(this)) {
+                    MeRow(getString(R.string.festival_looks), R.drawable.ic_celebrate, tint = R.color.neon_pink, toggle = Festival.enabled(this)) {
                         settings.edit().putBoolean(Festival.PREF, !Festival.enabled(this)).apply()
                         render()
                     },
-                    MeRow(getString(R.string.dock_colour_title), R.drawable.ic_tune, getString(dockAccent().label)) {
+                    MeRow(getString(R.string.dock_colour_title), R.drawable.ic_dock, tint = R.color.neon_yellow, value = getString(dockAccent().label)) {
                         chooseDockAccent()
                     },
-                    MeRow(getString(R.string.language), R.drawable.ic_language, langLabel) { chooseLanguage() },
+                    TorrentLook.current(this).takeIf { RemoteSwitches.torrent() }?.let { l -> MeRow(getString(R.string.tl_title), l.icon, tint = R.color.neon_orange, value = getString(l.label)) { TorrentLook.choose(this) { render() } } },
+                    MeRow(getString(R.string.language), R.drawable.ic_language, tint = R.color.neon_cyan, value = langLabel) { chooseLanguage() },
                 )),
                 MeGroup(getString(R.string.playback_settings), listOf(
-                    MeRow(getString(R.string.pb_title), R.drawable.ic_play, getString(R.string.pb_me_sub)) { PlaybackSettingsActivity.open(this) },
-                    MeRow(getString(R.string.audio_language), R.drawable.ic_language, audioLanguageLabel()) { chooseAudioLanguage() },
-                    MeRow(getString(R.string.background_play), R.drawable.ic_headphones, toggle = bg) {
+                    MeRow(getString(R.string.pb_title), R.drawable.ic_play, tint = R.color.neon_yellow, value = getString(R.string.pb_me_sub)) { PlaybackSettingsActivity.open(this) },
+                    MeRow(getString(R.string.background_play), R.drawable.ic_headphones, tint = R.color.neon_violet, toggle = bg) {
                         settings.edit().putBoolean(Prefs.BG_PLAY, !bg).apply()
                         render()
                     },
                 )),
                 MeGroup(getString(R.string.title_videos), listOf(
-                    MeRow(getString(R.string.private_folder), R.drawable.ic_lock, getString(R.string.count_videos, Privacy.all(this).size)) { unlockPrivate() },
-                    MeRow(getString(R.string.tab_recent), R.drawable.ic_timer) { openLocalTab(3) },
-                    MeRow(getString(R.string.scan_videos), R.drawable.ic_refresh) { scanForVideos() },
-                    MeRow(getString(R.string.dup_title), R.drawable.ic_library, getString(R.string.dup_row_sub)) { findDuplicates() },
-                    MeRow(getString(R.string.bin_title), R.drawable.ic_delete, getString(R.string.bin_sub)) { openRecycleBin() },
+                    MeRow(getString(R.string.private_folder), R.drawable.ic_lock, tint = R.color.neon_pink, value = nVideos(Privacy.all(this).size)) { unlockPrivate() },
+                    MeRow(getString(R.string.tab_recent), R.drawable.ic_timer, tint = R.color.neon_cyan) { openLocalTab(3) },
+                    MeRow(getString(R.string.scan_videos), R.drawable.ic_refresh, tint = R.color.neon_violet) { scanForVideos() },
+                    MeRow(getString(R.string.dup_title), R.drawable.ic_copies, tint = R.color.neon_orange, value = getString(R.string.dup_row_sub)) { findDuplicates() },
+                    MeRow(getString(R.string.bin_title), R.drawable.ic_delete, tint = R.color.neon_green, value = getString(R.string.bin_sub)) { openRecycleBin() },
                 )),
                 MeGroup(getString(R.string.me_tools), listOf(
-                    MeRow(getString(R.string.nas_title), R.drawable.ic_computer, getString(R.string.nas_sub)) { openNas() },
+                    MeRow(getString(R.string.recap_title), R.drawable.ic_popcorn, tint = R.color.neon_yellow, value = getString(R.string.recap_sub)) { Recap.open(this) },
+                    MeRow(getString(R.string.dl_wifi_only), R.drawable.ic_wifi_arcs, tint = R.color.neon_cyan, toggle = WifiOnly.on(this)) {
+                        WifiOnly.set(this, !WifiOnly.on(this))
+                        render()
+                    },
+                    MeRow(getString(R.string.backup_title), R.drawable.ic_backup, tint = R.color.neon_green, value = getString(R.string.backup_sub)) { backupMenu() },
+                    MeRow(getString(R.string.nas_title), R.drawable.ic_computer, tint = R.color.neon_violet, value = getString(R.string.nas_sub)) { openNas() },
                 )),
-                MeGroup(getString(R.string.about), listOf(
-                    MeRow(getString(R.string.about), R.drawable.ic_info, getString(R.string.version, version)),
-                    MeRow(getString(R.string.privacy_policy_title), R.drawable.ic_lock) { showPrivacyPolicy() },
-                    MeRow(getString(R.string.crash_report_title), R.drawable.ic_info) { showCrashReport() },
-                    MeRow("Open-source licences", R.drawable.ic_info) { Legal.showLicences(this) },
+                MeGroup(getString(R.string.st_about), listOf(
+                    MeRow(getString(R.string.about), R.drawable.ic_info, tint = R.color.neon_cyan, value = getString(R.string.version, version)),
+                    MeRow(getString(R.string.privacy_policy_title), R.drawable.ic_lock, tint = R.color.neon_green) { showPrivacyPolicy() },
+                    MeRow(getString(R.string.crash_report_title), R.drawable.ic_bug, tint = R.color.neon_pink) { showCrashReport() },
+                    MeRow(getString(R.string.licences_title), R.drawable.ic_document, tint = R.color.neon_orange) { Legal.showLicences(this) },
                 )),
             ),
         )
@@ -2291,6 +2510,7 @@ class MainActivity : AppCompatActivity() {
     private fun openLocalTab(i: Int) {
         closeSearch()
         foldersOpen = false
+        timePick = -1
         tab = i
         bottomNav.selectedItemId = R.id.nav_local
         render()
@@ -2507,27 +2727,8 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    private val audioLangs = listOf("" to 0, "te" to R.string.language_telugu, "hi" to R.string.language_hindi,
-        "ta" to R.string.language_tamil, "en" to R.string.language_english)
 
-    private fun audioLanguageLabel(): String {
-        val code = settings.getString(Prefs.AUDIO_LANG, "").orEmpty()
-        val res = audioLangs.firstOrNull { it.first == code }?.second ?: 0
-        return if (res == 0) getString(R.string.audio_lang_original) else getString(res)
-    }
 
-    private fun chooseAudioLanguage() {
-        val code = settings.getString(Prefs.AUDIO_LANG, "").orEmpty()
-        val options = audioLangs.map { (_, res) -> Afterlight.Option(if (res == 0) getString(R.string.audio_lang_original) else getString(res)) }
-        Afterlight.choose(this, getString(R.string.audio_language), options,
-            audioLangs.indexOfFirst { it.first == code }.coerceAtLeast(0),
-            subtitle = getString(R.string.audio_language_detail)) { i ->
-            settings.edit().putString(Prefs.AUDIO_LANG, audioLangs[i].first).apply()
-            val scroll = recycler.layoutManager?.onSaveInstanceState()
-            render()
-            if (scroll != null) recycler.layoutManager?.onRestoreInstanceState(scroll)
-        }
-    }
 
     private fun setAppearance(choice: AppAppearance) {
         val previous = AppAppearance.current(this)
@@ -2635,11 +2836,7 @@ class MainActivity : AppCompatActivity() {
                     startActivity(Intent(this, DownloaderActivity::class.java)
                         .setAction(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text))
                 },
-                watch = { hash ->
-                    startActivity(Intent(this, DownloaderActivity::class.java)
-                        .putExtra(DownloaderActivity.EXTRA_TAB, DownloaderActivity.TAB_TORRENT)
-                        .putExtra(TorrentEngine.EXTRA_PLAY_HASH, hash).setAction("play_$hash"))
-                },
+                watch = { hash -> watchTorrent(hash) },
             ).adapters(this)
             return
         }

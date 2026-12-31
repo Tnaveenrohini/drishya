@@ -16,7 +16,7 @@
     <string name="refresh">రిఫ్రెష్</string>
     <string name="language">భాష</string>
     <string name="language_system">ఫోన్ భాష</string>
-    <string name="count_videos">%d వీడియోలు</string>
+    <string name="licences_title">ఓపెన్ సోర్స్ లైసెన్సులు</string>
     <string name="count_summary">%1$d వీడియోలు · %2$d ఫోల్డర్లు</string>
 
     <string name="continue_watching">చూడటం కొనసాగించండి</string>
@@ -91,7 +91,10 @@
     <string name="tab_network">నెట్‌వర్క్</string>
     <string name="no_music">ఈ ఫోన్‌లో పాటలు ఏవీ దొరకలేదు.</string>
     <string name="need_audio_permission">మీ పాటలు చూపించడానికి Filmi Play కి అనుమతి ఇవ్వండి.</string>
-    <string name="count_songs">%d పాటలు</string>
+    <plurals name="pl_songs">
+        <item quantity="one">%d పాట</item>
+        <item quantity="other">%d పాటలు</item>
+    </plurals>
     <string name="unknown_artist">తెలియని ఆర్టిస్ట్</string>
 
     <string name="add_server">PC / NAS జోడించు</string>
@@ -122,7 +125,7 @@
     <string name="reset">రీసెట్</string>
     <string name="done">సరే</string>
     <string name="nav_local">లోకల్</string>
-    <string name="nav_me">నేను</string>
+    <string name="nav_me">సెట్టింగ్స్</string>
     <string name="scan_videos">వీడియోల కోసం స్కాన్</string>
     <string name="sort_date">తేదీ ప్రకారం</string>
     <string name="sort_name">పేరు ప్రకారం</string>
@@ -177,8 +180,6 @@
     <string name="previous">ముందుది</string>
     <string name="next">తర్వాతది</string>
     <string name="play_pause">ప్లే / పాజ్</string>
-    <string name="splash_tagline">మేడ్ ఇన్ ఇండియా</string>
-    <string name="splash_version">వెర్షన్ %s</string>
     <string name="music_progress">ట్రాక్: %1$d / %2$d  ·  ప్రోగ్రెస్: %3$s / %4$s</string>
     <string name="queue">క్యూ</string>
     <string name="search_songs">పాటలు వెతకండి…</string>
@@ -434,9 +435,12 @@
     <string name="fp_dl_choose_file">ఫైల్ ఎంచుకోండి</string>
     <string name="fp_dl_link">లింక్</string>
     <string name="fp_dl_kind_magnet">మాగ్నెట్</string>
-    <string name="fp_dl_kind_file">.torrent ఫైల్</string>
+    <string name="fp_dl_kind_file">ఫైల్</string>
     <string name="fp_dl_in_progress_title">జరుగుతున్నవి</string>
-    <string name="fp_dl_peer_count">%1$d పీర్స్</string>
+    <plurals name="fp_dl_peer_count">
+        <item quantity="one">%1$d పీర్</item>
+        <item quantity="other">%1$d పీర్స్</item>
+    </plurals>
     <string name="fp_dl_time_left">%1$s మిగిలింది</string>
     <string name="fp_dl_watch_now">ఇప్పుడే చూడండి</string>
     <string name="fp_dl_ready">చూడటానికి రెడీ</string>
@@ -495,14 +499,14 @@
     <string name="compare_audio_b">ఆడియో: B</string>
     <string name="compare_swap">A / B మార్చు</string>
     <string name="wifi_addr_code">%1$s · కోడ్ %2$s</string>
-    <string name="menu_shrink_sub">16 MB లోపు · 480p · అసలు వీడియో అలాగే ఉంటుంది</string>
+    <string name="menu_shrink_sub">చిన్న 480p కాపీ · అసలు వీడియో అలాగే ఉంటుంది</string>
     <string name="menu_private_sub">మీ PIN వెనుక దాగి ఉంటుంది</string>
     <string name="cw_remove">Continue watching నుంచి తీసేయండి</string>
     <string name="song_now_playing">ఇప్పుడు ప్లే అవుతోంది</string>
     <string name="song_continue_playing">ప్లే కొనసాగించండి</string>
     <string name="cw_removed">Continue watching నుంచి తీసేశాం</string>
     <string name="fp_dl_empty_title">ఇంకా డౌన్‌లోడ్స్ లేవు</string>
-    <string name="fp_dl_empty_sub">పైన వీడియో లింక్ లేదా మాగ్నెట్ పేస్ట్ చేయండి. ఆఫ్‌లైన్‌లో చూడటానికి ఇక్కడ వస్తుంది.</string>
+    <string name="fp_dl_empty_sub">మీరు డౌన్‌లోడ్ చేసేవి ఇక్కడ కనిపిస్తాయి</string>
     <string name="pin_hint_fp">మీ 4 అంకెల PIN ఇవ్వండి లేదా ఫింగర్‌ప్రింట్ వాడండి</string>
     <string name="glass_title">ఎంత కనిపించాలి</string>
     <string name="glass_clear">క్లియర్</string>
@@ -642,6 +646,10 @@
     <string name="greet_night_sub">నిద్రకు ముందు చిన్నది ఏదైనా?</string>
     <string name="greet_sankranti">సంక్రాంతి శుభాకాంక్షలు</string>
     <string name="greet_diwali">దీపావళి శుభాకాంక్షలు</string>
+    <string name="greet_christmas">క్రిస్మస్ శుభాకాంక్షలు</string>
+    <string name="greet_christmas_sub">పండుగ సినిమాలు మీకోసం</string>
+    <string name="greet_new_year">నూతన సంవత్సర శుభాకాంక్షలు</string>
+    <string name="greet_new_year_sub">కొత్త ఏడాది, కొత్త సినిమాలు</string>
     <string name="folder_label">ఫోల్డర్</string>
     <string name="swipe_playlist">ప్లేలిస్ట్</string>
     <string name="preview_label">ప్రివ్యూ</string>
@@ -655,7 +663,6 @@
     <string name="theme_black_detail">AMOLED స్క్రీన్లకు నలుపు బ్యాక్‌గ్రౌండ్; బ్యాటరీ ఆదా</string>
     <string name="accent_wallpaper">వాల్‌పేపర్ రంగులు</string>
     <string name="accent_wallpaper_detail">ఫోన్ వాల్‌పేపర్ నుంచి తీసుకున్నవి</string>
-    <string name="splash_welcome">మళ్ళీ స్వాగతం</string>
     <string name="audio_menu">ఆడియో మాత్రమే సేవ్</string>
     <string name="audio_menu_sub">పాట లేదా మాటలు M4A ఫైల్‌గా Music లో</string>
     <string name="audio_title">ఆడియో సేవ్ అవుతోంది</string>
@@ -684,4 +691,73 @@
     <string name="dlq_best">బెస్ట్</string>
     <string name="dlq_note">అత్యధిక క్వాలిటీ ముందే ఎంచుకుంటుంది. ఒక్కసారి మారిస్తే యాప్ గుర్తుపెట్టుకుంటుంది.</string>
     <string name="dlq_from">%1$s నుంచి</string>
+    <string name="pc_line">మీ సినిమా పాప్ అవుతోంది. మూత మాత్రం కనిపించట్లేదు.</string>
+    <string name="pc_paused">పాప్‌కార్న్ కాసేపు విశ్రాంతి తీసుకుంటోంది.</string>
+    <string name="pc_ready">రెడీ! పాప్‌కార్న్ తెచ్చుకోండి.</string>
+    <string name="pc_background">బ్యాక్‌గ్రౌండ్‌లో కొనసాగించు</string>
+    <string name="dl_wifi_only">Wi-Fi లో మాత్రమే డౌన్‌లోడ్</string>
+    <string name="dl_wifi_on">Wi-Fi మాత్రమే ఆన్. ఇప్పటికే నడుస్తున్న లింక్ డౌన్‌లోడ్‌లు మారవు.</string>
+    <string name="dl_wifi_off">డౌన్‌లోడ్‌లకు మొబైల్ డేటా కూడా వాడవచ్చు</string>
+    <string name="dl_wait_wifi">Wi-Fi కోసం వేచి ఉంది…</string>
+    <string name="state_on">ఆన్</string>
+    <string name="state_off">ఆఫ్</string>
+    <string name="clip_title">స్టేటస్ క్లిప్ లేదా GIF</string>
+    <string name="clip_sub">నచ్చిన సీన్ ఎంచుకుని షేర్ చేయండి</string>
+    <string name="clip_preview">క్లిప్ మొదటి దృశ్యం</string>
+    <string name="clip_start">క్లిప్ ఎక్కడ మొదలవాలి</string>
+    <string name="clip_range">%1$s నుండి %2$s వరకు</string>
+    <string name="clip_status">స్టేటస్ వీడియో</string>
+    <string name="clip_seconds">%1$d సె</string>
+    <string name="clip_note_status">720p వరకు, సౌండ్‌తో. Movies / Filmi Play లో సేవ్ అవుతుంది.</string>
+    <string name="clip_note_gif">సౌండ్ లేని కదిలే చిత్రం. Pictures / Filmi Play లో సేవ్ అవుతుంది.</string>
+    <string name="clip_make">తయారు చేసి షేర్ చేయి</string>
+    <string name="clip_making">మీ క్లిప్ తయారవుతోంది…</string>
+    <string name="clip_saved">క్లిప్ సేవ్ అయింది</string>
+    <string name="clip_failed">క్లిప్ తయారు చేయలేకపోయాం</string>
+    <string name="clip_failed_code">క్లిప్ తయారు చేయలేకపోయాం %1$s</string>
+    <string name="recap_title">ఈ నెల నా సినిమాలు</string>
+    <string name="recap_sub">మీరు చూసిన సమయం, షేర్ చేసుకునే కార్డ్‌గా</string>
+    <string name="recap_watched">ఈ నెలలో చూశారు</string>
+    <string name="recap_morning">ఎక్కువగా ఉదయం</string>
+    <string name="recap_afternoon">ఎక్కువగా మధ్యాహ్నం</string>
+    <string name="recap_evening">ఎక్కువగా సాయంత్రం</string>
+    <string name="recap_night">ఎక్కువగా రాత్రి</string>
+    <string name="recap_empty">ముందు ఒక వీడియో ఒక నిమిషం చూడండి. లెక్కింపు ఇప్పుడే మొదలైంది.</string>
+    <string name="recap_failed">చిత్రాన్ని సేవ్ చేయలేకపోయాం</string>
+    <string name="backup_title">బ్యాకప్, రీస్టోర్</string>
+    <string name="backup_sub">ప్లేలిస్ట్‌లు, ఫేవరెట్‌లు, సెట్టింగ్‌లు ఒకే ఫైల్‌లో</string>
+    <string name="backup_save">బ్యాకప్ సేవ్ చేయి</string>
+    <string name="backup_save_sub">ప్రైవేట్ వీడియోలు, పాస్‌వర్డ్‌లు ఇందులో ఉండవు</string>
+    <string name="backup_restore">ఫైల్ నుండి రీస్టోర్ చేయి</string>
+    <string name="backup_restore_sub">ముందు మీ వీడియోలను ఈ ఫోన్‌కి కాపీ చేయండి</string>
+    <string name="backup_saved">బ్యాకప్ సేవ్ అయింది</string>
+    <string name="backup_failed">బ్యాకప్ సేవ్ చేయలేకపోయాం</string>
+    <string name="restore_failed">ఇది Filmi Play బ్యాకప్ ఫైల్ కాదు</string>
+    <string name="restore_done">రీస్టోర్ అయింది. దొరికిన వీడియోలు: %1$d, ఈ ఫోన్‌లో లేనివి: %2$d</string>
+    <plurals name="recap_videos">
+        <item quantity="one">వీడియో</item>
+        <item quantity="other">వీడియోలు</item>
+    </plurals>
+    <plurals name="recap_days">
+        <item quantity="one">రోజు</item>
+        <item quantity="other">రోజులు</item>
+    </plurals>
+    <!-- Torrents page looks -->
+    <string name="tl_title">టొరెంట్స్ పేజీ లుక్</string>
+    <string name="tl_popcorn">పాప్‌కార్న్ టబ్</string>
+    <string name="tl_ring">నియాన్ రింగ్</string>
+    <string name="tl_graph">స్పీడ్ గ్రాఫ్</string>
+    <string name="tl_ticket">సినిమా టికెట్</string>
+    <string name="tl_race">రేస్ ట్రాక్</string>
+    <string name="tl_tub_full">టబ్ నిండింది</string>
+    <string name="tl_pop_speed">పాప్ అయ్యే స్పీడ్</string>
+    <string name="tl_movie_time">సినిమా మొదలవడానికి</string>
+    <string name="tl_speed">స్పీడ్</string>
+    <string name="tl_left">మిగిలిన సమయం</string>
+    <string name="tl_done">అయింది</string>
+    <string name="tl_flag">జెండా వరకు</string>
+    <string name="tl_show">షో మొదలు</string>
+    <string name="tl_peers">పీర్స్</string>
+    <string name="tl_watch">చూడండి</string>
+    <string name="tl_options">ఆప్షన్స్</string>
 </resources>

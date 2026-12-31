@@ -39,7 +39,8 @@
                 android:id="@+id/m_close"
                 style="@style/PlayerIcon"
                 android:contentDescription="@string/close"
-                android:src="@drawable/ic_chevron_down" />
+                android:src="@drawable/ic_chevron_down"
+                android:tint="?attr/flikkText" />
 
             <TextView
                 android:layout_width="0dp"
@@ -93,7 +94,8 @@
                 style="@style/PlayerIcon"
                 android:visibility="gone"
                 android:contentDescription="@string/search"
-                android:src="@drawable/ic_search" />
+                android:tint="@color/neon_pink"
+                android:src="@drawable/neon_search" />
 
             <ImageButton
                 android:id="@+id/m_queue_btn"
@@ -106,7 +108,8 @@
                 android:id="@+id/m_more"
                 style="@style/PlayerIcon"
                 android:contentDescription="@string/more"
-                android:src="@drawable/ic_more" />
+                android:tint="@color/neon_cyan"
+                android:src="@drawable/neon_more" />
         </LinearLayout>
 
         <EditText
@@ -136,10 +139,9 @@
                 android:layout_height="match_parent"
                 android:layout_marginHorizontal="20dp"
                 android:layout_marginTop="14dp"
-                android:background="@drawable/bg_music_art"
                 android:gravity="center"
                 android:orientation="vertical"
-                android:padding="30dp">
+                android:padding="16dp">
 
                 <com.drishya.player.SquareFrameLayout
                     android:id="@+id/vinyl_box"
@@ -254,8 +256,8 @@
                             android:contentDescription="@string/favourites"
                             android:padding="11dp"
                             android:scaleType="fitCenter"
-                            android:src="@drawable/ic_favorite_border"
-                            android:tint="?attr/flikkAccent" />
+                            android:src="@drawable/neon_fav"
+                            android:tint="@color/neon_pink" />
 
                         <com.drishya.player.EqBarsView
                             android:id="@+id/m_eqbars"
@@ -264,17 +266,13 @@
                             android:layout_marginEnd="4dp"
                             android:visibility="gone" />
                     </LinearLayout>
-            <androidx.media3.ui.DefaultTimeBar
-                android:id="@+id/m_timebar"
+            <com.drishya.player.Waveform
+                android:id="@+id/m_wave"
                 android:layout_width="match_parent"
-                android:layout_height="32dp"
-                android:layout_marginHorizontal="-6dp"
-                app:bar_height="5dp"
-                app:buffered_color="?attr/flikkLine"
-                app:played_color="?attr/flikkAccent"
-                app:scrubber_color="?attr/flikkAccent"
-                app:scrubber_enabled_size="16dp"
-                app:unplayed_color="?attr/flikkSurface2" />
+                android:layout_height="48dp"
+                android:layout_marginTop="8dp"
+                android:layout_marginBottom="4dp"
+                android:focusable="true" />
 
             <LinearLayout
                 android:layout_width="match_parent"
@@ -320,7 +318,7 @@
                     android:contentDescription="@string/mode_shuffle"
                     android:padding="12dp"
                     android:scaleType="fitCenter"
-                    android:src="@drawable/ic_shuffle"
+                    android:src="@drawable/neon_shuffle"
                     android:tint="?attr/flikkIcon" />
 
                 <Space
@@ -337,7 +335,7 @@
                     android:padding="13dp"
                     android:scaleType="fitCenter"
                     android:src="@drawable/ic_skip_prev"
-                    android:tint="?attr/flikkIcon" />
+                    android:tint="?attr/flikkText" />
 
                 <Space
                     android:layout_width="0dp"
@@ -370,7 +368,7 @@
                     android:padding="13dp"
                     android:scaleType="fitCenter"
                     android:src="@drawable/ic_skip_next"
-                    android:tint="?attr/flikkIcon" />
+                    android:tint="?attr/flikkText" />
 
                 <Space
                     android:layout_width="0dp"
@@ -400,14 +398,14 @@
         <LinearLayout
             android:id="@+id/m_tools"
             android:layout_width="match_parent"
-            android:layout_height="52dp"
-            android:layout_marginHorizontal="20dp"
-            android:layout_marginTop="4dp"
+            android:layout_height="64dp"
+            android:layout_marginHorizontal="16dp"
+            android:layout_marginTop="8dp"
             android:orientation="horizontal">
-            <TextView android:id="@+id/m_tool_eq" style="@style/MusicTool" android:drawableTop="@drawable/ic_equalizer" android:text="@string/equalizer" />
-            <TextView android:id="@+id/m_tool_sleep" style="@style/MusicTool" android:drawableTop="@drawable/ic_moon" android:text="@string/sleep_short" />
-            <TextView android:id="@+id/m_tool_queue" style="@style/MusicTool" android:drawableTop="@drawable/ic_queue" android:text="@string/queue" />
-            <TextView android:id="@+id/m_tool_share" style="@style/MusicTool" android:drawableTop="@drawable/ic_share" android:text="@string/share" />
+            <TextView android:id="@+id/m_tool_eq" style="@style/MusicTool" android:drawableTint="@color/neon_cyan" android:drawableTop="@drawable/ic_equalizer" android:text="@string/equalizer" />
+            <TextView android:id="@+id/m_tool_sleep" style="@style/MusicTool" android:drawableTint="@color/neon_violet" android:drawableTop="@drawable/ic_moon" android:text="@string/sleep_short" />
+            <TextView android:id="@+id/m_tool_queue" style="@style/MusicTool" android:drawableTint="@color/neon_yellow" android:drawableTop="@drawable/ic_queue" android:text="@string/queue" />
+            <TextView android:id="@+id/m_tool_share" style="@style/MusicTool" android:drawableTint="@color/neon_green" android:drawableTop="@drawable/ic_share" android:text="@string/share" />
         </LinearLayout>
 
         <LinearLayout

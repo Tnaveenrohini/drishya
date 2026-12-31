@@ -62,7 +62,7 @@ internal object SaveAudio {
                 handler.postDelayed(this, 500)
             }
         }
-        val t = Transformer.Builder(a)
+        val t = MediaExport.transformer(a)
             .setAudioMimeType(MimeTypes.AUDIO_AAC)
             .addListener(object : Transformer.Listener {
                 override fun onCompleted(composition: Composition, exportResult: ExportResult) {
@@ -100,7 +100,7 @@ internal object SaveAudio {
             })
             .build()
         transformer = t
-        t.start(EditedMediaItem.Builder(MediaItem.fromUri(v.uri)).setRemoveVideo(true).build(), out.absolutePath)
+        t.start(EditedMediaItem.Builder(MediaItem.fromUri(v.uri)).setRemoveVideo(true).setEffects(MediaExport.effects()).build(), out.absolutePath)
         handler.postDelayed(poll, 500)
     }
 }

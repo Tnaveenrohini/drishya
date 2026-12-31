@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Filmi Play neon line icon: Shuffle -->
+<animated-vector xmlns:android="http://schemas.android.com/apk/res/android" xmlns:aapt="http://schemas.android.com/aapt">
+<aapt:attr name="android:drawable">
+<vector android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24" android:tint="@color/neon_orange">
+<group android:name="a" android:pivotX="0" android:pivotY="0">
+<path android:name="a_0" android:pathData="M3 7h2.6c5 0 6.6 10 11.6 10h2.6" android:fillColor="#00000000" android:strokeColor="#FFFFFF" android:strokeWidth="1.7" android:strokeLineCap="round" android:strokeLineJoin="round" />
+</group>
+<group android:name="b" android:pivotX="0" android:pivotY="0">
+<path android:name="b_0" android:pathData="M3 17h2.6c5 0 6.6-10 11.6-10h2.6" android:fillColor="#00000000" android:strokeColor="#FFFFFF" android:strokeWidth="1.7" android:strokeLineCap="round" android:strokeLineJoin="round" />
+</group>
+<group android:name="ha" android:pivotX="0" android:pivotY="0">
+<path android:name="ha_0" android:pathData="M17.8 14.4l2.8 2.6-2.8 2.6" android:fillColor="#00000000" android:strokeColor="#FFFFFF" android:strokeWidth="1.7" android:strokeLineCap="round" android:strokeLineJoin="round" />
+</group>
+<group android:name="hb" android:pivotX="0" android:pivotY="0">
+<path android:name="hb_0" android:pathData="M17.8 4.4L20.6 7l-2.8 2.6" android:fillColor="#00000000" android:strokeColor="#FFFFFF" android:strokeWidth="1.7" android:strokeLineCap="round" android:strokeLineJoin="round" />
+</group>
+</vector>
+</aapt:attr>
+<target android:name="a_0"><aapt:attr name="android:animation"><set>
+<objectAnimator android:propertyName="trimPathEnd" android:valueFrom="0" android:valueTo="1" android:valueType="floatType" android:startOffset="0" android:duration="560" android:interpolator="@android:interpolator/linear" />
+</set></aapt:attr></target>
+<target android:name="b_0"><aapt:attr name="android:animation"><set>
+<objectAnimator android:propertyName="trimPathEnd" android:valueFrom="0" android:valueTo="1" android:valueType="floatType" android:startOffset="0" android:duration="720" android:interpolator="@android:interpolator/linear" />
+</set></aapt:attr></target>
+<target android:name="ha"><aapt:attr name="android:animation"><set>
+<objectAnimator android:propertyName="translateX" android:valueFrom="-3" android:valueTo="-3" android:valueType="floatType" android:startOffset="0" android:duration="451" android:interpolator="@android:interpolator/linear" />
+<objectAnimator android:propertyName="translateX" android:valueFrom="-3" android:valueTo="2" android:valueType="floatType" android:startOffset="451" android:duration="189" android:interpolator="@android:interpolator/linear" />
+<objectAnimator android:propertyName="translateX" android:valueFrom="2" android:valueTo="0" android:valueType="floatType" android:startOffset="640" android:duration="180" android:interpolator="@android:interpolator/linear" />
+</set></aapt:attr></target>
+<target android:name="ha_0"><aapt:attr name="android:animation"><set>
+<objectAnimator android:propertyName="strokeAlpha" android:valueFrom="0" android:valueTo="0" android:valueType="floatType" android:startOffset="0" android:duration="410" android:interpolator="@android:interpolator/linear" />
+<objectAnimator android:propertyName="strokeAlpha" android:valueFrom="0" android:valueTo="1" android:valueType="floatType" android:startOffset="410" android:duration="82" android:interpolator="@android:interpolator/linear" />
+</set></aapt:attr></target>
+<target android:name="hb"><aapt:attr name="android:animation"><set>
+<objectAnimator android:propertyName="translateX" android:valueFrom="-3" android:valueTo="-3" android:valueType="floatType" android:startOffset="0" android:duration="589" android:interpolator="@android:interpolator/linear" />
+<objectAnimator android:propertyName="translateX" android:valueFrom="-3" android:valueTo="2" android:valueType="floatType" android:startOffset="589" android:duration="209" android:interpolator="@android:interpolator/linear" />
+<objectAnimator android:propertyName="translateX" android:valueFrom="2" android:valueTo="0" android:valueType="floatType" android:startOffset="798" android:duration="152" android:interpolator="@android:interpolator/linear" />
+</set></aapt:attr></target>
+<target android:name="hb_0"><aapt:attr name="android:animation"><set>
+<objectAnimator android:propertyName="strokeAlpha" android:valueFrom="0" android:valueTo="0" android:valueType="floatType" android:startOffset="0" android:duration="551" android:interpolator="@android:interpolator/linear" />
+<objectAnimator android:propertyName="strokeAlpha" android:valueFrom="0" android:valueTo="1" android:valueType="floatType" android:startOffset="551" android:duration="95" android:interpolator="@android:interpolator/linear" />
+</set></aapt:attr></target>
+</animated-vector>

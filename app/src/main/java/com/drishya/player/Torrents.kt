@@ -94,7 +94,9 @@ object TorrentEngine {
                             PublicTorrentTrackers.onResult(app, error.trackerUrl(), null)
                         }
                         AlertType.TORRENT_FINISHED -> {
-                            val h = (alert as TorrentAlert<*>).handle()
+                            // The alert's own handle is freed with the alert, but publish() uses it later on
+                            // another thread, so ask the session for one that belongs to us.
+                            val h = s.find((alert as TorrentAlert<*>).handle().infoHash()) ?: return
                             val hex = hexOf(h)
                             if (hex.isEmpty() || readyFiles.containsKey(hex)) return
                             h.unsetFlags(TorrentFlags.AUTO_MANAGED)
@@ -120,7 +122,16 @@ object TorrentEngine {
             }
         }
         sm = s
+        WifiOnly.watch(app, network)
+        onNetwork()
         return s
+    }
+
+    /** "Wi-Fi only": the whole session waits on mobile data; torrents the user paused stay paused. */
+    private val network: () -> Unit = { onNetwork() }
+
+    private fun onNetwork() {
+        sm?.let { s -> runCatching { if (WifiOnly.blocked(app)) s.pause() else if (s.isPaused) s.resume() } }
     }
 
     private fun sources(): List<String> =
@@ -711,7 +722,7 @@ class TorrentService : Service() {
         val b = baseBuilder()
             .setContentTitle(title)
             .setContentText(text)
-            .setSubText(if (paused) null else getString(R.string.fp_dl_peer_count, peers))
+            .setSubText(if (paused) null else resources.getQuantityString(R.plurals.fp_dl_peer_count, peers, peers))
             .setProgress(100, pct, false)
         if (count > 1) b.setStyle(NotificationCompat.InboxStyle().also { st -> lines.take(5).forEach { st.addLine(it) }; st.setSummaryText(text) })
         val action = if (paused) ACTION_RESUME else ACTION_PAUSE

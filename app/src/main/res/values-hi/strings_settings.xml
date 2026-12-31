@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_backdrop">ऐप बैकग्राउंड</string>
+    <string name="backdrop_plain">सादा</string>
+    <string name="backdrop_mint">मिंट डूडल</string>
+    <string name="backdrop_lilac">लाइलैक डूडल</string>
+    <string name="backdrop_peach">पीच डूडल</string>
+    <string name="backdrop_ocean">समुद्री डूडल</string>
+    <string name="backdrop_photo">मेरी फ़ोटो</string>
+    <string name="backdrop_choose_photo">फ़ोटो चुनें</string>
+    <string name="backdrop_remove_photo">फ़ोटो हटाएं</string>
+    <string name="backdrop_photo_error">यह फ़ोटो नहीं खुली। दूसरी फ़ोटो चुनें।</string>
+    <string name="app_icon_colour">आइकन का रंग</string>
+    <string name="app_icon_colour_default">थीम का रंग</string>
+    <string name="app_icon_colour_violet">बैंगनी</string>
+    <string name="app_icon_colour_blue">समुद्री नीला</string>
+    <string name="app_icon_colour_emerald">पन्ना हरा</string>
+    <string name="app_icon_colour_rose">गुलाबी</string>
+    <string name="app_icon_colour_amber">एम्बर</string>
+    <string name="afterlight_choose_one">एक विकल्प चुनें।</string>
+    <string name="afterlight_choose_any">जो लागू हों, सब चुनें।</string>
+    <string name="afterlight_apply">लागू करें</string>
+    <string name="bin_title">रीसायकल बिन</string>
+    <string name="bin_sub">हटाए गए वीडियो 30 दिन रहते हैं</string>
+    <string name="kids_title">किड्स मोड</string>
+    <string name="kids_sub">सिर्फ़ चुने हुए फ़ोल्डर, रोज़ की समय सीमा</string>
+    <string name="cleaner_title">WhatsApp क्लीनर</string>
+    <string name="cleaner_sub">पुराने फ़ॉरवर्ड वीडियो हटाकर जगह खाली करें</string>
+    <string name="wifi_send_title">Wi-Fi से वीडियो भेजें</string>
+    <string name="compare_title">दो वीडियो की तुलना</string>
+    <string name="crash_report_title">क्रैश रिपोर्ट</string>
+</resources>

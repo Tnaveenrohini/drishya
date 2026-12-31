@@ -48,7 +48,7 @@
             android:fontFamily="@font/space_grotesk"
             android:letterSpacing="-0.02"
             android:maxLines="1"
-            android:text="@string/nav_local"
+            android:text="@string/app_name"
             android:textColor="?attr/flikkText"
             android:textSize="26sp"
             android:textStyle="bold" />
@@ -56,23 +56,23 @@
         <ImageButton
             android:id="@+id/btn_search"
             style="@style/PlayerIcon"
-            android:tint="?attr/flikkText"
+            android:tint="@color/neon_pink"
             android:contentDescription="@string/search"
-            android:src="@drawable/ic_search" />
+            android:src="@drawable/neon_search" />
 
         <ImageButton
             android:id="@+id/btn_select"
             style="@style/PlayerIcon"
-            android:tint="?attr/flikkText"
+            android:tint="@color/neon_violet"
             android:contentDescription="@string/select_all"
-            android:src="@drawable/ic_edit" />
+            android:src="@drawable/neon_select" />
 
         <ImageButton
             android:id="@+id/btn_menu"
             style="@style/PlayerIcon"
-            android:tint="?attr/flikkText"
+            android:tint="@color/neon_cyan"
             android:contentDescription="@string/more"
-            android:src="@drawable/ic_more" />
+            android:src="@drawable/neon_more" />
     </LinearLayout>
 
     <!-- Selection header: Cancel · N selected · Select all -->
@@ -427,7 +427,7 @@
                         android:layout_width="26dp"
                         android:layout_height="26dp"
                         android:contentDescription="@null"
-                        android:src="@drawable/ic_delete" />
+                        android:src="@drawable/neon_delete" />
 
                     <TextView
                         style="@style/SelectActionText"

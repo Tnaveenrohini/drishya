@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
     <style name="Theme.Flikk" parent="Theme.Material3.DayNight.NoActionBar">
         <item name="android:fontFamily">@font/inter</item>
         <item name="fontFamily">@font/inter</item>
@@ -216,8 +216,26 @@
 
     <style name="Theme.Flikk.Splash">
         <item name="android:windowBackground">@drawable/afterlight_splash</item>
-        <item name="android:statusBarColor">#0E0D12</item>
-        <item name="android:navigationBarColor">#0E0D12</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowLightNavigationBar" tools:targetApi="27">false</item>
+    </style>
+    <style name="SplashPart">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:fontFamily">@font/inter</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:textColor">#F6F1E7</item>
+        <item name="android:textSize">16sp</item>
+        <item name="android:maxLines">1</item>
+    </style>
+    <style name="SplashPartLine">
+        <item name="android:layout_width">1.5dp</item>
+        <item name="android:layout_height">16dp</item>
+        <item name="android:layout_marginStart">20dp</item>
+        <item name="android:layout_marginEnd">20dp</item>
+        <item name="android:background">#5B5766</item>
     </style>
 
     <!-- Full-screen PIN dialog -->

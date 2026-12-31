@@ -60,13 +60,60 @@ internal class GreetingAdapter(private val festival: Festival.Kind?) : RecyclerV
         })
         row.addView(col, LinearLayout.LayoutParams(0, -2, 1f))
         if (festival != null) row.addView(ImageView(c).apply {
-            setImageResource(if (festival == Festival.Kind.SANKRANTI) R.drawable.festival_kites else R.drawable.festival_lamps)
+            setImageResource(when (festival) {
+                Festival.Kind.SANKRANTI -> R.drawable.festival_kites
+                Festival.Kind.DIWALI -> R.drawable.festival_lamps
+                Festival.Kind.CHRISTMAS -> R.drawable.festival_christmas
+                Festival.Kind.NEW_YEAR -> R.drawable.festival_new_year
+            })
             contentDescription = null
         }, LinearLayout.LayoutParams(dp(96), dp(64)))
-        return object : RecyclerView.ViewHolder(row) {}
+        if (festival != Festival.Kind.CHRISTMAS && festival != Festival.Kind.NEW_YEAR) return object : RecyclerView.ViewHolder(row) {}
+        // Christmas: soft snow; New Year: gold sparkles. Drawn behind the greeting for a few seconds only.
+        val box = FrameLayout(c).apply { layoutParams = RecyclerView.LayoutParams(-1, -2) }
+        box.addView(FestiveSky(c, festival == Festival.Kind.CHRISTMAS), FrameLayout.LayoutParams(-1, -1))
+        row.layoutParams = FrameLayout.LayoutParams(-1, -2)
+        box.addView(row)
+        return object : RecyclerView.ViewHolder(box) {}
     }
 
     override fun onBindViewHolder(holder: RecyclerView.ViewHolder, position: Int) {}
+}
+
+/** Falling snow or rising gold sparkles behind the festival greeting; stops after a few seconds and when animations are off. */
+private class FestiveSky(c: android.content.Context, private val snow: Boolean) : View(c) {
+    private val rnd = java.util.Random(7)
+    private val n = 26
+    private val xs = FloatArray(n) { rnd.nextFloat() }
+    private val ys = FloatArray(n) { rnd.nextFloat() }
+    private val rs = FloatArray(n) { 1f + rnd.nextFloat() * 2.2f }
+    private val sp = FloatArray(n) { 0.04f + rnd.nextFloat() * 0.08f }
+    private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+    private var start = 0L
+    private val runMs = 8_000L
+    private val density = resources.displayMetrics.density
+
+    init { importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO }
+
+    override fun onAttachedToWindow() { super.onAttachedToWindow(); start = 0L; invalidate() }
+
+    override fun onDraw(canvas: Canvas) {
+        val now = android.os.SystemClock.uptimeMillis()
+        if (start == 0L) start = now
+        val animate = android.animation.ValueAnimator.areAnimatorsEnabled() && now - start < runMs
+        val t = if (animate) (now - start) / 1000f else 2.5f
+        // Fade out at the end so the dots do not just stop in the air.
+        val fade = if (animate) (1f - ((now - start - (runMs - 1500)).coerceAtLeast(0) / 1500f)).coerceIn(0f, 1f) else 0.55f
+        for (i in 0 until n) {
+            var y = (ys[i] + sp[i] * t) % 1f
+            if (!snow) y = 1f - y
+            val x = xs[i] + 0.02f * kotlin.math.sin(t * 1.3f + i).toFloat()
+            val a = if (snow) 150 else (90 + 110 * abs(kotlin.math.sin(t * 2f + i))).toInt()
+            paint.color = ColorUtils.setAlphaComponent(if (snow) Color.WHITE else 0xFFFFCF6A.toInt(), (a * fade).toInt())
+            canvas.drawCircle(x * width, y * height, rs[i] * density * (if (snow) 1f else 0.8f), paint)
+        }
+        if (animate) postInvalidateOnAnimation()
+    }
 }
 
 /** Folder page top: blurred backdrop from the first video, a poster, name, count · size · length, Play all and Shuffle. */
@@ -118,7 +165,7 @@ internal class FolderPosterAdapter(
         val m = (total / 60_000L) % 60
         val len = if (h > 0) c.getString(R.string.pl_len_hm, h, m) else c.getString(R.string.pl_len_m, m)
         words.addView(TextView(c).apply {
-            text = listOf(c.getString(R.string.count_videos, videos.size), formatSize(videos.sumOf { it.sizeBytes }), len).joinToString(" · ")
+            text = listOf(c.resources.getQuantityString(R.plurals.pl_videos, videos.size, videos.size), formatSize(videos.sumOf { it.sizeBytes }), len).joinToString(" · ")
             textSize = 12f; typeface = Fonts.body(c); setTextColor(UiColors.muted(c))
         })
         top.addView(words, LinearLayout.LayoutParams(0, -2, 1f))
@@ -126,7 +173,7 @@ internal class FolderPosterAdapter(
         val accent = UiColors.accent(c)
         val on = onColour(accent)
         val btns = LinearLayout(c)
-        listOf(Triple(R.string.pl_play_all, R.drawable.ic_play, true), Triple(R.string.pl_shuffle, R.drawable.ic_shuffle, false)).forEachIndexed { i, (label, icon, main) ->
+        listOf(Triple(R.string.pl_play_all, R.drawable.neon_play, true), Triple(R.string.pl_shuffle, R.drawable.neon_shuffle, false)).forEachIndexed { i, (label, icon, main) ->
             val b = FrameLayout(c).apply {
                 background = Afterlight.shape(c, if (main) accent else ColorUtils.setAlphaComponent(UiColors.text(c), 26), 22)
                 isFocusable = true
@@ -137,9 +184,10 @@ internal class FolderPosterAdapter(
                 setText(label); textSize = 14f; typeface = Fonts.body(c, if (main) 700 else 600)
                 val ink = if (main) on else UiColors.text(c)
                 setTextColor(ink)
-                setCompoundDrawablesRelative(c.getDrawable(icon)?.mutate()?.apply { setBounds(0, 0, dp(18), dp(18)); setTint(ink) }, null, null, null)
+                setCompoundDrawablesRelative(c.getDrawable(icon)?.mutate()?.apply { setBounds(0, 0, dp(20), dp(20)); setTint(if (main) ink else androidx.core.content.ContextCompat.getColor(c, R.color.neon_orange)) }, null, null, null)
                 compoundDrawablePadding = dp(8)
             }, FrameLayout.LayoutParams(-2, -2, Gravity.CENTER))
+            NeonIcons.greet(b)
             btns.addView(b, LinearLayout.LayoutParams(0, dp(44), 1f).apply { if (i == 1) marginStart = dp(10) })
         }
         col.addView(btns, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(16) })
