@@ -32,7 +32,7 @@ internal class VideoFilterBarAdapter(
             val active = filters.selected(filter)
             val chip = TextView(context).apply {
                 text = when (filter) {
-                    VideoFilterChip.ALL -> context.getString(R.string.tab_home)
+                    VideoFilterChip.ALL -> context.getString(R.string.chip_all)
                     VideoFilterChip.UNWATCHED -> context.getString(R.string.command_unwatched)
                     else -> filter.quality
                 }

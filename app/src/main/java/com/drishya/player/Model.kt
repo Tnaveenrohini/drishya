@@ -19,6 +19,9 @@ data class Video(
     val dateAdded: Long = 0L,
 )
 
+/** The name as shown in lists: without the file extension. */
+val Video.title: String get() = name.substringBeforeLast('.', name).ifBlank { name }
+
 data class Playlist(val key: String, val uris: List<String>) {
     val isFavourites get() = key == Library.FAVOURITES
 }
@@ -28,6 +31,7 @@ object Prefs {
     const val SETTINGS = "settings"
     const val BG_PLAY = "bg_play"
     const val THEME = "theme_mode"
+    const val AUDIO_LANG = "audio_lang"
 }
 
 object VideoRepository {
@@ -184,6 +188,17 @@ object Library {
         val all = readAll(c)
         all[key]?.remove(uri)
         writeAll(c, all)
+    }
+
+    /** Restore: adds what is missing, keeps everything already here. */
+    fun merge(c: Context, lists: Map<String, List<String>>) {
+        val all = readAll(c)
+        lists.forEach { (k, uris) -> all.getOrPut(k) { mutableListOf() }.let { have -> have += uris.filter { it !in have } } }
+        writeAll(c, all)
+    }
+
+    fun restorePlayed(c: Context, uri: String, at: Long) {
+        if (at > lastPlayed(c, uri)) prefs(c).edit().putLong(PLAYED + uri, at).apply()
     }
 
     fun isFavourite(c: Context, uri: String) = readAll(c)[FAVOURITES]?.contains(uri) == true

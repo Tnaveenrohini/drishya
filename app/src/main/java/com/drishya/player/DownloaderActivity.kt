@@ -38,10 +38,15 @@ class DownloaderActivity : AppCompatActivity() {
 
     companion object {
         const val EXTRA_TAB = "tab"
+        /** From the Paste-a-link widget: read the clipboard once the window has focus (Android allows it only then). */
+        const val EXTRA_PASTE = "paste"
+        private const val STATE_POPCORN = "popcorn"
         const val TAB_LINK = 0
         // Keep the legacy ID used by existing torrent notifications.
         const val TAB_TORRENT = 2
         private val URL_RE = Regex("https?://\\S+")
+        /** Width of a ticket's tear-off part, in dp. */
+        private const val STUB = 102
     }
 
     private val io = Executors.newSingleThreadExecutor()
@@ -66,6 +71,7 @@ class DownloaderActivity : AppCompatActivity() {
         override fun run() {
             if (pageLink.visibility == View.VISIBLE) renderDownloads()
             if (pageTorrent.visibility == View.VISIBLE) renderTorrents()
+            refreshPopcorn()
             handler.postDelayed(this, 1000)
         }
     }
@@ -79,7 +85,10 @@ class DownloaderActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_downloader)
         UiKit.fitSystemBars(findViewById<ViewGroup>(android.R.id.content).getChildAt(0))
-        findViewById<View>(R.id.dl_back).setOnClickListener { finish() }
+        findViewById<View>(R.id.dl_back).setOnClickListener { leave() }
+        onBackPressedDispatcher.addCallback(this, object : androidx.activity.OnBackPressedCallback(true) {
+            override fun handleOnBackPressed() = leave()
+        })
         urlBox = findViewById(R.id.dl_url)
         probeBar = findViewById(R.id.dl_probe)
         result = findViewById(R.id.dl_result)
@@ -111,8 +120,17 @@ class DownloaderActivity : AppCompatActivity() {
         findViewById<View>(R.id.dl_thumb_box).clipToOutline = true
 
         val tabs = findViewById<TabLayout>(R.id.dl_tabs)
-        tabs.addTab(tabs.newTab().setText(R.string.dl_tab_link).setTag(TAB_LINK))
-        tabs.addTab(tabs.newTab().setText(R.string.dl_tab_torrent).setTag(TAB_TORRENT))
+        // Remote Config can switch either kind off without an app update.
+        val linkOn = RemoteSwitches.linkDownloader()
+        val torrentOn = RemoteSwitches.torrent()
+        if (!linkOn && !torrentOn) {
+            android.widget.Toast.makeText(this, R.string.rc_dl_off, android.widget.Toast.LENGTH_LONG).show()
+            finish()
+            return
+        }
+        if (linkOn) tabs.addTab(tabs.newTab().setText(R.string.dl_tab_link).setTag(TAB_LINK))
+        if (torrentOn) tabs.addTab(tabs.newTab().setText(R.string.dl_tab_torrent).setTag(TAB_TORRENT))
+        if (tabs.tabCount < 2) tabs.visibility = View.GONE
         tabs.addOnTabSelectedListener(object : TabLayout.OnTabSelectedListener {
             override fun onTabSelected(t: TabLayout.Tab) = showTab(t.tag as? Int ?: TAB_LINK)
             override fun onTabUnselected(t: TabLayout.Tab) {}
@@ -145,7 +163,19 @@ class DownloaderActivity : AppCompatActivity() {
         findViewById<View>(R.id.dl_thumb_box).setOnClickListener { playResult() }
 
         selectTab(intent.getIntExtra(EXTRA_TAB, TAB_LINK))
+        popcornKey = savedInstanceState?.getString(STATE_POPCORN)
+        wifiButton()
         if (savedInstanceState == null) handleShare(intent)
+    }
+
+    /** Opened from a notification or a share, the Downloader is alone in its task: go to the app, not out of it. */
+    private fun leave() {
+        if (isTaskRoot) {
+            startActivity(Intent(this, MainActivity::class.java)
+                .putExtra(MainActivity.EXTRA_OPEN_DOWNLOADS, true)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP))
+        }
+        finish()
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -166,7 +196,14 @@ class DownloaderActivity : AppCompatActivity() {
         super.onPause()
     }
 
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putString(STATE_POPCORN, popcornKey)
+    }
+
     override fun onDestroy() {
+        leaving = true
+        popcorn?.close()
         io.shutdownNow()
         super.onDestroy()
     }
@@ -176,8 +213,41 @@ class DownloaderActivity : AppCompatActivity() {
     private fun toast(s: String) = Toast.makeText(this, s, Toast.LENGTH_SHORT).show()
 
     /** Vere app nunchi "Share → Lotus Play" chesina link, magnet, .torrent file. */
+    private var pastePending = false
+
+    /** Copied magnet → Torrent tab with it filled in; copied link → Link tab, checked straight away. */
+    private fun pasteFromClipboard() {
+        val text = try {
+            val cm = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+            cm.primaryClip?.getItemAt(0)?.coerceToText(this)?.toString().orEmpty()
+        } catch (_: Throwable) {
+            ""
+        }
+        val magnet = Regex("magnet:\\?\\S+").find(text)?.value
+        val url = URL_RE.find(text)?.value
+        when {
+            magnet != null && RemoteSwitches.torrent() -> {
+                selectTab(TAB_TORRENT)
+                trMagnet.setText(magnet)
+            }
+            url != null && RemoteSwitches.linkDownloader() -> {
+                selectTab(TAB_LINK)
+                urlBox.setText(url)
+                urlBox.setSelection(urlBox.text.length)
+                probe()
+            }
+            else -> android.widget.Toast.makeText(this, R.string.wg_paste_empty, android.widget.Toast.LENGTH_LONG).show()
+        }
+    }
+
     private fun handleShare(i: Intent?) {
         if (i == null) return
+        if (i.getBooleanExtra(EXTRA_PASTE, false)) {
+            i.removeExtra(EXTRA_PASTE)
+            pastePending = true
+            if (hasWindowFocus()) { pastePending = false; pasteFromClipboard() }
+            return
+        }
         i.getStringExtra(TorrentEngine.EXTRA_PLAY_HASH)?.let {
             i.removeExtra(TorrentEngine.EXTRA_PLAY_HASH)
             selectTab(TAB_TORRENT)
@@ -222,6 +292,7 @@ class DownloaderActivity : AppCompatActivity() {
     private fun showTab(t: Int) {
         pageLink.visibility = if (t == TAB_LINK) View.VISIBLE else View.GONE
         pageTorrent.visibility = if (t == TAB_TORRENT) View.VISIBLE else View.GONE
+        tintTabs()
         if (t == TAB_TORRENT) {
             if (TorrentEngine.hasSaved(this)) {
                 io.execute {
@@ -262,6 +333,7 @@ class DownloaderActivity : AppCompatActivity() {
     }
 
     private fun addMagnet(m: String) {
+        if (!Legal.agreed(this, Legal.TORRENT)) { Legal.agree(this, Legal.TORRENT) { addMagnet(m) }; return }
         if (!m.startsWith("magnet:?")) {
             toast(getString(R.string.tr_bad))
             return
@@ -292,6 +364,7 @@ class DownloaderActivity : AppCompatActivity() {
     }
 
     private fun addTorrentUri(uri: Uri) {
+        if (!Legal.agreed(this, Legal.TORRENT)) { Legal.agree(this, Legal.TORRENT) { addTorrentUri(uri) }; return }
         io.execute {
             val ok = try {
                 TorrentEngine.addTorrentFile(applicationContext, uri)
@@ -339,7 +412,9 @@ class DownloaderActivity : AppCompatActivity() {
     private var statsBuilt = false
     private lateinit var spValue: TextView
     private lateinit var spLine: TextView
-    private val spBars = ArrayList<View>()
+    private lateinit var spGraph: TorrentArt
+    private val speeds = ArrayDeque<Long>()
+    private var sampledAt = 0L
     private lateinit var spCard: View
     private lateinit var tdCard: View
     private lateinit var tdValue: TextView
@@ -374,8 +449,9 @@ class DownloaderActivity : AppCompatActivity() {
         val chipBox = findViewById<LinearLayout>(R.id.tr_filters)
         repeat(3) { i ->
             val c = TextView(this).apply {
-                textSize = 12.5f
+                textSize = 13.5f
                 gravity = Gravity.CENTER
+                isFocusable = true
                 setPadding(dp(14), 0, dp(14), 0)
                 setOnClickListener {
                     trFilter = i
@@ -383,11 +459,14 @@ class DownloaderActivity : AppCompatActivity() {
                 }
             }
             chips += c
-            chipBox.addView(c, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(32)).apply {
+            chipBox.addView(c, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(44)).apply {
                 marginEnd = dp(8)
             })
         }
+        look = TorrentLook.current(this)
         buildStats()
+        applyLook()
+        findViewById<View>(R.id.dl_look).setOnClickListener { chooseLook() }
         val mascot = findViewById<View>(R.id.tr_mascot)
         mascotAnim = android.animation.ObjectAnimator.ofFloat(mascot, View.ROTATION, -10f, 10f).apply {
             duration = 1400
@@ -411,6 +490,7 @@ class DownloaderActivity : AppCompatActivity() {
 
     override fun onWindowFocusChanged(hasFocus: Boolean) {
         super.onWindowFocusChanged(hasFocus)
+        if (hasFocus && pastePending) { pastePending = false; pasteFromClipboard() }
         if (hasFocus && pageTorrent.visibility == View.VISIBLE) checkClip()
     }
 
@@ -450,13 +530,6 @@ class DownloaderActivity : AppCompatActivity() {
 
     // ---- speed meter + daily stats
 
-    private fun statCard(): LinearLayout = LinearLayout(this).apply {
-        orientation = LinearLayout.HORIZONTAL
-        gravity = Gravity.CENTER_VERTICAL
-        background = ContextCompat.getDrawable(this@DownloaderActivity, R.drawable.bg_stat)
-        setPadding(dp(14), dp(12), dp(14), dp(12))
-    }
-
     private fun label(t: String, size: Float, color: Int, bold: Boolean = false) = TextView(this).apply {
         text = t
         textSize = size
@@ -467,30 +540,18 @@ class DownloaderActivity : AppCompatActivity() {
     private fun buildStats() {
         if (statsBuilt) return
         statsBuilt = true
-        val box = findViewById<LinearLayout>(R.id.tr_stats)
-        // Speed meter
-        val sp = statCard()
-        sp.addView(ImageView(this).apply {
-            setImageResource(R.drawable.ic_rocket)
-        }, LinearLayout.LayoutParams(dp(32), dp(32)))
-        val col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        col.addView(label(getString(R.string.tf_speed), 11f, UiColors.muted(this@DownloaderActivity)))
-        spValue = label("0 B/s", 20f, UiColors.text(this@DownloaderActivity), true)
-        col.addView(spValue)
-        spLine = label("", 11.5f, UiColors.muted(this@DownloaderActivity))
-        col.addView(spLine)
-        sp.addView(col, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { marginStart = dp(12) })
-        val bars = LinearLayout(this).apply { gravity = Gravity.BOTTOM }
-        listOf(8, 14, 20, 26).forEach { hgt ->
-            val v = View(this).apply { background = ContextCompat.getDrawable(this@DownloaderActivity, R.drawable.bg_fill_white) }
-            spBars += v
-            bars.addView(v, LinearLayout.LayoutParams(dp(5), dp(hgt)).apply { marginStart = dp(3) })
-        }
-        sp.addView(bars, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(28)))
+        // Speed graph (only in that look)
+        val sp = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; visibility = View.GONE }
+        spValue = label("0 B/s", 42f, look.accent(this)).apply { typeface = Fonts.heading(this@DownloaderActivity); maxLines = 1 }
+        spLine = label("", 13.5f, UiColors.muted(this))
+        spGraph = TorrentArt(this, TorrentArt.Kind.GRAPH, look.accent(this))
+        sp.addView(spValue)
+        sp.addView(spLine)
+        sp.addView(spGraph, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(118)).apply { topMargin = dp(6) })
         spCard = sp
-        box.addView(sp)
-        // Today card
-        val td = statCard()
+        findViewById<LinearLayout>(R.id.tr_stats).addView(sp)
+        // Today and this week, under the list
+        val td = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL }
         val tcol = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         tcol.addView(label(getString(R.string.tf_today), 11f, UiColors.muted(this@DownloaderActivity)))
         tdValue = label("0 MB", 20f, UiColors.text(this@DownloaderActivity), true)
@@ -508,13 +569,18 @@ class DownloaderActivity : AppCompatActivity() {
         }
         td.addView(week, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(44)))
         tdCard = td
-        box.addView(td, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
-            topMargin = dp(8)
-        })
+        findViewById<LinearLayout>(R.id.tr_foot).addView(td)
     }
 
     private fun bindStats(any: Boolean, rate: Long) {
-        spCard.visibility = if (any) View.VISIBLE else View.GONE
+        val now = android.os.SystemClock.elapsedRealtime()
+        if (now - sampledAt >= 900) {
+            sampledAt = now
+            speeds.addLast(rate)
+            while (speeds.size > 60) speeds.removeFirst()
+        }
+        spCard.visibility = if (any && look == TorrentLook.GRAPH) View.VISIBLE else View.GONE
+        spGraph.graph(LongArray(60 - speeds.size) + speeds.toLongArray(), moving = rate > 0)
         spValue.text = formatSize(rate) + "/s"
         val lvl = TorrentText.speedLevel(rate)
         spLine.text = getString(
@@ -526,7 +592,6 @@ class DownloaderActivity : AppCompatActivity() {
                 else -> R.string.tf_sp4
             }
         )
-        spBars.forEachIndexed { i, v -> v.alpha = if (i < lvl) 1f else 0.25f }
 
         val today = TorrentStats.today(this)
         val week = TorrentStats.week(this)
@@ -543,47 +608,49 @@ class DownloaderActivity : AppCompatActivity() {
         tdWeek.text = getString(R.string.tf_week, formatSize(sum))
         val max = week.maxOrNull()?.coerceAtLeast(1) ?: 1
         tdBars.forEachIndexed { i, v ->
-            v.background = ContextCompat.getDrawable(this,
-                if (i == 6) R.drawable.bg_fill_white else R.drawable.bg_fill_grey)
             v.layoutParams = v.layoutParams.apply { height = dp(4) + (dp(40) * week[i] / max).toInt() }
         }
     }
 
     // ---- list
 
-    private inner class TrRow(val hex: String) {
-        val root = FrameLayout(this@DownloaderActivity)
-        val back = LinearLayout(this@DownloaderActivity)
-        val backL = label(getString(R.string.tf_swipe_nap), 13f, UiColors.text(this@DownloaderActivity), true)
-        val backR = label(getString(R.string.tf_swipe_bye), 13f, UiColors.text(this@DownloaderActivity), true)
-        val card = LinearLayout(this@DownloaderActivity)
-        val iconBox = FrameLayout(this@DownloaderActivity)
-        val icon = ImageView(this@DownloaderActivity)
-        val title = label("", 14.5f, UiColors.text(this@DownloaderActivity), true)
-        val meta = label("", 11.5f, UiColors.muted(this@DownloaderActivity))
-        val chip = label("", 11f, UiColors.text(this@DownloaderActivity))
-        val action = TextView(this@DownloaderActivity)
-        val barBox = FrameLayout(this@DownloaderActivity)
-        val fill = View(this@DownloaderActivity)
-        val runner = ImageView(this@DownloaderActivity)
-        val bottom = LinearLayout(this@DownloaderActivity)
-        val line = label("", 11.5f, UiColors.muted(this@DownloaderActivity))
-        val playNow = android.widget.ImageButton(this@DownloaderActivity)
-        val pause = android.widget.ImageButton(this@DownloaderActivity)
-        val extraTrackers = android.widget.ImageButton(this@DownloaderActivity)
-        val peers = label("", 11f, UiColors.muted(this@DownloaderActivity))
+    private inner class TrRow(val hex: String, val hero: Boolean) {
+        private val ctx = this@DownloaderActivity
+        val root = FrameLayout(ctx)
+        val back = LinearLayout(ctx)
+        val backL = label(getString(R.string.tf_swipe_nap), 13f, UiColors.text(ctx), true)
+        val backR = label(getString(R.string.tf_swipe_bye), 13f, UiColors.text(ctx), true)
+        val card = LinearLayout(ctx)
+        private val title = label("", if (hero) 20f else 15.5f, UiColors.text(ctx)).apply {
+            typeface = if (hero) Fonts.heading(ctx) else Fonts.body(ctx, 600)
+            maxLines = 1
+            ellipsize = android.text.TextUtils.TruncateAt.END
+        }
+        private val meta = label("", 13f, UiColors.muted(ctx))
+        private val note = label("", 13f, UiColors.muted(ctx))
+        private val big = label("", if (hero) 46f else 19f, look.accent(ctx)).apply { typeface = Fonts.heading(ctx); maxLines = 1 }
+        private val speed = value(19f)
+        private val time = value(19f)
+        private val extra = value(19f)
+        private val action = iconButton(R.drawable.neon_pause)
+        private val more = iconButton(R.drawable.neon_more).apply {
+            contentDescription = getString(R.string.tl_options)
+            imageTintList = android.content.res.ColorStateList.valueOf(UiColors.muted(ctx))
+            setOnClickListener { options(this@TrRow) }
+        }
+        private val mainText = label("", 15f, look.accent(ctx))
+        private val art: TorrentArt
+        private var ticket: TicketShape? = null
         var handle: org.libtorrent4j.TorrentHandle? = null
         var ext: String? = null
         var name = ""
         var pct = 0
-        val bob = android.animation.ObjectAnimator.ofFloat(runner, View.TRANSLATION_Y, 0f, -dp(3).toFloat()).apply {
-            duration = 260
-            repeatMode = android.animation.ValueAnimator.REVERSE
-            repeatCount = android.animation.ValueAnimator.INFINITE
-        }
+        private var shownIcon = 0
+
+        /** Rows without a card of their own get the page colour while they slide over the swipe hints. */
+        val flat get() = ticket == null
 
         init {
-            val ctx = this@DownloaderActivity
             back.apply {
                 background = ContextCompat.getDrawable(ctx, R.drawable.bg_swipe)
                 gravity = Gravity.CENTER_VERTICAL
@@ -594,190 +661,428 @@ class DownloaderActivity : AppCompatActivity() {
             }
             root.addView(back, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
             card.orientation = LinearLayout.VERTICAL
-            card.setPadding(dp(14), dp(12), dp(12), dp(12))
-            val top = LinearLayout(ctx).apply { gravity = Gravity.CENTER_VERTICAL }
-            icon.setPadding(dp(9), dp(9), dp(9), dp(9))
-            iconBox.addView(icon, FrameLayout.LayoutParams(dp(42), dp(42)))
-            top.addView(iconBox, LinearLayout.LayoutParams(dp(42), dp(42)))
-            val tcol = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL }
-            title.maxLines = 1
-            title.ellipsize = android.text.TextUtils.TruncateAt.END
-            tcol.addView(title)
-            tcol.addView(meta)
-            top.addView(tcol, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply {
-                marginStart = dp(12); marginEnd = dp(8)
-            })
-            chip.setPadding(dp(9), dp(3), dp(9), dp(3))
-            top.addView(chip)
-            action.apply {
-                textSize = 13f
-                typeface = Typeface.DEFAULT_BOLD
-                gravity = Gravity.CENTER
-                setPadding(dp(16), 0, dp(16), 0)
-                compoundDrawablePadding = dp(4)
-            }
-            top.addView(action, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(36)))
-            card.addView(top)
-
-            val track = View(ctx).apply { background = ContextCompat.getDrawable(ctx, R.drawable.bg_track) }
-            barBox.addView(track, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(8), Gravity.BOTTOM))
-            fill.background = ContextCompat.getDrawable(ctx, R.drawable.bg_fill_white)
-            fill.pivotX = 0f
-            barBox.addView(fill, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(8), Gravity.BOTTOM))
-            barBox.addView(ImageView(ctx).apply {
-                setImageResource(R.drawable.ic_flag)
-                imageTintList = android.content.res.ColorStateList.valueOf(UiColors.muted(this@DownloaderActivity))
-            }, FrameLayout.LayoutParams(dp(16), dp(16), Gravity.END or Gravity.TOP))
-            runner.setImageResource(R.drawable.ic_run)
-            barBox.addView(runner, FrameLayout.LayoutParams(dp(18), dp(18), Gravity.START or Gravity.TOP))
-            card.addView(barBox, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(30)).apply {
-                topMargin = dp(6)
-            })
-
-            bottom.gravity = Gravity.CENTER_VERTICAL
-            bottom.addView(line, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
-            fun iconBtn(b: android.widget.ImageButton, res: Int) {
-                b.background = null
-                b.setImageResource(res)
-                b.imageTintList = android.content.res.ColorStateList.valueOf(UiColors.icon(this@DownloaderActivity))
-                bottom.addView(b, LinearLayout.LayoutParams(dp(38), dp(38)))
-            }
-            iconBtn(playNow, R.drawable.ic_play)
-            iconBtn(pause, R.drawable.ic_pause)
-            iconBtn(extraTrackers, R.drawable.ic_tune)
-            extraTrackers.contentDescription = getString(R.string.tr_extra_trackers)
-            extraTrackers.setOnClickListener { handle?.let { askExtraTrackers(it) } }
-            card.addView(bottom, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
-                topMargin = dp(2)
-            })
-            card.addView(peers)
+            art = if (hero) buildHero() else buildSmall()
             root.addView(card, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
-
-            playNow.setOnClickListener { handle?.let { playPartial(it) } }
-            pause.setOnClickListener { handle?.let { napToggle(it) } }
-            action.setOnClickListener {
-                val h = handle ?: return@setOnClickListener
-                if (isDone(h)) playTorrent(h) else napToggle(h)
-            }
+            action.setOnClickListener { act() }
             attachSwipe(this)
+            // Touches are handled in attachSwipe; this one is for TalkBack and keyboards.
+            card.setOnClickListener { openRow(this) }
         }
+
+        private fun act() {
+            val h = handle ?: return
+            if (isDone(h)) playTorrent(h) else napToggle(h)
+        }
+
+        private fun value(size: Float) = label("", size, UiColors.text(ctx)).apply { typeface = Fonts.heading(ctx); maxLines = 1 }
+
+        private fun iconButton(res: Int) = android.widget.ImageButton(ctx).apply {
+            setBackgroundResource(R.drawable.bg_icon_ripple)
+            setImageResource(res)
+            setPadding(dp(11), dp(11), dp(11), dp(11))
+            scaleType = ImageView.ScaleType.FIT_CENTER
+        }
+
+        private fun column() = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL }
+
+        private fun stat(v: TextView, name: Int) = column().apply {
+            addView(v)
+            addView(label(getString(name), 12.5f, UiColors.muted(ctx)))
+        }
+
+        private fun pill(accent: Boolean, inside: View) = FrameLayout(ctx).apply {
+            background = outline(if (accent) look.accent(ctx) else UiColors.line(ctx), accent)
+            isFocusable = true
+            addView(inside, FrameLayout.LayoutParams(-2, -2, Gravity.CENTER))
+        }
+
+        private fun titles(right: View? = null) = LinearLayout(ctx).apply {
+            gravity = Gravity.CENTER_VERTICAL
+            addView(column().apply { addView(title); addView(meta) }, LinearLayout.LayoutParams(0, -2, 1f))
+            right?.let { addView(it, LinearLayout.LayoutParams(dp(44), dp(44))) }
+        }
+
+        private fun buildHero(): TorrentArt {
+            if (look == TorrentLook.TICKET) return heroTicket()
+            val kind = when (look) {
+                TorrentLook.RING -> TorrentArt.Kind.RING
+                TorrentLook.RACE -> TorrentArt.Kind.RACE
+                else -> TorrentArt.Kind.TUB
+            }
+            val a = TorrentArt(ctx, kind, look.accent(ctx))
+            card.addView(titles())
+            if (look == TorrentLook.RACE) {
+                val wide = minOf(resources.configuration.screenWidthDp - 32, 420)
+                card.addView(a, LinearLayout.LayoutParams(dp(wide), -2).apply { topMargin = dp(8); gravity = Gravity.CENTER_HORIZONTAL })
+                big.textSize = 19f
+                card.addView(LinearLayout(ctx).apply {
+                    listOf(stat(big, R.string.tl_done), stat(speed, R.string.tl_speed), stat(time, R.string.tl_flag)).forEach {
+                        addView(it, LinearLayout.LayoutParams(0, -2, 1f))
+                    }
+                }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(8) })
+            } else {
+                val side = minOf(184, (resources.configuration.screenWidthDp - 32) / 2)
+                val row = LinearLayout(ctx).apply { gravity = Gravity.CENTER_VERTICAL }
+                val stats = column()
+                fun add(v: View, gap: Int = 10) = stats.addView(v, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(gap) })
+                if (look == TorrentLook.RING) {
+                    row.addView(FrameLayout(ctx).apply {
+                        addView(a, FrameLayout.LayoutParams(-1, -1))
+                        addView(column().apply {
+                            gravity = Gravity.CENTER_HORIZONTAL
+                            big.gravity = Gravity.CENTER
+                            addView(big)
+                            addView(label(getString(R.string.tl_done), 12.5f, UiColors.muted(ctx)).apply { gravity = Gravity.CENTER })
+                        }, FrameLayout.LayoutParams(-2, -2, Gravity.CENTER))
+                    }, LinearLayout.LayoutParams(dp(side), dp(side)))
+                    big.setTextColor(UiColors.text(ctx))
+                    speed.setTextColor(look.accent(ctx))
+                    add(stat(speed, R.string.tl_speed), 0)
+                    add(stat(time, R.string.tl_left))
+                    add(stat(extra, R.string.tl_peers))
+                } else {
+                    row.addView(a, LinearLayout.LayoutParams(dp(side), -2))
+                    add(stat(big, R.string.tl_tub_full), 0)
+                    add(stat(speed, R.string.tl_pop_speed))
+                    add(stat(time, R.string.tl_movie_time))
+                }
+                row.addView(stats, LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = dp(20) })
+                card.addView(row, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(12) })
+            }
+            card.addView(note, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(10) })
+
+            mainText.typeface = Fonts.body(ctx, 700)
+            mainText.gravity = Gravity.CENTER_VERTICAL
+            mainText.compoundDrawablePadding = dp(8)
+            val watch = label(getString(R.string.tl_watch), 15f, UiColors.text(ctx)).apply {
+                typeface = Fonts.body(ctx, 600)
+                gravity = Gravity.CENTER_VERTICAL
+                compoundDrawablePadding = dp(8)
+                setCompoundDrawablesRelative(small(R.drawable.neon_play, UiColors.text(ctx)), null, null, null)
+            }
+            card.addView(LinearLayout(ctx).apply {
+                addView(pill(true, mainText).apply { setOnClickListener { act() } }, LinearLayout.LayoutParams(0, dp(48), 1f))
+                addView(pill(false, watch).apply {
+                    NeonIcons.onTouch(this)
+                    setOnClickListener { handle?.let { playPartial(it) } }
+                }, LinearLayout.LayoutParams(0, dp(48), 1f).apply { marginStart = dp(10) })
+                more.setImageResource(R.drawable.neon_tune)
+                more.imageTintList = android.content.res.ColorStateList.valueOf(UiColors.text(ctx))
+                more.background = outline(UiColors.line(ctx), false)
+                addView(more, LinearLayout.LayoutParams(dp(48), dp(48)).apply { marginStart = dp(10) })
+            }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(14) })
+            return a
+        }
+
+        private fun ticketCard(main: View, stub: View) {
+            ticket = TicketShape(ctx, dp(STUB), look.accent(ctx))
+            card.background = ticket
+            card.orientation = LinearLayout.HORIZONTAL
+            main.setPadding(dp(16), dp(14), dp(16), dp(14))
+            card.addView(main, LinearLayout.LayoutParams(0, -2, 1f).apply { gravity = Gravity.CENTER_VERTICAL })
+            card.addView(stub, LinearLayout.LayoutParams(dp(STUB), -2).apply { gravity = Gravity.CENTER_VERTICAL })
+        }
+
+        private fun heroTicket(): TorrentArt {
+            val a = TorrentArt(ctx, TorrentArt.Kind.BARCODE, look.accent(ctx))
+            val main = column()
+            main.addView(titles(more))
+            main.addView(LinearLayout(ctx).apply {
+                listOf(speed to R.string.tl_speed, time to R.string.tl_show, extra to R.string.tl_peers).forEachIndexed { i, (v, name) ->
+                    v.textSize = 14f
+                    v.typeface = Fonts.body(ctx, 600)
+                    addView(column().apply {
+                        addView(label(getString(name), 12f, UiColors.muted(ctx)).apply { maxLines = 1 })
+                        addView(v)
+                    }, LinearLayout.LayoutParams(0, -2, if (i == 2) .7f else 1.1f))
+                }
+            }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(8) })
+            main.addView(a, LinearLayout.LayoutParams(-1, dp(44)).apply { topMargin = dp(10) })
+            main.addView(note, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(8) })
+            big.textSize = 28f
+            big.gravity = Gravity.CENTER
+            action.background = outline(look.accent(ctx), false)
+            val watch = label(getString(R.string.tl_watch), 14f, UiColors.text(ctx)).apply {
+                typeface = Fonts.body(ctx, 600)
+                gravity = Gravity.CENTER
+                setBackgroundResource(R.drawable.bg_icon_ripple)
+                isFocusable = true
+                setOnClickListener { handle?.let { playPartial(it) } }
+            }
+            ticketCard(main, column().apply {
+                gravity = Gravity.CENTER_HORIZONTAL
+                addView(big)
+                addView(action, LinearLayout.LayoutParams(dp(46), dp(46)).apply { topMargin = dp(8) })
+                addView(watch, LinearLayout.LayoutParams(-1, dp(44)).apply { topMargin = dp(4) })
+            })
+            return a
+        }
+
+        private fun buildSmall(): TorrentArt {
+            val kind = when (look) {
+                TorrentLook.POPCORN -> TorrentArt.Kind.TUB_SMALL
+                TorrentLook.RING -> TorrentArt.Kind.RING_SMALL
+                TorrentLook.GRAPH -> TorrentArt.Kind.LINE
+                TorrentLook.TICKET -> TorrentArt.Kind.BARCODE
+                TorrentLook.RACE -> TorrentArt.Kind.LANE
+            }
+            val a = TorrentArt(ctx, kind, look.accent(ctx))
+            val words = column().apply { addView(title); addView(meta) }
+            if (look == TorrentLook.TICKET) {
+                words.addView(a, LinearLayout.LayoutParams(-1, dp(14)).apply { topMargin = dp(8) })
+                ticketCard(words, LinearLayout(ctx).apply {
+                    gravity = Gravity.CENTER
+                    addView(action, LinearLayout.LayoutParams(dp(44), dp(44)))
+                    addView(more, LinearLayout.LayoutParams(dp(44), dp(44)))
+                })
+                return a
+            }
+            val row = LinearLayout(ctx).apply { gravity = Gravity.CENTER_VERTICAL }
+            if (kind == TorrentArt.Kind.TUB_SMALL || kind == TorrentArt.Kind.RING_SMALL) {
+                row.addView(a, LinearLayout.LayoutParams(dp(44), -2).apply { marginEnd = dp(14) })
+            }
+            if (kind == TorrentArt.Kind.LANE) words.addView(a, LinearLayout.LayoutParams(-1, dp(12)).apply { topMargin = dp(8) })
+            row.addView(words, LinearLayout.LayoutParams(0, -2, 1f))
+            if (kind == TorrentArt.Kind.LINE) row.addView(big, LinearLayout.LayoutParams(-2, -2).apply { marginStart = dp(8) })
+            row.addView(action, LinearLayout.LayoutParams(dp(44), dp(44)).apply { marginStart = dp(4) })
+            row.addView(more, LinearLayout.LayoutParams(dp(44), dp(44)))
+            card.addView(row)
+            if (kind == TorrentArt.Kind.LINE) card.addView(a, LinearLayout.LayoutParams(-1, dp(5)).apply { topMargin = dp(4) })
+            card.setPadding(0, dp(6), 0, dp(6))
+            return a
+        }
+
+        private fun small(res: Int, tint: Int) = ContextCompat.getDrawable(ctx, res)?.mutate()?.apply { setBounds(0, 0, dp(20), dp(20)); setTint(tint) }
 
         fun bind(h: org.libtorrent4j.TorrentHandle, st: org.libtorrent4j.TorrentStatus?) {
             handle = h
             if (st != null) {
                 if (st.downloadPayloadRate() > 0) {
-                    CrashDiagnostics.torrentStage(this@DownloaderActivity, CrashDiagnostics.TRANSFER_STARTED)
+                    CrashDiagnostics.torrentStage(ctx, CrashDiagnostics.TRANSFER_STARTED)
                 } else if (st.numPeers() > 0) {
-                    CrashDiagnostics.torrentStage(this@DownloaderActivity, CrashDiagnostics.PEER_CONNECTED)
+                    CrashDiagnostics.torrentStage(ctx, CrashDiagnostics.PEER_CONNECTED)
                 }
             }
             val raw = (try { h.name } catch (_: Throwable) { null }) ?: st?.name() ?: "Torrent"
             name = TorrentText.clean(raw)
             title.text = name
-            val paused = st != null && st.flags().and_(org.libtorrent4j.TorrentFlags.PAUSED).to_int() != 0
             val done = TorrentEngine.isReady(h, st)
-            extraTrackers.visibility = if (done || paused) View.GONE else View.VISIBLE
-            pct = if (done) 100 else ((st?.progress() ?: 0f) * 100).toInt()
+            val paused = !done && st != null && st.flags().and_(org.libtorrent4j.TorrentFlags.PAUSED).to_int() != 0
+            pct = if (done) 100 else ((st?.progress() ?: 0f) * 100).toInt().coerceIn(0, 100)
             val total = st?.totalWanted() ?: 0L
-            if (ext == null && total > 0) {
-                ext = TorrentEngine.mainMedia(h)?.extension?.uppercase() ?: ""
+            if (ext == null && total > 0) ext = TorrentEngine.mainMedia(h)?.extension?.uppercase() ?: ""
+            val size = if (total > 0) formatSize(total) else null
+            val rate = if (paused) 0L else st?.downloadPayloadRate()?.toLong() ?: 0L
+            val left = timeLeft(total - (st?.totalWantedDone() ?: 0L), rate)
+            val state = st?.state()
+            // What stops it from moving, if anything does.
+            val stopped = when {
+                done -> null
+                paused -> getString(R.string.fp_dl_paused)
+                WifiOnly.blocked(ctx) -> getString(R.string.dl_wait_wifi)
+                state == org.libtorrent4j.TorrentStatus.State.DOWNLOADING_METADATA -> getString(R.string.tf_meta_line)
+                state == org.libtorrent4j.TorrentStatus.State.CHECKING_FILES -> getString(R.string.tf_st_check)
+                else -> null
             }
-            val tags = listOfNotNull(TorrentText.resolution(raw), ext?.ifBlank { null },
-                if (total > 0) formatSize(total) else null).joinToString(" · ")
-            val ctx = this@DownloaderActivity
-            val audio = ext in listOf("MP3", "FLAC", "M4A")
-            when {
-                done -> {
-                    card.background = ContextCompat.getDrawable(ctx, R.drawable.bg_white_card)
-                    title.setTextColor(UiColors.text(this@DownloaderActivity))
-                    meta.setTextColor(UiColors.muted(this@DownloaderActivity))
-                    meta.text = getString(R.string.tf_ready_line) + if (tags.isNotEmpty()) " · $tags" else ""
-                    iconBox.background = android.graphics.drawable.GradientDrawable().apply {
-                        setColor(UiColors.accent(this@DownloaderActivity)); cornerRadius = dp(12).toFloat()
-                    }
-                    icon.setImageResource(R.drawable.ic_check)
-                    icon.imageTintList = android.content.res.ColorStateList.valueOf(UiColors.onAccent(this@DownloaderActivity))
-                    chip.visibility = View.GONE
-                    action.visibility = View.VISIBLE
-                    action.text = getString(R.string.tf_watch)
-                    action.setTextColor(UiColors.onAccent(this@DownloaderActivity))
-                    action.background = ContextCompat.getDrawable(ctx, R.drawable.bg_black_pill)
-                    action.setCompoundDrawablesRelative(
-                        ContextCompat.getDrawable(ctx, R.drawable.ic_play)?.mutate()?.apply {
-                            setBounds(0, 0, dp(16), dp(16)); setTint(UiColors.onAccent(this@DownloaderActivity))
-                        }, null, null, null)
-                    barBox.visibility = View.GONE
-                    bottom.visibility = View.GONE
-                    peers.visibility = View.GONE
-                    bob.cancel()
-                }
-                paused -> {
-                    darkCard(ctx)
-                    meta.text = getString(R.string.tf_nap_line, pct)
-                    icon.setImageResource(R.drawable.ic_moon)
-                    icon.imageTintList = android.content.res.ColorStateList.valueOf(UiColors.muted(this@DownloaderActivity))
-                    chip.visibility = View.GONE
-                    action.visibility = View.VISIBLE
-                    action.text = getString(R.string.tf_wake)
-                    action.setTextColor(UiColors.text(this@DownloaderActivity))
-                    action.background = android.graphics.drawable.GradientDrawable().apply {
-                        setStroke(dp(1), UiColors.line(this@DownloaderActivity)); cornerRadius = dp(999).toFloat()
-                    }
-                    action.setCompoundDrawablesRelative(null, null, null, null)
-                    barBox.visibility = View.GONE
-                    bottom.visibility = View.GONE
-                    peers.visibility = View.GONE
-                    bob.cancel()
-                }
-                else -> {
-                    darkCard(ctx)
-                    meta.text = tags
-                    icon.setImageResource(if (audio) R.drawable.ic_music else R.drawable.ic_tv)
-                    icon.imageTintList = android.content.res.ColorStateList.valueOf(UiColors.accent(this@DownloaderActivity))
-                    action.visibility = View.GONE
-                    chip.visibility = View.VISIBLE
-                    val state = st?.state()
-                    chip.text = getString(
-                        when (state) {
-                            org.libtorrent4j.TorrentStatus.State.DOWNLOADING_METADATA -> R.string.tf_st_meta
-                            org.libtorrent4j.TorrentStatus.State.CHECKING_FILES -> R.string.tf_st_check
-                            else -> R.string.tf_st_run
-                        }
-                    )
-                    chip.background = ContextCompat.getDrawable(ctx, R.drawable.bg_chip_outline)
-                    barBox.visibility = View.VISIBLE
-                    bottom.visibility = View.VISIBLE
-                    peers.visibility = View.VISIBLE
-                    val rate = st?.downloadPayloadRate()?.toLong() ?: 0L
-                    line.text = if (state == org.libtorrent4j.TorrentStatus.State.DOWNLOADING_METADATA) {
-                        getString(R.string.tf_meta_line)
-                    } else {
-                        "$pct% · " + TorrentText.eta(ctx, total - (st?.totalWantedDone() ?: 0L), rate)
-                    }
-                    peers.text = getString(R.string.tf_peers, st?.numPeers() ?: 0) +
-                        if (rate > 0) " · ${formatSize(rate)}/s" else ""
-                    fill.scaleX = pct / 100f
-                    placeRunner()
-                    if (!bob.isStarted) bob.start()
-                }
+            val art = this.art
+            val shade = when {
+                hero -> look.accent(ctx)
+                done -> getColor(R.color.neon_green)
+                paused -> getColor(R.color.neon_violet)
+                else -> look.accent(ctx)
+            }
+            art.bind(pct, when { done -> TorrentArt.State.DONE; paused -> TorrentArt.State.PAUSED; else -> TorrentArt.State.RUNNING },
+                moving = hero && look != TorrentLook.TICKET && stopped == null && !done, color = shade)
+            ticket?.color = shade
+            big.text = if (done && !hero) getString(R.string.tl_done) else "$pct%"
+            if (hero) {
+                meta.text = listOfNotNull(TorrentText.resolution(raw), ext?.ifBlank { null }, size).joinToString(" · ")
+                speed.text = getString(R.string.fp_dl_speed, formatSize(rate))
+                time.text = left ?: "–"
+                extra.text = (st?.numPeers() ?: 0).toString()
+                note.text = stopped ?: listOfNotNull(
+                    TorrentText.eta(ctx, total - (st?.totalWantedDone() ?: 0L), rate),
+                    if (look == TorrentLook.POPCORN || look == TorrentLook.RACE) (st?.numPeers() ?: 0).let { resources.getQuantityString(R.plurals.tf_peers, it, it) } else null,
+                ).joinToString(" · ")
+            } else {
+                if (look == TorrentLook.GRAPH) big.setTextColor(shade)
+                val part = if (look == TorrentLook.GRAPH) null else "$pct%"
+                meta.text = when {
+                    done -> listOfNotNull(getString(R.string.tf_ready_line), size)
+                    stopped != null -> listOfNotNull(part, stopped, size)
+                    rate <= 0 -> listOfNotNull(part, getString(R.string.tf_eta_unknown))
+                    else -> listOfNotNull(part, getString(R.string.fp_dl_speed, formatSize(rate)), left)
+                }.joinToString(" · ")
+            }
+            val icon = if (done || paused) R.drawable.neon_play else R.drawable.neon_pause
+            val word = getString(when { done -> R.string.tf_watch; paused -> R.string.resume; else -> R.string.pause })
+            action.contentDescription = "$word, $name"
+            action.imageTintList = android.content.res.ColorStateList.valueOf(shade)
+            mainText.text = word
+            if (icon != shownIcon) {
+                shownIcon = icon
+                action.setImageResource(icon)
+                mainText.setCompoundDrawablesRelative(small(icon, shade), null, null, null)
             }
         }
+    }
 
-        private fun darkCard(ctx: Context) {
-            card.background = ContextCompat.getDrawable(ctx, R.drawable.bg_card)
-            title.setTextColor(UiColors.text(this@DownloaderActivity))
-            meta.setTextColor(UiColors.muted(this@DownloaderActivity))
-            iconBox.background = ContextCompat.getDrawable(ctx, R.drawable.bg_icon_box)
+    private fun outline(color: Int, tinted: Boolean) = android.graphics.drawable.GradientDrawable().apply {
+        cornerRadius = dp(999).toFloat()
+        setStroke(maxOf(1, dp(3) / 2), color)
+        setColor(if (tinted) androidx.core.graphics.ColorUtils.setAlphaComponent(color, 0x1F) else 0)
+    }
+
+    private fun timeLeft(bytes: Long, rate: Long): String? {
+        if (rate <= 0) return null
+        val min = bytes.coerceAtLeast(0L) / rate / 60 + 1
+        return if (min >= 60) getString(R.string.pl_len_hm, (min / 60).toInt(), (min % 60).toInt()) else getString(R.string.pl_len_m, min.toInt())
+    }
+
+    /** Everything one download can do, for the looks whose rows have room for a single button. */
+    private fun options(r: TrRow) {
+        val h = r.handle ?: return
+        val done = isDone(h)
+        val items = ArrayList<Pair<Afterlight.Option, () -> Unit>>()
+        items += Afterlight.Option(getString(R.string.tl_watch), icon = R.drawable.ic_play) to { if (done) playTorrent(h) else playPartial(h) }
+        if (!done && !isPaused(h)) items += Afterlight.Option(getString(R.string.tr_extra_trackers), icon = R.drawable.ic_tune) to { askExtraTrackers(h) }
+        items += Afterlight.Option(getString(R.string.tl_title), icon = look.icon) to { chooseLook() }
+        items += Afterlight.Option(getString(R.string.remove), icon = R.drawable.ic_delete, danger = true) to { askBye(r) }
+        Afterlight.menu(this, r.name, items.map { it.first }) { items[it].second() }
+    }
+
+    // ---- the five looks
+
+    private var look = TorrentLook.POPCORN
+    private var heroHex: String? = null
+
+    private fun chooseLook() = TorrentLook.choose(this) { applyLook(); renderTorrents() }
+
+    private fun applyLook() {
+        look = TorrentLook.current(this)
+        val accent = look.accent(this)
+        trRows.clear()
+        trKeys = emptyList()
+        findViewById<ImageView>(R.id.tr_mascot).imageTintList = android.content.res.ColorStateList.valueOf(accent)
+        findViewById<android.widget.ImageButton>(R.id.tr_add).apply {
+            background = android.graphics.drawable.GradientDrawable().apply { shape = android.graphics.drawable.GradientDrawable.OVAL; setColor(accent) }
+            imageTintList = android.content.res.ColorStateList.valueOf(
+                if (androidx.core.graphics.ColorUtils.calculateLuminance(accent) > .3) 0xFF08090D.toInt() else android.graphics.Color.WHITE)
         }
+        spValue.setTextColor(accent)
+        spGraph.color = accent
+        tdBars.forEachIndexed { i, v ->
+            v.background = android.graphics.drawable.GradientDrawable().apply { cornerRadius = dp(4).toFloat(); setColor(if (i == 6) accent else UiColors.line(this@DownloaderActivity)) }
+        }
+        tintTabs()
+    }
 
-        fun placeRunner() {
-            val w = barBox.width
-            if (w == 0) {
-                barBox.post { if (barBox.width > 0) placeRunner() }
-                return
+    /** The tab line takes the look's colour on the Torrents page and the app's colour on the Link page. */
+    private fun tintTabs() {
+        val on = pageTorrent.visibility == View.VISIBLE
+        findViewById<TabLayout>(R.id.dl_tabs).setSelectedTabIndicatorColor(if (on) look.accent(this) else UiColors.accent(this))
+        findViewById<View>(R.id.dl_look).visibility = if (on) View.VISIBLE else View.GONE
+    }
+
+    // ---- popcorn: one download, full screen
+
+    private var popcorn: PopcornScreen? = null
+    private var popcornKey: String? = null
+    private var leaving = false
+
+    private fun openRow(r: TrRow) {
+        val h = r.handle ?: return
+        if (isDone(h)) playTorrent(h) else openPopcorn("t" + r.hex)
+    }
+
+    private fun openPopcorn(key: String) {
+        popcornKey = key
+        refreshPopcorn()
+    }
+
+    private fun refreshPopcorn() {
+        val key = popcornKey ?: return
+        val state = if (key.startsWith("t")) torrentState(key.drop(1)) else linkState(key)
+        if (state == null) {
+            popcornKey = null
+            popcorn?.close()
+            return
+        }
+        val screen = popcorn ?: PopcornScreen(this, key) {
+            popcorn = null
+            if (!leaving) popcornKey = null
+        }.also { popcorn = it }
+        screen.bind(state)
+    }
+
+    private fun torrentState(hex: String): PopcornScreen.State? {
+        val h = TorrentEngine.handles.firstOrNull { TorrentEngine.hex(it) == hex && runCatching { it.isValid }.getOrDefault(false) }
+        val saved = if (h == null) TorrentEngine.published(this).lastOrNull { it.hex == hex } else null
+        val st = runCatching { h?.status() }.getOrNull()
+        if (saved != null || (h != null && TorrentEngine.isReady(h, st))) {
+            // Finished: the torrent soon turns into a normal file in Movies, so both forms count as done.
+            return readyState(TorrentText.clean(saved?.name ?: h?.let { runCatching { it.name }.getOrNull() } ?: st?.name().orEmpty())) {
+                popcorn?.close()
+                if (saved != null) play(saved.uri) else if (h != null) playTorrent(h)
             }
-            val max = w - dp(18) - dp(16)
-            runner.translationX = (max * pct / 100f).coerceAtLeast(0f)
+        }
+        if (h == null) return null
+        val name = TorrentText.clean(runCatching { h.name }.getOrNull() ?: st?.name() ?: "Torrent")
+        val pct = ((st?.progress() ?: 0f) * 100).toInt().coerceIn(0, 100)
+        val paused = isPaused(h)
+        val wait = !paused && WifiOnly.blocked(this)
+        val state = st?.state()
+        val rate = st?.downloadPayloadRate()?.toLong() ?: 0L
+        val side = when {
+            paused -> getString(R.string.fp_dl_paused)
+            wait -> getString(R.string.dl_wait_wifi)
+            state == org.libtorrent4j.TorrentStatus.State.DOWNLOADING_METADATA -> getString(R.string.tf_st_meta)
+            state == org.libtorrent4j.TorrentStatus.State.CHECKING_FILES -> getString(R.string.tf_st_check)
+            rate <= 0 -> getString(R.string.tf_eta_unknown)
+            else -> {
+                val min = ((st?.totalWanted() ?: 0L) - (st?.totalWantedDone() ?: 0L)).coerceAtLeast(0L) / rate / 60 + 1
+                val left = if (min >= 60) getString(R.string.pl_len_hm, (min / 60).toInt(), (min % 60).toInt()) else getString(R.string.pl_len_m, min.toInt())
+                getString(R.string.fp_dl_time_left, left) + "\n" + getString(R.string.fp_dl_speed, formatSize(rate))
+            }
+        }
+        return PopcornScreen.State(name, pct, side, getString(if (paused || wait) R.string.pc_paused else R.string.pc_line),
+            moving = !paused && !wait, done = false, button = getString(if (paused) R.string.resume else R.string.pause)) {
+            napToggle(h)
+            refreshPopcorn()
+        }
+    }
+
+    private fun linkState(key: String): PopcornScreen.State? {
+        val item = collect().firstOrNull { it.key == key } ?: return null
+        val uri = item.uri
+        if (uri != null) return readyState(item.name) { popcorn?.close(); play(uri) }
+        if (!item.running) return null
+        // "42% · 80 MB / 190 MB": the big number already says the first part.
+        val side = item.status.removePrefix("${item.progress}%").removePrefix(" · ")
+        val waiting = side == getString(R.string.dl_waiting) || side == getString(R.string.dl_wait_wifi)
+        return PopcornScreen.State(item.name, item.progress, side, getString(if (waiting) R.string.pc_paused else R.string.pc_line),
+            moving = !waiting, done = false, button = getString(R.string.pc_background)) { popcorn?.close() }
+    }
+
+    private fun readyState(name: String, watch: () -> Unit) = PopcornScreen.State(name, 100, getString(R.string.dl_done),
+        getString(R.string.pc_ready), moving = false, done = true, button = getString(R.string.tf_watch), onButton = watch)
+
+    /** Header switch: downloads wait for Wi-Fi. */
+    private fun wifiButton() {
+        val b = findViewById<android.widget.ImageButton>(R.id.dl_wifi)
+        fun paint() {
+            val on = WifiOnly.on(this)
+            b.imageTintList = android.content.res.ColorStateList.valueOf(if (on) getColor(R.color.neon_yellow) else UiColors.muted(this))
+            b.isSelected = on
+            androidx.core.view.ViewCompat.setStateDescription(b, getString(if (on) R.string.state_on else R.string.state_off))
+        }
+        paint()
+        NeonIcons.onTouch(b)
+        b.setOnClickListener {
+            val on = !WifiOnly.on(this)
+            WifiOnly.set(this, on)
+            paint()
+            Toast.makeText(this, if (on) R.string.dl_wifi_on else R.string.dl_wifi_off, Toast.LENGTH_LONG).show()
         }
     }
 
@@ -872,6 +1177,7 @@ class DownloaderActivity : AppCompatActivity() {
                         handler.removeCallbacks(longPress)
                         v.parent.requestDisallowInterceptTouchEvent(true)
                         r.back.visibility = View.VISIBLE
+                        if (r.flat) v.setBackgroundColor(UiColors.background(this))
                     } else if (!dragging && kotlin.math.abs(dy) > slop) {
                         handler.removeCallbacks(longPress)
                     }
@@ -890,6 +1196,7 @@ class DownloaderActivity : AppCompatActivity() {
                         val th = v.width * 0.3f
                         v.animate().translationX(0f).setDuration(200).withEndAction {
                             r.back.visibility = View.INVISIBLE
+                            if (r.flat) v.background = null
                             swiping = false
                             when {
                                 dx > th -> r.handle?.let { if (!isDone(it)) napToggle(it) }
@@ -897,7 +1204,7 @@ class DownloaderActivity : AppCompatActivity() {
                             }
                         }.start()
                     } else if (!longDone && e.actionMasked == android.view.MotionEvent.ACTION_UP) {
-                        r.handle?.let { if (isDone(it)) playTorrent(it) }
+                        openRow(r)
                     }
                     dragging = false
                 }
@@ -933,9 +1240,10 @@ class DownloaderActivity : AppCompatActivity() {
         chips.forEachIndexed { i, c ->
             c.text = labels[i]
             val on = i == trFilter
-            c.setTextColor(if (on) UiColors.onAccent(this@DownloaderActivity) else UiColors.text(this@DownloaderActivity))
-            c.typeface = if (on) Typeface.DEFAULT_BOLD else Typeface.DEFAULT
-            c.background = ContextCompat.getDrawable(this, if (on) R.drawable.bg_chip_white else R.drawable.bg_chip_outline)
+            c.isSelected = on
+            c.setTextColor(if (on) look.accent(this) else UiColors.text(this))
+            c.typeface = Fonts.body(this, if (on) 700 else 500)
+            c.background = outline(if (on) look.accent(this) else UiColors.line(this), false)
         }
         findViewById<View>(R.id.tr_filters).visibility = if (withSt.isEmpty()) View.GONE else View.VISIBLE
         findViewById<View>(R.id.tr_none).visibility = if (withSt.isEmpty()) View.VISIBLE else View.GONE
@@ -950,16 +1258,26 @@ class DownloaderActivity : AppCompatActivity() {
                 else -> true
             }
         }
-        val keys = shown.map { it.first }
+        // The download shown large: it stays the same one until it finishes or goes away.
+        val open = withSt.filter { !TorrentEngine.isReady(it.second, it.third) }.map { it.first }
+        heroHex = if (look == TorrentLook.GRAPH) null else heroHex?.takeIf { it in open }
+            ?: withSt.firstOrNull { it.first in open && !isPaused(it.second) }?.first ?: open.firstOrNull()
+        val keys = shown.map { if (it.first == heroHex) "hero " + it.first else it.first }
         if (keys != trKeys) {
+            val heroBox = findViewById<LinearLayout>(R.id.tr_hero)
+            heroBox.removeAllViews()
             trList.removeAllViews()
             trRows.keys.retainAll(withSt.map { it.first }.toSet())
-            shown.forEach { (hex, _, _) ->
-                val r = trRows.getOrPut(hex) { TrRow(hex) }
+            shown.sortedByDescending { it.first == heroHex }.forEach { (hex, _, _) ->
+                val hero = hex == heroHex
+                val r = trRows[hex]?.takeIf { it.hero == hero } ?: TrRow(hex, hero).also { trRows[hex] = it }
                 (r.root.parent as? ViewGroup)?.removeView(r.root)
-                trList.addView(r.root, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
-                    bottomMargin = dp(8)
-                })
+                // Tickets lie in one pile; the other looks put the big one above the filters.
+                (if (hero && look != TorrentLook.TICKET) heroBox else trList).addView(r.root,
+                    LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+                        if (look == TorrentLook.TICKET && trList.childCount == 0) topMargin = dp(12)
+                        bottomMargin = dp(if (look == TorrentLook.TICKET) 12 else 6)
+                    })
             }
             trKeys = keys
             if (keys.isNotEmpty() && !prefs.getBoolean("swipe_hint", false)) {
@@ -1028,8 +1346,20 @@ class DownloaderActivity : AppCompatActivity() {
         val url = urlBox.text.toString().trim()
         if (url.isEmpty()) return
         (getSystemService(INPUT_METHOD_SERVICE) as InputMethodManager).hideSoftInputFromWindow(urlBox.windowToken, 0)
-        val serial = ++probeSerial
         val waveRise = WaveRiseLinks.supports(url)
+        if (waveRise) {
+            // Social-media links: off unless switched on remotely, and only after the user agrees to the terms.
+            if (!RemoteSwitches.socialDownloads()) {
+                MaterialAlertDialogBuilder(this)
+                    .setTitle(R.string.social_off_title)
+                    .setMessage(R.string.social_off_text)
+                    .setPositiveButton(android.R.string.ok, null)
+                    .show()
+                return
+            }
+            if (!Legal.agreed(this, Legal.SOCIAL)) { Legal.agree(this, Legal.SOCIAL) { probe() }; return }
+        }
+        val serial = ++probeSerial
         info = null
         result.visibility = View.GONE
         probeBar.visibility = View.VISIBLE
@@ -1048,7 +1378,6 @@ class DownloaderActivity : AppCompatActivity() {
                         .show()
                 } else {
                     info = found
-                    quality = 0
                     showResult(found)
                 }
             }
@@ -1079,35 +1408,127 @@ class DownloaderActivity : AppCompatActivity() {
         thumbnail.setImageDrawable(null)
         i.thumbnailUrl?.let { Glide.with(this).load(it).centerCrop().into(thumbnail) }
         findViewById<TextView>(R.id.dl_name).text = i.name
+        val site = DownloadTags.site(urlBox.text.toString().trim().ifBlank { i.url })
+        showSiteBadge(site)
         findViewById<TextView>(R.id.dl_meta).text = listOfNotNull(
-            if (i.playUrl != null) "WaveRise" else if (i.hls) getString(R.string.dl_stream) else null,
+            getString(R.string.dlq_from, site),
+            if (i.hls) getString(R.string.dl_stream) else null,
             if (i.size > 0) formatSize(i.size) else null,
-        ).joinToString(" · ").ifBlank { getString(R.string.dl_ready) }
+        ).joinToString(" · ")
+        quality = defaultQuality(i.qualities)
         renderQualities()
     }
+
+    private fun qualityName(label: String): String {
+        val p = Regex("(\\d{3,4})[pP]").find(label)?.groupValues?.get(1)?.toIntOrNull()
+        return getString(when {
+            p == null -> R.string.dlq_original
+            p >= 2160 -> R.string.dlq_4k
+            p >= 1080 -> R.string.dlq_full_hd
+            p >= 720 -> R.string.dlq_hd
+            p >= 480 -> R.string.dlq_sd
+            else -> R.string.dlq_saver
+        })
+    }
+
+    private fun qualityValue(label: String) = Regex("(\\d{3,4})[pP]").find(label)?.groupValues?.get(1)?.toIntOrNull() ?: 100_000
+
+    /** Highest quality first; a quality you chose before is picked again when the link has it. */
+    private fun defaultQuality(q: List<Pair<String, String>>): Int {
+        val remembered = settings().getString("dl_quality_pref", null)
+        q.indexOfFirst { it.first == remembered }.takeIf { it >= 0 }?.let { return it }
+        return q.indices.maxByOrNull { qualityValue(q[it].first) } ?: 0
+    }
+
+    private fun settings() = getSharedPreferences(Prefs.SETTINGS, MODE_PRIVATE)
 
     private fun renderQualities() {
         val box = findViewById<LinearLayout>(R.id.dl_quality)
         box.removeAllViews()
         val q = info?.qualities ?: return
-        val explicitSocialQuality = info?.playUrl != null && q.firstOrNull()?.first != "Original"
-        box.visibility = if (q.size > 1 || info?.hls == true || explicitSocialQuality) View.VISIBLE else View.GONE
-        q.take(4).forEachIndexed { idx, (label, _) ->
+        val go = findViewById<TextView>(R.id.dl_go)
+        val chosen = q.getOrNull(quality)?.first
+        go.text = if (chosen != null && q.size > 1 || chosen?.matches(Regex("\\d{3,4}[pP]")) == true)
+            getString(R.string.dlq_download, chosen) else getString(R.string.dl_download)
+        if (q.size <= 1) { box.visibility = View.GONE; return }
+        box.visibility = View.VISIBLE
+        val accent = UiColors.accent(this)
+        val best = q.indices.maxByOrNull { qualityValue(q[it].first) }
+        box.addView(TextView(this).apply {
+            setText(R.string.dlq_title); textSize = 11f; letterSpacing = 0.08f
+            setTypeface(typeface, Typeface.BOLD); setTextColor(UiColors.muted(this@DownloaderActivity))
+        }, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(8) })
+        q.take(5).forEachIndexed { idx, (label, _) ->
             val on = idx == quality
-            box.addView(TextView(this).apply {
-                text = label
-                gravity = Gravity.CENTER
-                textSize = 16f
-                setTypeface(typeface, if (on) Typeface.BOLD else Typeface.NORMAL)
-                setTextColor(if (on) UiColors.onAccent(this@DownloaderActivity) else UiColors.text(this@DownloaderActivity))
-                background = ContextCompat.getDrawable(this@DownloaderActivity,
-                    if (on) R.drawable.bg_chip_on else R.drawable.bg_chip_off)
+            val row = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                setPadding(dp(12), 0, dp(12), 0)
+                background = Afterlight.shape(this@DownloaderActivity,
+                    if (on) androidx.core.graphics.ColorUtils.setAlphaComponent(accent, 36) else android.graphics.Color.TRANSPARENT, 14,
+                    if (on) accent else UiColors.line(this@DownloaderActivity))
+                isFocusable = true
                 setOnClickListener {
                     quality = idx
+                    settings().edit().putString("dl_quality_pref", label).apply()
                     renderQualities()
                 }
-            }, LinearLayout.LayoutParams(0, dp(48), 1f).apply { if (idx > 0) marginStart = dp(8) })
+            }
+            row.addView(android.widget.FrameLayout(this).apply {
+                background = android.graphics.drawable.GradientDrawable().apply {
+                    shape = android.graphics.drawable.GradientDrawable.OVAL
+                    setStroke(dp(2), if (on) accent else androidx.core.graphics.ColorUtils.setAlphaComponent(UiColors.text(this@DownloaderActivity), 90))
+                }
+                if (on) addView(View(this@DownloaderActivity).apply {
+                    background = android.graphics.drawable.GradientDrawable().apply { shape = android.graphics.drawable.GradientDrawable.OVAL; setColor(accent) }
+                }, android.widget.FrameLayout.LayoutParams(dp(10), dp(10), Gravity.CENTER))
+            }, LinearLayout.LayoutParams(dp(20), dp(20)))
+            row.addView(TextView(this).apply {
+                text = android.text.SpannableStringBuilder(label).apply {
+                    setSpan(android.text.style.StyleSpan(Typeface.BOLD), 0, length, 0)
+                    setSpan(android.text.style.AbsoluteSizeSpan(15, true), 0, length, 0)
+                    val start = length
+                    append("  " + qualityName(label))
+                    setSpan(android.text.style.ForegroundColorSpan(UiColors.muted(this@DownloaderActivity)), start, length, 0)
+                    setSpan(android.text.style.AbsoluteSizeSpan(12, true), start, length, 0)
+                }
+                setTextColor(UiColors.text(this@DownloaderActivity))
+                setPadding(dp(12), 0, 0, 0)
+            }, LinearLayout.LayoutParams(0, -2, 1f))
+            if (idx == best && q.size > 1 && label != "Original") row.addView(TextView(this).apply {
+                setText(R.string.dlq_best); textSize = 10f; setTypeface(typeface, Typeface.BOLD)
+                setTextColor(0xFF4ADE80.toInt())
+                setPadding(dp(7), dp(2), dp(7), dp(2))
+                background = Afterlight.shape(this@DownloaderActivity, 0x294ADE80, 7)
+            })
+            box.addView(row, LinearLayout.LayoutParams(-1, dp(50)).apply { if (idx > 0) topMargin = dp(6) })
         }
+        box.addView(TextView(this).apply {
+            setText(R.string.dlq_note); textSize = 11f; gravity = Gravity.CENTER
+            setTextColor(UiColors.muted(this@DownloaderActivity))
+        }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(8) })
+    }
+
+    /** "● Instagram" on the thumbnail: where this video comes from. */
+    private fun showSiteBadge(site: String) {
+        val boxView = findViewById<android.widget.FrameLayout>(R.id.dl_thumb_box)
+        boxView.findViewWithTag<View>("site_badge")?.let { boxView.removeView(it) }
+        val badge = LinearLayout(this).apply {
+            tag = "site_badge"
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(10), dp(4), dp(10), dp(4))
+            background = Afterlight.shape(this@DownloaderActivity, 0xB30E0D12.toInt(), 12, 0x33FFFFFF)
+        }
+        badge.addView(View(this).apply {
+            background = android.graphics.drawable.GradientDrawable().apply {
+                shape = android.graphics.drawable.GradientDrawable.OVAL; setColor(DownloadTags.colour(site))
+            }
+        }, LinearLayout.LayoutParams(dp(8), dp(8)))
+        badge.addView(TextView(this).apply {
+            text = site; textSize = 11f; setTypeface(typeface, Typeface.BOLD); setTextColor(0xFFF6F1E7.toInt())
+            setPadding(dp(6), 0, 0, 0)
+        })
+        boxView.addView(badge, android.widget.FrameLayout.LayoutParams(-2, -2, Gravity.TOP or Gravity.START).apply { setMargins(dp(12), dp(12), 0, 0) })
     }
 
     private fun playResult() {
@@ -1130,10 +1551,13 @@ class DownloaderActivity : AppCompatActivity() {
         val button = findViewById<View>(R.id.dl_go)
         if (!button.isEnabled) return
         button.isEnabled = false
+        val site = DownloadTags.site(urlBox.text.toString().trim().ifBlank { i.url })
+        val tagQuality = if (label.matches(Regex("\\d{3,4}[pP]"))) label.lowercase() else getString(R.string.dlq_original)
         io.execute {
             val resultStatus = runCatching {
                 if (i.hls) {
                     val name = i.name.substringBeforeLast('.') + (if (label.endsWith("P")) "_$label" else "") + ".mp4"
+                    DownloadTags.put(applicationContext, name, site, tagQuality)
                     FetchService.existing(applicationContext, url) ?: run {
                         ContextCompat.startForegroundService(applicationContext, Intent(this, FetchService::class.java)
                             .putExtra(FetchService.EXTRA_URL, url)
@@ -1141,7 +1565,9 @@ class DownloaderActivity : AppCompatActivity() {
                         DownloadStart.STARTED
                     }
                 } else {
-                    DownloadStore.startDirect(applicationContext, i.copy(url = url, name = WaveRiseLinks.downloadName(i, label)))
+                    val name = WaveRiseLinks.downloadName(i, label)
+                    DownloadTags.put(applicationContext, name, site, tagQuality)
+                    DownloadStore.startDirect(applicationContext, i.copy(url = url, name = name))
                 }
             }.getOrNull()
             handler.post {
@@ -1180,7 +1606,7 @@ class DownloaderActivity : AppCompatActivity() {
             val st = when (j.state) {
                 FetchService.DONE -> getString(R.string.dl_done)
                 FetchService.FAILED -> getString(R.string.dl_failed)
-                else -> "${j.progress}%"
+                else -> if (WifiOnly.blocked(this)) getString(R.string.dl_wait_wifi) else "${j.progress}%"
             }
             out += Item("j" + j.id, j.name, st, j.progress, j.state == FetchService.RUNNING, j.uri, null)
         }
@@ -1251,7 +1677,7 @@ class DownloaderActivity : AppCompatActivity() {
         }
         if (it.uri != null) Glide.with(this).load(it.uri).centerCrop().into(thumb)
         else {
-            thumb.setImageResource(R.drawable.ic_download)
+            thumb.setImageResource(if (it.running) R.drawable.ic_popcorn else R.drawable.ic_download)
             thumb.scaleType = ImageView.ScaleType.CENTER_INSIDE
         }
         row.addView(thumb, LinearLayout.LayoutParams(dp(72), dp(44)))
@@ -1280,18 +1706,17 @@ class DownloaderActivity : AppCompatActivity() {
             }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(6)).apply { topMargin = dp(6) })
         }
         row.addView(col, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
-        row.setOnClickListener { _ -> it.uri?.let { u -> play(u) } }
+        row.setOnClickListener { _ ->
+            if (it.uri != null) play(it.uri) else if (it.running) openPopcorn(it.key)
+        }
         row.setOnLongClickListener { _ ->
-            MaterialAlertDialogBuilder(this)
-                .setTitle(it.name)
-                .setItems(arrayOf(getString(R.string.dl_remove))) { _, _ ->
+            Afterlight.menu(this, it.name, listOf(Afterlight.Option(getString(R.string.dl_remove), icon = R.drawable.ic_delete, danger = true))) { _ ->
                     if (it.dmId != null) {
                         if (it.running) (getSystemService(DOWNLOAD_SERVICE) as DownloadManager).remove(it.dmId)
                         DownloadStore.remove(this, it.dmId)
                     } else FetchService.removeJob(this, it.key.removePrefix("j"))
                     renderDownloads()
                 }
-                .show()
             true
         }
         return LinearLayout(this).apply {

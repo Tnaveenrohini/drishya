@@ -9,6 +9,16 @@ class FlikkApp : Application() {
     override fun onCreate() {
         super.onCreate()
         androidx.appcompat.app.AppCompatDelegate.setDefaultNightMode(AppAppearance.current(this).nightMode)
+        AccentColour.load(this)
+        // Old resume points saved under content://media/external_primary/… move to the one shared name.
+        runCatching {
+            val rp = getSharedPreferences(Prefs.RESUME, MODE_PRIVATE)
+            val moves = rp.all.filter { (k, v) -> v is Long && PlayerHolder.resumeKey(k) != k }
+            if (moves.isNotEmpty()) rp.edit().apply {
+                moves.forEach { (k, v) -> remove(k); putLong(PlayerHolder.resumeKey(k), v as Long) }
+            }.apply()
+        }
+        RemoteSwitches.init(this)
         val previous = Thread.getDefaultUncaughtExceptionHandler()
         Thread.setDefaultUncaughtExceptionHandler { t, e ->
             try {

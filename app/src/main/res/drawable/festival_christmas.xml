@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Christmas: a small tree with a star and baubles, a gift and two snowflakes -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="96dp" android:height="64dp" android:viewportWidth="96" android:viewportHeight="64">
+<path android:pathData="M54,56 h8 v6 h-8z" android:fillColor="#7A4A2A"/>
+<path android:pathData="M58,10 L72,30 L66,30 L76,44 L68,44 L80,58 L36,58 L48,44 L40,44 L50,30 L44,30z" android:fillColor="#2E8B57"/>
+<path android:pathData="M46,40 q12,6 24,-2 M42,52 q16,6 32,-2" android:strokeColor="#FFCF6A" android:strokeWidth="1.2"/>
+<path android:pathData="M58,2 l2.2,4.6 5,0.6 -3.7,3.4 1,5 -4.5,-2.5 -4.5,2.5 1,-5 -3.7,-3.4 5,-0.6z" android:fillColor="#FFCF6A"/>
+<path android:pathData="M52,26 a2.2,2.2 0 1 0 0.01,0z" android:fillColor="#E84B3C"/>
+<path android:pathData="M64,36 a2.2,2.2 0 1 0 0.01,0z" android:fillColor="#4FA3FF"/>
+<path android:pathData="M50,48 a2.2,2.2 0 1 0 0.01,0z" android:fillColor="#FFCF6A"/>
+<path android:pathData="M68,50 a2.2,2.2 0 1 0 0.01,0z" android:fillColor="#E84B3C"/>
+<path android:pathData="M80,50 h12 v12 h-12z" android:fillColor="#E84B3C"/>
+<path android:pathData="M85,50 v12 M80,55 h12" android:strokeColor="#FFCF6A" android:strokeWidth="1.5"/>
+<path android:pathData="M18,10 v12 M12,16 h12 M13.8,11.8 l8.4,8.4 M22.2,11.8 l-8.4,8.4" android:strokeColor="#CCFFFFFF" android:strokeWidth="1.2" android:strokeLineCap="round"/>
+<path android:pathData="M10,40 v8 M6,44 h8 M7.2,41.2 l5.6,5.6 M12.8,41.2 l-5.6,5.6" android:strokeColor="#99FFFFFF" android:strokeWidth="1" android:strokeLineCap="round"/>
+</vector>

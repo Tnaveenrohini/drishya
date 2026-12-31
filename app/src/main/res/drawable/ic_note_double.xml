@@ -1,0 +1,4 @@
+<!-- Two joined notes, for the label of the record -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">
+    <path android:fillColor="#FFFFFF" android:pathData="M8,5.5L20,3v12.2a3,3 0,1 1,-2 -2.8V7.6l-8,1.7v8.4a3,3 0,1 1,-2 -2.8z" />
+</vector>

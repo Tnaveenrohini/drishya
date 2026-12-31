@@ -1,0 +1,503 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Generated: app colour overlays for library screens (Accent.*) and the always-dark player (Accent.Player.*). -->
+<resources>
+    <style name="FilmiAccent_saffron">
+        <item name="flikkAccent">@color/acc_saffron</item>
+        <item name="colorPrimary">@color/acc_saffron</item>
+        <item name="colorSecondary">@color/acc_saffron</item>
+        <item name="colorControlActivated">@color/acc_saffron</item>
+        <item name="flikkOnAccent">@color/acc_saffron_on</item>
+        <item name="colorOnPrimary">@color/acc_saffron_on</item>
+    </style>
+    <style name="FilmiAccentPlayer_saffron">
+        <item name="flikkAccent">@color/acc_saffron_bright</item>
+        <item name="colorPrimary">@color/acc_saffron_bright</item>
+        <item name="colorSecondary">@color/acc_saffron_bright</item>
+        <item name="colorControlActivated">@color/acc_saffron_bright</item>
+        <item name="flikkOnAccent">@color/acc_saffron_bright_on</item>
+        <item name="colorOnPrimary">@color/acc_saffron_bright_on</item>
+    </style>
+    <style name="FilmiAccent_blue">
+        <item name="flikkAccent">@color/acc_blue</item>
+        <item name="colorPrimary">@color/acc_blue</item>
+        <item name="colorSecondary">@color/acc_blue</item>
+        <item name="colorControlActivated">@color/acc_blue</item>
+        <item name="flikkOnAccent">@color/acc_blue_on</item>
+        <item name="colorOnPrimary">@color/acc_blue_on</item>
+    </style>
+    <style name="FilmiAccentPlayer_blue">
+        <item name="flikkAccent">@color/acc_blue_bright</item>
+        <item name="colorPrimary">@color/acc_blue_bright</item>
+        <item name="colorSecondary">@color/acc_blue_bright</item>
+        <item name="colorControlActivated">@color/acc_blue_bright</item>
+        <item name="flikkOnAccent">@color/acc_blue_bright_on</item>
+        <item name="colorOnPrimary">@color/acc_blue_bright_on</item>
+    </style>
+    <style name="FilmiAccent_green">
+        <item name="flikkAccent">@color/acc_green</item>
+        <item name="colorPrimary">@color/acc_green</item>
+        <item name="colorSecondary">@color/acc_green</item>
+        <item name="colorControlActivated">@color/acc_green</item>
+        <item name="flikkOnAccent">@color/acc_green_on</item>
+        <item name="colorOnPrimary">@color/acc_green_on</item>
+    </style>
+    <style name="FilmiAccentPlayer_green">
+        <item name="flikkAccent">@color/acc_green_bright</item>
+        <item name="colorPrimary">@color/acc_green_bright</item>
+        <item name="colorSecondary">@color/acc_green_bright</item>
+        <item name="colorControlActivated">@color/acc_green_bright</item>
+        <item name="flikkOnAccent">@color/acc_green_bright_on</item>
+        <item name="colorOnPrimary">@color/acc_green_bright_on</item>
+    </style>
+    <style name="FilmiAccent_rose">
+        <item name="flikkAccent">@color/acc_rose</item>
+        <item name="colorPrimary">@color/acc_rose</item>
+        <item name="colorSecondary">@color/acc_rose</item>
+        <item name="colorControlActivated">@color/acc_rose</item>
+        <item name="flikkOnAccent">@color/acc_rose_on</item>
+        <item name="colorOnPrimary">@color/acc_rose_on</item>
+    </style>
+    <style name="FilmiAccentPlayer_rose">
+        <item name="flikkAccent">@color/acc_rose_bright</item>
+        <item name="colorPrimary">@color/acc_rose_bright</item>
+        <item name="colorSecondary">@color/acc_rose_bright</item>
+        <item name="colorControlActivated">@color/acc_rose_bright</item>
+        <item name="flikkOnAccent">@color/acc_rose_bright_on</item>
+        <item name="colorOnPrimary">@color/acc_rose_bright_on</item>
+    </style>
+    <style name="FilmiAccent_teal">
+        <item name="flikkAccent">@color/acc_teal</item>
+        <item name="colorPrimary">@color/acc_teal</item>
+        <item name="colorSecondary">@color/acc_teal</item>
+        <item name="colorControlActivated">@color/acc_teal</item>
+        <item name="flikkOnAccent">@color/acc_teal_on</item>
+        <item name="colorOnPrimary">@color/acc_teal_on</item>
+    </style>
+    <style name="FilmiAccentPlayer_teal">
+        <item name="flikkAccent">@color/acc_teal_bright</item>
+        <item name="colorPrimary">@color/acc_teal_bright</item>
+        <item name="colorSecondary">@color/acc_teal_bright</item>
+        <item name="colorControlActivated">@color/acc_teal_bright</item>
+        <item name="flikkOnAccent">@color/acc_teal_bright_on</item>
+        <item name="colorOnPrimary">@color/acc_teal_bright_on</item>
+    </style>
+    <style name="FilmiAccent_violet">
+        <item name="flikkAccent">@color/acc_violet</item>
+        <item name="colorPrimary">@color/acc_violet</item>
+        <item name="colorSecondary">@color/acc_violet</item>
+        <item name="colorControlActivated">@color/acc_violet</item>
+        <item name="flikkOnAccent">@color/acc_violet_on</item>
+        <item name="colorOnPrimary">@color/acc_violet_on</item>
+    </style>
+    <style name="FilmiAccentPlayer_violet">
+        <item name="flikkAccent">@color/acc_violet_bright</item>
+        <item name="colorPrimary">@color/acc_violet_bright</item>
+        <item name="colorSecondary">@color/acc_violet_bright</item>
+        <item name="colorControlActivated">@color/acc_violet_bright</item>
+        <item name="flikkOnAccent">@color/acc_violet_bright_on</item>
+        <item name="colorOnPrimary">@color/acc_violet_bright_on</item>
+    </style>
+    <style name="FilmiAccent_red">
+        <item name="flikkAccent">@color/acc_red</item>
+        <item name="colorPrimary">@color/acc_red</item>
+        <item name="colorSecondary">@color/acc_red</item>
+        <item name="colorControlActivated">@color/acc_red</item>
+        <item name="flikkOnAccent">@color/acc_red_on</item>
+        <item name="colorOnPrimary">@color/acc_red_on</item>
+    </style>
+    <style name="FilmiAccentPlayer_red">
+        <item name="flikkAccent">@color/acc_red_bright</item>
+        <item name="colorPrimary">@color/acc_red_bright</item>
+        <item name="colorSecondary">@color/acc_red_bright</item>
+        <item name="colorControlActivated">@color/acc_red_bright</item>
+        <item name="flikkOnAccent">@color/acc_red_bright_on</item>
+        <item name="colorOnPrimary">@color/acc_red_bright_on</item>
+    </style>
+    <style name="FilmiAccent_hue00">
+        <item name="flikkAccent">@color/acc_hue00</item>
+        <item name="colorPrimary">@color/acc_hue00</item>
+        <item name="colorSecondary">@color/acc_hue00</item>
+        <item name="colorControlActivated">@color/acc_hue00</item>
+        <item name="flikkOnAccent">@color/acc_hue00_on</item>
+        <item name="colorOnPrimary">@color/acc_hue00_on</item>
+    </style>
+    <style name="FilmiAccentPlayer_hue00">
+        <item name="flikkAccent">@color/acc_hue00_bright</item>
+        <item name="colorPrimary">@color/acc_hue00_bright</item>
+        <item name="colorSecondary">@color/acc_hue00_bright</item>
+        <item name="colorControlActivated">@color/acc_hue00_bright</item>
+        <item name="flikkOnAccent">@color/acc_hue00_bright_on</item>
+        <item name="colorOnPrimary">@color/acc_hue00_bright_on</item>
+    </style>
+    <style name="FilmiAccent_hue01">
+        <item name="flikkAccent">@color/acc_hue01</item>
+        <item name="colorPrimary">@color/acc_hue01</item>
+        <item name="colorSecondary">@color/acc_hue01</item>
+        <item name="colorControlActivated">@color/acc_hue01</item>
+        <item name="flikkOnAccent">@color/acc_hue01_on</item>
+        <item name="colorOnPrimary">@color/acc_hue01_on</item>
+    </style>
+    <style name="FilmiAccentPlayer_hue01">
+        <item name="flikkAccent">@color/acc_hue01_bright</item>
+        <item name="colorPrimary">@color/acc_hue01_bright</item>
+        <item name="colorSecondary">@color/acc_hue01_bright</item>
+        <item name="colorControlActivated">@color/acc_hue01_bright</item>
+        <item name="flikkOnAccent">@color/acc_hue01_bright_on</item>
+        <item name="colorOnPrimary">@color/acc_hue01_bright_on</item>
+    </style>
+    <style name="FilmiAccent_hue02">
+        <item name="flikkAccent">@color/acc_hue02</item>
+        <item name="colorPrimary">@color/acc_hue02</item>
+        <item name="colorSecondary">@color/acc_hue02</item>
+        <item name="colorControlActivated">@color/acc_hue02</item>
+        <item name="flikkOnAccent">@color/acc_hue02_on</item>
+        <item name="colorOnPrimary">@color/acc_hue02_on</item>
+    </style>
+    <style name="FilmiAccentPlayer_hue02">
+        <item name="flikkAccent">@color/acc_hue02_bright</item>
+        <item name="colorPrimary">@color/acc_hue02_bright</item>
+        <item name="colorSecondary">@color/acc_hue02_bright</item>
+        <item name="colorControlActivated">@color/acc_hue02_bright</item>
+        <item name="flikkOnAccent">@color/acc_hue02_bright_on</item>
+        <item name="colorOnPrimary">@color/acc_hue02_bright_on</item>
+    </style>
+    <style name="FilmiAccent_hue03">
+        <item name="flikkAccent">@color/acc_hue03</item>
+        <item name="colorPrimary">@color/acc_hue03</item>
+        <item name="colorSecondary">@color/acc_hue03</item>
+        <item name="colorControlActivated">@color/acc_hue03</item>
+        <item name="flikkOnAccent">@color/acc_hue03_on</item>
+        <item name="colorOnPrimary">@color/acc_hue03_on</item>
+    </style>
+    <style name="FilmiAccentPlayer_hue03">
+        <item name="flikkAccent">@color/acc_hue03_bright</item>
+        <item name="colorPrimary">@color/acc_hue03_bright</item>
+        <item name="colorSecondary">@color/acc_hue03_bright</item>
+        <item name="colorControlActivated">@color/acc_hue03_bright</item>
+        <item name="flikkOnAccent">@color/acc_hue03_bright_on</item>
+        <item name="colorOnPrimary">@color/acc_hue03_bright_on</item>
+    </style>
+    <style name="FilmiAccent_hue04">
+        <item name="flikkAccent">@color/acc_hue04</item>
+        <item name="colorPrimary">@color/acc_hue04</item>
+        <item name="colorSecondary">@color/acc_hue04</item>
+        <item name="colorControlActivated">@color/acc_hue04</item>
+        <item name="flikkOnAccent">@color/acc_hue04_on</item>
+        <item name="colorOnPrimary">@color/acc_hue04_on</item>
+    </style>
+    <style name="FilmiAccentPlayer_hue04">
+        <item name="flikkAccent">@color/acc_hue04_bright</item>
+        <item name="colorPrimary">@color/acc_hue04_bright</item>
+        <item name="colorSecondary">@color/acc_hue04_bright</item>
+        <item name="colorControlActivated">@color/acc_hue04_bright</item>
+        <item name="flikkOnAccent">@color/acc_hue04_bright_on</item>
+        <item name="colorOnPrimary">@color/acc_hue04_bright_on</item>
+    </style>
+    <style name="FilmiAccent_hue05">
+        <item name="flikkAccent">@color/acc_hue05</item>
+        <item name="colorPrimary">@color/acc_hue05</item>
+        <item name="colorSecondary">@color/acc_hue05</item>
+        <item name="colorControlActivated">@color/acc_hue05</item>
+        <item name="flikkOnAccent">@color/acc_hue05_on</item>
+        <item name="colorOnPrimary">@color/acc_hue05_on</item>
+    </style>
+    <style name="FilmiAccentPlayer_hue05">
+        <item name="flikkAccent">@color/acc_hue05_bright</item>
+        <item name="colorPrimary">@color/acc_hue05_bright</item>
+        <item name="colorSecondary">@color/acc_hue05_bright</item>
+        <item name="colorControlActivated">@color/acc_hue05_bright</item>
+        <item name="flikkOnAccent">@color/acc_hue05_bright_on</item>
+        <item name="colorOnPrimary">@color/acc_hue05_bright_on</item>
+    </style>
+    <style name="FilmiAccent_hue06">
+        <item name="flikkAccent">@color/acc_hue06</item>
+        <item name="colorPrimary">@color/acc_hue06</item>
+        <item name="colorSecondary">@color/acc_hue06</item>
+        <item name="colorControlActivated">@color/acc_hue06</item>
+        <item name="flikkOnAccent">@color/acc_hue06_on</item>
+        <item name="colorOnPrimary">@color/acc_hue06_on</item>
+    </style>
+    <style name="FilmiAccentPlayer_hue06">
+        <item name="flikkAccent">@color/acc_hue06_bright</item>
+        <item name="colorPrimary">@color/acc_hue06_bright</item>
+        <item name="colorSecondary">@color/acc_hue06_bright</item>
+        <item name="colorControlActivated">@color/acc_hue06_bright</item>
+        <item name="flikkOnAccent">@color/acc_hue06_bright_on</item>
+        <item name="colorOnPrimary">@color/acc_hue06_bright_on</item>
+    </style>
+    <style name="FilmiAccent_hue07">
+        <item name="flikkAccent">@color/acc_hue07</item>
+        <item name="colorPrimary">@color/acc_hue07</item>
+        <item name="colorSecondary">@color/acc_hue07</item>
+        <item name="colorControlActivated">@color/acc_hue07</item>
+        <item name="flikkOnAccent">@color/acc_hue07_on</item>
+        <item name="colorOnPrimary">@color/acc_hue07_on</item>
+    </style>
+    <style name="FilmiAccentPlayer_hue07">
+        <item name="flikkAccent">@color/acc_hue07_bright</item>
+        <item name="colorPrimary">@color/acc_hue07_bright</item>
+        <item name="colorSecondary">@color/acc_hue07_bright</item>
+        <item name="colorControlActivated">@color/acc_hue07_bright</item>
+        <item name="flikkOnAccent">@color/acc_hue07_bright_on</item>
+        <item name="colorOnPrimary">@color/acc_hue07_bright_on</item>
+    </style>
+    <style name="FilmiAccent_hue08">
+        <item name="flikkAccent">@color/acc_hue08</item>
+        <item name="colorPrimary">@color/acc_hue08</item>
+        <item name="colorSecondary">@color/acc_hue08</item>
+        <item name="colorControlActivated">@color/acc_hue08</item>
+        <item name="flikkOnAccent">@color/acc_hue08_on</item>
+        <item name="colorOnPrimary">@color/acc_hue08_on</item>
+    </style>
+    <style name="FilmiAccentPlayer_hue08">
+        <item name="flikkAccent">@color/acc_hue08_bright</item>
+        <item name="colorPrimary">@color/acc_hue08_bright</item>
+        <item name="colorSecondary">@color/acc_hue08_bright</item>
+        <item name="colorControlActivated">@color/acc_hue08_bright</item>
+        <item name="flikkOnAccent">@color/acc_hue08_bright_on</item>
+        <item name="colorOnPrimary">@color/acc_hue08_bright_on</item>
+    </style>
+    <style name="FilmiAccent_hue09">
+        <item name="flikkAccent">@color/acc_hue09</item>
+        <item name="colorPrimary">@color/acc_hue09</item>
+        <item name="colorSecondary">@color/acc_hue09</item>
+        <item name="colorControlActivated">@color/acc_hue09</item>
+        <item name="flikkOnAccent">@color/acc_hue09_on</item>
+        <item name="colorOnPrimary">@color/acc_hue09_on</item>
+    </style>
+    <style name="FilmiAccentPlayer_hue09">
+        <item name="flikkAccent">@color/acc_hue09_bright</item>
+        <item name="colorPrimary">@color/acc_hue09_bright</item>
+        <item name="colorSecondary">@color/acc_hue09_bright</item>
+        <item name="colorControlActivated">@color/acc_hue09_bright</item>
+        <item name="flikkOnAccent">@color/acc_hue09_bright_on</item>
+        <item name="colorOnPrimary">@color/acc_hue09_bright_on</item>
+    </style>
+    <style name="FilmiAccent_hue10">
+        <item name="flikkAccent">@color/acc_hue10</item>
+        <item name="colorPrimary">@color/acc_hue10</item>
+        <item name="colorSecondary">@color/acc_hue10</item>
+        <item name="colorControlActivated">@color/acc_hue10</item>
+        <item name="flikkOnAccent">@color/acc_hue10_on</item>
+        <item name="colorOnPrimary">@color/acc_hue10_on</item>
+    </style>
+    <style name="FilmiAccentPlayer_hue10">
+        <item name="flikkAccent">@color/acc_hue10_bright</item>
+        <item name="colorPrimary">@color/acc_hue10_bright</item>
+        <item name="colorSecondary">@color/acc_hue10_bright</item>
+        <item name="colorControlActivated">@color/acc_hue10_bright</item>
+        <item name="flikkOnAccent">@color/acc_hue10_bright_on</item>
+        <item name="colorOnPrimary">@color/acc_hue10_bright_on</item>
+    </style>
+    <style name="FilmiAccent_hue11">
+        <item name="flikkAccent">@color/acc_hue11</item>
+        <item name="colorPrimary">@color/acc_hue11</item>
+        <item name="colorSecondary">@color/acc_hue11</item>
+        <item name="colorControlActivated">@color/acc_hue11</item>
+        <item name="flikkOnAccent">@color/acc_hue11_on</item>
+        <item name="colorOnPrimary">@color/acc_hue11_on</item>
+    </style>
+    <style name="FilmiAccentPlayer_hue11">
+        <item name="flikkAccent">@color/acc_hue11_bright</item>
+        <item name="colorPrimary">@color/acc_hue11_bright</item>
+        <item name="colorSecondary">@color/acc_hue11_bright</item>
+        <item name="colorControlActivated">@color/acc_hue11_bright</item>
+        <item name="flikkOnAccent">@color/acc_hue11_bright_on</item>
+        <item name="colorOnPrimary">@color/acc_hue11_bright_on</item>
+    </style>
+    <style name="FilmiAccent_hue12">
+        <item name="flikkAccent">@color/acc_hue12</item>
+        <item name="colorPrimary">@color/acc_hue12</item>
+        <item name="colorSecondary">@color/acc_hue12</item>
+        <item name="colorControlActivated">@color/acc_hue12</item>
+        <item name="flikkOnAccent">@color/acc_hue12_on</item>
+        <item name="colorOnPrimary">@color/acc_hue12_on</item>
+    </style>
+    <style name="FilmiAccentPlayer_hue12">
+        <item name="flikkAccent">@color/acc_hue12_bright</item>
+        <item name="colorPrimary">@color/acc_hue12_bright</item>
+        <item name="colorSecondary">@color/acc_hue12_bright</item>
+        <item name="colorControlActivated">@color/acc_hue12_bright</item>
+        <item name="flikkOnAccent">@color/acc_hue12_bright_on</item>
+        <item name="colorOnPrimary">@color/acc_hue12_bright_on</item>
+    </style>
+    <style name="FilmiAccent_hue13">
+        <item name="flikkAccent">@color/acc_hue13</item>
+        <item name="colorPrimary">@color/acc_hue13</item>
+        <item name="colorSecondary">@color/acc_hue13</item>
+        <item name="colorControlActivated">@color/acc_hue13</item>
+        <item name="flikkOnAccent">@color/acc_hue13_on</item>
+        <item name="colorOnPrimary">@color/acc_hue13_on</item>
+    </style>
+    <style name="FilmiAccentPlayer_hue13">
+        <item name="flikkAccent">@color/acc_hue13_bright</item>
+        <item name="colorPrimary">@color/acc_hue13_bright</item>
+        <item name="colorSecondary">@color/acc_hue13_bright</item>
+        <item name="colorControlActivated">@color/acc_hue13_bright</item>
+        <item name="flikkOnAccent">@color/acc_hue13_bright_on</item>
+        <item name="colorOnPrimary">@color/acc_hue13_bright_on</item>
+    </style>
+    <style name="FilmiAccent_hue14">
+        <item name="flikkAccent">@color/acc_hue14</item>
+        <item name="colorPrimary">@color/acc_hue14</item>
+        <item name="colorSecondary">@color/acc_hue14</item>
+        <item name="colorControlActivated">@color/acc_hue14</item>
+        <item name="flikkOnAccent">@color/acc_hue14_on</item>
+        <item name="colorOnPrimary">@color/acc_hue14_on</item>
+    </style>
+    <style name="FilmiAccentPlayer_hue14">
+        <item name="flikkAccent">@color/acc_hue14_bright</item>
+        <item name="colorPrimary">@color/acc_hue14_bright</item>
+        <item name="colorSecondary">@color/acc_hue14_bright</item>
+        <item name="colorControlActivated">@color/acc_hue14_bright</item>
+        <item name="flikkOnAccent">@color/acc_hue14_bright_on</item>
+        <item name="colorOnPrimary">@color/acc_hue14_bright_on</item>
+    </style>
+    <style name="FilmiAccent_hue15">
+        <item name="flikkAccent">@color/acc_hue15</item>
+        <item name="colorPrimary">@color/acc_hue15</item>
+        <item name="colorSecondary">@color/acc_hue15</item>
+        <item name="colorControlActivated">@color/acc_hue15</item>
+        <item name="flikkOnAccent">@color/acc_hue15_on</item>
+        <item name="colorOnPrimary">@color/acc_hue15_on</item>
+    </style>
+    <style name="FilmiAccentPlayer_hue15">
+        <item name="flikkAccent">@color/acc_hue15_bright</item>
+        <item name="colorPrimary">@color/acc_hue15_bright</item>
+        <item name="colorSecondary">@color/acc_hue15_bright</item>
+        <item name="colorControlActivated">@color/acc_hue15_bright</item>
+        <item name="flikkOnAccent">@color/acc_hue15_bright_on</item>
+        <item name="colorOnPrimary">@color/acc_hue15_bright_on</item>
+    </style>
+    <style name="FilmiAccent_hue16">
+        <item name="flikkAccent">@color/acc_hue16</item>
+        <item name="colorPrimary">@color/acc_hue16</item>
+        <item name="colorSecondary">@color/acc_hue16</item>
+        <item name="colorControlActivated">@color/acc_hue16</item>
+        <item name="flikkOnAccent">@color/acc_hue16_on</item>
+        <item name="colorOnPrimary">@color/acc_hue16_on</item>
+    </style>
+    <style name="FilmiAccentPlayer_hue16">
+        <item name="flikkAccent">@color/acc_hue16_bright</item>
+        <item name="colorPrimary">@color/acc_hue16_bright</item>
+        <item name="colorSecondary">@color/acc_hue16_bright</item>
+        <item name="colorControlActivated">@color/acc_hue16_bright</item>
+        <item name="flikkOnAccent">@color/acc_hue16_bright_on</item>
+        <item name="colorOnPrimary">@color/acc_hue16_bright_on</item>
+    </style>
+    <style name="FilmiAccent_hue17">
+        <item name="flikkAccent">@color/acc_hue17</item>
+        <item name="colorPrimary">@color/acc_hue17</item>
+        <item name="colorSecondary">@color/acc_hue17</item>
+        <item name="colorControlActivated">@color/acc_hue17</item>
+        <item name="flikkOnAccent">@color/acc_hue17_on</item>
+        <item name="colorOnPrimary">@color/acc_hue17_on</item>
+    </style>
+    <style name="FilmiAccentPlayer_hue17">
+        <item name="flikkAccent">@color/acc_hue17_bright</item>
+        <item name="colorPrimary">@color/acc_hue17_bright</item>
+        <item name="colorSecondary">@color/acc_hue17_bright</item>
+        <item name="colorControlActivated">@color/acc_hue17_bright</item>
+        <item name="flikkOnAccent">@color/acc_hue17_bright_on</item>
+        <item name="colorOnPrimary">@color/acc_hue17_bright_on</item>
+    </style>
+    <style name="FilmiAccent_hue18">
+        <item name="flikkAccent">@color/acc_hue18</item>
+        <item name="colorPrimary">@color/acc_hue18</item>
+        <item name="colorSecondary">@color/acc_hue18</item>
+        <item name="colorControlActivated">@color/acc_hue18</item>
+        <item name="flikkOnAccent">@color/acc_hue18_on</item>
+        <item name="colorOnPrimary">@color/acc_hue18_on</item>
+    </style>
+    <style name="FilmiAccentPlayer_hue18">
+        <item name="flikkAccent">@color/acc_hue18_bright</item>
+        <item name="colorPrimary">@color/acc_hue18_bright</item>
+        <item name="colorSecondary">@color/acc_hue18_bright</item>
+        <item name="colorControlActivated">@color/acc_hue18_bright</item>
+        <item name="flikkOnAccent">@color/acc_hue18_bright_on</item>
+        <item name="colorOnPrimary">@color/acc_hue18_bright_on</item>
+    </style>
+    <style name="FilmiAccent_hue19">
+        <item name="flikkAccent">@color/acc_hue19</item>
+        <item name="colorPrimary">@color/acc_hue19</item>
+        <item name="colorSecondary">@color/acc_hue19</item>
+        <item name="colorControlActivated">@color/acc_hue19</item>
+        <item name="flikkOnAccent">@color/acc_hue19_on</item>
+        <item name="colorOnPrimary">@color/acc_hue19_on</item>
+    </style>
+    <style name="FilmiAccentPlayer_hue19">
+        <item name="flikkAccent">@color/acc_hue19_bright</item>
+        <item name="colorPrimary">@color/acc_hue19_bright</item>
+        <item name="colorSecondary">@color/acc_hue19_bright</item>
+        <item name="colorControlActivated">@color/acc_hue19_bright</item>
+        <item name="flikkOnAccent">@color/acc_hue19_bright_on</item>
+        <item name="colorOnPrimary">@color/acc_hue19_bright_on</item>
+    </style>
+    <style name="FilmiAccent_hue20">
+        <item name="flikkAccent">@color/acc_hue20</item>
+        <item name="colorPrimary">@color/acc_hue20</item>
+        <item name="colorSecondary">@color/acc_hue20</item>
+        <item name="colorControlActivated">@color/acc_hue20</item>
+        <item name="flikkOnAccent">@color/acc_hue20_on</item>
+        <item name="colorOnPrimary">@color/acc_hue20_on</item>
+    </style>
+    <style name="FilmiAccentPlayer_hue20">
+        <item name="flikkAccent">@color/acc_hue20_bright</item>
+        <item name="colorPrimary">@color/acc_hue20_bright</item>
+        <item name="colorSecondary">@color/acc_hue20_bright</item>
+        <item name="colorControlActivated">@color/acc_hue20_bright</item>
+        <item name="flikkOnAccent">@color/acc_hue20_bright_on</item>
+        <item name="colorOnPrimary">@color/acc_hue20_bright_on</item>
+    </style>
+    <style name="FilmiAccent_hue21">
+        <item name="flikkAccent">@color/acc_hue21</item>
+        <item name="colorPrimary">@color/acc_hue21</item>
+        <item name="colorSecondary">@color/acc_hue21</item>
+        <item name="colorControlActivated">@color/acc_hue21</item>
+        <item name="flikkOnAccent">@color/acc_hue21_on</item>
+        <item name="colorOnPrimary">@color/acc_hue21_on</item>
+    </style>
+    <style name="FilmiAccentPlayer_hue21">
+        <item name="flikkAccent">@color/acc_hue21_bright</item>
+        <item name="colorPrimary">@color/acc_hue21_bright</item>
+        <item name="colorSecondary">@color/acc_hue21_bright</item>
+        <item name="colorControlActivated">@color/acc_hue21_bright</item>
+        <item name="flikkOnAccent">@color/acc_hue21_bright_on</item>
+        <item name="colorOnPrimary">@color/acc_hue21_bright_on</item>
+    </style>
+    <style name="FilmiAccent_hue22">
+        <item name="flikkAccent">@color/acc_hue22</item>
+        <item name="colorPrimary">@color/acc_hue22</item>
+        <item name="colorSecondary">@color/acc_hue22</item>
+        <item name="colorControlActivated">@color/acc_hue22</item>
+        <item name="flikkOnAccent">@color/acc_hue22_on</item>
+        <item name="colorOnPrimary">@color/acc_hue22_on</item>
+    </style>
+    <style name="FilmiAccentPlayer_hue22">
+        <item name="flikkAccent">@color/acc_hue22_bright</item>
+        <item name="colorPrimary">@color/acc_hue22_bright</item>
+        <item name="colorSecondary">@color/acc_hue22_bright</item>
+        <item name="colorControlActivated">@color/acc_hue22_bright</item>
+        <item name="flikkOnAccent">@color/acc_hue22_bright_on</item>
+        <item name="colorOnPrimary">@color/acc_hue22_bright_on</item>
+    </style>
+    <style name="FilmiAccent_hue23">
+        <item name="flikkAccent">@color/acc_hue23</item>
+        <item name="colorPrimary">@color/acc_hue23</item>
+        <item name="colorSecondary">@color/acc_hue23</item>
+        <item name="colorControlActivated">@color/acc_hue23</item>
+        <item name="flikkOnAccent">@color/acc_hue23_on</item>
+        <item name="colorOnPrimary">@color/acc_hue23_on</item>
+    </style>
+    <style name="FilmiAccentPlayer_hue23">
+        <item name="flikkAccent">@color/acc_hue23_bright</item>
+        <item name="colorPrimary">@color/acc_hue23_bright</item>
+        <item name="colorSecondary">@color/acc_hue23_bright</item>
+        <item name="colorControlActivated">@color/acc_hue23_bright</item>
+        <item name="flikkOnAccent">@color/acc_hue23_bright_on</item>
+        <item name="colorOnPrimary">@color/acc_hue23_bright_on</item>
+    </style>
+    <!-- Wallpaper colours: real values come from values-v31; these only keep older phones building. -->
+    <style name="FilmiAccent_wallpaper" />
+    <style name="FilmiAccentPlayer_wallpaper" />
+</resources>

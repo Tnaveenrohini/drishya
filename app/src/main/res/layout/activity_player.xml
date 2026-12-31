@@ -223,7 +223,7 @@
                     android:padding="16dp"
                     android:scaleType="fitCenter"
                     android:src="@drawable/ic_pause"
-                    android:tint="#160A33" />
+                    android:tint="?attr/flikkOnAccent" />
 
                 <TextView
                     android:id="@+id/btn_fwd"
@@ -277,8 +277,8 @@
                     app:bar_height="5dp"
                     app:buffered_color="#66FFFFFF"
                     app:played_ad_marker_color="#8A8A8A"
-                    app:played_color="@color/filmi_gold"
-                    app:scrubber_color="@color/filmi_gold"
+                    app:played_color="?attr/flikkAccent"
+                    app:scrubber_color="?attr/flikkAccent"
                     app:scrubber_dragged_size="22dp"
                     app:scrubber_enabled_size="16dp"
                     app:unplayed_color="#38FFFFFF" />
@@ -367,21 +367,23 @@
         </LinearLayout>
     </FrameLayout>
 
+    <!-- Seek preview (design): frame with a white ring, time in its own pill, a small tick to the bar. -->
     <LinearLayout
         android:id="@+id/seek_preview"
-        android:layout_width="wrap_content"
+        android:layout_width="212dp"
         android:layout_height="wrap_content"
-        android:background="@drawable/glass_hud"
         android:gravity="center_horizontal"
         android:orientation="vertical"
-        android:padding="4dp"
         android:visibility="gone">
 
         <ImageView
             android:id="@+id/seek_preview_img"
-            android:layout_width="160dp"
-            android:layout_height="90dp"
-            android:background="#000000"
+            android:layout_width="212dp"
+            android:layout_height="119dp"
+            android:background="@drawable/glass_preview_clip"
+            android:foreground="@drawable/glass_preview_ring"
+            android:outlineProvider="background"
+            android:elevation="8dp"
             android:contentDescription="@null"
             android:scaleType="centerCrop" />
 
@@ -389,19 +391,28 @@
             android:id="@+id/seek_preview_time"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:paddingVertical="3dp"
+            android:layout_marginTop="8dp"
+            android:background="@drawable/glass_time_pill"
+            android:paddingHorizontal="14dp"
+            android:paddingVertical="5dp"
             android:textColor="@android:color/white"
-            android:textSize="14sp"
+            android:textSize="15sp"
             android:textStyle="bold" />
+
+        <View
+            android:layout_width="2dp"
+            android:layout_height="10dp"
+            android:layout_marginTop="4dp"
+            android:background="@drawable/glass_tick" />
     </LinearLayout>
 
     <!-- Brightness level (left) -->
     <FrameLayout
         android:id="@+id/level_left"
-        android:layout_width="48dp"
+        android:layout_width="44dp"
         android:layout_height="200dp"
         android:layout_gravity="start|center_vertical"
-        android:layout_marginStart="40dp"
+        android:layout_marginStart="48dp"
         android:background="@drawable/glass_level"
         android:padding="6dp"
         android:visibility="invisible">
@@ -439,10 +450,10 @@
     <!-- Volume level (right) -->
     <FrameLayout
         android:id="@+id/level_right"
-        android:layout_width="48dp"
+        android:layout_width="44dp"
         android:layout_height="200dp"
         android:layout_gravity="end|center_vertical"
-        android:layout_marginEnd="40dp"
+        android:layout_marginEnd="48dp"
         android:background="@drawable/glass_level"
         android:padding="6dp"
         android:visibility="invisible">
@@ -665,7 +676,7 @@
             android:paddingBottom="12dp"
             android:text="@string/playlist_title"
             android:textColor="#FFFFFF"
-            android:textSize="22sp"
+            android:fontFamily="@font/space_grotesk" android:textSize="22sp"
             android:textStyle="bold" />
 
         <View

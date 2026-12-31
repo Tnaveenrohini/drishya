@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_backdrop">ஆப் பின்னணி</string>
+    <string name="backdrop_plain">எளிமையானது</string>
+    <string name="backdrop_mint">புதினா டூடுல்</string>
+    <string name="backdrop_lilac">லைலாக் டூடுல்</string>
+    <string name="backdrop_peach">பீச் டூடுல்</string>
+    <string name="backdrop_ocean">கடல் டூடுல்</string>
+    <string name="backdrop_photo">என் புகைப்படம்</string>
+    <string name="backdrop_choose_photo">புகைப்படம் தேர்வு செய்</string>
+    <string name="backdrop_remove_photo">புகைப்படத்தை நீக்கு</string>
+    <string name="backdrop_photo_error">அந்தப் புகைப்படத்தைத் திறக்க முடியவில்லை. வேறொன்றை முயலவும்.</string>
+    <string name="app_icon_colour">ஐகான் நிறம்</string>
+    <string name="app_icon_colour_default">தீம் நிறம்</string>
+    <string name="app_icon_colour_violet">ஊதா</string>
+    <string name="app_icon_colour_blue">கடல் நீலம்</string>
+    <string name="app_icon_colour_emerald">மரகதப் பச்சை</string>
+    <string name="app_icon_colour_rose">ரோஜா</string>
+    <string name="app_icon_colour_amber">அம்பர்</string>
+    <string name="afterlight_choose_one">ஒன்றைத் தேர்வு செய்யவும்.</string>
+    <string name="afterlight_choose_any">பொருந்தும் அனைத்தையும் தேர்வு செய்யவும்.</string>
+    <string name="afterlight_apply">பயன்படுத்து</string>
+    <string name="bin_title">மறுசுழற்சி தொட்டி</string>
+    <string name="bin_sub">நீக்கிய வீடியோக்கள் 30 நாட்கள் இருக்கும்</string>
+    <string name="kids_title">கிட்ஸ் மோடு</string>
+    <string name="kids_sub">தேர்ந்த கோப்புறைகள் மட்டும், தினசரி நேர வரம்பு</string>
+    <string name="cleaner_title">WhatsApp கிளீனர்</string>
+    <string name="cleaner_sub">பழைய ஃபார்வர்டு வீடியோக்களை நீக்கி இடத்தை விடுவி</string>
+    <string name="wifi_send_title">Wi-Fi மூலம் வீடியோ பகிர்</string>
+    <string name="compare_title">இரண்டு வீடியோக்களை ஒப்பிடு</string>
+    <string name="crash_report_title">கிராஷ் அறிக்கை</string>
+</resources>

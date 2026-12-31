@@ -73,12 +73,14 @@ object PlayerHolder {
         val app = context.applicationContext
         // FFmpeg: phone decode cheyyaleni audio (AC3, DTS…) ki
         val renderers = FlikkRenderers(app)
-            .setExtensionRendererMode(DefaultRenderersFactory.EXTENSION_RENDERER_MODE_ON)
+            .setExtensionRendererMode(
+                if (PlaybackPrefs.softwareFirst(app)) DefaultRenderersFactory.EXTENSION_RENDERER_MODE_PREFER
+                else DefaultRenderersFactory.EXTENSION_RENDERER_MODE_ON)
             .setEnableDecoderFallback(true)
         // smb:// (PC / NAS) + content / file / http anni okate factory lo
         val dataSources = DataSource.Factory { FlikkDataSource(app) }
         val p = ExoPlayer.Builder(app, renderers)
-            .setMediaSourceFactory(DefaultMediaSourceFactory(dataSources))
+            .setMediaSourceFactory(DefaultMediaSourceFactory(dataSources, FilmExtractors()))
             .setSeekBackIncrementMs(10_000)
             .setSeekForwardIncrementMs(10_000)
             .setAudioAttributes(
@@ -103,8 +105,15 @@ object PlayerHolder {
             }
 
             // Home-screen widget follows the player
-            override fun onIsPlayingChanged(isPlaying: Boolean) = NexWidget.update(app)
-            override fun onMediaItemTransition(mediaItem: androidx.media3.common.MediaItem?, reason: Int) = NexWidget.update(app)
+            override fun onIsPlayingChanged(isPlaying: Boolean) {
+                NexWidget.update(app)
+                countWatching(app, p)
+            }
+
+            override fun onMediaItemTransition(mediaItem: androidx.media3.common.MediaItem?, reason: Int) {
+                NexWidget.update(app)
+                countWatching(app, p)
+            }
 
             override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
                 if (reason == Player.PLAY_WHEN_READY_CHANGE_REASON_END_OF_MEDIA_ITEM && sleepAtEnd) {
@@ -134,7 +143,46 @@ object PlayerHolder {
         delaySink?.offsetUs = ms * 1000
     }
 
+    private val MEDIA = Regex("^content://media/[^/]+/(video|audio)/media/(\\d+)$")
+
+    /**
+     * One name per video for resume, history and "played": a MediaStore video can arrive as
+     * content://media/external/… (library lists) or content://media/external_primary/… (saved downloads).
+     * Both become content://media/external/video/media/<id>, so a video resumes wherever it is opened from.
+     */
+    fun resumeKey(uri: String): String {
+        val m = MEDIA.find(uri) ?: return uri
+        return "content://media/external/${m.groupValues[1]}/media/${m.groupValues[2]}"
+    }
+
+    /**
+     * Remember where the current video is, so it opens there next time. Watched to the end (or into the
+     * last 5 % / credits, up to 3 min) clears it, so a finished video starts from the beginning. Songs are skipped.
+     */
+    fun savePosition(c: Context, p: Player? = player, songsToo: Boolean = false) {
+        val pl = p ?: return
+        val item = pl.currentMediaItem ?: return
+        if (!songsToo && item.mediaMetadata.mediaType == androidx.media3.common.MediaMetadata.MEDIA_TYPE_MUSIC) return
+        val pos = pl.currentPosition
+        val dur = pl.duration
+        val min = 5_000L
+        val tail = if (dur > 0) (dur / 20).coerceIn(min, 180_000L) else min
+        val finished = dur != androidx.media3.common.C.TIME_UNSET && dur > 0 && pos > dur - tail
+        val e = c.getSharedPreferences(Prefs.RESUME, Context.MODE_PRIVATE).edit()
+        if (finished) e.remove(item.mediaId) else if (pos > min) e.putLong(item.mediaId, pos)
+        e.apply()
+    }
+
+    /** Monthly recap: only videos count, not songs. */
+    private fun countWatching(c: Context, p: Player) {
+        val item = p.currentMediaItem
+        val song = item?.mediaMetadata?.mediaType == androidx.media3.common.MediaMetadata.MEDIA_TYPE_MUSIC
+        WatchStats.playing(c, if (p.isPlaying && !song) item?.mediaId else null)
+    }
+
     fun release() {
+        appCtx?.let { savePosition(it) }
+        appCtx?.let { WatchStats.playing(it, null) }
         cancelSleep()
         delaySink = null
         audioDelayMs = 0L

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Neon line icons; darker on light themes so they stay readable -->
+<resources>
+    <color name="neon_pink">#FF5C8A</color>
+    <color name="neon_violet">#B58CFF</color>
+    <color name="neon_cyan">#38D6FF</color>
+    <color name="neon_yellow">#FFC53D</color>
+    <color name="neon_green">#4DE38A</color>
+    <color name="neon_orange">#FF8A3D</color>
+</resources>

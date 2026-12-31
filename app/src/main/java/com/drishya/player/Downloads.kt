@@ -40,10 +40,18 @@ object Saver {
     /** Returns saved content uri (or file uri on old phones), null on failure. */
     fun save(c: Context, name: String, mime: String, folder: String, open: () -> InputStream): Uri? = try {
         val isVideo = mime.startsWith("video")
-        val base = if (isVideo) Environment.DIRECTORY_MOVIES else Environment.DIRECTORY_PICTURES
+        val isAudio = mime.startsWith("audio")
+        val base = when {
+            isVideo -> Environment.DIRECTORY_MOVIES
+            isAudio -> Environment.DIRECTORY_MUSIC
+            else -> Environment.DIRECTORY_PICTURES
+        }
         if (Build.VERSION.SDK_INT >= 29) {
-            val collection = if (isVideo) MediaStore.Video.Media.EXTERNAL_CONTENT_URI
-            else MediaStore.Images.Media.EXTERNAL_CONTENT_URI
+            val collection = when {
+                isVideo -> MediaStore.Video.Media.EXTERNAL_CONTENT_URI
+                isAudio -> MediaStore.Audio.Media.EXTERNAL_CONTENT_URI
+                else -> MediaStore.Images.Media.EXTERNAL_CONTENT_URI
+            }
             val values = ContentValues().apply {
                 put(MediaStore.MediaColumns.DISPLAY_NAME, name)
                 put(MediaStore.MediaColumns.MIME_TYPE, mime)
@@ -94,8 +102,9 @@ object LinkProbe {
 
     /** Background thread lo call cheyyali. Direct video / HLS kaakapothe null. */
     fun probe(raw: String): LinkInfo? {
-        val url = raw.trim()
-        if (!url.startsWith("http://") && !url.startsWith("https://")) return null
+        // Android blocks plain http, and most sites serve the same file over https.
+        val url = raw.trim().let { if (it.startsWith("http://", true)) "https://" + it.drop(7) else it }
+        if (!url.startsWith("https://")) return null
         val lower = url.lowercase().substringBefore('?')
         if (lower.endsWith(".m3u8")) return hls(url)
         var conn: HttpURLConnection? = null
@@ -177,6 +186,41 @@ private fun stillReadable(c: Context, uri: Uri?): Boolean = uri != null &&
 enum class DownloadStart { STARTED, QUEUED, SAVED }
 
 /** Mana downloads list (system DownloadManager ids + HLS jobs). */
+/** Where a link download came from (Instagram, Facebook, X, Threads or a plain web link) and its quality, by file name. */
+object DownloadTags {
+    private fun prefs(c: Context) = c.getSharedPreferences("download_tags", Context.MODE_PRIVATE)
+
+    fun site(url: String): String {
+        val host = runCatching { Uri.parse(url).host?.lowercase().orEmpty() }.getOrDefault("").removePrefix("www.").removePrefix("m.")
+        return when {
+            host.endsWith("instagram.com") || host.endsWith("cdninstagram.com") -> "Instagram"
+            host.endsWith("facebook.com") || host == "fb.watch" || host.endsWith("fbcdn.net") -> "Facebook"
+            host.endsWith("threads.net") || host.endsWith("threads.com") -> "Threads"
+            host == "x.com" || host.endsWith(".x.com") || host.endsWith("twitter.com") || host.endsWith("twimg.com") -> "X"
+            else -> "Web link"
+        }
+    }
+
+    /** Dot colour for each site, next to its name (no logos). */
+    fun colour(site: String): Int = when (site) {
+        "Instagram" -> 0xFFE1306C.toInt()
+        "Facebook" -> 0xFF1877F2.toInt()
+        "X" -> 0xFFE7E9EA.toInt()
+        "Threads" -> 0xFFB9B9B9.toInt()
+        else -> 0xFF4ADE80.toInt()
+    }
+
+    fun put(c: Context, name: String, site: String, quality: String) {
+        prefs(c).edit().putString(name, "$site|$quality").apply()
+    }
+
+    /** Site and quality ("1080p", "Original"…) saved for this file name, or null. */
+    fun get(c: Context, name: String): Pair<String, String>? =
+        prefs(c).getString(name, null)?.split('|')?.takeIf { it.size == 2 }?.let { it[0] to it[1] }
+
+    fun line(c: Context, name: String): String? = get(c, name)?.let { (s, q) -> "$s · $q" }
+}
+
 object DownloadStore {
     private fun prefs(c: Context) = c.getSharedPreferences("downloads", Context.MODE_PRIVATE)
 
@@ -219,8 +263,9 @@ object DownloadStore {
         }
         val req = DownloadManager.Request(Uri.parse(info.url))
             .setTitle(info.name)
-            .setDescription("Filmi Play")
+            .setDescription(DownloadTags.line(c, info.name)?.let { "Filmi Play · $it" } ?: "Filmi Play")
             .setMimeType(info.mime)
+            .setAllowedOverMetered(!WifiOnly.on(c))
             .addRequestHeader("User-Agent", "LotusPlay/2 (Android)")
             .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
             .setDestinationInExternalPublicDir(Environment.DIRECTORY_MOVIES, "LotusPlay/${info.name}")
@@ -291,9 +336,33 @@ class FetchService : Service() {
     private val handler = Handler(Looper.getMainLooper())
     private val queue = ArrayDeque<Pair<Job, String>>()
     private var current: Pair<Job, Transformer>? = null
+    private var currentUrl = ""
     private val holder = ProgressHolder()
 
-    private val poll = object : Runnable {
+    /** "Wi-Fi only": on mobile data the running job goes back to the front of the queue and starts again on Wi-Fi. */
+    private val network: () -> Unit = { onNetwork() }
+
+    private fun onNetwork() {
+        val (job, t) = current ?: (null to null)
+        if (WifiOnly.blocked(this)) {
+            if (job != null && t != null) {
+                handler.removeCallbacks(poll)
+                t.cancel()
+                File(cacheDir, "fetch_${job.id}.mp4").delete()
+                job.progress = 0
+                queue.addFirst(job to currentUrl)
+                current = null
+                next()
+            }
+        } else if (current == null && queue.isNotEmpty()) next()
+    }
+
+    override fun onCreate() {
+        super.onCreate()
+        WifiOnly.watch(this, network)
+    }
+
+    private val poll: Runnable = object : Runnable {
         override fun run() {
             val (job, t) = current ?: return
             if (t.getProgress(holder) == Transformer.PROGRESS_STATE_AVAILABLE) {
@@ -326,6 +395,10 @@ class FetchService : Service() {
     }
 
     private fun next() {
+        if (queue.isNotEmpty() && WifiOnly.blocked(this)) {
+            getSystemService(NotificationManager::class.java).notify(NOTIF_ID, notification(getString(R.string.dl_wait_wifi), 0, true))
+            return
+        }
         val item = queue.removeFirstOrNull()
         if (item == null) {
             stopForeground(STOP_FOREGROUND_REMOVE)
@@ -334,7 +407,7 @@ class FetchService : Service() {
         }
         val (job, url) = item
         val out = File(cacheDir, "fetch_${job.id}.mp4")
-        val t = Transformer.Builder(this)
+        val t = MediaExport.transformer(this)
             .addListener(object : Transformer.Listener {
                 override fun onCompleted(composition: Composition, exportResult: ExportResult) {
                     handler.removeCallbacks(poll)
@@ -364,6 +437,7 @@ class FetchService : Service() {
             })
             .build()
         current = job to t
+        currentUrl = url
         try {
             t.start(EditedMediaItem.Builder(MediaItem.fromUri(url)).build(), out.absolutePath)
             handler.postDelayed(poll, 800)
@@ -403,10 +477,13 @@ class FetchService : Service() {
 
     private fun notifyProgress(job: Job) {
         getSystemService(NotificationManager::class.java)
-            .notify(NOTIF_ID, notification("${job.name} · ${job.progress}%", job.progress, false))
+            .notify(NOTIF_ID, notification(listOfNotNull(job.name, DownloadTags.line(this, job.name), "${job.progress}%").joinToString(" · "), job.progress, false))
+        Widgets.downloads(this)
     }
 
     private fun finishNotice(job: Job) {
+        Widgets.downloads(this, force = true)
+        if (job.state == DONE) Widgets.ready(this)
         val n = NotificationCompat.Builder(this, CHANNEL)
             .setSmallIcon(R.drawable.ic_n_download)
             .setContentTitle(job.name)
@@ -418,6 +495,7 @@ class FetchService : Service() {
     }
 
     override fun onDestroy() {
+        WifiOnly.unwatch(network)
         handler.removeCallbacksAndMessages(null)
         current?.let { (job, transformer) ->
             transformer.cancel()

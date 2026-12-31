@@ -59,13 +59,19 @@ object SmbStore {
         val raw = c.getSharedPreferences(NAME, Context.MODE_PRIVATE).getString(KEY, null) ?: return emptyList()
         return try {
             val arr = JSONArray(raw)
-            (0 until arr.length()).map {
+            var plainLeft = false
+            val out = (0 until arr.length()).map {
                 val o = arr.getJSONObject(it)
+                val stored = o.optString("pass")
+                if (!SecretBox.isSealed(stored)) plainLeft = true
                 SmbServer(
                     o.getString("host"), o.getString("share"),
-                    o.optString("user"), o.optString("pass"), o.optString("domain")
+                    o.optString("user"), SecretBox.open(stored), o.optString("domain")
                 )
             }
+            // Passwords saved by older versions were plain text: seal them now.
+            if (plainLeft) write(c, out)
+            out
         } catch (_: Exception) {
             emptyList()
         }
@@ -76,7 +82,7 @@ object SmbStore {
         list.forEach {
             arr.put(
                 JSONObject().put("host", it.host).put("share", it.share)
-                    .put("user", it.user).put("pass", it.pass).put("domain", it.domain)
+                    .put("user", it.user).put("pass", runCatching { SecretBox.seal(it.pass) }.getOrDefault("")).put("domain", it.domain)
             )
         }
         c.getSharedPreferences(NAME, Context.MODE_PRIVATE).edit().putString(KEY, arr.toString()).apply()
@@ -207,14 +213,17 @@ class FlikkDataSource(context: Context) : DataSource {
     private val default = DefaultDataSource(context, true)
     private val smb = SmbDataSource(context)
     private var current: DataSource? = null
+    private val listeners = ArrayList<TransferListener>()
 
     override fun addTransferListener(transferListener: TransferListener) {
+        listeners += transferListener
         default.addTransferListener(transferListener)
         smb.addTransferListener(transferListener)
     }
 
     override fun open(dataSpec: DataSpec): Long {
-        val ds = if (dataSpec.uri.scheme == "smb") smb else default
+        val ds = if (dataSpec.uri.scheme == "smb") smb
+        else TorrentPart.of(dataSpec.uri)?.let { part -> TorrentDataSource(part).also { t -> listeners.forEach(t::addTransferListener) } } ?: default
         current = ds
         return ds.open(dataSpec)
     }

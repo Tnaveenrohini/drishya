@@ -6,8 +6,9 @@ import android.util.TypedValue
 
 /** Black & White theme: accent eppudu white. */
 object ThemeColors {
+    /** Player screens: the user's app colour in its bright, always-dark form. */
     fun apply(a: Activity) {
-        // Okate theme (B&W) — manifest lo unna Theme.Flikk ye
+        AccentColour.apply(a, player = true)
     }
 
     fun accent(c: Context): Int {

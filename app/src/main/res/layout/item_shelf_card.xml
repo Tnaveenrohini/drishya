@@ -1,16 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Home "Recently added" card: 168 x 95 thumbnail, two-line title, quality and size. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    android:layout_width="150dp"
+    android:layout_width="168dp"
     android:layout_height="wrap_content"
-    android:layout_marginHorizontal="6dp"
+    android:layout_marginEnd="12dp"
     android:background="?attr/selectableItemBackground"
     android:orientation="vertical">
 
     <FrameLayout
         android:id="@+id/sc_box"
         android:layout_width="match_parent"
-        android:layout_height="86dp"
-        android:background="@drawable/bg_thumb">
+        android:layout_height="95dp"
+        android:background="@drawable/bg_thumb_14">
 
         <ImageView
             android:id="@+id/sc_thumb"
@@ -24,24 +25,26 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_gravity="top|start"
-            android:layout_margin="6dp"
-            android:background="@drawable/bg_new_badge"
+            android:layout_margin="8dp"
+            android:background="@drawable/bg_new_count"
+            android:letterSpacing="0.05"
             android:paddingHorizontal="6dp"
-            android:text="@string/new_badge"
+            android:paddingVertical="2dp"
+            android:text="@string/new_badge_caps"
             android:textColor="?attr/flikkOnAccent"
             android:textSize="10sp"
-            android:textStyle="bold"
-            android:visibility="gone" />
+            android:textStyle="bold" />
 
         <TextView
             android:id="@+id/sc_dur"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_gravity="bottom|end"
-            android:layout_margin="6dp"
-            android:shadowColor="#CC000000"
-            android:shadowRadius="4"
-            android:textColor="@android:color/white"
+            android:layout_margin="8dp"
+            android:background="@drawable/bg_command_duration"
+            android:paddingHorizontal="6dp"
+            android:paddingVertical="2dp"
+            android:textColor="#F6F1E7"
             android:textSize="11sp"
             android:textStyle="bold" />
 
@@ -66,9 +69,21 @@
         android:id="@+id/sc_name"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="6dp"
+        android:layout_marginTop="8dp"
+        android:ellipsize="end"
+        android:lineSpacingMultiplier="1.1"
+        android:maxLines="2"
+        android:textColor="?attr/flikkText"
+        android:textSize="14sp"
+        android:textStyle="bold" />
+
+    <TextView
+        android:id="@+id/sc_meta"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="3dp"
         android:ellipsize="end"
         android:maxLines="1"
-        android:textColor="?attr/flikkText"
-        android:textSize="13sp" />
+        android:textColor="?attr/flikkMuted"
+        android:textSize="12sp" />
 </LinearLayout>

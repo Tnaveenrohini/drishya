@@ -52,7 +52,7 @@ object TorrentStats {
 
 object TorrentText {
     private val SITE = Regex(
-        "^\\s*(?:\\[[^\\]]*]\\s*|(?:www\\.)?[A-Za-z0-9-]+(?:\\.[A-Za-z0-9-]+)*\\.[A-Za-z]{2,6}\\s*[-–—_|:]+\\s*)+"
+        "^\\s*(?:\\[[^\\]]*]\\s*|(?:www\\.)?[A-Za-z0-9-]+(?:\\.[A-Za-z0-9-]+)*\\.[A-Za-z]{2,10}\\s*[-–—_|:]+\\s*)+"
     )
     private val RES = Regex("(2160p|1440p|1080p|720p|576p|480p|4K)", RegexOption.IGNORE_CASE)
 

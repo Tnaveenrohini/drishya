@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Home tools, Music turntable, Settings, Folders -->
+<resources>
+    <string name="st_look">యాప్ లుక్</string>
+    <string name="st_about">గురించి</string>
+    <string name="ht_title">మీకు ఎంత టైమ్ ఉంది?</string>
+    <string name="ht_min">%1$d నిమి</string>
+    <string name="ht_full">ఫుల్ ఫిల్మ్</string>
+    <string name="ht_best">సరిగ్గా సరిపోయేది</string>
+    <string name="ht_too">ఇవి కూడా సరిపోతాయి</string>
+    <string name="ht_fill">%1$d నిమి నింపు</string>
+    <string name="ht_none">ఇంత నిడివి ఉన్న వీడియోలు ఇంకా లేవు</string>
+    <string name="hq_surprise">ఏదో ఒకటి</string>
+    <string name="hq_status">స్టేటస్ క్లిప్</string>
+    <string name="hq_private">ప్రైవేట్</string>
+    <string name="hq_pc">PC వీడియోలు</string>
+    <string name="hq_pick">కట్ చేయడానికి వీడియో ఎంచుకోండి</string>
+    <string name="hd_downloading">డౌన్‌లోడ్ అవుతోంది</string>
+    <string name="wk_title">మీ వారం</string>
+    <string name="wk_most">ఎక్కువగా %1$s</string>
+    <string name="cl_free">%1$s ఖాళీ చేయండి</string>
+    <string name="cl_clean">క్లీన్</string>
+    <string name="all_songs">అన్ని పాటలు</string>
+    <string name="sg_play_next">తర్వాత ప్లే చేయి</string>
+    <string name="sg_added">తర్వాత ఇదే ప్లే అవుతుంది</string>
+    <string name="sg_love">ఫేవరెట్స్‌కి జోడించు</string>
+    <string name="sg_unlove">ఫేవరెట్స్ నుంచి తీసేయి</string>
+    <string name="time_of">%1$s / %2$s</string>
+    <string name="song_position">పాట స్థానం</string>
+    <string name="vs_new">కొత్తవి</string>
+    <string name="vs_earlier">పాతవి</string>
+    <string name="fd_biggest">పెద్దవి ముందు</string>
+    <string name="fav_hint">ఇక్కడికి జోడించడానికి వీడియోని నొక్కి పట్టుకోండి</string>
+    <plurals name="ht_fit">
+        <item quantity="one">మీ టైమ్‌కి ఒక వీడియో సరిపోతుంది</item>
+        <item quantity="other">మీ టైమ్‌కి సరిపోయే %1$d వీడియోలు</item>
+    </plurals>
+    <plurals name="cl_old">
+        <item quantity="one">ఒక పాత WhatsApp వీడియో</item>
+        <item quantity="other">%1$d పాత WhatsApp వీడియోలు</item>
+    </plurals>
+</resources>

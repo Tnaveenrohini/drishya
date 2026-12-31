@@ -1,37 +1,52 @@
 <?xml version="1.0" encoding="utf-8"?>
-<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<!-- Home: Continue watching. 16:9 thumbnail, gold play, progress; title row with a Resume pill. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent" android:layout_height="wrap_content"
-    android:paddingHorizontal="22dp" android:paddingTop="5dp" android:paddingBottom="10dp">
-    <FrameLayout android:id="@+id/cw_card" android:layout_width="match_parent"
-        android:layout_height="244dp" android:background="@drawable/afterlight_art"
+    android:orientation="vertical" android:paddingHorizontal="20dp" android:paddingTop="4dp" android:paddingBottom="6dp">
+    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+        android:layout_marginBottom="10dp" android:text="@string/continue_watching"
+        android:textColor="?attr/flikkText" android:fontFamily="@font/space_grotesk" android:textSize="19sp" android:textStyle="bold" />
+    <LinearLayout android:id="@+id/cw_card" android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:orientation="vertical" android:background="@drawable/bg_home_video_card"
         android:clipToOutline="true" android:foreground="?attr/selectableItemBackground"
         android:focusable="true" android:screenReaderFocusable="true">
-        <FrameLayout android:id="@+id/cw_thumb_box" android:layout_width="match_parent" android:layout_height="match_parent"
+        <com.drishya.player.WideFrameLayout android:id="@+id/cw_thumb_box"
+            android:layout_width="match_parent" android:layout_height="wrap_content"
             android:background="@drawable/afterlight_art">
             <ImageView android:id="@+id/cw_thumb" android:layout_width="match_parent" android:layout_height="match_parent"
                 android:contentDescription="@null" android:scaleType="centerCrop" />
-            <View android:layout_width="match_parent" android:layout_height="match_parent" android:background="@drawable/afterlight_cover_scrim" />
-            <View android:id="@+id/cw_progress" android:layout_width="match_parent" android:layout_height="3dp"
-                android:layout_marginHorizontal="16dp" android:layout_marginBottom="12dp"
-                android:layout_gravity="bottom" android:background="@drawable/afterlight_lime" />
-        </FrameLayout>
-        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
-            android:layout_gravity="top|start" android:layout_margin="16dp" android:paddingHorizontal="12dp"
-            android:paddingVertical="8dp" android:background="@drawable/glass_circle" android:text="@string/continue_watching"
-            android:textAllCaps="true" android:textColor="@color/filmi_gold_light" android:textSize="10sp" android:letterSpacing="0.12" android:textStyle="bold" />
+            <TextView android:id="@+id/cw_quality" android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:layout_gravity="top|start" android:layout_margin="12dp" android:background="@drawable/bg_command_duration"
+                android:paddingHorizontal="8dp" android:paddingVertical="3dp" android:textColor="#F6F1E7"
+                android:textSize="11sp" android:textStyle="bold" android:visibility="gone" />
+            <TextView android:id="@+id/cw_duration" android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:layout_gravity="bottom|end" android:layout_marginEnd="12dp" android:layout_marginBottom="14dp"
+                android:background="@drawable/bg_command_duration" android:paddingHorizontal="6dp" android:paddingVertical="2dp"
+                android:textColor="#F6F1E7" android:textSize="12sp" android:textStyle="bold" />
+            <ImageView android:layout_width="60dp" android:layout_height="60dp" android:layout_gravity="center"
+                android:background="@drawable/bg_gold_circle" android:contentDescription="@null"
+                android:padding="17dp" android:src="@drawable/ic_play" android:tint="?attr/flikkOnAccent" />
+            <View android:layout_width="match_parent" android:layout_height="4dp" android:layout_gravity="bottom"
+                android:background="#40FFFFFF" />
+            <View android:id="@+id/cw_progress" android:layout_width="match_parent" android:layout_height="4dp"
+                android:layout_gravity="bottom" android:background="?attr/flikkAccent" />
+        </com.drishya.player.WideFrameLayout>
         <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
-            android:layout_gravity="bottom" android:gravity="center_vertical" android:orientation="horizontal"
-            android:paddingStart="16dp" android:paddingEnd="16dp" android:paddingBottom="27dp">
+            android:gravity="center_vertical" android:orientation="horizontal"
+            android:paddingStart="14dp" android:paddingTop="12dp" android:paddingEnd="12dp" android:paddingBottom="12dp">
             <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content"
                 android:layout_weight="1" android:orientation="vertical">
                 <TextView android:id="@+id/cw_title" android:layout_width="match_parent" android:layout_height="wrap_content"
-                    android:ellipsize="end" android:maxLines="2" android:textColor="#F6F1E7" android:textSize="24sp" android:textStyle="bold" />
+                    android:ellipsize="end" android:maxLines="1" android:textColor="?attr/flikkText"
+                    android:textSize="16sp" android:textStyle="bold" />
                 <TextView android:id="@+id/cw_sub" android:layout_width="match_parent" android:layout_height="wrap_content"
-                    android:layout_marginTop="3dp" android:maxLines="1" android:ellipsize="end" android:textColor="#E9E1D2" android:textSize="12sp" />
+                    android:layout_marginTop="3dp" android:ellipsize="end" android:maxLines="1"
+                    android:textColor="?attr/flikkMuted" android:textSize="13sp" />
             </LinearLayout>
-            <ImageView android:layout_width="59dp" android:layout_height="48dp" android:layout_marginStart="8dp"
-                android:background="@drawable/afterlight_lime" android:contentDescription="@null"
-                android:padding="13dp" android:src="@drawable/ic_play" android:tint="@color/filmi_ink" />
+            <TextView android:layout_width="wrap_content" android:layout_height="44dp" android:layout_marginStart="10dp"
+                android:background="@drawable/bg_accent_pill" android:gravity="center" android:paddingHorizontal="18dp"
+                android:importantForAccessibility="no" android:text="@string/resume"
+                android:textColor="?attr/flikkOnAccent" android:textSize="14sp" android:textStyle="bold" />
         </LinearLayout>
-    </FrameLayout>
-</FrameLayout>
+    </LinearLayout>
+</LinearLayout>
