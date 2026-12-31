@@ -2,7 +2,7 @@
 <!-- Filmi Play: tricolour sound bars, a blue play button and a sparkle -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android" xmlns:aapt="http://schemas.android.com/aapt"
     android:width="96dp" android:height="96dp" android:viewportWidth="108" android:viewportHeight="108">
-    <path android:pathData="M54,.75a53.25,53.25 0,1 1,0 106.5a53.25,53.25 0,1 1,0 -106.5z" android:fillColor="#000000" android:strokeColor="#2E2B36" android:strokeWidth="1.5" />
+    <path android:pathData="M54,0a54,54 0,1 1,0 108a54,54 0,1 1,0 -108z" android:fillColor="#000000" />
     <group android:translateX="-13.938" android:translateY="-11.139" android:scaleX="0.12723" android:scaleY="0.12723">
         <path android:pathData="M272,440 a28,28 0 0 1 28,28 v88 a28,28 0 0 1 -56,0 v-88 a28,28 0 0 1 28,-28 z">
             <aapt:attr name="android:fillColor">
