@@ -468,6 +468,14 @@ class MusicActivity : AppCompatActivity() {
         bigArt.outlineProvider = if (on) roundOutline else android.view.ViewOutlineProvider.BACKGROUND
         bigArt.invalidateOutline()
         vinylRings.visibility = if (on) View.VISIBLE else View.GONE
+        // The record stands free on a soft glow in the app colour; the square cover keeps its frame.
+        if (on) bigArt.background = null else bigArt.setBackgroundResource(R.drawable.afterlight_art)
+        val glow = UiColors.accent(this)
+        coverBox.background = if (!on) null else android.graphics.drawable.GradientDrawable().apply {
+            gradientType = android.graphics.drawable.GradientDrawable.RADIAL_GRADIENT
+            gradientRadius = dp(184).toFloat()
+            colors = intArrayOf(androidx.core.graphics.ColorUtils.setAlphaComponent(glow, 0x50), androidx.core.graphics.ColorUtils.setAlphaComponent(glow, 0))
+        }
         vinylHole.visibility = if (on && !noArt) View.VISIBLE else View.GONE
         if (!on) {
             spin?.cancel()

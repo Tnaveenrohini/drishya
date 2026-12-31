@@ -30,7 +30,7 @@ internal class TurntableView(c: Context) : View(c) {
     private val d = c.resources.displayMetrics.density
     private val p = Paint(Paint.ANTI_ALIAS_FLAG)
     private val accent = UiColors.accent(c)
-    private val note = c.getDrawable(R.drawable.ic_music)!!.mutate().apply { setTint(Neo.onAccent(c)) }
+    private val note = c.getDrawable(R.drawable.ic_note_double)!!.mutate().apply { setTint(Neo.onAccent(c)) }
     private var art: Paint? = null
     private var turn = 0f
     private var arm = REST
@@ -126,8 +126,9 @@ internal class TurntableView(c: Context) : View(c) {
     override fun onDraw(canvas: Canvas) {
         val w = width.toFloat(); val cx = w / 2; val cy = height / 2f; val r = 116 * d
         p.style = Paint.Style.FILL
-        p.shader = RadialGradient(cx, cy, cy * 1.3f, ColorUtils.setAlphaComponent(accent, if (UiColors.isLight(context)) 0x40 else 0x50), ColorUtils.setAlphaComponent(accent, 0), Shader.TileMode.CLAMP)
-        canvas.drawRect(0f, 0f, w, height.toFloat(), p)
+        p.shader = RadialGradient(cx, cy, cy * 1.04f, ColorUtils.setAlphaComponent(accent, if (UiColors.isLight(context)) 0x40 else 0x50), ColorUtils.setAlphaComponent(accent, 0), Shader.TileMode.CLAMP)
+        // Wide rather than tall, so the glow is gone before the edge of the view.
+        canvas.save(); canvas.scale(1.5f, 1f, cx, cy); canvas.drawRect(0f, 0f, w, height.toFloat(), p); canvas.restore()
         disc(canvas, cx - 224 * d, cy, 85 * d, 0x8C, false)
         disc(canvas, cx + 224 * d, cy, 85 * d, 0x8C, false)
         disc(canvas, cx, cy, r, 0xFF, true)

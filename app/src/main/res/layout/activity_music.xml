@@ -39,7 +39,8 @@
                 android:id="@+id/m_close"
                 style="@style/PlayerIcon"
                 android:contentDescription="@string/close"
-                android:src="@drawable/ic_chevron_down" />
+                android:src="@drawable/ic_chevron_down"
+                android:tint="?attr/flikkText" />
 
             <TextView
                 android:layout_width="0dp"
@@ -334,7 +335,7 @@
                     android:padding="13dp"
                     android:scaleType="fitCenter"
                     android:src="@drawable/ic_skip_prev"
-                    android:tint="?attr/flikkIcon" />
+                    android:tint="?attr/flikkText" />
 
                 <Space
                     android:layout_width="0dp"
@@ -367,7 +368,7 @@
                     android:padding="13dp"
                     android:scaleType="fitCenter"
                     android:src="@drawable/ic_skip_next"
-                    android:tint="?attr/flikkIcon" />
+                    android:tint="?attr/flikkText" />
 
                 <Space
                     android:layout_width="0dp"
