@@ -1,6 +1,9 @@
-# Next update: noted, not merged or released
+# 2.25.51 (103): the owner said "update" on 31 Dec 2026
 
-Wait for the owner to say "update" before merging or releasing anything.
+Merged into `redesign/filmi-play-refresh` with PR #25 (holds #23 and #21). Signed bundle: private draft release
+"Filmi Play 2.25.51 (103) internal". Still to do by hand: upload it in Play Console, with `play-store/icon-512.png`.
+PR #24's later pages are not in it. Known gap: about 240 older Hindi and Tamil texts still fall back to English.
+For later work, wait for the owner to say "update" again before merging or releasing.
 
 | Item | Where | State |
 |---|---|---|
