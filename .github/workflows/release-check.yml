@@ -12,7 +12,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 332b93edbe7e38497835e1945e93353765918f0c
+          ref: 1ddde2755d00130748dd817214f51e6ac4bf196a
           persist-credentials: false
       - uses: actions/setup-java@v4
         with:
@@ -50,6 +50,7 @@ jobs:
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
           which ffmpeg || (sudo apt-get update && sudo apt-get install -y ffmpeg)
+          python3 -c "import PIL" || sudo apt-get install -y python3-pil
           mkdir -p media
           m() { ffmpeg -loglevel error -y -f lavfi -i "$2" -f lavfi -i "sine=f=$3" -t $4 -c:v libx264 -preset ultrafast -pix_fmt yuv420p -c:a ${5:-aac} "media/$1"; }
           m "Goa trip full film.mp4" "gradients=s=1920x1080:c0=0x1B3A5C:c1=0xFF9A55:speed=0.01:r=24" 300 90 &

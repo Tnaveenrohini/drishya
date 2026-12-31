@@ -31,4 +31,21 @@ else
 fi
 echo "CRASHES:"; adb logcat -d -b crash | tail -60
 adb logcat -d -v brief | grep -iE "ANR in|FATAL|nexplay.*died" | tail
+# Small contact sheets into the log, where they can be read without downloading.
+cd pop
+[ -f open.mp4 ] && ffmpeg -loglevel error -y -ss 1.5 -i open.mp4 -vf "fps=5,scale=200:-1,tile=9x4" -frames:v 1 -q:v 5 sheet_open.jpg
+python3 - <<'PY'
+import glob
+from PIL import Image
+fs=sorted(glob.glob('*.png')); ims=[]
+for f in fs:
+    i=Image.open(f).convert('RGB'); h=640; ims.append(i.resize((i.width*h//i.height,h)))
+rows=[ims[i:i+7] for i in range(0,len(ims),7)]
+s=Image.new('RGB',(max(sum(i.width+8 for i in r) for r in rows),648*len(rows)),(90,90,90))
+for y,r in enumerate(rows):
+    x=0
+    for i in r: s.paste(i,(x,y*648)); x+=i.width+8
+s.save('sheet_pages.jpg',quality=80); print('ORDER',fs)
+PY
+for f in sheet_*.jpg; do echo "IMG_BEGIN $f"; base64 -w 3000 $f | sed 's/^/IMG| /'; echo IMG_END; done
 exit 0
