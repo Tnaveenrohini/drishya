@@ -27,7 +27,7 @@ else
   for n in Goa Pelli; do i=$(id video "$n"); echo "$n id=$i"; adb shell am force-stop $PKG
     adb shell am start -n $PKG/$A.PlayerActivity -a android.intent.action.VIEW -d content://media/external/video/media/$i -t video/mp4 >/dev/null; sleep 9; pos; sleep 5; pos; adb shell input tap 540 1000; sleep 1; shot v_$n; done
   open "" 7; shot v_home_after
-  open song 9; pos; sleep 4; pos; shot v_song
+  for k in 1 2 3 4; do adb logcat -c; open song 9; pos; sleep 4; pos; [ $k = 1 ] && shot v_song; echo "SONG LOG $k"; adb logcat -d -v time | grep -iE "ExoPlayer|PlaybackExc|AudioSink|AudioTrack|MediaCodec.*rror|Caused by" | grep -v "D/" | cut -c1-220 | head -12; done
 fi
 echo "CRASHES:"; adb logcat -d -b crash | tail -60
 adb logcat -d -v brief | grep -iE "ANR in|FATAL|nexplay.*died" | tail
