@@ -206,7 +206,9 @@ internal object DownloadsLook {
             R.string.fp_dl_kind_file to R.drawable.ic_file_add).forEachIndexed { i, (label, icon) ->
             val allowed = if (i == 0) RemoteSwitches.linkDownloader() else RemoteSwitches.torrent()
             chips.addView(text(c, c.getString(label), 13.5f, TEXT, 600).apply {
-                gravity = Gravity.CENTER_VERTICAL; maxLines = 1; ellipsize = TextUtils.TruncateAt.END
+                gravity = Gravity.CENTER_VERTICAL; maxLines = 1
+                // Longer words (Tamil) get smaller instead of being cut.
+                setAutoSizeTextTypeUniformWithConfiguration(9, 14, 1, android.util.TypedValue.COMPLEX_UNIT_SP)
                 setCompoundDrawablesRelative(c.getDrawable(icon)?.mutate()?.apply {
                     setBounds(0, 0, dp(c, 15), dp(c, 15))
                 }, null, null, null)
@@ -217,6 +219,7 @@ internal object DownloadsLook {
                 setOnClickListener { kind = i; paint() }
             }, LinearLayout.LayoutParams(0, dp(c, 46), 1f).apply { if (i > 0) marginStart = dp(c, 8) })
         }
+        chips.isBaselineAligned = false
         col.addView(chips)
         val box = LinearLayout(c).apply {
             gravity = Gravity.CENTER_VERTICAL
