@@ -2721,8 +2721,6 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    private val audioLangs = listOf("" to 0, "te" to R.string.language_telugu, "hi" to R.string.language_hindi,
-        "ta" to R.string.language_tamil, "en" to R.string.language_english)
 
 
 
