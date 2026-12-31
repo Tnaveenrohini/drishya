@@ -404,6 +404,7 @@ class MainActivity : AppCompatActivity() {
         searchBox = findViewById(R.id.search_box)
         bigTitle = findViewById(R.id.big_title)
         paintWordmark() // the page opens with the name in place while the videos load
+        headerAppIcon.visibility = View.VISIBLE
         if (savedInstanceState == null && intent.getBooleanExtra("afterlight_intro", false)) {
             bigTitle.alpha = .32f
             bigTitle.translationY = dockDp(13).toFloat()
