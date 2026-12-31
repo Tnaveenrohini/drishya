@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- New Year: three firework bursts and a sparkle -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="96dp" android:height="64dp" android:viewportWidth="96" android:viewportHeight="64">
+<path android:pathData="M60,22 l0,-14 M60,22 l10,-10 M60,22 l14,0 M60,22 l10,10 M60,22 l0,14 M60,22 l-10,10 M60,22 l-14,0 M60,22 l-10,-10" android:strokeColor="#FFCF6A" android:strokeWidth="2" android:strokeLineCap="round"/>
+<path android:pathData="M60,4 a1.6,1.6 0 1 0 0.01,0z M73,9 a1.6,1.6 0 1 0 0.01,0z M78,22 a1.6,1.6 0 1 0 0.01,0z M42,22 a1.6,1.6 0 1 0 0.01,0z M47,9 a1.6,1.6 0 1 0 0.01,0z" android:fillColor="#FFF1C2"/>
+<path android:pathData="M28,40 l0,-9 M28,40 l6.4,-6.4 M28,40 l9,0 M28,40 l6.4,6.4 M28,40 l0,9 M28,40 l-6.4,6.4 M28,40 l-9,0 M28,40 l-6.4,-6.4" android:strokeColor="#FF5A7A" android:strokeWidth="1.6" android:strokeLineCap="round"/>
+<path android:pathData="M84,48 l0,-8 M84,48 l5.7,-5.7 M84,48 l8,0 M84,48 l5.7,5.7 M84,48 l0,8 M84,48 l-5.7,5.7 M84,48 l-8,0 M84,48 l-5.7,-5.7" android:strokeColor="#4FA3FF" android:strokeWidth="1.6" android:strokeLineCap="round"/>
+<path android:pathData="M60,36 q-2,14 -6,26" android:strokeColor="#66FFCF6A" android:strokeWidth="1" android:strokeLineCap="round"/>
+<path android:pathData="M12,10 l1.6,4.4 4.4,1.6 -4.4,1.6 -1.6,4.4 -1.6,-4.4 -4.4,-1.6 4.4,-1.6z" android:fillColor="#FFF1C2"/>
+</vector>
