@@ -48,7 +48,7 @@
             android:fontFamily="@font/space_grotesk"
             android:letterSpacing="-0.02"
             android:maxLines="1"
-            android:text="@string/nav_local"
+            android:text="@string/app_name"
             android:textColor="?attr/flikkText"
             android:textSize="26sp"
             android:textStyle="bold" />

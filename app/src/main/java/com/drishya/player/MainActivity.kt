@@ -403,6 +403,7 @@ class MainActivity : AppCompatActivity() {
         btnMenu = findViewById(R.id.btn_menu)
         searchBox = findViewById(R.id.search_box)
         bigTitle = findViewById(R.id.big_title)
+        paintWordmark() // the page opens with the name in place while the videos load
         if (savedInstanceState == null && intent.getBooleanExtra("afterlight_intro", false)) {
             bigTitle.alpha = .32f
             bigTitle.translationY = dockDp(13).toFloat()
@@ -605,6 +606,17 @@ class MainActivity : AppCompatActivity() {
                 }
             }
         }.start()
+    }
+
+    /** "Filmi" in the app colour, "Play" in the text colour. */
+    private fun paintWordmark() {
+        val appName = getString(R.string.app_name)
+        bigTitle.textSize = 28f
+        bigTitle.typeface = Fonts.heading(this)
+        bigTitle.letterSpacing = -.03f
+        bigTitle.text = if (!appName.contains(' ')) appName else android.text.SpannableString(appName).apply {
+            setSpan(android.text.style.ForegroundColorSpan(UiColors.accent(this@MainActivity)), 0, appName.indexOf(' '), 0)
+        }
     }
 
     private fun openDebugScreen() {
@@ -1373,14 +1385,7 @@ class MainActivity : AppCompatActivity() {
         bigTitle.textSize = if (wordmark) 28f else 24f
         bigTitle.typeface = Fonts.heading(this)
         bigTitle.letterSpacing = if (wordmark) -.03f else -.02f
-        val appName = getString(R.string.app_name)
-        if (wordmark && bigTitle.text.toString() == appName && appName.contains(' ')) {
-            // "Filmi" in the app colour, "Play" in the text colour
-            val first = appName.substringBefore(' ')
-            bigTitle.text = android.text.SpannableString(appName).apply {
-                setSpan(android.text.style.ForegroundColorSpan(UiColors.accent(this@MainActivity)), 0, first.length, 0)
-            }
-        }
+        if (wordmark && bigTitle.text.toString() == getString(R.string.app_name)) paintWordmark()
         // The Filmi Play icon sits beside the wordmark on every top-level page.
         headerAppIcon.visibility = if (wordmark) View.VISIBLE else View.GONE
         // Kids mode: no bottom bar, no select / delete; the menu button becomes "exit" (PIN)
