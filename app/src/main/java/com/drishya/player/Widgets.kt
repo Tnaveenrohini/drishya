@@ -115,6 +115,7 @@ object Widgets {
 
     /** Called by the player whenever it saves a position. Songs are left out. */
     fun rememberLast(c: Context, uri: String, title: String, pos: Long, dur: Long, finished: Boolean) {
+        if (Privacy.isPrivate(c, uri)) return // never on the home screen
         val e = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
         if (finished) e.remove("last_uri") else e.putString("last_uri", uri).putString("last_title", title)
             .putLong("last_pos", pos).putLong("last_dur", dur)
@@ -127,7 +128,8 @@ object Widgets {
     fun buildContinue(c: Context): RemoteViews {
         val v = RemoteViews(c.packageName, R.layout.widget_continue)
         val p = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-        val uri = p.getString("last_uri", null)?.let(Uri::parse)
+        // A video moved to Private after it was watched goes from the widget too.
+        val uri = p.getString("last_uri", null)?.takeIf { !Privacy.isPrivate(c, it) }?.let(Uri::parse)
         if (uri == null) {
             v.setTextViewText(R.id.wc_title, c.getString(R.string.wg_nothing))
             v.setTextViewText(R.id.wc_sub, c.getString(R.string.wg_nothing_sub))
@@ -287,9 +289,12 @@ object Widgets {
 
     fun buildReady(c: Context): RemoteViews {
         val v = RemoteViews(c.packageName, R.layout.widget_ready)
+        // The same video can be written content://media/external/… or …/external_primary/…: compare by its number.
+        val hidden = Privacy.all(c).map { it.substringAfterLast('/') }.toSet()
         val list = (TorrentEngine.published(c).map { Ready(it.name, it.uri, it.at, it.size) } +
             FetchService.listJobs(c).filter { it.state == FetchService.DONE && it.uri != null }
                 .map { Ready(it.name, it.uri!!, it.id.substringBefore('_').toLongOrNull() ?: 0L, 0L) })
+            .filter { r -> r.uri.lastPathSegment !in hidden }
             .filter { r -> runCatching { c.contentResolver.openFileDescriptor(r.uri, "r")?.close(); true }.getOrDefault(false) }
             .sortedByDescending { it.at }
         v.setOnClickPendingIntent(R.id.wy_root, open(c, 70, downloadsIntent(c)))

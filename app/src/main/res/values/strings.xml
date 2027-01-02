@@ -159,7 +159,7 @@
     <string name="trim_end">End (h:mm:ss)</string>
     <string name="trim_save">Save clip</string>
     <string name="trim_saving">Saving clip… %d%%</string>
-    <string name="trim_saved">Clip saved: Movies/LotusPlay</string>
+    <string name="trim_saved">Clip saved: Movies/Filmi Play</string>
     <string name="trim_failed">Couldn\'t save clip\n%s</string>
     <string name="trim_unsupported">Trim works only for videos stored on this phone</string>
     <string name="trim_bad_time">Check the start and end times</string>
@@ -908,4 +908,7 @@
     <!-- Opening page: the makers line. Names, so the same in every language. -->
     <string name="splash_from" translatable="false">from</string>
     <string name="splash_makers" translatable="false">NexWave Studio × Waverise</string>
+    <string name="song_skipped">Couldn\'t play “%1$s”. Skipped to the next song.</string>
+    <string name="song_failed">Couldn\'t play “%1$s”.</string>
+    <string name="shrink_already">This video is already small. Sharing it as it is.</string>
 </resources>

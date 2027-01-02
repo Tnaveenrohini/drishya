@@ -81,7 +81,7 @@ internal class PortraitPanel(private val c: Context) {
             val item = player.getMediaItemAt(i)
             val row = LinearLayout(c).apply {
                 gravity = Gravity.CENTER_VERTICAL; setPadding(0, dp(8), 0, dp(8))
-                isFocusable = true; setOnClickListener { player.seekTo(i, 0L); player.play() }
+                isFocusable = true; setOnClickListener { player.seekTo(i, 0L); player.playAgain() }
             }
             val thumb = FrameLayout(c).apply { background = Afterlight.shape(c, 0xFF2A3040.toInt(), 10); clipToOutline = true }
             val img = ImageView(c).apply { scaleType = ImageView.ScaleType.CENTER_CROP }

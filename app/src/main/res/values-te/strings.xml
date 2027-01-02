@@ -151,7 +151,7 @@
     <string name="trim_end">ముగింపు (h:mm:ss)</string>
     <string name="trim_save">క్లిప్ సేవ్ చేయి</string>
     <string name="trim_saving">క్లిప్ సేవ్ అవుతోంది… %d%%</string>
-    <string name="trim_saved">క్లిప్ సేవ్ అయింది: Movies/LotusPlay</string>
+    <string name="trim_saved">క్లిప్ సేవ్ అయింది: Movies/Filmi Play</string>
     <string name="trim_failed">క్లిప్ సేవ్ కాలేదు\n%s</string>
     <string name="trim_unsupported">ఫోన్‌లోని వీడియోలకు మాత్రమే కట్ పని చేస్తుంది</string>
     <string name="trim_bad_time">మొదలు, ముగింపు సమయాలు సరిచూడండి</string>
@@ -760,4 +760,7 @@
     <string name="tl_peers">పీర్స్</string>
     <string name="tl_watch">చూడండి</string>
     <string name="tl_options">ఆప్షన్స్</string>
+    <string name="song_skipped">“%1$s” ప్లే కాలేదు. తర్వాతి పాటకు వెళ్లాం.</string>
+    <string name="song_failed">“%1$s” ప్లే కాలేదు.</string>
+    <string name="shrink_already">ఈ వీడియో ఇప్పటికే చిన్నగా ఉంది. ఉన్నది ఉన్నట్టే షేర్ చేస్తున్నాం.</string>
 </resources>

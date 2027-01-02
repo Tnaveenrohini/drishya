@@ -114,6 +114,7 @@
 
         <EditText
             android:id="@+id/m_search_box"
+            android:imeOptions="actionSearch"
             android:layout_width="match_parent"
             android:layout_height="46dp"
             android:layout_marginHorizontal="16dp"

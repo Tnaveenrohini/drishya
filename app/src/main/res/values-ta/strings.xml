@@ -137,7 +137,7 @@
     <string name="trim_end">முடிவு (h:mm:ss)</string>
     <string name="trim_save">கிளிப் சேமி</string>
     <string name="trim_saving">கிளிப் சேமிக்கப்படுகிறது… %d%%</string>
-    <string name="trim_saved">கிளிப் சேமிக்கப்பட்டது: Movies/LotusPlay</string>
+    <string name="trim_saved">கிளிப் சேமிக்கப்பட்டது: Movies/Filmi Play</string>
     <string name="trim_failed">கிளிப் சேமிக்க முடியவில்லை\n%s</string>
     <string name="trim_unsupported">போனில் உள்ள வீடியோக்களுக்கு மட்டுமே வெட்டு வேலை செய்யும்</string>
     <string name="trim_bad_time">தொடக்க, முடிவு நேரங்களைச் சரிபார்க்கவும்</string>
@@ -735,4 +735,7 @@
     <string name="tl_peers">பியர்கள்</string>
     <string name="tl_watch">பார்க்க</string>
     <string name="tl_options">விருப்பங்கள்</string>
+    <string name="song_skipped">“%1$s” இயங்கவில்லை. அடுத்த பாடலுக்குச் சென்றது.</string>
+    <string name="song_failed">“%1$s” இயங்கவில்லை.</string>
+    <string name="shrink_already">இந்த வீடியோ ஏற்கெனவே சிறியது. அப்படியே பகிர்கிறோம்.</string>
 </resources>

@@ -229,7 +229,14 @@ internal object DownloadsLook {
         field.apply {
             textSize = 14f; typeface = Fonts.body(c); setTextColor(TEXT); setHintTextColor(MUTED)
             background = null; maxLines = 1; isSingleLine = true
-            inputType = android.text.InputType.TYPE_TEXT_VARIATION_URI
+            inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_VARIATION_URI
+            // The keyboard's own button does what the round button does. Without an action of its own
+            // Android looks for the next box to jump to, finds none that can take it, and the app closes.
+            imeOptions = android.view.inputmethod.EditorInfo.IME_ACTION_GO
+            setOnEditorActionListener { _, _, e ->
+                if (e == null || e.action == android.view.KeyEvent.ACTION_DOWN) goIcon.performClick()
+                true
+            }
         }
         box.addView(field, LinearLayout.LayoutParams(0, dp(c, 46), 1f))
         box.addView(text(c, c.getString(R.string.fp_dl_paste), 13f, TEXT, 600).apply {

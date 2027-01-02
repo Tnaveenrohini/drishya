@@ -992,12 +992,12 @@ class SongContinueAdapter(
         }
         h.card.setOnClickListener { onOpen() }
         h.play.setOnClickListener {
-            if (player.playWhenReady) player.pause() else player.play()
+            player.togglePlayback()
             refresh(h)
         }
         h.next.isEnabled = player.hasNextMediaItem()
         h.next.alpha = if (h.next.isEnabled) 1f else 0.4f
-        h.next.setOnClickListener { player.seekToNextMediaItem(); onBindViewHolder(h, 0) }
+        h.next.setOnClickListener { player.seekToNextMediaItem(); player.wake(); onBindViewHolder(h, 0) }
         refresh(h)
         h.ticker?.let { h.itemView.removeCallbacks(it) }
         val tick = object : Runnable {

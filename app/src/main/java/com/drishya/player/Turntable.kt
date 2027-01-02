@@ -216,7 +216,7 @@ internal class TurntablePage(
                 when {
                     p == null -> play(songs, 0)
                     p.isPlaying -> p.pause()
-                    else -> { if (p.playbackState == Player.STATE_ENDED) p.seekTo(p.currentMediaItemIndex, 0L); p.prepare(); p.play() }
+                    else -> p.playAgain()
                 }
                 refresh(h)
             }
@@ -330,7 +330,7 @@ internal class TurntablePage(
             val song = songs.getOrNull(i)
             holder.bind(song?.title ?: item.mediaMetadata.title?.toString().orEmpty(),
                 song?.let { artist(it) + " · " + formatTime(it.durationMs) } ?: item.mediaMetadata.artist?.toString().orEmpty(), i.coerceAtLeast(0), false,
-                song?.let { s -> { more(s) } }) { loadedSong()?.let { it.seekTo(at, 0L); it.play() } }
+                song?.let { s -> { more(s) } }) { loadedSong()?.let { it.seekTo(at, 0L); it.playAgain() } }
         }
     }
 }

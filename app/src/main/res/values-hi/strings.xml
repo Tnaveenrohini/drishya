@@ -137,7 +137,7 @@
     <string name="trim_end">अंत (h:mm:ss)</string>
     <string name="trim_save">क्लिप सेव करें</string>
     <string name="trim_saving">क्लिप सेव हो रही है… %d%%</string>
-    <string name="trim_saved">क्लिप सेव हुई: Movies/LotusPlay</string>
+    <string name="trim_saved">क्लिप सेव हुई: Movies/Filmi Play</string>
     <string name="trim_failed">क्लिप सेव नहीं हो सकी\n%s</string>
     <string name="trim_unsupported">ट्रिम सिर्फ़ फ़ोन में रखे वीडियो पर काम करता है</string>
     <string name="trim_bad_time">शुरुआत और अंत का समय जाँचें</string>
@@ -732,4 +732,7 @@
     <string name="tl_peers">पीयर</string>
     <string name="tl_watch">देखें</string>
     <string name="tl_options">विकल्प</string>
+    <string name="song_skipped">“%1$s” नहीं चला। अगला गाना चलाया गया।</string>
+    <string name="song_failed">“%1$s” नहीं चला।</string>
+    <string name="shrink_already">यह वीडियो पहले से छोटा है। इसे वैसे ही शेयर कर रहे हैं।</string>
 </resources>

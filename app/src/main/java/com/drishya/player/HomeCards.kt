@@ -378,7 +378,7 @@ internal class SongRecordAdapter(
             setPadding(c.dp(15), c.dp(15), c.dp(15), c.dp(15))
             background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(accent) }
             isFocusable = true
-            setOnClickListener { if (player.playWhenReady) player.pause() else player.play() }
+            setOnClickListener { player.togglePlayback() }
         }
         controls.addView(vh.play, LinearLayout.LayoutParams(c.dp(54), c.dp(54)).apply { marginStart = c.dp(22); marginEnd = c.dp(22) })
         controls.addView(small(R.drawable.ic_skip_next, R.string.next) { player.seekToNextMediaItem() }, LinearLayout.LayoutParams(c.dp(42), c.dp(42)))

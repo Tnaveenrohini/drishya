@@ -3,7 +3,6 @@ package com.drishya.player
 import android.Manifest
 import android.annotation.SuppressLint
 import android.app.PictureInPictureParams
-import android.content.ContentValues
 import android.content.Intent
 import android.content.pm.ActivityInfo
 import android.content.pm.PackageManager
@@ -14,14 +13,11 @@ import android.graphics.Rect
 import android.graphics.Typeface
 import android.media.MediaMetadataRetriever
 import android.media.AudioManager
-import android.media.MediaScannerConnection
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
-import android.os.Environment
 import android.os.Handler
 import android.os.Looper
-import android.provider.MediaStore
 import android.provider.OpenableColumns
 import android.provider.Settings
 import android.text.SpannableString
@@ -295,7 +291,7 @@ class PlayerActivity : AppCompatActivity() {
                 kidsDialogOpen = false
                 PinScreen(this, setMode = false) {
                     KidsMode.extend(this)
-                    player?.play()
+                    player?.playAgain()
                 }.show()
             }
             .setNegativeButton(R.string.close) { _, _ ->
@@ -674,9 +670,11 @@ class PlayerActivity : AppCompatActivity() {
         subDelayMs = 0L
         p.setMediaItems(items, pendingIndex, pos)
         applyAudioLanguage(p)
-        PlayerHolder.applyPlayMode(PlayerHolder.playMode)
-        p.pauseAtEndOfMediaItems = !PlaybackPrefs.autoNext(this)
-        PlaybackPrefs.speed(this).takeIf { it != 1f }?.let { p.playbackParameters = PlaybackParameters(it) }
+        // The player's own order, not the one the song page used last.
+        PlayerHolder.applyPlayMode(settings.getInt("play_mode", PlayerHolder.MODE_ALL))
+        PlayerHolder.stopAfterEach = !PlaybackPrefs.autoNext(this) && !playingAudio()
+        p.playbackParameters = PlaybackParameters(PlaybackPrefs.speed(this))
+        brokenInRow = 0
         p.prepare()
         p.play()
         Library.markPlayed(this, first.mediaId)
@@ -1002,6 +1000,7 @@ class PlayerActivity : AppCompatActivity() {
                 subDelayMs = 0L
             }
             if (reason == Player.MEDIA_ITEM_TRANSITION_REASON_AUTO) {
+                brokenInRow = 0
                 lastMediaId?.let { resumePrefs.edit().remove(it).apply() }
             }
             if (mediaItem != null &&
@@ -1059,6 +1058,7 @@ class PlayerActivity : AppCompatActivity() {
         }
 
         override fun onPlayerError(error: PlaybackException) {
+            if (player?.playerError == null) return // a song, already skipped by the shared player
             if (recoverFromError(error)) return
             showHud(getString(R.string.play_error, error.errorCodeName), 3500)
         }
@@ -1180,8 +1180,12 @@ class PlayerActivity : AppCompatActivity() {
         return skipBrokenItem(p, error)
     }
 
+    /** Videos skipped one after the other; when every one in the list failed, stop and say so. */
+    private var brokenInRow = 0
+
     private fun skipBrokenItem(p: ExoPlayer, error: PlaybackException): Boolean {
-        if (!p.hasNextMediaItem()) return false
+        // In "Repeat all" a video on its own is its own next one: that would try the same file for ever.
+        if (!p.hasNextMediaItem() || p.mediaItemCount < 2 || ++brokenInRow >= p.mediaItemCount) return false
         showHud(getString(R.string.play_error_skipped, error.errorCodeName), 3000)
         p.seekToNextMediaItem()
         p.prepare()
@@ -1314,8 +1318,7 @@ class PlayerActivity : AppCompatActivity() {
         if (p.isPlaying) {
             p.pause()
         } else {
-            if (p.playbackState == Player.STATE_ENDED) p.seekTo(p.currentMediaItemIndex, 0)
-            p.play()
+            p.playAgain()
         }
     }
 
@@ -1419,7 +1422,7 @@ class PlayerActivity : AppCompatActivity() {
             if (i in 0 until p.mediaItemCount && i != p.currentMediaItemIndex) {
                 savePosition()
                 p.seekTo(i, C.TIME_UNSET)
-                p.play()
+                p.playAgain()
             }
             closePanels()
         }
@@ -2502,9 +2505,14 @@ class PlayerActivity : AppCompatActivity() {
                     handler.removeCallbacks(exportPoll)
                     transformer = null
                     val name = title.substringBeforeLast('.') + "_clip_" + (startMs / 1000) + ".mp4"
-                    if (saveToMovies(out, name)) showHud(getString(R.string.trim_saved), 2500)
-                    else showHud(getString(R.string.trim_failed, ""), 2500)
-                    out.delete()
+                    val app = applicationContext
+                    Thread {
+                        val saved = Saver.save(app, name, "video/mp4", "Filmi Play") { out.inputStream() } != null
+                        out.delete()
+                        runOnUiThread {
+                            if (!isDestroyed) showHud(if (saved) getString(R.string.trim_saved) else getString(R.string.trim_failed, ""), 2500)
+                        }
+                    }.start()
                 }
 
                 override fun onError(
@@ -2523,31 +2531,6 @@ class PlayerActivity : AppCompatActivity() {
         showHud(getString(R.string.trim_saving, 0), 1200)
         t.start(EditedMediaItem.Builder(clip).build(), out.absolutePath)
         handler.postDelayed(exportPoll, 700)
-    }
-
-    /** Clip ni Movies/Flikk lo save chesi gallery lo kanipinchela chestham. */
-    private fun saveToMovies(src: File, name: String): Boolean = try {
-        if (Build.VERSION.SDK_INT >= 29) {
-            val values = ContentValues()
-            values.put(MediaStore.Video.Media.DISPLAY_NAME, name)
-            values.put(MediaStore.Video.Media.MIME_TYPE, "video/mp4")
-            values.put(MediaStore.Video.Media.RELATIVE_PATH, Environment.DIRECTORY_MOVIES + "/LotusPlay")
-            values.put(MediaStore.Video.Media.IS_PENDING, 1)
-            val dest = contentResolver.insert(MediaStore.Video.Media.EXTERNAL_CONTENT_URI, values)!!
-            contentResolver.openOutputStream(dest)!!.use { o -> src.inputStream().use { it.copyTo(o) } }
-            values.clear()
-            values.put(MediaStore.Video.Media.IS_PENDING, 0)
-            contentResolver.update(dest, values, null, null)
-        } else {
-            val dir = File(getExternalFilesDir(Environment.DIRECTORY_MOVIES), "LotusPlay")
-            dir.mkdirs()
-            val f = File(dir, name)
-            src.copyTo(f, overwrite = true)
-            MediaScannerConnection.scanFile(this, arrayOf(f.absolutePath), null, null)
-        }
-        true
-    } catch (_: Exception) {
-        false
     }
 
     // ================================================================ lock, sleep, background

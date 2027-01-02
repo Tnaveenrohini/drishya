@@ -51,6 +51,7 @@ internal object SaveAudio {
             .setCancelable(false)
             .setNegativeButton(R.string.cancel) { _, _ ->
                 transformer?.cancel()
+                transformer = null
                 out.delete()
             }
             .show()
@@ -68,9 +69,17 @@ internal object SaveAudio {
                 override fun onCompleted(composition: Composition, exportResult: ExportResult) {
                     handler.removeCallbacks(poll)
                     transformer = null
-                    val saved = Saver.save(a, v.title + ".m4a", "audio/mp4", "Filmi Play") { out.inputStream() }
-                    out.delete()
-                    if (dialog.isShowing) dialog.dismiss()
+                    bar.isIndeterminate = true
+                    val app = a.applicationContext
+                    Thread {
+                        val saved = Saver.save(app, v.title + ".m4a", "audio/mp4", "Filmi Play") { out.inputStream() }
+                        out.delete()
+                        handler.post { finished(saved) }
+                    }.start()
+                }
+
+                private fun finished(saved: android.net.Uri?) {
+                    WhatsAppShrink.close(a, dialog)
                     if (a.isFinishing || a.isDestroyed) return
                     if (saved == null) {
                         Toast.makeText(a, a.getString(R.string.audio_failed, ""), Toast.LENGTH_LONG).show()
@@ -93,7 +102,7 @@ internal object SaveAudio {
                     handler.removeCallbacks(poll)
                     transformer = null
                     out.delete()
-                    if (dialog.isShowing) dialog.dismiss()
+                    WhatsAppShrink.close(a, dialog)
                     if (!a.isFinishing) Toast.makeText(a, a.getString(R.string.audio_failed, exportException.errorCodeName),
                         Toast.LENGTH_LONG).show()
                 }

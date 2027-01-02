@@ -85,17 +85,22 @@ data class Track(
     val artist: String,
     val album: String,
     val durationMs: Long,
+    /** Where the file is kept, such as "Music/Telugu/". */
+    val folder: String = "",
 )
 
 object AudioRepository {
     fun load(context: Context): List<Track> {
         val collection = MediaStore.Audio.Media.EXTERNAL_CONTENT_URI
+        @Suppress("DEPRECATION")
+        val where = if (android.os.Build.VERSION.SDK_INT >= 29) MediaStore.Audio.Media.RELATIVE_PATH else MediaStore.Audio.Media.DATA
         val projection = arrayOf(
             MediaStore.Audio.Media._ID,
             MediaStore.Audio.Media.TITLE,
             MediaStore.Audio.Media.ARTIST,
             MediaStore.Audio.Media.ALBUM,
             MediaStore.Audio.Media.DURATION,
+            where,
         )
         val out = ArrayList<Track>()
         context.contentResolver.query(
@@ -107,6 +112,7 @@ object AudioRepository {
             val aCol = c.getColumnIndexOrThrow(MediaStore.Audio.Media.ARTIST)
             val alCol = c.getColumnIndexOrThrow(MediaStore.Audio.Media.ALBUM)
             val dCol = c.getColumnIndexOrThrow(MediaStore.Audio.Media.DURATION)
+            val wCol = c.getColumnIndexOrThrow(where)
             while (c.moveToNext()) {
                 val id = c.getLong(idCol)
                 val artist = c.getString(aCol).orEmpty().let { if (it == "<unknown>") "" else it }
@@ -116,6 +122,7 @@ object AudioRepository {
                     artist = artist,
                     album = c.getString(alCol).orEmpty(),
                     durationMs = c.getLong(dCol),
+                    folder = c.getString(wCol).orEmpty().let { if (it.startsWith("/")) it.substringBeforeLast('/') + "/" else it },
                 )
             }
         }

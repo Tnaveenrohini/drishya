@@ -417,6 +417,8 @@ object TorrentEngine {
     private val mediaExt = setOf("mp4", "mkv", "webm", "mov", "m4v", "avi", "ts", "3gp", "flv", "wmv", "mpg", "mpeg",
         "mp3", "m4a", "aac", "flac", "wav", "ogg", "opus")
 
+    private val subtitleExt = setOf("srt", "vtt", "ass", "ssa")
+
     fun published(c: Context): List<Published> {
         val raw = c.getSharedPreferences("torrents", Context.MODE_PRIVATE).getString("published", null) ?: return emptyList()
         return runCatching {
@@ -469,6 +471,8 @@ object TorrentEngine {
                     val at = rp.getLong(old, 0L)
                     if (at > 0) rp.edit().remove(old).putLong(PlayerHolder.resumeKey(uri.toString()), at).apply()
                 }
+                // The film's subtitle files go with it: the private copies are deleted below.
+                files.filter { it.isFile && it.extension.lowercase() in subtitleExt }.forEach { Saver.saveSubtitle(app, it, "Filmi Play") }
                 val main = done.first()
                 val arr = JSONArray(app.getSharedPreferences("torrents", Context.MODE_PRIVATE).getString("published", "[]"))
                 arr.put(JSONObject().put("hex", hex).put("name", main.first.name).put("uri", main.second.toString())

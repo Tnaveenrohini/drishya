@@ -77,6 +77,40 @@ object Saver {
         null
     }
 
+    /** A subtitle file beside the videos; Android 10 lets apps put it only in Download. True when it is saved. */
+    fun saveSubtitle(c: Context, file: File, folder: String): Boolean {
+        if (Build.VERSION.SDK_INT < 29) return runCatching {
+            @Suppress("DEPRECATION")
+            val dir = File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_MOVIES), folder)
+            dir.mkdirs()
+            file.copyTo(File(dir, file.name), overwrite = true)
+            true
+        }.getOrDefault(false)
+        val ext = file.extension.lowercase()
+        val mime = android.webkit.MimeTypeMap.getSingleton().getMimeTypeFromExtension(ext) ?: when (ext) {
+            "srt" -> "application/x-subrip"
+            "vtt" -> "text/vtt"
+            else -> "text/x-ssa"
+        }
+        val places = if (Build.VERSION.SDK_INT >= 30) listOf(Environment.DIRECTORY_MOVIES, Environment.DIRECTORY_DOWNLOADS)
+        else listOf(Environment.DIRECTORY_DOWNLOADS)
+        return places.any { place ->
+            val collection = if (place == Environment.DIRECTORY_MOVIES) MediaStore.Files.getContentUri("external")
+            else MediaStore.Downloads.EXTERNAL_CONTENT_URI
+            var made: Uri? = null
+            runCatching {
+                val dest = c.contentResolver.insert(collection, ContentValues().apply {
+                    put(MediaStore.MediaColumns.DISPLAY_NAME, file.name)
+                    put(MediaStore.MediaColumns.MIME_TYPE, mime)
+                    put(MediaStore.MediaColumns.RELATIVE_PATH, "$place/$folder")
+                })!!
+                made = dest
+                c.contentResolver.openOutputStream(dest)!!.use { o -> file.inputStream().use { it.copyTo(o) } }
+                true
+            }.getOrElse { made?.let { u -> runCatching { c.contentResolver.delete(u, null, null) } }; false }
+        }
+    }
+
     fun safeName(raw: String, ext: String): String {
         var n = raw.substringBefore('?').substringAfterLast('/').ifBlank { "video" }
         n = Uri.decode(n).replace(Regex("[\\\\/:*?\"<>|]"), "_").take(80)
@@ -102,9 +136,13 @@ object LinkProbe {
 
     /** Background thread lo call cheyyali. Direct video / HLS kaakapothe null. */
     fun probe(raw: String): LinkInfo? {
-        // Android blocks plain http, and most sites serve the same file over https.
-        val url = raw.trim().let { if (it.startsWith("http://", true)) "https://" + it.drop(7) else it }
-        if (!url.startsWith("https://")) return null
+        // Most sites serve the same file over https; the ones that do not are asked the way the link says.
+        val link = raw.trim()
+        if (link.startsWith("http://", true)) return probeAt("https://" + link.drop(7)) ?: probeAt("http://" + link.drop(7))
+        return if (link.startsWith("https://", true)) probeAt("https://" + link.drop(8)) else null
+    }
+
+    private fun probeAt(url: String): LinkInfo? {
         val lower = url.lowercase().substringBefore('?')
         if (lower.endsWith(".m3u8")) return hls(url)
         var conn: HttpURLConnection? = null
@@ -268,7 +306,7 @@ object DownloadStore {
             .setAllowedOverMetered(!WifiOnly.on(c))
             .addRequestHeader("User-Agent", "LotusPlay/2 (Android)")
             .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
-            .setDestinationInExternalPublicDir(Environment.DIRECTORY_MOVIES, "LotusPlay/${info.name}")
+            .setDestinationInExternalPublicDir(Environment.DIRECTORY_MOVIES, "Filmi Play/${info.name}")
         val id = dm.enqueue(req)
         add(c, id)
         return DownloadStart.STARTED
@@ -330,13 +368,30 @@ class FetchService : Service() {
         fun removeJob(c: Context, id: String) {
             completedDownloads(c).edit().remove(id).apply()
             jobs.remove(id)
+            running?.stopJob(id)
         }
+
+        /** The live service, so a removed download really stops. */
+        @Volatile private var running: FetchService? = null
+    }
+
+    /** Main thread. Waiting in line, being made, or being copied into Movies: none of them may finish after this. */
+    private fun stopJob(id: String) {
+        queue.removeAll { it.first.id == id }
+        val (job, t) = current ?: return
+        if (job.id != id) return
+        handler.removeCallbacks(poll)
+        t.cancel()
+        File(cacheDir, "fetch_${job.id}.mp4").delete()
+        current = null
+        next()
     }
 
     private val handler = Handler(Looper.getMainLooper())
     private val queue = ArrayDeque<Pair<Job, String>>()
     private var current: Pair<Job, Transformer>? = null
     private var currentUrl = ""
+    private var saving = false // the finished file is being copied into Movies
     private val holder = ProgressHolder()
 
     /** "Wi-Fi only": on mobile data the running job goes back to the front of the queue and starts again on Wi-Fi. */
@@ -354,11 +409,12 @@ class FetchService : Service() {
                 current = null
                 next()
             }
-        } else if (current == null && queue.isNotEmpty()) next()
+        } else if (current == null && !saving && queue.isNotEmpty()) next()
     }
 
     override fun onCreate() {
         super.onCreate()
+        running = this
         WifiOnly.watch(this, network)
     }
 
@@ -390,7 +446,7 @@ class FetchService : Service() {
             jobs[job.id] = job
             queue.addLast(job to url)
         }
-        if (current == null) next()
+        if (current == null && !saving) next()
         return START_NOT_STICKY
     }
 
@@ -411,8 +467,24 @@ class FetchService : Service() {
             .addListener(object : Transformer.Listener {
                 override fun onCompleted(composition: Composition, exportResult: ExportResult) {
                     handler.removeCallbacks(poll)
-                    val uri = Saver.save(this@FetchService, job.name, "video/mp4", "LotusPlay") { out.inputStream() }
-                    out.delete()
+                    current = null
+                    saving = true
+                    Thread {
+                        val uri = Saver.save(applicationContext, job.name, "video/mp4", "Filmi Play") { out.inputStream() }
+                        out.delete()
+                        handler.post { saved(uri) }
+                    }.start()
+                }
+
+                private fun saved(uri: Uri?) {
+                    saving = false
+                    if (!jobs.containsKey(job.id)) { // removed while it was being copied
+                        if (uri != null) runCatching {
+                            if (uri.scheme == "file") File(uri.path!!).delete() else contentResolver.delete(uri, null, null)
+                        }
+                        next()
+                        return
+                    }
                     job.progress = 100
                     if (uri != null) {
                         val entry = JSONObject().put("name", job.name).put("uri", uri.toString())
@@ -422,7 +494,6 @@ class FetchService : Service() {
                     }
                     job.state = if (uri != null) DONE else FAILED
                     finishNotice(job)
-                    current = null
                     next()
                 }
 
@@ -496,6 +567,7 @@ class FetchService : Service() {
 
     override fun onDestroy() {
         WifiOnly.unwatch(network)
+        if (running === this) running = null
         handler.removeCallbacksAndMessages(null)
         current?.let { (job, transformer) ->
             transformer.cancel()

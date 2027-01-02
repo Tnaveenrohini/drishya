@@ -242,6 +242,7 @@ class DownloaderActivity : AppCompatActivity() {
 
     private fun handleShare(i: Intent?) {
         if (i == null) return
+        if (i.hasExtra(EXTRA_TAB)) selectTab(i.getIntExtra(EXTRA_TAB, TAB_LINK))
         if (i.getBooleanExtra(EXTRA_PASTE, false)) {
             i.removeExtra(EXTRA_PASTE)
             pastePending = true
@@ -1331,12 +1332,21 @@ class DownloaderActivity : AppCompatActivity() {
             } catch (_: Throwable) {
             }
             var h: org.libtorrent4j.TorrentHandle? = null
-            repeat(20) {
+            var saved: Uri? = null
+            for (attempt in 0 until 20) {
+                // A finished torrent soon becomes an ordinary video in Movies and leaves the torrent list.
+                saved = TorrentEngine.published(applicationContext).lastOrNull { it.hex == hex }?.uri
                 h = TorrentEngine.find(hex)
-                if (h != null && TorrentEngine.mainMedia(h!!) != null) return@repeat
+                if (saved != null || h?.let { TorrentEngine.mainMedia(it)?.exists() } == true) break
                 Thread.sleep(250)
             }
-            handler.post { h?.let { playTorrent(it) } ?: toast(getString(R.string.tr_no_media)) }
+            val video = saved
+            val torrent = h
+            handler.post {
+                if (isDestroyed) return@post
+                if (video != null) play(video) else if (torrent != null) playTorrent(torrent)
+                else toast(getString(R.string.tr_no_media))
+            }
         }
     }
 
@@ -1542,6 +1552,13 @@ class DownloaderActivity : AppCompatActivity() {
     private fun startDownload() {
         val i = info ?: return
         val (label, url) = i.qualities.getOrNull(quality) ?: return
+        if (Build.VERSION.SDK_INT <= 28 && ContextCompat.checkSelfPermission(this, android.Manifest.permission.WRITE_EXTERNAL_STORAGE) !=
+            android.content.pm.PackageManager.PERMISSION_GRANTED
+        ) {
+            // Up to Android 9 a download cannot be put into Movies without this.
+            requestPermissions(arrayOf(android.Manifest.permission.READ_EXTERNAL_STORAGE, android.Manifest.permission.WRITE_EXTERNAL_STORAGE), 8)
+            return
+        }
         if (Build.VERSION.SDK_INT >= 33 &&
             ContextCompat.checkSelfPermission(this, android.Manifest.permission.POST_NOTIFICATIONS) !=
             android.content.pm.PackageManager.PERMISSION_GRANTED
@@ -1588,6 +1605,13 @@ class DownloaderActivity : AppCompatActivity() {
                 }
             }
         }
+    }
+
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode != 8 || grantResults.isEmpty()) return
+        if (grantResults.all { it == android.content.pm.PackageManager.PERMISSION_GRANTED }) startDownload()
+        else toast(getString(R.string.need_permission))
     }
 
     private data class Item(
@@ -1641,9 +1665,22 @@ class DownloaderActivity : AppCompatActivity() {
         return out
     }
 
+    private var listLook = ""
+
     private fun renderDownloads() {
         val items = collect()
         none.visibility = if (items.isEmpty()) View.VISIBLE else View.GONE
+        // Only the numbers moved: change them where they stand. New rows every second took the one
+        // under your finger away, so holding it to remove the download never worked.
+        val look = items.joinToString("\n") { "${it.key}|${it.name}|${it.running}|${it.uri}" }
+        if (look == listLook && list.childCount > 0) {
+            items.forEach { item ->
+                list.findViewWithTag<TextView>("status" + item.key)?.let { if (it.text.toString() != item.status) it.text = item.status }
+                list.findViewWithTag<ProgressBar>("bar" + item.key)?.progress = item.progress
+            }
+            return
+        }
+        listLook = look
         list.removeAllViews()
         fun section(title: Int, entries: List<Item>) {
             if (entries.isEmpty()) return
@@ -1693,12 +1730,14 @@ class DownloaderActivity : AppCompatActivity() {
             ellipsize = android.text.TextUtils.TruncateAt.MIDDLE
         })
         col.addView(TextView(this).apply {
+            tag = "status" + it.key
             text = it.status
             setTextColor(UiColors.muted(this@DownloaderActivity))
             textSize = 12f
         })
         if (it.running) {
             col.addView(ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply {
+                tag = "bar" + it.key
                 max = 100
                 progress = it.progress
                 progressTintList = android.content.res.ColorStateList.valueOf(UiColors.accent(this@DownloaderActivity))

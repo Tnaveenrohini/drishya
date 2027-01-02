@@ -216,6 +216,7 @@ class MusicActivity : AppCompatActivity() {
                 val p = player ?: return false
                 if (kotlin.math.abs(dx) > kotlin.math.abs(dy) && kotlin.math.abs(dx) > dp(60)) {
                     if (dx < 0) p.seekToNextMediaItem() else p.seekToPreviousMediaItem()
+                    p.wake()
                     return true
                 }
                 if (dy > dp(120) && kotlin.math.abs(dy) > kotlin.math.abs(dx)) {
@@ -229,8 +230,9 @@ class MusicActivity : AppCompatActivity() {
         findViewById<View>(R.id.m_prev).setOnClickListener {
             val p = player ?: return@setOnClickListener
             if (p.currentPosition > 3000 || !p.hasPreviousMediaItem()) p.seekTo(0) else p.seekToPreviousMediaItem()
+            p.wake()
         }
-        findViewById<View>(R.id.m_next).setOnClickListener { player?.seekToNextMediaItem() }
+        findViewById<View>(R.id.m_next).setOnClickListener { player?.let { it.seekToNextMediaItem(); it.wake() } }
         NeonIcons.onTouch(shuffleBtn, findViewById(R.id.m_search), findViewById(R.id.m_more))
         shuffleBtn.setOnClickListener {
             setMode(if (PlayerHolder.playMode == PlayerHolder.MODE_SHUFFLE) PlayerHolder.MODE_ALL else PlayerHolder.MODE_SHUFFLE)
@@ -341,6 +343,7 @@ class MusicActivity : AppCompatActivity() {
         }
         i.removeExtra(PlayerActivity.EXTRA_URIS)
         val p = player ?: PlayerHolder.get(this).also { player = it; it.addListener(listener) }
+        PlayerHolder.beforeSongs()
         p.setMediaItems(items, index, 0L)
         PlayerHolder.applyPlayMode(settings.getInt("music_mode", PlayerHolder.MODE_ALL))
         p.prepare()
@@ -532,8 +535,9 @@ class MusicActivity : AppCompatActivity() {
     private fun togglePlay() {
         val p = player ?: return
         if (p.isPlaying) p.pause() else {
-            if (p.playbackState == Player.STATE_ENDED) p.seekTo(p.currentMediaItemIndex, 0)
-            p.play()
+            // The notification's Stop also ends the service that keeps music going in the background.
+            if (p.playbackState == Player.STATE_IDLE) runCatching { startService(Intent(this, PlaybackService::class.java)) }
+            p.playAgain()
         }
     }
 
@@ -646,7 +650,7 @@ class MusicActivity : AppCompatActivity() {
             h.itemView.setOnClickListener {
                 if (!current) {
                     p.seekTo(r.index, 0)
-                    p.play()
+                    p.playAgain()
                 }
             }
             h.more.setOnClickListener { v ->
@@ -655,7 +659,7 @@ class MusicActivity : AppCompatActivity() {
                     setForceShowIcon(true)
                     val onItem: (android.view.MenuItem) -> Boolean = {
                         when (it.itemId) {
-                            R.id.t_play -> { p.seekTo(r.index, 0); p.play() }
+                            R.id.t_play -> { p.seekTo(r.index, 0); p.playAgain() }
                             R.id.t_share -> share(Uri.parse(r.item.mediaId))
                             R.id.t_remove -> if (p.mediaItemCount > 1) { p.removeMediaItem(r.index); fillQueue() }
                         }
