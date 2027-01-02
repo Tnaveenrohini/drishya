@@ -37,24 +37,24 @@
         android:layout_weight="1"
         android:orientation="vertical">
 
-        <TextView
+        <TextView android:textStyle="bold"
             android:id="@+id/t_title"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:ellipsize="end"
             android:maxLines="1"
             android:textColor="?attr/flikkText"
-            android:textSize="18sp" />
+            android:textSize="15sp" />
 
         <TextView
             android:id="@+id/t_sub"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="4dp"
+            android:layout_marginTop="3dp"
             android:ellipsize="middle"
             android:maxLines="1"
             android:textColor="?attr/flikkMuted"
-            android:textSize="14sp" />
+            android:textSize="13sp" />
     </LinearLayout>
 
     <ImageButton

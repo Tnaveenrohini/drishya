@@ -88,9 +88,9 @@
     <string name="add_server_sub">Wi-Fi மூலம் கணினியிலுள்ள வீடியோக்களைப் பாருங்கள்</string>
     <string name="server_host">PC / NAS IP முகவரி (எ.கா. 192.168.1.5)</string>
     <string name="server_share">பகிர்ந்த கோப்புறை பெயர் (எ.கா. Movies)</string>
-    <string name="server_user">பயனர் பெயர் (காலி = guest)</string>
+    <string name="server_user">பயனர் பெயர் (காலி = Guest)</string>
     <string name="server_pass">கடவுச்சொல்</string>
-    <string name="server_help">உங்கள் PC-யில்: கோப்புறை மீது right-click → Properties → Sharing → Share.\nபோனும் PC-யும் ஒரே Wi-Fi-யில் இருக்க வேண்டும்.</string>
+    <string name="server_help">உங்கள் PC-யில்: கோப்புறை மீது Right-Click → Properties → Sharing → Share.\nபோனும் PC-யும் ஒரே Wi-Fi-யில் இருக்க வேண்டும்.</string>
     <string name="connect">இணை</string>
     <string name="connecting">இணைக்கிறது…</string>
     <string name="connect_failed">இணைக்க முடியவில்லை\n%s</string>
@@ -137,7 +137,7 @@
     <string name="trim_end">முடிவு (h:mm:ss)</string>
     <string name="trim_save">கிளிப் சேமி</string>
     <string name="trim_saving">கிளிப் சேமிக்கப்படுகிறது… %d%%</string>
-    <string name="trim_saved">கிளிப் சேமிக்கப்பட்டது: Movies/LotusPlay</string>
+    <string name="trim_saved">கிளிப் சேமிக்கப்பட்டது: Movies/Filmi Play</string>
     <string name="trim_failed">கிளிப் சேமிக்க முடியவில்லை\n%s</string>
     <string name="trim_unsupported">போனில் உள்ள வீடியோக்களுக்கு மட்டுமே வெட்டு வேலை செய்யும்</string>
     <string name="trim_bad_time">தொடக்க, முடிவு நேரங்களைச் சரிபார்க்கவும்</string>
@@ -286,7 +286,7 @@
     <string name="tr_title">டொரன்ட்ஸ்</string>
     <string name="tr_notif">%1$d பதிவிறக்கம் · %2$d%% · %3$s/s</string>
     <string name="ai_subs">AI வசனங்கள்</string>
-    <string name="ai_unsupported">AI வசனங்களுக்கு 64-bit போன் தேவை.</string>
+    <string name="ai_unsupported">AI வசனங்களுக்கு 64-Bit போன் தேவை.</string>
     <string name="ai_model_failed">AI மாடல் பதிவிறக்கம் தோல்வி. இணையத்தைச் சரிபார்த்து மீண்டும் முயலவும்.</string>
     <string name="ai_model_dl">AI மாடல் பதிவிறக்கம்… %1$d%%</string>
     <string name="ai_loading">AI மாடல் ஏற்றப்படுகிறது…</string>
@@ -353,7 +353,7 @@
     <string name="me_sub">அமைப்புகள் இந்த போனிலேயே இருக்கும். கணக்கு தேவையில்லை.</string>
     <string name="fp_dl_saved_to">Movies / Filmi Play இல் சேமிக்கப்படும்</string>
     <string name="fp_dl_add">பதிவிறக்கம் சேர்</string>
-    <string name="fp_dl_paste_hint">வீடியோ இணைப்பு அல்லது magnet ஒட்டவும்</string>
+    <string name="fp_dl_paste_hint">வீடியோ இணைப்பு அல்லது Magnet ஒட்டவும்</string>
     <string name="fp_dl_paste">ஒட்டு</string>
     <string name="fp_dl_go">பதிவிறக்கு</string>
     <string name="fp_dl_open_downloader">டவுன்லோடரைத் திற · டொரன்ட், வேகம்</string>
@@ -476,10 +476,10 @@
     <string name="wifi_addr_code">%1$s · குறியீடு %2$s</string>
     <string name="menu_shrink_sub">சிறிய 480p நகல் · அசல் அப்படியே இருக்கும்</string>
     <string name="menu_private_sub">உங்கள் PIN பின்னால் மறைக்கப்படும்</string>
-    <string name="cw_remove">Continue watching இலிருந்து நீக்கு</string>
+    <string name="cw_remove">Continue Watching இலிருந்து நீக்கு</string>
     <string name="song_now_playing">இப்போது இயங்குகிறது</string>
     <string name="song_continue_playing">தொடர்ந்து இயக்கு</string>
-    <string name="cw_removed">Continue watching இலிருந்து நீக்கப்பட்டது</string>
+    <string name="cw_removed">Continue Watching இலிருந்து நீக்கப்பட்டது</string>
     <string name="fp_dl_empty_title">இன்னும் பதிவிறக்கங்கள் இல்லை</string>
     <string name="fp_dl_empty_sub">நீங்கள் பதிவிறக்குபவை இங்கே தெரியும்</string>
     <string name="pin_hint_fp">உங்கள் 4 இலக்க PIN அல்லது கைரேகையைப் பயன்படுத்துங்கள்</string>
@@ -735,4 +735,7 @@
     <string name="tl_peers">பியர்கள்</string>
     <string name="tl_watch">பார்க்க</string>
     <string name="tl_options">விருப்பங்கள்</string>
+    <string name="song_skipped">“%1$s” இயங்கவில்லை. அடுத்த பாடலுக்குச் சென்றது.</string>
+    <string name="song_failed">“%1$s” இயங்கவில்லை.</string>
+    <string name="shrink_already">இந்த வீடியோ ஏற்கெனவே சிறியது. அப்படியே பகிர்கிறோம்.</string>
 </resources>

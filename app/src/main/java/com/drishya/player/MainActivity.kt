@@ -120,6 +120,7 @@ class MainActivity : AppCompatActivity() {
     private val resumePrefs by lazy { getSharedPreferences(Prefs.RESUME, MODE_PRIVATE) }
     private val searchRender = Runnable { if (!isDestroyed) render() }
     companion object {
+        private const val STATE_PAGE = "page"
         private const val HOME_LIST_LIMIT = 40
         /** Set by the Downloader when Back leaves it as the only screen. */
         const val EXTRA_OPEN_DOWNLOADS = "open_downloads"
@@ -340,7 +341,7 @@ class MainActivity : AppCompatActivity() {
             val size = android.text.format.Formatter.formatShortFileSize(this, v.sizeBytes)
             texts.addView(TextView(this).apply {
                 text = getString(if (watched[i]) R.string.cleaner_watched else R.string.cleaner_unwatched, size)
-                textSize = 11f
+                textSize = 12f
                 setTextColor(UiColors.muted(this@MainActivity))
             })
             row.addView(texts, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
@@ -539,6 +540,7 @@ class MainActivity : AppCompatActivity() {
                 else -> Section.LOCAL
             }
             closeSearch()
+            shownPage = null // a tap on a tab always starts at its top
             foldersOpen = false
             openFolder = null
             openPlaylist = null
@@ -564,11 +566,14 @@ class MainActivity : AppCompatActivity() {
         if (savedInstanceState?.getBoolean("nexplay_restore_appearance_menu") == true) {
             bottomNav.selectedItemId = R.id.nav_me
         }
+        savedInstanceState?.getBundle(STATE_PAGE)?.let(::restorePage)
 
         window.decorView.postDelayed({ if (!isFinishing) RemoteSwitches.checkOnHome(this) }, 4000)
         if (!hasPermission()) PermissionIntro.show(this,
             allow = { requestPermission(withAudio = true) },
             choose = { requestPermission() })
+        // Allowed in an older version, which asked only for reading: Android adds the other half without a question.
+        else if (Build.VERSION.SDK_INT <= 28 && !granted(Manifest.permission.WRITE_EXTERNAL_STORAGE)) requestPermission()
         openDebugScreen()
         if (intent.getBooleanExtra(EXTRA_OPEN_DOWNLOADS, false)) {
             recycler.post { if (!isDestroyed) bottomNav.selectedItemId = R.id.nav_network }
@@ -934,10 +939,7 @@ class MainActivity : AppCompatActivity() {
         updateMiniPlayIcon()
         findViewById<View>(R.id.mv_play).setOnClickListener {
             val pl = PlayerHolder.peek() ?: return@setOnClickListener
-            if (pl.isPlaying) pl.pause() else {
-                if (pl.playbackState == androidx.media3.common.Player.STATE_ENDED) pl.seekTo(0L)
-                pl.play()
-            }
+            if (pl.isPlaying) pl.pause() else pl.playAgain()
         }
         findViewById<View>(R.id.mv_close).setOnClickListener { closeMiniVideo() }
         val open = { startActivity(Intent(this, PlayerActivity::class.java)) }
@@ -1091,6 +1093,8 @@ class MainActivity : AppCompatActivity() {
 
     private fun requestPermission(audio: Boolean = false, withAudio: Boolean = false) {
         val perms = when {
+            // Up to Android 9 saving a download or a clip needs its own half of the same permission.
+            Build.VERSION.SDK_INT <= 28 -> arrayOf(Manifest.permission.READ_EXTERNAL_STORAGE, Manifest.permission.WRITE_EXTERNAL_STORAGE)
             Build.VERSION.SDK_INT < 33 -> arrayOf(Manifest.permission.READ_EXTERNAL_STORAGE)
             audio -> arrayOf(Manifest.permission.READ_MEDIA_AUDIO)
             withAudio && Build.VERSION.SDK_INT >= 34 -> arrayOf(
@@ -1292,8 +1296,74 @@ class MainActivity : AppCompatActivity() {
         if (key == Library.FAVOURITES) getString(R.string.favourites) else key
 
     private fun render() {
+        val old = shownPage
+        val list = recycler.layoutManager
+        val at = if (recycler.adapter == null || recycler.adapter is ShimmerAdapter) null else list?.onSaveInstanceState()
+        if (old != null && at != null) pageScroll[old] = at
+        val seen = if (at != null) videosOnScreen() else emptyList()
         renderNow()
+        val now = pageKey()
+        shownPage = now
+        // Drawing the same page again (coming back from a video, ticking a row, a new download) keeps your
+        // place in the list; so does coming back out of a folder, album or playlist.
+        val cameBack = old != null && now != old && now.substringBefore('|').toInt() < old.substringBefore('|').toInt() &&
+            now.split('|')[1] == old.split('|')[1]
+        if (now == old || cameBack) pageScroll[now]?.let { list?.onRestoreInstanceState(it) }
+        if (now == old) holdPlace(seen)
         slideIfPageChanged()
+    }
+
+    private var shownPage: String? = null
+    private val pageScroll = HashMap<String, android.os.Parcelable>()
+
+    private class Seen(val uri: String, val position: Int, val top: Int)
+
+    private fun videosOnScreen(): List<Seen> {
+        if ((recycler.layoutManager as? LinearLayoutManager)?.findFirstVisibleItemPosition() == 0) return emptyList() // the top stays the top
+        return (0 until recycler.childCount).mapNotNull { i ->
+            val child = recycler.getChildAt(i)
+            val holder = recycler.getChildViewHolder(child)
+            val rows = holder.bindingAdapter as? VideoRowAdapter ?: return@mapNotNull null
+            rows.uriAt(holder.bindingAdapterPosition)?.let { Seen(it, holder.absoluteAdapterPosition, child.top) }
+        }
+    }
+
+    /**
+     * A watched video leaves "New" for "Earlier", and ticking rows takes the filters off the top, so the same
+     * row number is another video. Go by the videos that were on screen, and by the one that moved least.
+     */
+    private fun holdPlace(seen: List<Seen>) {
+        if (seen.isEmpty()) return
+        val parts = (recycler.adapter as? androidx.recyclerview.widget.ConcatAdapter)?.adapters ?: listOfNotNull(recycler.adapter)
+        fun place(uri: String): Int {
+            var before = 0
+            parts.forEach { part ->
+                val i = (part as? VideoRowAdapter)?.indexOf(uri) ?: -1
+                if (i >= 0) return before + i
+                before += part.itemCount
+            }
+            return -1
+        }
+        val best = seen.map { it to place(it.uri) }.filter { it.second >= 0 }
+            .minByOrNull { (was, now) -> kotlin.math.abs(now - was.position) } ?: return
+        (recycler.layoutManager as? LinearLayoutManager)
+            ?.scrollToPositionWithOffset(best.second, best.first.top - recycler.paddingTop)
+    }
+
+    /** How deep | which section | everything that decides what the list shows. */
+    private fun pageKey(): String {
+        val depth = listOf(openFolder, openPlaylist, openAlbum, openArtist, openServer).count { it != null } +
+            (if (foldersOpen) 1 else 0) + (if (nasOpen) 1 else 0) + (if (privateOpen) 1 else 0) + (if (timePick >= 0) 1 else 0)
+        return listOf(depth, section, tab, foldersOpen, openFolder, openPlaylist, musicTab, openAlbum, openArtist, privateOpen,
+            nasOpen, openServer?.id, smbPath, timePick, query, videoFilters, settings.getString("sort", "date")).joinToString("|")
+    }
+
+    /** Turning the phone keeps this screen and everything open on it; only the sizes are worked out again. */
+    override fun onConfigurationChanged(newConfig: android.content.res.Configuration) {
+        super.onConfigurationChanged(newConfig)
+        render()
+        val dock = findViewById<View>(R.id.nav_dock)
+        dock.post { if (!isDestroyed) updateDock(bottomNav.selectedItemId, animate = false) }
     }
 
     // ------------------------------------------------------------ motion (design: Idea 2)
@@ -1460,7 +1530,16 @@ class MainActivity : AppCompatActivity() {
         val playlist = openPlaylist
         when {
             timePick >= 0 -> showTimePage()
-            folder != null -> showVideos(sorted(allVideos.filter { it.folder == folder }), q)
+            folder != null -> {
+                val inFolder = allVideos.filter { it.folder == folder }
+                if (inFolder.isEmpty()) {
+                    // Its last video was deleted or moved: there is no such folder any more.
+                    openFolder = null
+                    selecting = false
+                    selected.clear()
+                    renderNow()
+                } else showVideos(sorted(inFolder), q)
+            }
             playlist != null -> {
                 val vids = Library.videosOf(this, playlist, allVideos)
                 if (vids.isEmpty()) {
@@ -1805,7 +1884,7 @@ class MainActivity : AppCompatActivity() {
         recycler.adapter = if (exposeFilters || folderHits.isNotEmpty() || q.isNotEmpty()) {
             val parts = ArrayList<RecyclerView.Adapter<out RecyclerView.ViewHolder>>()
             if (exposeFilters) parts += videoFilterBar()
-            if (q.isNotEmpty()) parts += SectionTitleAdapter(getString(R.string.search_videos, list.size).uppercase(), small = true)
+            if (q.isNotEmpty()) parts += SectionTitleAdapter(getString(R.string.search_videos, list.size), small = true)
             // Newest first: the ones not opened yet stand on their own (design: New / Earlier).
             val fresh = if (allPage && settings.getString("sort", "date") == "date") list.count { isFresh(it) } else 0
             if (fresh in 1 until list.size) {
@@ -1816,7 +1895,7 @@ class MainActivity : AppCompatActivity() {
                 parts += sectionRows(earlier)
             } else parts += if (list.isEmpty()) SectionTitleAdapter(getString(R.string.command_no_matches)) else rows
             if (folderHits.isNotEmpty()) {
-                parts += SectionTitleAdapter(getString(R.string.search_folders, folderHits.size).uppercase(), small = true)
+                parts += SectionTitleAdapter(getString(R.string.search_folders, folderHits.size), small = true)
                 parts += FolderRowAdapter(folderHits)
             }
             androidx.recyclerview.widget.ConcatAdapter(parts)
@@ -2189,18 +2268,27 @@ class MainActivity : AppCompatActivity() {
 
     private fun showAllAudio() = settings.getBoolean("all_audio", false)
 
-    private val junkWords = listOf("call", "record", "voice", "whatsapp audio", "ptt-", "aud-", "opus")
+    private val recordingFolders = listOf("call recording", "callrecord", "call_rec", "/call/", "/calls/", "recordings/", "/recorder/",
+        "voice recorder", "voicerecorder", "sound recorder", "whatsapp voice notes", "whatsapp audio")
+    private val recordingNames = listOf(
+        Regex("^(ptt|aud)-\\d"),                       // WhatsApp voice notes
+        Regex("^(call|phone)[ _-]?rec"), Regex("^call@"),  // call recorders
+        Regex("^voice[ _-]*\\d{3,}"),                 // Voice 001
+        Regex("\\brecord(ing|er)?[ _-]*\\(?\\d"),     // Recording 12, Recording_2024
+        Regex("^\\+?\\d{7,}"), Regex("^\\+?[\\d -]{0,5}\\d{5}[ -]\\d{5}\\b"), // a phone number
+    )
+
+    /** Only where a file is kept and how recorders name files: a song may well have "call" or "voice" in its name. */
+    private fun looksRecorded(t: Track): Boolean {
+        val title = t.title.trim().lowercase()
+        val place = "/" + t.folder.lowercase() + "/"
+        return recordingNames.any { it.containsMatchIn(title) } || recordingFolders.any { it in place }
+    }
 
     /** Call recordings, voice notes, 30 sec kanna chinna clips ni songs list nunchi dachu. */
     private fun musicTracks(): List<Track> {
         if (showAllAudio()) return allTracks
-        return allTracks.filter { t ->
-            val title = t.title.lowercase()
-            val album = t.album.lowercase()
-            val phoneLike = title.trimStart('+').take(6).all { it.isDigit() }
-            t.durationMs >= 30_000L && !phoneLike &&
-                junkWords.none { w -> title.contains(w) || album.contains(w) }
-        }
+        return allTracks.filter { it.durationMs >= 30_000L && !looksRecorded(it) }
     }
 
     private fun letterOf(s: String): String =
@@ -2376,7 +2464,7 @@ class MainActivity : AppCompatActivity() {
         val playBtn = findViewById<ImageButton>(R.id.mini_play)
         playBtn.setImageResource(if (p.playWhenReady) R.drawable.ic_pause else R.drawable.ic_play)
         playBtn.setOnClickListener {
-            if (p.playWhenReady) p.pause() else p.play()
+            p.togglePlayback()
             playBtn.setImageResource(if (p.playWhenReady) R.drawable.ic_pause else R.drawable.ic_play)
         }
     }
@@ -2780,6 +2868,7 @@ class MainActivity : AppCompatActivity() {
             hint = getString(R.string.url_hint)
             isSingleLine = true
             inputType = InputType.TYPE_TEXT_VARIATION_URI or InputType.TYPE_CLASS_TEXT
+            imeOptions = android.view.inputmethod.EditorInfo.IME_ACTION_DONE
         }
         val pad = (20 * resources.displayMetrics.density).toInt()
         val box = FrameLayout(this).apply {
@@ -2815,7 +2904,7 @@ class MainActivity : AppCompatActivity() {
             subTitle.visibility = View.GONE
             val servers = SmbStore.list(this).map { s ->
                 Row(
-                    s.label, s.user.ifBlank { "guest" }, R.drawable.ic_computer,
+                    s.label, s.user.ifBlank { "Guest" }, R.drawable.ic_computer,
                     onClick = { openSmb(s, "") },
                     onLongClick = { confirmRemoveServer(s) },
                 )
@@ -2916,6 +3005,7 @@ class MainActivity : AppCompatActivity() {
             isSingleLine = true
             inputType = if (password) InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
             else InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
+            if (password) imeOptions = android.view.inputmethod.EditorInfo.IME_ACTION_DONE // the last box
         }
         val help = TextView(this).apply {
             text = getString(R.string.server_help)
@@ -3017,7 +3107,39 @@ class MainActivity : AppCompatActivity() {
 
     override fun onSaveInstanceState(outState: Bundle) {
         if (retainAppearanceMenu) outState.putBoolean("nexplay_restore_appearance_menu", true)
+        outState.putBundle(STATE_PAGE, Bundle().apply {
+            putString("section", section.name)
+            putInt("tab", tab)
+            putBoolean("folders", foldersOpen)
+            putString("folder", openFolder)
+            putString("playlist", openPlaylist)
+            putInt("music", musicTab)
+            putString("album", openAlbum)
+            putString("artist", openArtist)
+            putInt("time", timePick)
+        })
         super.onSaveInstanceState(outState)
+    }
+
+    /** Android closed the app in the background, or the language changed: open the same page again. Never Private. */
+    private fun restorePage(b: Bundle) {
+        val was = Section.entries.firstOrNull { it.name == b.getString("section") } ?: return
+        musicTab = b.getInt("music")
+        val item = when (was) {
+            Section.MUSIC -> R.id.nav_music
+            Section.NETWORK -> R.id.nav_network
+            Section.ME -> R.id.nav_me
+            Section.LOCAL -> null
+        }
+        if (item != null && bottomNav.selectedItemId != item) bottomNav.selectedItemId = item
+        tab = b.getInt("tab")
+        foldersOpen = b.getBoolean("folders")
+        openFolder = b.getString("folder")
+        openPlaylist = b.getString("playlist")
+        openAlbum = b.getString("album")
+        openArtist = b.getString("artist")
+        timePick = b.getInt("time", -1)
+        render()
     }
 
     override fun onDestroy() {

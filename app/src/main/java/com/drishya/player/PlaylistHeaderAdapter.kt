@@ -45,15 +45,15 @@ internal class PlaylistHeaderAdapter(
         }
         col.addView(grid, LinearLayout.LayoutParams(-1, dp(190)))
         col.addView(TextView(c).apply {
-            text = name; textSize = 28f; typeface = Fonts.heading(c); letterSpacing = -.02f; setTextColor(UiColors.text(c))
+            text = name; textSize = 24f; typeface = Fonts.heading(c); letterSpacing = -.02f; setTextColor(UiColors.text(c))
         }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(16) })
         val total = videos.sumOf { it.durationMs.coerceAtLeast(0L) }
         val h = total / 3_600_000L; val m = (total / 60_000L) % 60
         val len = if (h > 0) c.getString(R.string.pl_len_hm, h, m) else c.getString(R.string.pl_len_m, m)
         col.addView(TextView(c).apply {
             text = listOf(c.resources.getQuantityString(R.plurals.pl_videos, videos.size, videos.size), len, c.getString(R.string.pl_made_by_you)).joinToString(" · ")
-            textSize = 14f; typeface = Fonts.body(c); setTextColor(UiColors.muted(c))
-        }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(2) })
+            textSize = 13f; typeface = Fonts.body(c); setTextColor(UiColors.muted(c))
+        }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(3) })
         val accent = UiColors.accent(c)
         val on = if (ColorUtils.calculateContrast(0xFF1A1306.toInt(), accent) >= ColorUtils.calculateContrast(android.graphics.Color.WHITE, accent)) 0xFF1A1306.toInt() else android.graphics.Color.WHITE
         val btns = LinearLayout(c)

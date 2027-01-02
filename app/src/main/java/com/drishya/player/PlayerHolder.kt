@@ -111,9 +111,12 @@ object PlayerHolder {
             }
 
             override fun onMediaItemTransition(mediaItem: androidx.media3.common.MediaItem?, reason: Int) {
+                if (reason == Player.MEDIA_ITEM_TRANSITION_REASON_AUTO) songsSkipped = 0
                 NexWidget.update(app)
                 countWatching(app, p)
             }
+
+            override fun onPlayerError(error: androidx.media3.common.PlaybackException) = skipUnreadableSong(app, p)
 
             override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
                 if (reason == Player.PLAY_WHEN_READY_CHANGE_REASON_END_OF_MEDIA_ITEM && sleepAtEnd) {
@@ -378,7 +381,7 @@ object PlayerHolder {
     fun setSleepAtEnd() {
         cancelSleep()
         sleepAtEnd = true
-        player?.pauseAtEndOfMediaItems = true
+        updateStopAtEnd()
     }
 
     fun cancelSleep() {
@@ -391,7 +394,7 @@ object PlayerHolder {
         sleepAt = 0L
         if (sleepAtEnd) {
             sleepAtEnd = false
-            player?.pauseAtEndOfMediaItems = playMode == MODE_ONCE
+            updateStopAtEnd()
         }
     }
 
@@ -406,16 +409,59 @@ object PlayerHolder {
     var playMode = MODE_ALL
         private set
 
+    /** Videos only: "Play the next video" is switched off. */
+    var stopAfterEach = false
+        set(v) { field = v; updateStopAtEnd() }
+
+    /** Everything that stops playback after one item, in one place, so no setting undoes another. */
+    private fun updateStopAtEnd() {
+        player?.pauseAtEndOfMediaItems = playMode == MODE_ONCE || sleepAtEnd || stopAfterEach
+    }
+
     fun applyPlayMode(mode: Int) {
         playMode = mode
         val p = player ?: return
         p.shuffleModeEnabled = mode == MODE_SHUFFLE
+        // "Repeat all" is about a list: one film on its own ends when it ends.
+        val oneVideo = p.mediaItemCount == 1 && !isSong(p.currentMediaItem)
         p.repeatMode = when (mode) {
-            MODE_ALL, MODE_SHUFFLE -> Player.REPEAT_MODE_ALL
+            MODE_ALL, MODE_SHUFFLE -> if (oneVideo) Player.REPEAT_MODE_OFF else Player.REPEAT_MODE_ALL
             MODE_ONE -> Player.REPEAT_MODE_ONE
             else -> Player.REPEAT_MODE_OFF
         }
-        p.pauseAtEndOfMediaItems = mode == MODE_ONCE || sleepAtEnd
+        updateStopAtEnd()
+    }
+
+    private fun isSong(item: androidx.media3.common.MediaItem?) =
+        item?.mediaMetadata?.mediaType == androidx.media3.common.MediaMetadata.MEDIA_TYPE_MUSIC
+
+    /** A song list is about to replace what is loaded: a video's speed, mute and sound choices stay behind. */
+    fun beforeSongs() {
+        stopAfterEach = false
+        val p = player ?: return
+        if (p.mediaItemCount == 0 || isSong(p.currentMediaItem)) return
+        p.playbackParameters = androidx.media3.common.PlaybackParameters.DEFAULT
+        if (fadeFromVolume < 0f) p.volume = 1f
+        p.trackSelectionParameters = p.trackSelectionParameters.buildUpon()
+            .setTrackTypeDisabled(C.TRACK_TYPE_AUDIO, false).build()
+    }
+
+    /** Songs skipped one after the other because they could not be read. */
+    private var songsSkipped = 0
+
+    /** One song that cannot be read must not stop the whole queue. */
+    private fun skipUnreadableSong(c: Context, p: ExoPlayer) {
+        val item = p.currentMediaItem ?: return
+        if (!isSong(item)) return
+        if (p.currentPosition > 5_000L) songsSkipped = 0
+        songsSkipped++
+        val more = p.hasNextMediaItem() && p.mediaItemCount > 1 && songsSkipped < p.mediaItemCount
+        val name = item.mediaMetadata.title?.toString().orEmpty()
+        android.widget.Toast.makeText(c, c.getString(if (more) R.string.song_skipped else R.string.song_failed, name),
+            android.widget.Toast.LENGTH_LONG).show()
+        if (!more) { songsSkipped = 0; return }
+        p.seekToNextMediaItem()
+        p.prepare()
     }
 
     fun sleepActive() = sleepAt > 0L || sleepAtEnd
@@ -447,4 +493,22 @@ private class FlikkRenderers(context: Context) : DefaultRenderersFactory(context
             PlayerHolder.delaySink = it
         }
     }
+}
+
+/** After an error or "Stop" the player has nothing ready; get it ready again so the next tap is heard. */
+internal fun Player.wake() {
+    if (playbackState == Player.STATE_IDLE && mediaItemCount > 0) prepare()
+}
+
+/** Play from any state: stopped, after an error, or at the end (starts that item again). */
+internal fun Player.playAgain() {
+    if (playbackState == Player.STATE_ENDED) seekTo(currentMediaItemIndex, 0L)
+    wake()
+    play()
+}
+
+/** For buttons that show "pause" while a song is still loading. */
+internal fun Player.togglePlayback() {
+    val going = playWhenReady && playbackState != Player.STATE_IDLE && playbackState != Player.STATE_ENDED
+    if (going) pause() else playAgain()
 }

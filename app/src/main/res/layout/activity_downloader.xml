@@ -19,14 +19,14 @@
             android:contentDescription="@string/back"
             android:src="@drawable/ic_back" />
 
-        <TextView
+        <TextView android:letterSpacing="-0.02"
             android:layout_width="0dp"
             android:layout_weight="1"
             android:layout_height="wrap_content"
-            android:layout_marginStart="6dp"
+            android:layout_marginStart="4dp"
             android:text="@string/downloader"
             android:textColor="?attr/flikkText"
-            android:fontFamily="@font/space_grotesk" android:textSize="22sp"
+            android:fontFamily="@font/space_grotesk" android:textSize="24sp"
             android:textStyle="bold" />
 
         <ImageButton
@@ -120,7 +120,7 @@
                     android:gravity="center"
                     android:text="@string/dl_get"
                     android:textColor="?attr/flikkOnAccent"
-                    android:textSize="16sp"
+                    android:textSize="15sp"
                     android:textStyle="bold" />
 
                 <TextView
@@ -184,14 +184,14 @@
                         android:ellipsize="end"
                         android:maxLines="2"
                         android:textColor="?attr/flikkText"
-                        android:textSize="16sp"
+                        android:textSize="15sp"
                         android:textStyle="bold" />
 
                     <TextView
                         android:id="@+id/dl_meta"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="2dp"
+                        android:layout_marginTop="3dp"
                         android:textColor="?attr/flikkMuted"
                         android:textSize="13sp" />
 
@@ -219,7 +219,7 @@
                             android:gravity="center"
                             android:text="@string/play"
                             android:textColor="?attr/flikkText"
-                            android:textSize="16sp"
+                            android:textSize="15sp"
                             android:textStyle="bold" />
 
                         <TextView
@@ -232,20 +232,19 @@
                             android:gravity="center"
                             android:text="@string/dl_download"
                             android:textColor="?attr/flikkOnAccent"
-                            android:textSize="16sp"
+                            android:textSize="15sp"
                             android:textStyle="bold" />
                     </LinearLayout>
                 </LinearLayout>
 
-                <TextView
+                <TextView android:fontFamily="@font/space_grotesk"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="26dp"
-                    android:letterSpacing="0.14"
+                    android:layout_marginTop="24dp"
                     android:paddingStart="4dp"
                     android:text="@string/dl_downloads_caps"
-                    android:textColor="?attr/flikkMuted"
-                    android:textSize="11.5sp"
+                    android:textColor="?attr/flikkText"
+                    android:textSize="19sp"
                     android:textStyle="bold" />
 
                 <TextView
@@ -315,12 +314,12 @@
                             android:textSize="15sp"
                             android:textStyle="bold" />
 
-                        <TextView
+                        <TextView android:layout_marginTop="3dp"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="@string/tf_clip_sub"
                             android:textColor="?attr/flikkMuted"
-                            android:textSize="12sp" />
+                            android:textSize="13sp" />
                     </LinearLayout>
 
                     <TextView
@@ -448,7 +447,7 @@
                         android:id="@+id/tr_none_sub"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="4dp"
+                        android:layout_marginTop="3dp"
                         android:gravity="center"
                         android:text="@string/tf_empty_sub"
                         android:textColor="?attr/flikkMuted"
@@ -476,7 +475,7 @@
                     android:gravity="center"
                     android:text="@string/tf_note"
                     android:textColor="?attr/flikkMuted"
-                    android:textSize="11.5sp" />
+                    android:textSize="12sp" />
             </LinearLayout>
         </ScrollView>
     </FrameLayout>

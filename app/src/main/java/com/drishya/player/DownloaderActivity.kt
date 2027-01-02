@@ -242,6 +242,7 @@ class DownloaderActivity : AppCompatActivity() {
 
     private fun handleShare(i: Intent?) {
         if (i == null) return
+        if (i.hasExtra(EXTRA_TAB)) selectTab(i.getIntExtra(EXTRA_TAB, TAB_LINK))
         if (i.getBooleanExtra(EXTRA_PASTE, false)) {
             i.removeExtra(EXTRA_PASTE)
             pastePending = true
@@ -449,7 +450,7 @@ class DownloaderActivity : AppCompatActivity() {
         val chipBox = findViewById<LinearLayout>(R.id.tr_filters)
         repeat(3) { i ->
             val c = TextView(this).apply {
-                textSize = 13.5f
+                textSize = 13f
                 gravity = Gravity.CENTER
                 isFocusable = true
                 setPadding(dp(14), 0, dp(14), 0)
@@ -543,7 +544,7 @@ class DownloaderActivity : AppCompatActivity() {
         // Speed graph (only in that look)
         val sp = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; visibility = View.GONE }
         spValue = label("0 B/s", 42f, look.accent(this)).apply { typeface = Fonts.heading(this@DownloaderActivity); maxLines = 1 }
-        spLine = label("", 13.5f, UiColors.muted(this))
+        spLine = label("", 13f, UiColors.muted(this))
         spGraph = TorrentArt(this, TorrentArt.Kind.GRAPH, look.accent(this))
         sp.addView(spValue)
         sp.addView(spLine)
@@ -553,12 +554,12 @@ class DownloaderActivity : AppCompatActivity() {
         // Today and this week, under the list
         val td = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL }
         val tcol = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        tcol.addView(label(getString(R.string.tf_today), 11f, UiColors.muted(this@DownloaderActivity)))
+        tcol.addView(label(getString(R.string.tf_today), 12f, UiColors.muted(this@DownloaderActivity)))
         tdValue = label("0 MB", 20f, UiColors.text(this@DownloaderActivity), true)
         tcol.addView(tdValue)
-        tdLine = label("", 11.5f, UiColors.muted(this@DownloaderActivity))
+        tdLine = label("", 12f, UiColors.muted(this@DownloaderActivity))
         tcol.addView(tdLine)
-        tdWeek = label("", 11f, UiColors.muted(this@DownloaderActivity))
+        tdWeek = label("", 12f, UiColors.muted(this@DownloaderActivity))
         tcol.addView(tdWeek)
         td.addView(tcol, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
         val week = LinearLayout(this).apply { gravity = Gravity.BOTTOM }
@@ -621,7 +622,7 @@ class DownloaderActivity : AppCompatActivity() {
         val backL = label(getString(R.string.tf_swipe_nap), 13f, UiColors.text(ctx), true)
         val backR = label(getString(R.string.tf_swipe_bye), 13f, UiColors.text(ctx), true)
         val card = LinearLayout(ctx)
-        private val title = label("", if (hero) 20f else 15.5f, UiColors.text(ctx)).apply {
+        private val title = label("", if (hero) 20f else 15f, UiColors.text(ctx)).apply {
             typeface = if (hero) Fonts.heading(ctx) else Fonts.body(ctx, 600)
             maxLines = 1
             ellipsize = android.text.TextUtils.TruncateAt.END
@@ -687,7 +688,7 @@ class DownloaderActivity : AppCompatActivity() {
 
         private fun stat(v: TextView, name: Int) = column().apply {
             addView(v)
-            addView(label(getString(name), 12.5f, UiColors.muted(ctx)))
+            addView(label(getString(name), 12f, UiColors.muted(ctx)))
         }
 
         private fun pill(accent: Boolean, inside: View) = FrameLayout(ctx).apply {
@@ -732,7 +733,7 @@ class DownloaderActivity : AppCompatActivity() {
                             gravity = Gravity.CENTER_HORIZONTAL
                             big.gravity = Gravity.CENTER
                             addView(big)
-                            addView(label(getString(R.string.tl_done), 12.5f, UiColors.muted(ctx)).apply { gravity = Gravity.CENTER })
+                            addView(label(getString(R.string.tl_done), 12f, UiColors.muted(ctx)).apply { gravity = Gravity.CENTER })
                         }, FrameLayout.LayoutParams(-2, -2, Gravity.CENTER))
                     }, LinearLayout.LayoutParams(dp(side), dp(side)))
                     big.setTextColor(UiColors.text(ctx))
@@ -792,7 +793,7 @@ class DownloaderActivity : AppCompatActivity() {
                     v.textSize = 14f
                     v.typeface = Fonts.body(ctx, 600)
                     addView(column().apply {
-                        addView(label(getString(name), 12f, UiColors.muted(ctx)).apply { maxLines = 1 })
+                        addView(label(getString(name), 12f, UiColors.muted(ctx)).apply { Neo.fit(this, 12f) })
                         addView(v)
                     }, LinearLayout.LayoutParams(0, -2, if (i == 2) .7f else 1.1f))
                 }
@@ -802,7 +803,7 @@ class DownloaderActivity : AppCompatActivity() {
             big.textSize = 28f
             big.gravity = Gravity.CENTER
             action.background = outline(look.accent(ctx), false)
-            val watch = label(getString(R.string.tl_watch), 14f, UiColors.text(ctx)).apply {
+            val watch = label(getString(R.string.tl_watch), 15f, UiColors.text(ctx)).apply {
                 typeface = Fonts.body(ctx, 600)
                 gravity = Gravity.CENTER
                 setBackgroundResource(R.drawable.bg_icon_ripple)
@@ -1331,12 +1332,21 @@ class DownloaderActivity : AppCompatActivity() {
             } catch (_: Throwable) {
             }
             var h: org.libtorrent4j.TorrentHandle? = null
-            repeat(20) {
+            var saved: Uri? = null
+            for (attempt in 0 until 20) {
+                // A finished torrent soon becomes an ordinary video in Movies and leaves the torrent list.
+                saved = TorrentEngine.published(applicationContext).lastOrNull { it.hex == hex }?.uri
                 h = TorrentEngine.find(hex)
-                if (h != null && TorrentEngine.mainMedia(h!!) != null) return@repeat
+                if (saved != null || h?.let { TorrentEngine.mainMedia(it)?.exists() } == true) break
                 Thread.sleep(250)
             }
-            handler.post { h?.let { playTorrent(it) } ?: toast(getString(R.string.tr_no_media)) }
+            val video = saved
+            val torrent = h
+            handler.post {
+                if (isDestroyed) return@post
+                if (video != null) play(video) else if (torrent != null) playTorrent(torrent)
+                else toast(getString(R.string.tr_no_media))
+            }
         }
     }
 
@@ -1455,7 +1465,7 @@ class DownloaderActivity : AppCompatActivity() {
         val accent = UiColors.accent(this)
         val best = q.indices.maxByOrNull { qualityValue(q[it].first) }
         box.addView(TextView(this).apply {
-            setText(R.string.dlq_title); textSize = 11f; letterSpacing = 0.08f
+            setText(R.string.dlq_title); textSize = 12f
             setTypeface(typeface, Typeface.BOLD); setTextColor(UiColors.muted(this@DownloaderActivity))
         }, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(8) })
         q.take(5).forEachIndexed { idx, (label, _) ->
@@ -1484,7 +1494,7 @@ class DownloaderActivity : AppCompatActivity() {
                 }, android.widget.FrameLayout.LayoutParams(dp(10), dp(10), Gravity.CENTER))
             }, LinearLayout.LayoutParams(dp(20), dp(20)))
             row.addView(TextView(this).apply {
-                text = android.text.SpannableStringBuilder(label).apply {
+                text = android.text.SpannableStringBuilder(label.replace(Regex("^(\\d+)P$"), "$1p")).apply {
                     setSpan(android.text.style.StyleSpan(Typeface.BOLD), 0, length, 0)
                     setSpan(android.text.style.AbsoluteSizeSpan(15, true), 0, length, 0)
                     val start = length
@@ -1496,7 +1506,7 @@ class DownloaderActivity : AppCompatActivity() {
                 setPadding(dp(12), 0, 0, 0)
             }, LinearLayout.LayoutParams(0, -2, 1f))
             if (idx == best && q.size > 1 && label != "Original") row.addView(TextView(this).apply {
-                setText(R.string.dlq_best); textSize = 10f; setTypeface(typeface, Typeface.BOLD)
+                setText(R.string.dlq_best); textSize = 11f; setTypeface(typeface, Typeface.BOLD)
                 setTextColor(0xFF4ADE80.toInt())
                 setPadding(dp(7), dp(2), dp(7), dp(2))
                 background = Afterlight.shape(this@DownloaderActivity, 0x294ADE80, 7)
@@ -1504,7 +1514,7 @@ class DownloaderActivity : AppCompatActivity() {
             box.addView(row, LinearLayout.LayoutParams(-1, dp(50)).apply { if (idx > 0) topMargin = dp(6) })
         }
         box.addView(TextView(this).apply {
-            setText(R.string.dlq_note); textSize = 11f; gravity = Gravity.CENTER
+            setText(R.string.dlq_note); textSize = 12f; gravity = Gravity.CENTER
             setTextColor(UiColors.muted(this@DownloaderActivity))
         }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(8) })
     }
@@ -1525,7 +1535,7 @@ class DownloaderActivity : AppCompatActivity() {
             }
         }, LinearLayout.LayoutParams(dp(8), dp(8)))
         badge.addView(TextView(this).apply {
-            text = site; textSize = 11f; setTypeface(typeface, Typeface.BOLD); setTextColor(0xFFF6F1E7.toInt())
+            text = site; textSize = 12f; setTypeface(typeface, Typeface.BOLD); setTextColor(0xFFF6F1E7.toInt())
             setPadding(dp(6), 0, 0, 0)
         })
         boxView.addView(badge, android.widget.FrameLayout.LayoutParams(-2, -2, Gravity.TOP or Gravity.START).apply { setMargins(dp(12), dp(12), 0, 0) })
@@ -1542,6 +1552,13 @@ class DownloaderActivity : AppCompatActivity() {
     private fun startDownload() {
         val i = info ?: return
         val (label, url) = i.qualities.getOrNull(quality) ?: return
+        if (Build.VERSION.SDK_INT <= 28 && ContextCompat.checkSelfPermission(this, android.Manifest.permission.WRITE_EXTERNAL_STORAGE) !=
+            android.content.pm.PackageManager.PERMISSION_GRANTED
+        ) {
+            // Up to Android 9 a download cannot be put into Movies without this.
+            requestPermissions(arrayOf(android.Manifest.permission.READ_EXTERNAL_STORAGE, android.Manifest.permission.WRITE_EXTERNAL_STORAGE), 8)
+            return
+        }
         if (Build.VERSION.SDK_INT >= 33 &&
             ContextCompat.checkSelfPermission(this, android.Manifest.permission.POST_NOTIFICATIONS) !=
             android.content.pm.PackageManager.PERMISSION_GRANTED
@@ -1588,6 +1605,13 @@ class DownloaderActivity : AppCompatActivity() {
                 }
             }
         }
+    }
+
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode != 8 || grantResults.isEmpty()) return
+        if (grantResults.all { it == android.content.pm.PackageManager.PERMISSION_GRANTED }) startDownload()
+        else toast(getString(R.string.need_permission))
     }
 
     private data class Item(
@@ -1641,18 +1665,31 @@ class DownloaderActivity : AppCompatActivity() {
         return out
     }
 
+    private var listLook = ""
+
     private fun renderDownloads() {
         val items = collect()
         none.visibility = if (items.isEmpty()) View.VISIBLE else View.GONE
+        // Only the numbers moved: change them where they stand. New rows every second took the one
+        // under your finger away, so holding it to remove the download never worked.
+        val look = items.joinToString("\n") { "${it.key}|${it.name}|${it.running}|${it.uri}" }
+        if (look == listLook && list.childCount > 0) {
+            items.forEach { item ->
+                list.findViewWithTag<TextView>("status" + item.key)?.let { if (it.text.toString() != item.status) it.text = item.status }
+                list.findViewWithTag<ProgressBar>("bar" + item.key)?.progress = item.progress
+            }
+            return
+        }
+        listLook = look
         list.removeAllViews()
         fun section(title: Int, entries: List<Item>) {
             if (entries.isEmpty()) return
             list.addView(TextView(this).apply {
                 text = getString(title)
                 setTextColor(UiColors.text(this@DownloaderActivity))
-                textSize = 17f
-                setTypeface(null, android.graphics.Typeface.BOLD)
-                setPadding(dp(4), dp(14), dp(4), dp(4))
+                textSize = 19f
+                typeface = Fonts.heading(this@DownloaderActivity)
+                setPadding(dp(4), dp(20), dp(4), dp(6))
                 androidx.core.view.ViewCompat.setAccessibilityHeading(this, true)
             })
             entries.forEach { list.addView(row(it)) }
@@ -1688,17 +1725,19 @@ class DownloaderActivity : AppCompatActivity() {
         col.addView(TextView(this).apply {
             text = it.name
             setTextColor(UiColors.text(this@DownloaderActivity))
-            textSize = 14f
+            textSize = 15f
             maxLines = 1
             ellipsize = android.text.TextUtils.TruncateAt.MIDDLE
         })
         col.addView(TextView(this).apply {
+            tag = "status" + it.key
             text = it.status
             setTextColor(UiColors.muted(this@DownloaderActivity))
-            textSize = 12f
+            textSize = 13f
         })
         if (it.running) {
             col.addView(ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply {
+                tag = "bar" + it.key
                 max = 100
                 progress = it.progress
                 progressTintList = android.content.res.ColorStateList.valueOf(UiColors.accent(this@DownloaderActivity))

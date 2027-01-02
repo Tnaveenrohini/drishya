@@ -71,7 +71,7 @@ object UiKit {
             }, LinearLayout.LayoutParams((92 * d).toInt(), LinearLayout.LayoutParams.WRAP_CONTENT))
             row.addView(TextView(c).apply {
                 text = value
-                textSize = 14f
+                textSize = 13f
                 setTextColor(UiColors.text(c))
                 gravity = Gravity.END
                 setTextIsSelectable(true)

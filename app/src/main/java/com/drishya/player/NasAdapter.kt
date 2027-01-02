@@ -72,9 +72,9 @@ internal class NasAdapter(
                 }, LinearLayout.LayoutParams(dp(c, 44), dp(c, 44)))
                 val words = LinearLayout(c).apply { orientation = LinearLayout.VERTICAL }
                 words.addView(text(c, s.share.ifBlank { s.host }, 15f, textC, 600).apply { maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END })
-                words.addView(text(c, "\\\\${s.host}\\${s.share}", 12f, muted).apply {
+                words.addView(text(c, "\\\\${s.host}\\${s.share}", 13f, muted).apply {
                     maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END
-                }, LinearLayout.LayoutParams(-2, -2).apply { topMargin = dp(c, 2) })
+                }, LinearLayout.LayoutParams(-2, -2).apply { topMargin = dp(c, 3) })
                 row.addView(words, LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = dp(c, 14) })
                 val state = if (on && entries != null) 0xFF6FD17E.toInt() else 0xFF8C8696.toInt()
                 row.addView(View(c).apply { background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(state) } },
@@ -86,7 +86,7 @@ internal class NasAdapter(
             }
             col.addView(card, LinearLayout.LayoutParams(-1, -2).apply { setMargins(dp(c, 16), dp(c, 8), dp(c, 16), 0) })
         } else {
-            col.addView(text(c, c.getString(R.string.nas_none), 14f, muted).apply { setPadding(dp(c, 20), dp(c, 8), dp(c, 20), 0) })
+            col.addView(text(c, c.getString(R.string.nas_none), 13f, muted).apply { setPadding(dp(c, 20), dp(c, 8), dp(c, 20), 0) })
         }
 
         // breadcrumb + folder
@@ -109,8 +109,8 @@ internal class NasAdapter(
             }
             col.addView(android.widget.HorizontalScrollView(c).apply { isHorizontalScrollBarEnabled = false; addView(crumbs) })
             when {
-                entries == null -> col.addView(text(c, c.getString(R.string.connecting), 14f, muted).apply { setPadding(dp(c, 20), dp(c, 12), dp(c, 20), 0) })
-                entries.isEmpty() -> col.addView(text(c, c.getString(R.string.folder_empty), 14f, muted).apply { setPadding(dp(c, 20), dp(c, 12), dp(c, 20), 0) })
+                entries == null -> col.addView(text(c, c.getString(R.string.connecting), 13f, muted).apply { setPadding(dp(c, 20), dp(c, 12), dp(c, 20), 0) })
+                entries.isEmpty() -> col.addView(text(c, c.getString(R.string.folder_empty), 13f, muted).apply { setPadding(dp(c, 20), dp(c, 12), dp(c, 20), 0) })
                 else -> entries.forEach { e ->
                     val row = LinearLayout(c).apply {
                         gravity = Gravity.CENTER_VERTICAL
@@ -126,7 +126,7 @@ internal class NasAdapter(
                     }, LinearLayout.LayoutParams(dp(c, 44), dp(c, 44)))
                     val words = LinearLayout(c).apply { orientation = LinearLayout.VERTICAL }
                     words.addView(text(c, e.name, 15f, textC, 600).apply { maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.MIDDLE })
-                    words.addView(text(c, e.meta, 12f, muted), LinearLayout.LayoutParams(-2, -2).apply { topMargin = dp(c, 2) })
+                    words.addView(text(c, e.meta, 13f, muted), LinearLayout.LayoutParams(-2, -2).apply { topMargin = dp(c, 3) })
                     row.addView(words, LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = dp(c, 14) })
                     row.addView(ImageView(c).apply {
                         setImageResource(if (e.dir) R.drawable.ic_chev_right else R.drawable.ic_play)

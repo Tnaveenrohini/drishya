@@ -27,12 +27,11 @@
             android:layout_gravity="top|start"
             android:layout_margin="8dp"
             android:background="@drawable/bg_new_count"
-            android:letterSpacing="0.05"
             android:paddingHorizontal="6dp"
             android:paddingVertical="2dp"
-            android:text="@string/new_badge_caps"
+            android:text="@string/new_badge"
             android:textColor="?attr/flikkOnAccent"
-            android:textSize="10sp"
+            android:textSize="11sp"
             android:textStyle="bold" />
 
         <TextView

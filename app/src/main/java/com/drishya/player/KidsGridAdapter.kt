@@ -77,7 +77,7 @@ internal class KidsGridAdapter(
             background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(0xEBFFFFFF.toInt()) }
         }, FrameLayout.LayoutParams(dp(c, 40), dp(c, 40), Gravity.CENTER))
         if (v.durationMs > 0) pic.addView(TextView(c).apply {
-            text = formatTime(v.durationMs); textSize = 11f; typeface = Fonts.body(c, 600); setTextColor(0xFFF6F1E7.toInt())
+            text = formatTime(v.durationMs); textSize = 12f; typeface = Fonts.body(c, 600); setTextColor(0xFFF6F1E7.toInt())
             setPadding(dp(c, 6), dp(c, 1), dp(c, 6), dp(c, 1))
             background = Afterlight.shape(c, 0xBF0E0D12.toInt(), 6)
         }, FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM or Gravity.END).apply { setMargins(0, 0, dp(c, 8), dp(c, 8)) })

@@ -20,7 +20,7 @@
                 android:ellipsize="end" android:maxLines="1" android:textColor="?attr/flikkText"
                 android:textSize="15sp" android:textStyle="bold" />
             <TextView android:id="@+id/sg_artist" android:layout_width="match_parent" android:layout_height="wrap_content"
-                android:layout_marginTop="2dp" android:ellipsize="end" android:maxLines="1"
+                android:layout_marginTop="3dp" android:ellipsize="end" android:maxLines="1"
                 android:textColor="?attr/flikkMuted" android:textSize="13sp" />
             <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
                 android:layout_marginTop="8dp" android:gravity="center_vertical" android:orientation="horizontal">
@@ -28,7 +28,7 @@
                     android:layout_width="0dp" android:layout_height="4dp" android:layout_weight="1"
                     android:max="1000" android:progressDrawable="@drawable/song_progress" />
                 <TextView android:id="@+id/sg_time" android:layout_width="wrap_content" android:layout_height="wrap_content"
-                    android:layout_marginStart="8dp" android:textColor="?attr/flikkMuted" android:textSize="11sp" />
+                    android:layout_marginStart="8dp" android:textColor="?attr/flikkMuted" android:textSize="12sp" />
             </LinearLayout>
         </LinearLayout>
         <ImageButton android:id="@+id/sg_play" android:layout_width="44dp" android:layout_height="44dp"

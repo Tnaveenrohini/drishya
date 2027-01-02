@@ -57,11 +57,11 @@ object NewPlaylistDialog {
         }
         head.addView(cover, LinearLayout.LayoutParams(dp(64), dp(64)))
         val titles = LinearLayout(a).apply { orientation = LinearLayout.VERTICAL }
-        titles.addView(TextView(a).apply { setText(R.string.new_playlist); textSize = 22f; typeface = Fonts.heading(a); setTextColor(ink) })
+        titles.addView(TextView(a).apply { setText(R.string.new_playlist); textSize = 20f; typeface = Fonts.heading(a); setTextColor(ink) })
         titles.addView(TextView(a).apply {
             text = if (uris.isEmpty()) a.getString(R.string.np_empty) else a.resources.getQuantityString(R.plurals.np_will_add, uris.size, uris.size)
             textSize = 13f; typeface = Fonts.body(a); setTextColor(muted)
-        }, LinearLayout.LayoutParams(-2, -2).apply { topMargin = dp(2) })
+        }, LinearLayout.LayoutParams(-2, -2).apply { topMargin = dp(3) })
         head.addView(titles, LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = dp(14) })
         card.addView(head)
 
@@ -69,7 +69,7 @@ object NewPlaylistDialog {
         val box = LinearLayout(a).apply { gravity = Gravity.CENTER_VERTICAL; setPadding(dp(14), 0, dp(14), 0) }
         val input = EditText(a).apply {
             hint = a.getString(R.string.playlist_name); setHintTextColor(0xFF8C8696.toInt())
-            textSize = 16f; typeface = Fonts.body(a, 600); setTextColor(ink); background = null
+            textSize = 15f; typeface = Fonts.body(a, 600); setTextColor(ink); background = null
             isSingleLine = true; filters = arrayOf(InputFilter.LengthFilter(MAX))
             imeOptions = EditorInfo.IME_ACTION_DONE
         }
@@ -80,7 +80,7 @@ object NewPlaylistDialog {
 
         // quick names
         card.addView(TextView(a).apply {
-            setText(R.string.np_quick); textSize = 11f; typeface = Fonts.body(a, 700); letterSpacing = .08f; setTextColor(muted)
+            setText(R.string.np_quick); textSize = 12f; typeface = Fonts.body(a, 700); setTextColor(muted)
         }, LinearLayout.LayoutParams(-2, -2).apply { topMargin = dp(12) })
         val quick = listOf(R.string.np_family, R.string.np_trip, R.string.np_songs, R.string.np_movies, R.string.np_later).map { a.getString(it) }
         val chipViews = ArrayList<TextView>()

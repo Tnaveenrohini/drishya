@@ -33,6 +33,11 @@ internal object WhatsAppShrink {
     private const val TARGET_HEIGHT = 480
     private const val VIDEO_BITRATE = 1_200_000
 
+    /** The phone may have been turned or the page closed while a file was being made: its box is gone by then. */
+    fun close(a: android.app.Activity, dialog: android.app.Dialog) {
+        if (dialog.isShowing && !a.isDestroyed) runCatching { dialog.dismiss() }
+    }
+
     class Progress(val dialog: androidx.appcompat.app.AlertDialog, val bar: ProgressBar)
 
     fun progressDialog(a: AppCompatActivity, title: Int, noteText: Int, onCancel: () -> Unit): Progress {
@@ -62,14 +67,26 @@ internal object WhatsAppShrink {
         val sourceHeight = Regex("(\\d+)p").find(v.quality.orEmpty())?.groupValues?.get(1)?.toIntOrNull()
         val effects = if (sourceHeight != null && sourceHeight <= TARGET_HEIGHT) MediaExport.effects()
         else MediaExport.effects(listOf(Presentation.createForHeight(TARGET_HEIGHT)))
-        export(a, EditedMediaItem.Builder(MediaItem.fromUri(v.uri)).setEffects(effects).build(), VIDEO_BITRATE,
-            v.title + "_whatsapp.mp4", R.string.shrink_title, R.string.shrink_note, R.string.shrink_failed) { newSize ->
+        export(a, EditedMediaItem.Builder(MediaItem.fromUri(v.uri)).setEffects(effects).build(), bitrateFor(v),
+            v.title + "_whatsapp.mp4", R.string.shrink_title, R.string.shrink_note, R.string.shrink_failed, original = v) { newSize ->
             a.getString(R.string.shrink_done, formatSize(v.sizeBytes), formatSize(newSize))
         }
     }
 
-    /** Re-encode [item], save it to Movies/Filmi Play as [name], then open the share sheet. */
-    fun export(a: AppCompatActivity, item: EditedMediaItem, bitrate: Int, name: String, title: Int, note: Int, failed: Int, done: (Long) -> String) {
+    /** Well below what the video has now, so the copy really is smaller; never above the usual WhatsApp quality. */
+    private fun bitrateFor(v: Video): Int {
+        if (v.durationMs <= 0L || v.sizeBytes <= 0L) return VIDEO_BITRATE
+        val picture = v.sizeBytes * 8_000L / v.durationMs - 128_000L // about 128 kbps of it is sound
+        return (picture * 6 / 10).coerceIn(150_000L, VIDEO_BITRATE.toLong()).toInt()
+    }
+
+    /**
+     * Re-encode [item], save it to Movies/Filmi Play as [name], then open the share sheet.
+     * With [original] set, a copy that did not get smaller is thrown away and the original is shared instead.
+     */
+    fun export(a: AppCompatActivity, item: EditedMediaItem, bitrate: Int, name: String, title: Int, note: Int, failed: Int,
+               original: Video? = null, done: (Long) -> String) {
+        val app = a.applicationContext
         val out = File(a.cacheDir, "wa_${System.currentTimeMillis()}.mp4")
         val handler = Handler(Looper.getMainLooper())
         var transformer: Transformer? = null
@@ -98,24 +115,31 @@ internal object WhatsAppShrink {
                     handler.removeCallbacks(poll)
                     transformer = null
                     val newSize = out.length()
-                    val saved = Saver.save(a, name, "video/mp4", "Filmi Play") { out.inputStream() }
-                    out.delete()
-                    if (dialog.isShowing) dialog.dismiss()
-                    if (a.isFinishing || a.isDestroyed) return
-                    if (saved == null) {
-                        Toast.makeText(a, a.getString(failed, "").trim(), Toast.LENGTH_LONG).show()
-                        return
-                    }
-                    Toast.makeText(a, done(newSize), Toast.LENGTH_LONG).show()
-                    ClipMaker.share(a, saved, "video/mp4", whatsAppFirst = true)
+                    val useless = original != null && newSize >= original.sizeBytes
+                    bar.isIndeterminate = true
+                    // Copying a long video takes a while; the page must not stand still for it.
+                    Thread {
+                        val saved = if (useless) original!!.uri else Saver.save(app, name, "video/mp4", "Filmi Play") { out.inputStream() }
+                        out.delete()
+                        handler.post {
+                            close(a, dialog)
+                            val message = when {
+                                saved == null -> app.getString(failed, "").trim()
+                                useless -> a.getString(R.string.shrink_already)
+                                else -> done(newSize)
+                            }
+                            Toast.makeText(app, message, Toast.LENGTH_LONG).show()
+                            if (saved != null && !a.isFinishing && !a.isDestroyed) ClipMaker.share(a, saved, "video/mp4", whatsAppFirst = true)
+                        }
+                    }.start()
                 }
 
                 override fun onError(composition: Composition, exportResult: ExportResult, exportException: ExportException) {
                     handler.removeCallbacks(poll)
                     transformer = null
                     out.delete()
-                    if (dialog.isShowing) dialog.dismiss()
-                    if (!a.isFinishing) Toast.makeText(a, a.getString(failed, exportException.errorCodeName),
+                    close(a, dialog)
+                    if (!a.isFinishing) Toast.makeText(app, a.getString(failed, exportException.errorCodeName),
                         Toast.LENGTH_LONG).show()
                 }
             })

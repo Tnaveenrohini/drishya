@@ -121,7 +121,7 @@ internal class CommandActionAdapter(private val actions: List<Row>) :
                 }, LinearLayout.LayoutParams(c.dp(23), c.dp(23)))
                 tile.addView(TextView(c).apply {
                     text = action.name
-                    textSize = 14f
+                    textSize = 15f
                     setTypeface(null, Typeface.BOLD)
                     setTextColor(UiColors.text(c))
                     setPadding(0, c.dp(5), 0, 0)
@@ -129,7 +129,7 @@ internal class CommandActionAdapter(private val actions: List<Row>) :
                 })
                 if (action.sub.isNotBlank()) tile.addView(TextView(c).apply {
                     text = action.sub
-                    textSize = 12f
+                    textSize = 13f
                     setTextColor(UiColors.muted(c))
                     importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
                 })

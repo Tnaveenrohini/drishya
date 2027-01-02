@@ -198,7 +198,7 @@ internal class TurntablePage(
                 onSwipe = { next -> step(next) }
             }
             col.addView(h.table, LinearLayout.LayoutParams(-1, dp(256)))
-            h.title = Neo.text(c, "", 23f, UiColors.text(c), 800).apply { gravity = Gravity.CENTER }
+            h.title = Neo.text(c, "", 24f, UiColors.text(c), 800).apply { gravity = Gravity.CENTER }
             col.addView(h.title, LinearLayout.LayoutParams(-1, -2).apply { setMargins(dp(24), dp(4), dp(24), 0) })
             h.sub = Neo.text(c, "", 13f, UiColors.muted(c)).apply { gravity = Gravity.CENTER }
             col.addView(h.sub, LinearLayout.LayoutParams(-1, -2).apply { setMargins(dp(24), dp(3), dp(24), 0) })
@@ -216,7 +216,7 @@ internal class TurntablePage(
                 when {
                     p == null -> play(songs, 0)
                     p.isPlaying -> p.pause()
-                    else -> { if (p.playbackState == Player.STATE_ENDED) p.seekTo(p.currentMediaItemIndex, 0L); p.prepare(); p.play() }
+                    else -> p.playAgain()
                 }
                 refresh(h)
             }
@@ -330,7 +330,7 @@ internal class TurntablePage(
             val song = songs.getOrNull(i)
             holder.bind(song?.title ?: item.mediaMetadata.title?.toString().orEmpty(),
                 song?.let { artist(it) + " · " + formatTime(it.durationMs) } ?: item.mediaMetadata.artist?.toString().orEmpty(), i.coerceAtLeast(0), false,
-                song?.let { s -> { more(s) } }) { loadedSong()?.let { it.seekTo(at, 0L); it.play() } }
+                song?.let { s -> { more(s) } }) { loadedSong()?.let { it.seekTo(at, 0L); it.playAgain() } }
         }
     }
 }
@@ -345,7 +345,7 @@ internal class SongRows(
     class VH(c: Context) : RecyclerView.ViewHolder(LinearLayout(c)) {
         private val row = itemView as LinearLayout
         private val dp = { n: Int -> Afterlight.dp(c, n) }
-        private val letter = Neo.text(c, "", 18f, 0, 700).apply { gravity = Gravity.CENTER; importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO }
+        private val letter = Neo.text(c, "", 17f, 0, 700).apply { gravity = Gravity.CENTER; importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO }
         private val eq = Neo.tile(c, R.drawable.ic_equalizer, UiColors.accent(c), 12)
         private val name = Neo.text(c, "", 15f, UiColors.text(c), 600)
         private val sub = Neo.text(c, "", 13f, UiColors.muted(c))

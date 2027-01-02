@@ -109,7 +109,7 @@ internal object SubTranslate {
             }
             translator.close()
             main.post {
-                if (dialog.isShowing) dialog.dismiss()
+                WhatsAppShrink.close(a, dialog)
                 if (a.isFinishing || a.isDestroyed || cancelled.get()) return@post
                 result.onSuccess { (uri, name) ->
                     onDone(uri, name)

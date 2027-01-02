@@ -101,9 +101,9 @@
     <string name="add_server_sub">Wi-Fi ద్వారా కంప్యూటర్‌లోని వీడియోలు చూడండి</string>
     <string name="server_host">PC / NAS IP అడ్రస్ (ఉదా. 192.168.1.5)</string>
     <string name="server_share">షేర్ చేసిన ఫోల్డర్ పేరు (ఉదా. Movies)</string>
-    <string name="server_user">యూజర్‌నేమ్ (ఖాళీ = guest)</string>
+    <string name="server_user">యూజర్‌నేమ్ (ఖాళీ = Guest)</string>
     <string name="server_pass">పాస్‌వర్డ్</string>
-    <string name="server_help">మీ PC లో: ఫోల్డర్ మీద right-click → Properties → Sharing → Share.\nఫోన్, PC ఒకే Wi-Fi లో ఉండాలి.</string>
+    <string name="server_help">మీ PC లో: ఫోల్డర్ మీద Right-Click → Properties → Sharing → Share.\nఫోన్, PC ఒకే Wi-Fi లో ఉండాలి.</string>
     <string name="connect">కనెక్ట్</string>
     <string name="connecting">కనెక్ట్ అవుతోంది…</string>
     <string name="connect_failed">కనెక్ట్ కాలేదు\n%s</string>
@@ -151,7 +151,7 @@
     <string name="trim_end">ముగింపు (h:mm:ss)</string>
     <string name="trim_save">క్లిప్ సేవ్ చేయి</string>
     <string name="trim_saving">క్లిప్ సేవ్ అవుతోంది… %d%%</string>
-    <string name="trim_saved">క్లిప్ సేవ్ అయింది: Movies/LotusPlay</string>
+    <string name="trim_saved">క్లిప్ సేవ్ అయింది: Movies/Filmi Play</string>
     <string name="trim_failed">క్లిప్ సేవ్ కాలేదు\n%s</string>
     <string name="trim_unsupported">ఫోన్‌లోని వీడియోలకు మాత్రమే కట్ పని చేస్తుంది</string>
     <string name="trim_bad_time">మొదలు, ముగింపు సమయాలు సరిచూడండి</string>
@@ -300,7 +300,7 @@
     <string name="tr_title">టొరెంట్స్</string>
     <string name="tr_notif">%1$d డౌన్‌లోడ్ అవుతున్నాయి · %2$d%% · %3$s/s</string>
     <string name="ai_subs">AI సబ్‌టైటిల్స్</string>
-    <string name="ai_unsupported">AI సబ్‌టైటిల్స్ కి 64-bit ఫోన్ కావాలి.</string>
+    <string name="ai_unsupported">AI సబ్‌టైటిల్స్ కి 64-Bit ఫోన్ కావాలి.</string>
     <string name="ai_model_failed">AI మోడల్ డౌన్‌లోడ్ ఫెయిల్. ఇంటర్నెట్ చెక్ చేసి మళ్ళీ ప్రయత్నించండి.</string>
     <string name="ai_model_dl">AI మోడల్ డౌన్‌లోడ్ అవుతోంది… %1$d%%</string>
     <string name="ai_loading">AI మోడల్ లోడ్ అవుతోంది…</string>
@@ -378,7 +378,7 @@
     <string name="me_sub">సెట్టింగ్స్ ఈ ఫోన్‌లోనే ఉంటాయి. అకౌంట్ అవసరం లేదు.</string>
     <string name="fp_dl_saved_to">Movies / Filmi Play లో సేవ్ అవుతాయి</string>
     <string name="fp_dl_add">డౌన్‌లోడ్ జోడించండి</string>
-    <string name="fp_dl_paste_hint">వీడియో లింక్ లేదా magnet పేస్ట్ చేయండి</string>
+    <string name="fp_dl_paste_hint">వీడియో లింక్ లేదా Magnet పేస్ట్ చేయండి</string>
     <string name="fp_dl_paste">పేస్ట్</string>
     <string name="fp_dl_go">డౌన్‌లోడ్</string>
     <string name="fp_dl_open_downloader">Downloader తెరవండి · టొరెంట్లు, వేగం</string>
@@ -501,10 +501,10 @@
     <string name="wifi_addr_code">%1$s · కోడ్ %2$s</string>
     <string name="menu_shrink_sub">చిన్న 480p కాపీ · అసలు వీడియో అలాగే ఉంటుంది</string>
     <string name="menu_private_sub">మీ PIN వెనుక దాగి ఉంటుంది</string>
-    <string name="cw_remove">Continue watching నుంచి తీసేయండి</string>
+    <string name="cw_remove">Continue Watching నుంచి తీసేయండి</string>
     <string name="song_now_playing">ఇప్పుడు ప్లే అవుతోంది</string>
     <string name="song_continue_playing">ప్లే కొనసాగించండి</string>
-    <string name="cw_removed">Continue watching నుంచి తీసేశాం</string>
+    <string name="cw_removed">Continue Watching నుంచి తీసేశాం</string>
     <string name="fp_dl_empty_title">ఇంకా డౌన్‌లోడ్స్ లేవు</string>
     <string name="fp_dl_empty_sub">మీరు డౌన్‌లోడ్ చేసేవి ఇక్కడ కనిపిస్తాయి</string>
     <string name="pin_hint_fp">మీ 4 అంకెల PIN ఇవ్వండి లేదా ఫింగర్‌ప్రింట్ వాడండి</string>
@@ -760,4 +760,7 @@
     <string name="tl_peers">పీర్స్</string>
     <string name="tl_watch">చూడండి</string>
     <string name="tl_options">ఆప్షన్స్</string>
+    <string name="song_skipped">“%1$s” ప్లే కాలేదు. తర్వాతి పాటకు వెళ్లాం.</string>
+    <string name="song_failed">“%1$s” ప్లే కాలేదు.</string>
+    <string name="shrink_already">ఈ వీడియో ఇప్పటికే చిన్నగా ఉంది. ఉన్నది ఉన్నట్టే షేర్ చేస్తున్నాం.</string>
 </resources>

@@ -35,11 +35,11 @@ internal object CrashDiagnostics {
         val now = System.currentTimeMillis()
         val stage = stageNearExit(c, Process.myPid(), now)
         val summary = buildString {
-            appendLine("Filmi Play ${appVersion(c)} crash report")
+            appendLine("Filmi Play ${appVersion(c)} Crash Report")
             appendLine("Android API ${Build.VERSION.SDK_INT}")
             appendLine("Exception: ${e.javaClass.name}")
-            appendLine(if (t == android.os.Looper.getMainLooper().thread) "Thread: main" else "Thread: worker")
-            if (stage != null) appendLine("Last torrent step: $stage")
+            appendLine(if (t == android.os.Looper.getMainLooper().thread) "Thread: Main" else "Thread: Worker")
+            if (stage != null) appendLine("Last Torrent Step: $stage")
             e.stackTrace.asSequence().filter { it.className.startsWith("com.drishya.player.") }
                 .take(8).forEach { appendLine("${it.className}.${it.methodName}:${it.lineNumber}") }
         }.trimEnd()
@@ -64,8 +64,8 @@ internal object CrashDiagnostics {
         if (p.getInt("stage_pid", -1) != pid || at - p.getLong("stage_at", 0) !in 0..STAGE_WINDOW_MS) return null
         return when (p.getInt("stage", 0)) {
             TORRENT_QUEUED -> "Queued"
-            PEER_CONNECTED -> "Peer connected"
-            TRANSFER_STARTED -> "Downloading data"
+            PEER_CONNECTED -> "Peer Connected"
+            TRANSFER_STARTED -> "Downloading Data"
             else -> null
         }
     }
@@ -79,23 +79,23 @@ internal object CrashDiagnostics {
         val reason = reasonLabel(exit.reason, exit.status) ?: return null
         val stage = stageNearExit(c, exit.pid, exit.timestamp)
         val text = buildString {
-            appendLine("Filmi Play · Android process report")
-            appendLine("Installed version: ${appVersion(c)}")
+            appendLine("Filmi Play · Android Process Report")
+            appendLine("Installed Version: ${appVersion(c)}")
             appendLine("Android API ${Build.VERSION.SDK_INT}")
-            appendLine("Exit: $reason (status ${exit.status})")
-            if (stage != null) appendLine("Last torrent step: $stage")
+            appendLine("Exit: $reason (Status ${exit.status})")
+            if (stage != null) appendLine("Last Torrent Step: $stage")
         }.trimEnd()
         return exit.timestamp to text
     }
 
     @RequiresApi(30)
     private fun reasonLabel(reason: Int, status: Int): String? = when (reason) {
-        ApplicationExitInfo.REASON_CRASH -> "Java crash"
-        ApplicationExitInfo.REASON_CRASH_NATIVE -> "Native crash"
-        ApplicationExitInfo.REASON_ANR -> "App not responding"
-        ApplicationExitInfo.REASON_LOW_MEMORY -> "Android stopped the app for low memory"
+        ApplicationExitInfo.REASON_CRASH -> "Java Crash"
+        ApplicationExitInfo.REASON_CRASH_NATIVE -> "Native Crash"
+        ApplicationExitInfo.REASON_ANR -> "App Not Responding"
+        ApplicationExitInfo.REASON_LOW_MEMORY -> "Android Stopped The App For Low Memory"
         ApplicationExitInfo.REASON_SIGNALED ->
-            if (status == 6 || status == 11) "Abnormal process signal" else null
+            if (status == 6 || status == 11) "Abnormal Process Signal" else null
         else -> null
     }
 }

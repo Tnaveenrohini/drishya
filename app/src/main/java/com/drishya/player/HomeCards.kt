@@ -114,8 +114,8 @@ internal class ContinueCarouselAdapter(
         box.addView(glow, FrameLayout.LayoutParams(-1, -1).apply { topMargin = c.dp(10) })
         val col = LinearLayout(c).apply { orientation = LinearLayout.VERTICAL }
         col.addView(TextView(c).apply {
-            setText(R.string.continue_watching); textSize = 22f; typeface = Fonts.heading(c); setTextColor(UiColors.text(c))
-            setPadding(c.dp(20), c.dp(10), c.dp(20), c.dp(10))
+            setText(R.string.continue_watching); textSize = 19f; typeface = Fonts.heading(c); setTextColor(UiColors.text(c))
+            setPadding(c.dp(20), c.dp(22), c.dp(20), c.dp(10))
         })
         val list = RecyclerView(c).apply {
             layoutManager = LinearLayoutManager(c, RecyclerView.HORIZONTAL, false)
@@ -347,12 +347,12 @@ internal class SongRecordAdapter(
         vh.disc.addView(vh.center, FrameLayout.LayoutParams(c.dp(32), c.dp(32), Gravity.CENTER))
         top.addView(vh.disc, LinearLayout.LayoutParams(c.dp(76), c.dp(76)))
         val words = LinearLayout(c).apply { orientation = LinearLayout.VERTICAL }
-        vh.label = TextView(c).apply { textSize = 11f; typeface = Fonts.body(c, 700); letterSpacing = .08f; setTextColor(accent) }
+        vh.label = TextView(c).apply { textSize = 12f; typeface = Fonts.body(c, 700); setTextColor(accent) }
         vh.title = TextView(c).apply {
-            textSize = 18f; typeface = Fonts.heading(c); setTextColor(UiColors.text(c)); maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END
+            textSize = 17f; typeface = Fonts.heading(c); setTextColor(UiColors.text(c)); maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END
         }
         vh.artist = TextView(c).apply {
-            textSize = 12f; typeface = Fonts.body(c); setTextColor(UiColors.muted(c)); maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END
+            textSize = 13f; typeface = Fonts.body(c); setTextColor(UiColors.muted(c)); maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END
         }
         words.addView(vh.label); words.addView(vh.title, LinearLayout.LayoutParams(-1, -2).apply { topMargin = c.dp(2) }); words.addView(vh.artist)
         top.addView(words, LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = c.dp(14) })
@@ -360,8 +360,8 @@ internal class SongRecordAdapter(
         vh.wave = Waveform(c)
         card.addView(vh.wave, LinearLayout.LayoutParams(-1, c.dp(28)).apply { topMargin = c.dp(14) })
         val times = LinearLayout(c)
-        vh.pos = TextView(c).apply { textSize = 11f; typeface = Fonts.body(c); setTextColor(UiColors.muted(c)) }
-        vh.dur = TextView(c).apply { textSize = 11f; typeface = Fonts.body(c); setTextColor(UiColors.muted(c)) }
+        vh.pos = TextView(c).apply { textSize = 12f; typeface = Fonts.body(c); setTextColor(UiColors.muted(c)) }
+        vh.dur = TextView(c).apply { textSize = 12f; typeface = Fonts.body(c); setTextColor(UiColors.muted(c)) }
         times.addView(vh.pos, LinearLayout.LayoutParams(0, -2, 1f)); times.addView(vh.dur)
         card.addView(times, LinearLayout.LayoutParams(-1, -2).apply { topMargin = c.dp(4) })
         val controls = LinearLayout(c).apply { gravity = Gravity.CENTER }
@@ -378,7 +378,7 @@ internal class SongRecordAdapter(
             setPadding(c.dp(15), c.dp(15), c.dp(15), c.dp(15))
             background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(accent) }
             isFocusable = true
-            setOnClickListener { if (player.playWhenReady) player.pause() else player.play() }
+            setOnClickListener { player.togglePlayback() }
         }
         controls.addView(vh.play, LinearLayout.LayoutParams(c.dp(54), c.dp(54)).apply { marginStart = c.dp(22); marginEnd = c.dp(22) })
         controls.addView(small(R.drawable.ic_skip_next, R.string.next) { player.seekToNextMediaItem() }, LinearLayout.LayoutParams(c.dp(42), c.dp(42)))

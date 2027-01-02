@@ -43,7 +43,7 @@ class PlaybackSettingsActivity : AppCompatActivity() {
             background = null; contentDescription = getString(R.string.back); setOnClickListener { finish() }
         }, LinearLayout.LayoutParams(dp(44), dp(44)))
         val t = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        t.addView(TextView(this).apply { setText(R.string.pb_title); textSize = 22f; typeface = Fonts.heading(context); setTextColor(ink) })
+        t.addView(TextView(this).apply { setText(R.string.pb_title); textSize = 24f; typeface = Fonts.heading(context); letterSpacing = -.02f; setTextColor(ink) })
         t.addView(TextView(this).apply { setText(R.string.pb_sub); textSize = 13f; typeface = Fonts.body(context); setTextColor(muted) })
         head.addView(t, LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = dp(4) })
         root.addView(head)
@@ -87,7 +87,7 @@ class PlaybackSettingsActivity : AppCompatActivity() {
                 listOf(R.string.pb_hardware, R.string.pb_software)),
         ))
         list.addView(TextView(this).apply {
-            setText(R.string.pb_reset); textSize = 14f; typeface = Fonts.body(context, 600); setTextColor(ink); gravity = Gravity.CENTER
+            setText(R.string.pb_reset); textSize = 15f; typeface = Fonts.body(context, 600); setTextColor(ink); gravity = Gravity.CENTER
             background = Afterlight.shape(context, Color.TRANSPARENT, 24, line)
             isFocusable = true
             setOnClickListener {
@@ -101,7 +101,7 @@ class PlaybackSettingsActivity : AppCompatActivity() {
     // ---------------------------------------------------------------- pieces
 
     private fun group(title: Int, rows: List<View>) {
-        list.addView(Neo.text(this, getString(title), 19f, ink, 800, 2).apply { setPadding(dp(20), dp(20), dp(20), dp(10)) })
+        list.addView(Neo.text(this, getString(title), 19f, ink, 800, 2).apply { setPadding(dp(20), dp(24), dp(20), dp(10)) })
         val card = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             background = Afterlight.shape(context, UiColors.surface(context), 22, line); clipToOutline = true
@@ -123,8 +123,8 @@ class PlaybackSettingsActivity : AppCompatActivity() {
         row.addView(tile(icon), LinearLayout.LayoutParams(dp(40), dp(40)))
         val w = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         w.addView(TextView(this).apply { setText(title); textSize = 15f; typeface = Fonts.body(context, 600); setTextColor(ink) })
-        w.addView(TextView(this).apply { setText(sub); textSize = 12f; typeface = Fonts.body(context); setTextColor(muted) },
-            LinearLayout.LayoutParams(-2, -2).apply { topMargin = dp(2) })
+        w.addView(TextView(this).apply { setText(sub); textSize = 13f; typeface = Fonts.body(context); setTextColor(muted) },
+            LinearLayout.LayoutParams(-2, -2).apply { topMargin = dp(3) })
         row.addView(w, LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = dp(14); marginEnd = dp(8) })
         right?.let { row.addView(it) }
         return row
@@ -153,7 +153,7 @@ class PlaybackSettingsActivity : AppCompatActivity() {
         labels.forEachIndexed { i, l ->
             val sel = i == selected
             bar.addView(TextView(this).apply {
-                text = l; textSize = 13f; typeface = Fonts.body(context, 600); gravity = Gravity.CENTER; maxLines = 1
+                text = l; textSize = 13f; typeface = Fonts.body(context, 600); gravity = Gravity.CENTER; Neo.fit(this, 13f)
                 setTextColor(if (sel) onAccent else ink)
                 background = if (sel) Afterlight.shape(context, accent, 10) else null
                 isFocusable = true; setOnClickListener { onPick(i) }
@@ -180,7 +180,7 @@ class PlaybackSettingsActivity : AppCompatActivity() {
         labels.forEachIndexed { i, l ->
             val sel = i == idx
             chips.addView(TextView(this).apply {
-                text = l; textSize = 12f; typeface = Fonts.body(context, 600); gravity = Gravity.CENTER
+                text = l; textSize = 13f; typeface = Fonts.body(context, 600); gravity = Gravity.CENTER; Neo.fit(this, 13f)
                 setTextColor(if (sel) accent else ink)
                 background = Afterlight.shape(context, if (sel) ColorUtils.setAlphaComponent(accent, 0x29) else Color.TRANSPARENT, 14, if (sel) accent else line)
                 isFocusable = true; setOnClickListener { settings.edit().putInt(PlaybackPrefs.SPEED, i).apply(); build() }
@@ -194,7 +194,7 @@ class PlaybackSettingsActivity : AppCompatActivity() {
         val code = settings.getString(key, "").orEmpty()
         val cur = langs.firstOrNull { it.first == code } ?: langs[0]
         val right = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL }
-        right.addView(TextView(this).apply { setText(cur.second); textSize = 13f; typeface = Fonts.body(context, 600); setTextColor(accent) })
+        right.addView(TextView(this).apply { setText(cur.second); textSize = 13f; typeface = Fonts.body(context, 600); setTextColor(accent); gravity = Gravity.END; maxWidth = dp(112); maxLines = 2 })
         right.addView(ImageView(this).apply { setImageResource(R.drawable.ic_chev_right); imageTintList = ColorStateList.valueOf(muted) },
             LinearLayout.LayoutParams(dp(18), dp(18)).apply { marginStart = dp(4) })
         val b = box(head(icon, title, sub, right))
@@ -236,7 +236,7 @@ class PlaybackSettingsActivity : AppCompatActivity() {
     }
 
     private fun chip(label: String, sel: Boolean, act: () -> Unit) = TextView(this).apply {
-        text = label; textSize = 12f; typeface = Fonts.body(context, 600); gravity = Gravity.CENTER
+        text = label; textSize = 13f; typeface = Fonts.body(context, 600); gravity = Gravity.CENTER; Neo.fit(this, 13f)
         setTextColor(if (sel) accent else ink)
         background = Afterlight.shape(context, if (sel) ColorUtils.setAlphaComponent(accent, 0x29) else Color.TRANSPARENT, 14, if (sel) accent else line)
         isFocusable = true; setOnClickListener { act() }

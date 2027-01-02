@@ -118,7 +118,7 @@ class CastSheet(
         texts.addView(TextView(activity).apply {
             text = r.name
             setTextColor(fg)
-            textSize = 16f
+            textSize = 15f
             setTypeface(typeface, android.graphics.Typeface.BOLD)
             maxLines = 1
         })

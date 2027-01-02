@@ -26,7 +26,7 @@ internal class PortraitPanel(private val c: Context) {
     private val meta = TextView(c).apply { textSize = 13f; typeface = Fonts.body(c); setTextColor(0xFFABA5B5.toInt()) }
     private val actions = LinearLayout(c)
     private val nextHead = LinearLayout(c).apply { gravity = Gravity.BOTTOM }
-    private val nextFrom = TextView(c).apply { textSize = 12f; typeface = Fonts.body(c); setTextColor(0xFFABA5B5.toInt()) }
+    private val nextFrom = TextView(c).apply { textSize = 13f; typeface = Fonts.body(c); setTextColor(0xFFABA5B5.toInt()) }
     private val list = LinearLayout(c).apply { orientation = LinearLayout.VERTICAL }
 
     private fun dp(n: Int) = Afterlight.dp(c, n)
@@ -34,10 +34,10 @@ internal class PortraitPanel(private val c: Context) {
     init {
         col.setPadding(dp(20), dp(16), dp(20), dp(24))
         col.addView(title)
-        col.addView(meta, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(4) })
+        col.addView(meta, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(3) })
         col.addView(actions, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(18) })
         nextHead.addView(TextView(c).apply {
-            setText(R.string.pp_up_next); textSize = 17f; typeface = Fonts.heading(c); setTextColor(0xFFF6F1E7.toInt())
+            setText(R.string.pp_up_next); textSize = 19f; typeface = Fonts.heading(c); setTextColor(0xFFF6F1E7.toInt())
         }, LinearLayout.LayoutParams(0, -2, 1f))
         nextHead.addView(nextFrom)
         col.addView(nextHead, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(24) })
@@ -81,7 +81,7 @@ internal class PortraitPanel(private val c: Context) {
             val item = player.getMediaItemAt(i)
             val row = LinearLayout(c).apply {
                 gravity = Gravity.CENTER_VERTICAL; setPadding(0, dp(8), 0, dp(8))
-                isFocusable = true; setOnClickListener { player.seekTo(i, 0L); player.play() }
+                isFocusable = true; setOnClickListener { player.seekTo(i, 0L); player.playAgain() }
             }
             val thumb = FrameLayout(c).apply { background = Afterlight.shape(c, 0xFF2A3040.toInt(), 10); clipToOutline = true }
             val img = ImageView(c).apply { scaleType = ImageView.ScaleType.CENTER_CROP }
@@ -91,12 +91,12 @@ internal class PortraitPanel(private val c: Context) {
             val words = LinearLayout(c).apply { orientation = LinearLayout.VERTICAL }
             val name = item.mediaMetadata.title?.toString().orEmpty()
             words.addView(TextView(c).apply {
-                text = name.substringBeforeLast('.').ifBlank { name }; textSize = 14f; typeface = Fonts.body(c, 600)
+                text = name.substringBeforeLast('.').ifBlank { name }; textSize = 15f; typeface = Fonts.body(c, 600)
                 setTextColor(0xFFF6F1E7.toInt()); maxLines = 2; ellipsize = android.text.TextUtils.TruncateAt.END
             })
             item.mediaMetadata.subtitle?.let { s ->
-                words.addView(TextView(c).apply { text = s; textSize = 12f; typeface = Fonts.body(c); setTextColor(0xFFABA5B5.toInt()) },
-                    LinearLayout.LayoutParams(-2, -2).apply { topMargin = dp(2) })
+                words.addView(TextView(c).apply { text = s; textSize = 13f; typeface = Fonts.body(c); setTextColor(0xFFABA5B5.toInt()) },
+                    LinearLayout.LayoutParams(-2, -2).apply { topMargin = dp(3) })
             }
             row.addView(words, LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = dp(12) })
             list.addView(row)

@@ -88,9 +88,9 @@
     <string name="add_server_sub">Wi-Fi से कंप्यूटर के वीडियो देखें</string>
     <string name="server_host">PC / NAS IP पता (जैसे 192.168.1.5)</string>
     <string name="server_share">शेयर फ़ोल्डर का नाम (जैसे Movies)</string>
-    <string name="server_user">यूज़रनेम (खाली = guest)</string>
+    <string name="server_user">यूज़रनेम (खाली = Guest)</string>
     <string name="server_pass">पासवर्ड</string>
-    <string name="server_help">अपने PC पर: फ़ोल्डर पर right-click → Properties → Sharing → Share.\nफ़ोन और PC एक ही Wi-Fi पर होने चाहिए।</string>
+    <string name="server_help">अपने PC पर: फ़ोल्डर पर Right-Click → Properties → Sharing → Share.\nफ़ोन और PC एक ही Wi-Fi पर होने चाहिए।</string>
     <string name="connect">कनेक्ट</string>
     <string name="connecting">कनेक्ट हो रहा है…</string>
     <string name="connect_failed">कनेक्ट नहीं हो सका\n%s</string>
@@ -137,7 +137,7 @@
     <string name="trim_end">अंत (h:mm:ss)</string>
     <string name="trim_save">क्लिप सेव करें</string>
     <string name="trim_saving">क्लिप सेव हो रही है… %d%%</string>
-    <string name="trim_saved">क्लिप सेव हुई: Movies/LotusPlay</string>
+    <string name="trim_saved">क्लिप सेव हुई: Movies/Filmi Play</string>
     <string name="trim_failed">क्लिप सेव नहीं हो सकी\n%s</string>
     <string name="trim_unsupported">ट्रिम सिर्फ़ फ़ोन में रखे वीडियो पर काम करता है</string>
     <string name="trim_bad_time">शुरुआत और अंत का समय जाँचें</string>
@@ -286,7 +286,7 @@
     <string name="tr_title">टोरेंट</string>
     <string name="tr_notif">%1$d डाउनलोड हो रहे · %2$d%% · %3$s/s</string>
     <string name="ai_subs">AI सबटाइटल</string>
-    <string name="ai_unsupported">AI सबटाइटल के लिए 64-bit फ़ोन चाहिए।</string>
+    <string name="ai_unsupported">AI सबटाइटल के लिए 64-Bit फ़ोन चाहिए।</string>
     <string name="ai_model_failed">AI मॉडल डाउनलोड विफल। इंटरनेट जाँचकर फिर कोशिश करें।</string>
     <string name="ai_model_dl">AI मॉडल डाउनलोड हो रहा है… %1$d%%</string>
     <string name="ai_loading">AI मॉडल लोड हो रहा है…</string>
@@ -350,7 +350,7 @@
     <string name="me_sub">सेटिंग इसी फ़ोन पर रहती हैं। खाते की ज़रूरत नहीं।</string>
     <string name="fp_dl_saved_to">Movies / Filmi Play में सेव होंगे</string>
     <string name="fp_dl_add">डाउनलोड जोड़ें</string>
-    <string name="fp_dl_paste_hint">वीडियो लिंक या magnet पेस्ट करें</string>
+    <string name="fp_dl_paste_hint">वीडियो लिंक या Magnet पेस्ट करें</string>
     <string name="fp_dl_paste">पेस्ट</string>
     <string name="fp_dl_go">डाउनलोड</string>
     <string name="fp_dl_open_downloader">डाउनलोडर खोलें · टॉरेंट और स्पीड</string>
@@ -473,10 +473,10 @@
     <string name="wifi_addr_code">%1$s · कोड %2$s</string>
     <string name="menu_shrink_sub">छोटी 480p कॉपी · असली वीडियो रहता है</string>
     <string name="menu_private_sub">आपके PIN के पीछे छिपा</string>
-    <string name="cw_remove">Continue watching से हटाएँ</string>
+    <string name="cw_remove">Continue Watching से हटाएँ</string>
     <string name="song_now_playing">अभी चल रहा</string>
     <string name="song_continue_playing">चलाना जारी रखें</string>
-    <string name="cw_removed">Continue watching से हटाया</string>
+    <string name="cw_removed">Continue Watching से हटाया</string>
     <string name="fp_dl_empty_title">अभी कोई डाउनलोड नहीं</string>
     <string name="fp_dl_empty_sub">आप जो डाउनलोड करेंगे, यहां दिखेगा</string>
     <string name="pin_hint_fp">अपना 4 अंकों का PIN डालें या फ़िंगरप्रिंट इस्तेमाल करें</string>
@@ -732,4 +732,7 @@
     <string name="tl_peers">पीयर</string>
     <string name="tl_watch">देखें</string>
     <string name="tl_options">विकल्प</string>
+    <string name="song_skipped">“%1$s” नहीं चला। अगला गाना चलाया गया।</string>
+    <string name="song_failed">“%1$s” नहीं चला।</string>
+    <string name="shrink_already">यह वीडियो पहले से छोटा है। इसे वैसे ही शेयर कर रहे हैं।</string>
 </resources>

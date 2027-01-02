@@ -23,13 +23,13 @@
         android:paddingStart="8dp"
         android:text="@string/cast_to"
         android:textColor="?attr/flikkText"
-        android:fontFamily="@font/space_grotesk" android:textSize="22sp"
+        android:fontFamily="@font/space_grotesk" android:textSize="20sp"
         android:textStyle="bold" />
 
     <TextView
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="2dp"
+        android:layout_marginTop="3dp"
         android:paddingStart="8dp"
         android:text="@string/cast_devices_wifi"
         android:textColor="?attr/flikkMuted"
@@ -61,7 +61,7 @@
             android:layout_marginStart="14dp"
             android:text="@string/cast_searching"
             android:textColor="?attr/flikkMuted"
-            android:textSize="14sp" />
+            android:textSize="13sp" />
     </LinearLayout>
 
     <LinearLayout

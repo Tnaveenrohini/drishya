@@ -18,9 +18,9 @@ class NexWidget : AppWidgetProvider() {
         super.onReceive(context, intent)
         val p = PlayerHolder.peek()
         when (intent.action) {
-            ACTION_TOGGLE -> p?.let { if (it.isPlaying) it.pause() else it.play() }
-            ACTION_NEXT -> p?.let { if (it.hasNextMediaItem()) it.seekToNextMediaItem() }
-            ACTION_PREV -> p?.let { it.seekToPrevious() }
+            ACTION_TOGGLE -> p?.let { if (it.isPlaying) it.pause() else it.playAgain() }
+            ACTION_NEXT -> p?.let { if (it.hasNextMediaItem()) { it.seekToNextMediaItem(); it.wake() } }
+            ACTION_PREV -> p?.let { it.seekToPrevious(); it.wake() }
         }
         if (intent.action in listOf(ACTION_TOGGLE, ACTION_NEXT, ACTION_PREV)) update(context)
     }

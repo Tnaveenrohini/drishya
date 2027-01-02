@@ -299,7 +299,7 @@ class CompareVideoActivity : AppCompatActivity() {
         }, LinearLayout.LayoutParams(dp(44), dp(44)))
         val titles = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         titles.addView(TextView(this).apply {
-            setText(R.string.compare_title_short); textSize = 22f; typeface = Fonts.heading(context); letterSpacing = -.02f; setTextColor(ink)
+            setText(R.string.compare_title_short); textSize = 24f; typeface = Fonts.heading(context); letterSpacing = -.02f; setTextColor(ink)
         })
         titles.addView(TextView(this).apply { setText(R.string.compare_sub); textSize = 13f; typeface = Fonts.body(context); setTextColor(muted) })
         header.addView(titles, LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = dp(4) })
