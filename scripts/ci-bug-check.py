@@ -366,8 +366,38 @@ def again3():
     for s in ("home", "music", "me", "downloads", "vmenu", "playback"): dbg(s, 6); shot(f"f_{s}"); crash(s)
     sh("settings put system font_scale 1.0"); sh("wm density reset"); crash("again3")
 
+def again4():
+    """Enter on the keyboard in every text box: the key itself and the phone keyboard's own button."""
+    def box(name, n=0):
+        u = [x for x in ui() if x["cls"].endswith("EditText")]; say(name, "boxes", [(x["id"], x["t"], x["b"]) for x in u])
+        return u[n] if len(u) > n else None
+    def press(name, prep, n=0):
+        for how in ("key", "soft"):
+            clearlog(); prep(); b = box(name, n)
+            if not b: continue
+            tapxy(*b.xy, 2); sh("input text abc"); zz(1); shot(f"k_{name}_{how}")
+            sh("input keyevent ENTER") if how == "key" else tapxy(985, 2215, 1)
+            zz(3); say(name, how, "pid", pid() or "DEAD", top()); shot(f"k_{name}_{how}_after"); crash(f"{name} {how}")
+    press("downloads_link", lambda: dbg("downloads", 7))
+    def dlr(tab): stop(); sh(f"am start -n {PKG}/{A}.DownloaderActivity --ei tab {tab}"); zz(6)
+    press("link", lambda: dlr(0)); press("magnet", lambda: dlr(2))
+    def q():
+        stop(); play("Godari gattu", "Rain on the roof", kind="audio", act="MusicActivity", w=6); sh("input keyevent MEDIA_PAUSE"); zz(1); tap("Queue", 3); tap(None, 2, id="m_search", quiet=True)
+    press("queue_search", q)
+    press("search", lambda: dbg("search:b", 6)); press("newpl", lambda: dbg("newpl", 6)); press("nas", lambda: dbg("nas", 6)); press("nas2", lambda: dbg("nas", 6), 1); stop()
+    say("== Downloads page: type a link, page redraws by itself?")
+    dbg("downloads", 7); b = box("dl")
+    if b: tapxy(*b.xy, 2); sh("input text https://example.com/a.mp4"); zz(12); box("dl after 12 s"); shot("k_typed")
+    crash("again4")
+
+def again5():
+    say("== old Android, storage writing never allowed"); stop(); sh(f"pm revoke {PKG} android.permission.WRITE_EXTERNAL_STORAGE"); say(sh(f"dumpsys package {PKG} | grep -E 'EXTERNAL_STORAGE.*granted'"))
+    send("https://raw.githubusercontent.com/mediaelement/mediaelement-files/master/big_buck_bunny.mp4", 9); tap(None, 2, id="dl_go"); zz(14); shot("w_link"); print("\n".join(log("SecurityException|DownloadManager|WRITE_EXTERNAL", 8))); say(texts(n=40)[-260:]); say(sh("ls -laR /sdcard/Movies/LotusPlay"))
+    stop(); dbg("shrink", 30); shot("w_shrink"); say("shrink", sh("ls -la '/sdcard/Movies/Filmi Play'"), texts(n=8)); crash("shrink"); stop()
+    dbg("audio", 20); shot("w_audio"); say("audio", sh("ls -la '/sdcard/Music/Filmi Play'"), texts(n=8)); crash("audio"); stop()
+
 P = sys.argv[1]; SDK = setup(); web()
-try: {"nav": nav, "video": video, "music": music, "export": export, "dl": dl, "torrent": torrent, "monkey": monkey, "old": lambda: old(SDK), "again1": again1, "again2": again2, "again3": again3}[P]()
+try: {"nav": nav, "video": video, "music": music, "export": export, "dl": dl, "torrent": torrent, "monkey": monkey, "old": lambda: old(SDK), "again1": again1, "again2": again2, "again3": again3, "again4": again4, "again5": again5}[P]()
 except Exception: import traceback; traceback.print_exc(); shot("zz_error")
 say("FINISHED"); crash("end"); print("\n".join(log(r"ANR in|Fatal signal|Process " + PKG + r".*has died", 8)))
 for f in sorted(glob.glob("pop/*.png")):
