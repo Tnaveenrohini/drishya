@@ -1300,6 +1300,7 @@ class MainActivity : AppCompatActivity() {
         val list = recycler.layoutManager
         val at = if (recycler.adapter == null || recycler.adapter is ShimmerAdapter) null else list?.onSaveInstanceState()
         if (old != null && at != null) pageScroll[old] = at
+        val seen = if (at != null) videosOnScreen() else emptyList()
         renderNow()
         val now = pageKey()
         shownPage = now
@@ -1308,11 +1309,46 @@ class MainActivity : AppCompatActivity() {
         val cameBack = old != null && now != old && now.substringBefore('|').toInt() < old.substringBefore('|').toInt() &&
             now.split('|')[1] == old.split('|')[1]
         if (now == old || cameBack) pageScroll[now]?.let { list?.onRestoreInstanceState(it) }
+        if (now == old) holdPlace(seen)
         slideIfPageChanged()
     }
 
     private var shownPage: String? = null
     private val pageScroll = HashMap<String, android.os.Parcelable>()
+
+    private class Seen(val uri: String, val position: Int, val top: Int)
+
+    private fun videosOnScreen(): List<Seen> {
+        if ((recycler.layoutManager as? LinearLayoutManager)?.findFirstVisibleItemPosition() == 0) return emptyList() // the top stays the top
+        return (0 until recycler.childCount).mapNotNull { i ->
+            val child = recycler.getChildAt(i)
+            val holder = recycler.getChildViewHolder(child)
+            val rows = holder.bindingAdapter as? VideoRowAdapter ?: return@mapNotNull null
+            rows.uriAt(holder.bindingAdapterPosition)?.let { Seen(it, holder.absoluteAdapterPosition, child.top) }
+        }
+    }
+
+    /**
+     * A watched video leaves "New" for "Earlier", and ticking rows takes the filters off the top, so the same
+     * row number is another video. Go by the videos that were on screen, and by the one that moved least.
+     */
+    private fun holdPlace(seen: List<Seen>) {
+        if (seen.isEmpty()) return
+        val parts = (recycler.adapter as? androidx.recyclerview.widget.ConcatAdapter)?.adapters ?: listOfNotNull(recycler.adapter)
+        fun place(uri: String): Int {
+            var before = 0
+            parts.forEach { part ->
+                val i = (part as? VideoRowAdapter)?.indexOf(uri) ?: -1
+                if (i >= 0) return before + i
+                before += part.itemCount
+            }
+            return -1
+        }
+        val best = seen.map { it to place(it.uri) }.filter { it.second >= 0 }
+            .minByOrNull { (was, now) -> kotlin.math.abs(now - was.position) } ?: return
+        (recycler.layoutManager as? LinearLayoutManager)
+            ?.scrollToPositionWithOffset(best.second, best.first.top - recycler.paddingTop)
+    }
 
     /** How deep | which section | everything that decides what the list shows. */
     private fun pageKey(): String {
@@ -2832,6 +2868,7 @@ class MainActivity : AppCompatActivity() {
             hint = getString(R.string.url_hint)
             isSingleLine = true
             inputType = InputType.TYPE_TEXT_VARIATION_URI or InputType.TYPE_CLASS_TEXT
+            imeOptions = android.view.inputmethod.EditorInfo.IME_ACTION_DONE
         }
         val pad = (20 * resources.displayMetrics.density).toInt()
         val box = FrameLayout(this).apply {
@@ -2968,6 +3005,7 @@ class MainActivity : AppCompatActivity() {
             isSingleLine = true
             inputType = if (password) InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
             else InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
+            if (password) imeOptions = android.view.inputmethod.EditorInfo.IME_ACTION_DONE // the last box
         }
         val help = TextView(this).apply {
             text = getString(R.string.server_help)

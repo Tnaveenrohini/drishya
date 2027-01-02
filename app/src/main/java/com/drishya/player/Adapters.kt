@@ -31,6 +31,9 @@ class VideoRowAdapter(
     private val homeCard: Boolean = false,
 ) : RecyclerView.Adapter<VideoRowAdapter.VH>() {
 
+    fun uriAt(i: Int): String? = videos.getOrNull(i)?.uri?.toString()
+    fun indexOf(uri: String): Int = videos.indexOfFirst { it.uri.toString() == uri }
+
     private val dateFormat = DateFormat.getDateInstance(DateFormat.LONG)
 
     class VH(v: View) : RecyclerView.ViewHolder(v) {
