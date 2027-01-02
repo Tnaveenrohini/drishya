@@ -36,12 +36,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { part: again8, api: 34 }
-          - { part: again1, api: 34 }
-          - { part: again2, api: 34 }
-          - { part: again8, api: 30 }
-          - { part: monkey, api: 34, seed: 2 }
-          - { part: monkey, api: 34, seed: 9 }
+          - { part: again9, api: 34 }
+          - { part: again9, api: 35 }
     steps:
       - uses: actions/checkout@v4
         with:

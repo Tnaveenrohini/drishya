@@ -473,8 +473,37 @@ def again8():
     say("== S Make smaller on a middle-sized video"); sh("rm -rf /sdcard/Movies/Bulk /sdcard/Movies/Show /sdcard/Movies/Bad '/sdcard/Movies/Goa trip.mp4'"); sh("content call --method scan_volume --uri content://media --arg external_primary", 90); zz(3)
     say(sh("ls -l /sdcard/Movies/Lonely")); dbg("shrink", 60); say(top()); shot("s_done"); say(sh("ls -l '/sdcard/Movies/Filmi Play'")); crash("again8")
 
+def again9():
+    say("== V9 skipping past the end"); play("Show S01E02", w=5)
+    for _ in range(3): sh("input keyevent MEDIA_FAST_FORWARD"); zz(1)
+    for _ in range(6): say(media()); zz(2)
+    shot("v9"); sh("input keyevent MEDIA_PLAY"); zz(4); say("Play after the end", media()); stop()
+    say("== D2 take away a slow stream download")
+    os.makedirs("media/hls", exist_ok=True); subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-i", "media/films/Goa trip.mp4", "-c", "copy", "-hls_time", "4", "-hls_list_size", "0", "-hls_segment_filename", "media/hls/s%03d.ts", "media/hls/slow.m3u8"])
+    class S(http.server.SimpleHTTPRequestHandler):
+        def __init__(s, *a, **k): super().__init__(*a, directory="media/hls", **k)
+        def log_message(s, *a): pass
+        def copyfile(s, src, out):
+            while True:
+                b = src.read(65536)
+                if not b: break
+                out.write(b); time.sleep(.05)
+    threading.Thread(target=http.server.ThreadingHTTPServer(("0.0.0.0", 8089), S).serve_forever, daemon=True).start()
+    send("http://10.0.2.2:8089/slow.m3u8", 10); shot("s_ready"); tap(None, 6, id="dl_go")
+    F = lambda: (sh("ls -l '/sdcard/Movies/Filmi Play' 2>/dev/null; ls -l " + D + "/cache | grep fetch_").strip().replace("\n", " | ")[-200:], "service", "FetchService" in sh(f"dumpsys activity services {PKG}"))
+    say(texts(n=40)[-120:], F()); r = [x for x in ui() if "slow" in x["t"]]; say([(x["t"], x["b"]) for x in r])
+    if r: hold(*r[-1].xy, 800); tap("Remove", 3, quiet=True); shot("s_removed"); say("removed", texts(n=40)[-100:])
+    for _ in range(6): zz(8); say(F())
+    say("the same link again"); send("http://10.0.2.2:8089/slow.m3u8", 10); tap(None, 6, id="dl_go"); say(texts(n=40)[-120:], F())
+    for _ in range(9):
+        zz(10); a = F(); say(a)
+        if not a[2]: break
+    stop()
+    say("== S Make smaller on a middle-sized video"); sh("rm -rf /sdcard/Movies/Bulk /sdcard/Movies/Show /sdcard/Movies/Bad '/sdcard/Movies/Filmi Play' '/sdcard/Movies/Goa trip.mp4'"); sh("content call --method scan_volume --uri content://media --arg external_primary", 90); zz(3)
+    say(sh("ls -l /sdcard/Movies/Lonely")); dbg("shrink", 60); say(top()); shot("s_done"); say(sh("ls -l '/sdcard/Movies/Filmi Play'")); crash("again9")
+
 P = sys.argv[1]; SDK = setup(); web()
-try: {"nav": nav, "video": video, "music": music, "export": export, "dl": dl, "torrent": torrent, "monkey": monkey, "old": lambda: old(SDK), "again1": again1, "again2": again2, "again3": again3, "again4": again4, "again5": again5, "again6": again6, "again7": again7, "again8": again8}[P]()
+try: {"nav": nav, "video": video, "music": music, "export": export, "dl": dl, "torrent": torrent, "monkey": monkey, "old": lambda: old(SDK), "again1": again1, "again2": again2, "again3": again3, "again4": again4, "again5": again5, "again6": again6, "again7": again7, "again8": again8, "again9": again9}[P]()
 except Exception: import traceback; traceback.print_exc(); shot("zz_error")
 say("FINISHED"); crash("end"); print("\n".join(log(r"ANR in|Fatal signal|Process " + PKG + r".*has died", 8)))
 for f in sorted(glob.glob("pop/*.png")):
