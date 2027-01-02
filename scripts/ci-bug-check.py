@@ -396,8 +396,34 @@ def again5():
     stop(); dbg("shrink", 30); shot("w_shrink"); say("shrink", sh("ls -la '/sdcard/Movies/Filmi Play'"), texts(n=8)); crash("shrink"); stop()
     dbg("audio", 20); shot("w_audio"); say("audio", sh("ls -la '/sdcard/Music/Filmi Play'"), texts(n=8)); crash("audio"); stop()
 
+def wins(): return len(re.findall(r"Window #\d+ Window\{[^}]*" + re.escape(PKG), sh("dumpsys window windows")))
+def again6():
+    say("== D1b hold a finished download, 12 tries"); Y = 1146
+    send("https://raw.githubusercontent.com/mediaelement/mediaelement-files/master/big_buck_bunny.mp4", 9); tap(None, 1, id="dl_go"); zz(10); shot("d_list"); base = wins(); ok = 0
+    for i in range(12):
+        sh(f"input swipe 640 {Y} 640 {Y} 650"); time.sleep(.6); n = wins(); ok += n > base; say("hold", i, "opened" if n > base else "nothing"); (i < 2) and shot(f"d_hold{i}")
+        if n > base: back(1)
+        zz(.37 * (i % 4))
+    say("holds that worked", ok, "of 12"); ok = 0
+    for i in range(12):
+        sh(f"input swipe 640 {Y} 640 {Y} 120"); zz(2); t = top(); ok += t == "PlayerActivity"
+        if t == "PlayerActivity": back(2)
+        zz(.31 * (i % 4))
+    say("finger-length taps that opened the film", ok, "of 12"); stop()
+    say("== D2 take away a running stream download")
+    send("https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8", 12); shot("s_ready"); tap(None, 4, id="dl_go"); shot("s_running"); base = wins()
+    F = lambda: sh("ls -l /sdcard/Movies/LotusPlay '/sdcard/Movies/Filmi Play' 2>/dev/null; ls -l " + D + "/cache | grep fetch_").strip()
+    say(F())
+    for i in range(20):
+        sh(f"input swipe 640 {Y} 640 {Y} 650"); time.sleep(.6)
+        if wins() > base: say("menu after", i + 1, "tries"); break
+        zz(.3)
+    shot("s_menu"); tap("Remove", 2, quiet=True) or say("no Remove", texts()); shot("s_removed")
+    for _ in range(14): zz(12); say("after removing:", F().replace("\n", " | ")[-230:], "| service", "FetchService" in sh(f"dumpsys activity services {PKG}"))
+    shot("s_end"); crash("again6")
+
 P = sys.argv[1]; SDK = setup(); web()
-try: {"nav": nav, "video": video, "music": music, "export": export, "dl": dl, "torrent": torrent, "monkey": monkey, "old": lambda: old(SDK), "again1": again1, "again2": again2, "again3": again3, "again4": again4, "again5": again5}[P]()
+try: {"nav": nav, "video": video, "music": music, "export": export, "dl": dl, "torrent": torrent, "monkey": monkey, "old": lambda: old(SDK), "again1": again1, "again2": again2, "again3": again3, "again4": again4, "again5": again5, "again6": again6}[P]()
 except Exception: import traceback; traceback.print_exc(); shot("zz_error")
 say("FINISHED"); crash("end"); print("\n".join(log(r"ANR in|Fatal signal|Process " + PKG + r".*has died", 8)))
 for f in sorted(glob.glob("pop/*.png")):
