@@ -249,7 +249,7 @@ def dl(sdk=34):
         hold(*n[0].xy, 700); t = texts(n=60)
         if "Remove" in t or "Cancel" in t: break
     say(texts()); shot("d2_menu"); tap("Remove", 3, quiet=True) or tap("Cancel", 3, quiet=True); say("removed?", texts())
-    for _ in range(6): zz(15); say("still working:", re.findall(r"FetchService", sh(f"dumpsys activity services {PKG}"))[:1], sh("ls -la /sdcard/Movies/LotusPlay 2>/dev/null; du -s " + D + "/cache")[-300:])
+    for _ in range(6): zz(15); say("still working:", re.findall(r"FetchService", sh(f"dumpsys activity services {PKG}"))[:1], sh("ls -la '/sdcard/Movies/Filmi Play' 2>/dev/null; du -s " + D + "/cache")[-300:])
     shot("d2_end"); stop(); crash("hls")
 def torrent():
     import libtorrent as lt, struct
@@ -392,7 +392,7 @@ def again4():
 
 def again5():
     say("== old Android, storage writing never allowed"); stop(); sh(f"pm revoke {PKG} android.permission.WRITE_EXTERNAL_STORAGE"); say(sh(f"dumpsys package {PKG} | grep -E 'EXTERNAL_STORAGE.*granted'"))
-    send("https://raw.githubusercontent.com/mediaelement/mediaelement-files/master/big_buck_bunny.mp4", 9); tap(None, 2, id="dl_go"); zz(14); shot("w_link"); print("\n".join(log("SecurityException|DownloadManager|WRITE_EXTERNAL", 8))); say(texts(n=40)[-260:]); say(sh("ls -laR /sdcard/Movies/LotusPlay"))
+    send("https://raw.githubusercontent.com/mediaelement/mediaelement-files/master/big_buck_bunny.mp4", 9); tap(None, 2, id="dl_go"); zz(14); shot("w_link"); print("\n".join(log("SecurityException|DownloadManager|WRITE_EXTERNAL", 8))); say(texts(n=40)[-260:]); say(sh("ls -laR '/sdcard/Movies/Filmi Play'"))
     stop(); dbg("shrink", 30); shot("w_shrink"); say("shrink", sh("ls -la '/sdcard/Movies/Filmi Play'"), texts(n=8)); crash("shrink"); stop()
     dbg("audio", 20); shot("w_audio"); say("audio", sh("ls -la '/sdcard/Music/Filmi Play'"), texts(n=8)); crash("audio"); stop()
 
@@ -412,7 +412,7 @@ def again6():
     say("finger-length taps that opened the film", ok, "of 12"); stop()
     say("== D2 take away a running stream download")
     send("https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8", 12); shot("s_ready"); tap(None, 4, id="dl_go"); shot("s_running"); base = wins()
-    F = lambda: sh("ls -l /sdcard/Movies/LotusPlay '/sdcard/Movies/Filmi Play' 2>/dev/null; ls -l " + D + "/cache | grep fetch_").strip()
+    F = lambda: sh("ls -l '/sdcard/Movies/Filmi Play' 2>/dev/null; ls -l " + D + "/cache | grep fetch_").strip()
     say(F())
     for i in range(20):
         sh(f"input swipe 640 {Y} 640 {Y} 650"); time.sleep(.6)
@@ -422,8 +422,32 @@ def again6():
     for _ in range(14): zz(12); say("after removing:", F().replace("\n", " | ")[-230:], "| service", "FetchService" in sh(f"dumpsys activity services {PKG}"))
     shot("s_end"); crash("again6")
 
+def again7():
+    say("== R1 page closes while a small copy is made (dark mode switches)")
+    for s in ("shrink", "audio", "clip"):
+        clearlog(); dbg(s, 4); p0 = pid(); sh("cmd uimode night yes"); zz(2); sh("cmd uimode night no"); zz(14); say(s, "pid same", p0 == pid(), top()); shot(f"u_{s}"); crash(s); stop()
+    say(sh("ls -l '/sdcard/Movies/Filmi Play' '/sdcard/Music/Filmi Play'"))
+    say("== R2 recordings stay hidden, songs stay")
+    for n in ("PTT-20240101-WA0001", "Voice 001", "Call recording Ravi_240101", "9876543210", "Recording 12"):
+        sh(f"cp '/sdcard/Music/Godari gattu.mp3' '/sdcard/Music/{n}.mp3'")
+    sh("mkdir -p '/sdcard/Music/Call Recordings'; cp '/sdcard/Music/1947.mp3' '/sdcard/Music/Call Recordings/Amma.mp3'")
+    sh("content call --method scan_volume --uri content://media --arg external_primary", 90); zz(3)
+    dbg("music", 7); say(texts(n=60)); shot("r_songs"); stop()
+    say("== R3 pages in Hindi, Tamil, Telugu")
+    for l in ("hi", "ta", "te"):
+        stop(); sh(f"cmd locale set-app-locales {PKG} --locales {l}")
+        for s in ("home", "me", "playback", "recap", "compare", "kids", "vmenu", "downloads", "allvideos"):
+            dbg(s, 5); shot(f"{l}_{s}"); crash(f"{l} {s}")
+        sh(f"am start -n {PKG}/{A}.DownloaderActivity --ei tab 2"); zz(5); shot(f"{l}_torrent")
+    sh(f"cmd locale set-app-locales {PKG} --locales en"); stop()
+    say("== R4 back from a folder keeps the place in the folder list and All videos")
+    dbg("allvideos", 7)
+    for _ in range(4): sh("input swipe 540 1800 540 700 300"); zz(.8)
+    zz(1); a = rows(); rot(1); rot(0); b = rows(); say("turned", a, b, "SAME" if a == b else "MOVED"); shot("r4")
+    crash("again7")
+
 P = sys.argv[1]; SDK = setup(); web()
-try: {"nav": nav, "video": video, "music": music, "export": export, "dl": dl, "torrent": torrent, "monkey": monkey, "old": lambda: old(SDK), "again1": again1, "again2": again2, "again3": again3, "again4": again4, "again5": again5, "again6": again6}[P]()
+try: {"nav": nav, "video": video, "music": music, "export": export, "dl": dl, "torrent": torrent, "monkey": monkey, "old": lambda: old(SDK), "again1": again1, "again2": again2, "again3": again3, "again4": again4, "again5": again5, "again6": again6, "again7": again7}[P]()
 except Exception: import traceback; traceback.print_exc(); shot("zz_error")
 say("FINISHED"); crash("end"); print("\n".join(log(r"ANR in|Fatal signal|Process " + PKG + r".*has died", 8)))
 for f in sorted(glob.glob("pop/*.png")):
