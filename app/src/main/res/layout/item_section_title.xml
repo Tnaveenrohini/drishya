@@ -1,12 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
-<TextView xmlns:android="http://schemas.android.com/apk/res/android"
+<TextView android:fontFamily="@font/space_grotesk" xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/section_title"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:paddingStart="20dp"
-    android:paddingTop="16dp"
+    android:paddingTop="24dp"
     android:paddingEnd="20dp"
-    android:paddingBottom="4dp"
+    android:paddingBottom="8dp"
     android:textColor="?attr/flikkText"
-    android:textSize="17sp"
+    android:textSize="19sp"
     android:textStyle="bold" />

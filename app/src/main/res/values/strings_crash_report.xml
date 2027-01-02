@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="crash_report_title">Crash report</string>
-    <string name="crash_report_empty">No recent crashes or unexpected app exits were recorded.</string>
+    <string name="crash_report_title">Crash Report</string>
+    <string name="crash_report_empty">No Recent Crashes Or Unexpected App Exits Were Recorded.</string>
 </resources>

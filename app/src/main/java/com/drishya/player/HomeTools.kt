@@ -39,6 +39,12 @@ internal object Neo {
         maxLines = lines; ellipsize = TextUtils.TruncateAt.END
     }
 
+    /** One line that gets smaller when the phone's letters are large, so its end is never cut off. */
+    fun fit(v: TextView, max: Float, min: Float = 8f) = v.apply {
+        isSingleLine = false; maxLines = 1; ellipsize = null
+        setAutoSizeTextTypeUniformWithConfiguration(min.toInt(), max.toInt(), 1, android.util.TypedValue.COMPLEX_UNIT_SP)
+    }
+
     fun tile(c: Context, icon: Int, colour: Int, pad: Int, radius: Int = 14) = ImageView(c).apply {
         setImageResource(icon); imageTintList = ColorStateList.valueOf(colour)
         val p = Afterlight.dp(c, pad); setPadding(p, p, p, p)
@@ -122,7 +128,7 @@ internal object TimePick {
         val head = LinearLayout(c).apply { gravity = Gravity.CENTER_VERTICAL }
         head.addView(ImageView(c).apply { setImageResource(R.drawable.ic_timer); imageTintList = ColorStateList.valueOf(Neo.colour(c, R.color.neon_cyan)) },
             LinearLayout.LayoutParams(dp(20), dp(20)))
-        head.addView(Neo.text(c, c.getString(R.string.ht_title), 14.5f, UiColors.text(c), 600, 2), LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = dp(8) })
+        head.addView(Neo.text(c, c.getString(R.string.ht_title), 15f, UiColors.text(c), 600, 2), LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = dp(8) })
         card.addView(head)
         val row = LinearLayout(c)
         CHOICES.indices.forEach { i ->
@@ -132,8 +138,8 @@ internal object TimePick {
                 orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER; minimumHeight = dp(52); setPadding(dp(2), dp(6), dp(2), dp(6))
                 background = if (on) Afterlight.shape(c, ColorUtils.setAlphaComponent(UiColors.accent(c), 0x24), 16, UiColors.accent(c))
                 else Afterlight.shape(c, Color.TRANSPARENT, 16, UiColors.line(c))
-                addView(Neo.text(c, label(c, i), 13.5f, if (on) UiColors.accent(c) else UiColors.text(c), 600).apply { gravity = Gravity.CENTER })
-                addView(Neo.text(c, c.resources.getQuantityString(R.plurals.pl_videos, n, n), 11f, if (on) UiColors.accent(c) else UiColors.muted(c), 500).apply { gravity = Gravity.CENTER })
+                addView(Neo.text(c, label(c, i), 14f, if (on) UiColors.accent(c) else UiColors.text(c), 600).apply { gravity = Gravity.CENTER; Neo.fit(this, 14f) })
+                addView(Neo.text(c, c.resources.getQuantityString(R.plurals.pl_videos, n, n), 12f, if (on) UiColors.accent(c) else UiColors.muted(c), 500).apply { gravity = Gravity.CENTER; Neo.fit(this, 12f) })
                 if (n == 0) alpha = .5f
                 isEnabled = n > 0; isFocusable = true
                 Neo.ripple(this, 16)
@@ -150,7 +156,7 @@ internal object TimePick {
         val row = LinearLayout(c).apply { setPadding(dp(16), dp(8), dp(16), dp(8)) }
         CHOICES.indices.forEach { i ->
             val on = i == at
-            row.addView(Neo.text(c, label(c, i), 13.5f, if (on) Neo.onAccent(c) else UiColors.text(c), 600).apply {
+            row.addView(Neo.text(c, label(c, i), 14f, if (on) Neo.onAccent(c) else UiColors.text(c), 600).apply {
                 gravity = Gravity.CENTER; setPadding(dp(14), 0, dp(14), 0)
                 background = if (on) Afterlight.shape(c, UiColors.accent(c), 20) else Afterlight.shape(c, UiColors.surface(c), 20, UiColors.line(c))
                 isFocusable = true; isSelected = on
@@ -174,8 +180,8 @@ internal object TimePick {
         card.addView(pic, LinearLayout.LayoutParams(-1, dp(170)))
         val row = LinearLayout(c).apply { gravity = Gravity.CENTER_VERTICAL; setPadding(dp(16), dp(14), dp(14), dp(14)) }
         val words = LinearLayout(c).apply { orientation = LinearLayout.VERTICAL }
-        words.addView(Neo.text(c, c.getString(R.string.ht_best), 12.5f, UiColors.accent(c), 600))
-        words.addView(Neo.text(c, v.title, 19f, UiColors.text(c), 800), LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(3) })
+        words.addView(Neo.text(c, c.getString(R.string.ht_best), 12f, UiColors.accent(c), 600))
+        words.addView(Neo.text(c, v.title, 17f, UiColors.text(c), 800), LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(3) })
         words.addView(Neo.text(c, listOf(v.quality.orEmpty(), formatSize(v.sizeBytes)).filter { it.isNotEmpty() }.joinToString(" · "), 13f, UiColors.muted(c)),
             LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(3) })
         row.addView(words, LinearLayout.LayoutParams(0, -2, 1f))
@@ -256,12 +262,12 @@ internal class LiveDownloadAdapter(private val open: () -> Unit, private val wat
         Neo.ripple(card, 24)
         card.addView(PercentRing(c, item.progress, cyan), LinearLayout.LayoutParams(dp(50), dp(50)))
         val words = LinearLayout(c).apply { orientation = LinearLayout.VERTICAL }
-        words.addView(Neo.text(c, item.name.substringBeforeLast('.').ifBlank { item.name }, 14.5f, UiColors.text(c), 600))
+        words.addView(Neo.text(c, item.name.substringBeforeLast('.').ifBlank { item.name }, 15f, UiColors.text(c), 600))
         val sub = listOfNotNull(
             item.down.takeIf { it > 0 }?.let { c.getString(R.string.fp_dl_speed, android.text.format.Formatter.formatShortFileSize(c, it)) },
             if (item.down > 0 && item.left > 0) c.getString(R.string.fp_dl_time_left, formatTime(item.left / item.down * 1000L)) else null,
         ).joinToString(" · ").ifEmpty { c.getString(R.string.hd_downloading) }
-        words.addView(Neo.text(c, sub, 12.5f, UiColors.muted(c)), LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(3) })
+        words.addView(Neo.text(c, sub, 13f, UiColors.muted(c)), LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(3) })
         card.addView(words, LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = dp(13); marginEnd = dp(8) })
         if (item.torrent && item.hash.isNotEmpty()) card.addView(Neo.text(c, c.getString(R.string.fp_dl_watch_now), 13f, cyan, 700).apply {
             gravity = Gravity.CENTER; setPadding(dp(14), 0, dp(14), 0)
@@ -283,7 +289,7 @@ internal class LiveDownloadAdapter(private val open: () -> Unit, private val wat
 private class PercentRing(c: Context, private val pct: Int, private val colour: Int) : View(c) {
     private val d = c.resources.displayMetrics.density
     private val p = Paint(Paint.ANTI_ALIAS_FLAG)
-    private val words = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = UiColors.text(c); textAlign = Paint.Align.CENTER; textSize = 12.5f * d; typeface = Fonts.body(c, 700) }
+    private val words = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = UiColors.text(c); textAlign = Paint.Align.CENTER; textSize = 12f * d; typeface = Fonts.body(c, 700) }
     init { contentDescription = "$pct%" }
     override fun onDraw(canvas: Canvas) {
         val w = 5 * d; val r = width / 2f - w / 2; val cx = width / 2f
@@ -310,9 +316,9 @@ internal fun weekCard(days: List<Pair<Calendar, Long>>, open: () -> Unit) = Bloc
     val length = if (min >= 60) c.getString(R.string.pl_len_hm, (min / 60).toInt(), (min % 60).toInt()) else c.getString(R.string.pl_len_m, min.toInt())
     val most = c.getString(R.string.wk_most, java.text.SimpleDateFormat("EEEE", java.util.Locale.getDefault()).format(top.first.time))
     val words = LinearLayout(c).apply { orientation = LinearLayout.VERTICAL }
-    words.addView(Neo.text(c, c.getString(R.string.wk_title), 12.5f, violet, 600))
-    words.addView(Neo.text(c, length, 26f, UiColors.text(c), 800), LinearLayout.LayoutParams(-2, -2).apply { topMargin = dp(2) })
-    words.addView(Neo.text(c, most, 12.5f, UiColors.muted(c), 400, 2), LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(2) })
+    words.addView(Neo.text(c, c.getString(R.string.wk_title), 12f, violet, 600))
+    words.addView(Neo.text(c, length, 24f, UiColors.text(c), 800), LinearLayout.LayoutParams(-2, -2).apply { topMargin = dp(3) })
+    words.addView(Neo.text(c, most, 13f, UiColors.muted(c), 400, 2), LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(3) })
     card.addView(words, LinearLayout.LayoutParams(0, -2, 1f))
     val narrow = android.icu.text.SimpleDateFormat("EEEEE", java.util.Locale.getDefault())
     days.forEach { (day, ms) ->
@@ -338,10 +344,10 @@ internal fun cleanCard(count: Int, bytes: Long, open: () -> Unit) = BlockAdapter
     val card = LinearLayout(c).apply { gravity = Gravity.CENTER_VERTICAL; setPadding(dp(14), dp(12), dp(12), dp(12)); background = Neo.card(c) }
     card.addView(Neo.tile(c, R.drawable.ic_chat, green, 11), LinearLayout.LayoutParams(dp(46), dp(46)))
     val words = LinearLayout(c).apply { orientation = LinearLayout.VERTICAL }
-    words.addView(Neo.text(c, c.getString(R.string.cl_free, formatSize(bytes)), 14.5f, UiColors.text(c), 600))
-    words.addView(Neo.text(c, c.resources.getQuantityString(R.plurals.cl_old, count, count), 12.5f, UiColors.muted(c), 400, 2), LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(3) })
+    words.addView(Neo.text(c, c.getString(R.string.cl_free, formatSize(bytes)), 15f, UiColors.text(c), 600))
+    words.addView(Neo.text(c, c.resources.getQuantityString(R.plurals.cl_old, count, count), 13f, UiColors.muted(c), 400, 2), LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(3) })
     card.addView(words, LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = dp(13); marginEnd = dp(8) })
-    card.addView(Neo.text(c, c.getString(R.string.cl_clean), 13.5f, green, 700).apply {
+    card.addView(Neo.text(c, c.getString(R.string.cl_clean), 13f, green, 700).apply {
         gravity = Gravity.CENTER; setPadding(dp(18), 0, dp(18), 0); background = Afterlight.shape(c, ColorUtils.setAlphaComponent(green, 0x26), 22)
         isFocusable = true; setOnClickListener { open() }
     }, LinearLayout.LayoutParams(-2, dp(44)))

@@ -151,9 +151,9 @@ internal class PopcornScreen(private val a: Activity, val key: String, onClosed:
         setTextSize(TypedValue.COMPLEX_UNIT_DIP, 72f); includeFontPadding = false; letterSpacing = -.04f; maxLines = 1
     }
     private val side = label(15f, weight = 600).apply { gravity = Gravity.END }
-    private val title = label(18f, weight = 700).apply { maxLines = 2; ellipsize = android.text.TextUtils.TruncateAt.END }
-    private val line = label(14f)
-    private val button = label(17f, weight = 700).apply {
+    private val title = label(17f, weight = 700).apply { maxLines = 2; ellipsize = android.text.TextUtils.TruncateAt.END }
+    private val line = label(13f)
+    private val button = label(15f, weight = 700).apply {
         gravity = Gravity.CENTER; setTextColor(PopcornArt.INK); setPadding(dp(16), dp(12), dp(16), dp(12))
         background = android.graphics.drawable.RippleDrawable(ColorStateList.valueOf(0x33000000),
             GradientDrawable().apply { setColor(PopcornArt.YELLOW); cornerRadius = dp(27).toFloat() }, null)
@@ -181,7 +181,7 @@ internal class PopcornScreen(private val a: Activity, val key: String, onClosed:
             setImageResource(R.drawable.ic_back); imageTintList = ColorStateList.valueOf(Color.WHITE)
             background = null; contentDescription = a.getString(R.string.back); setOnClickListener { dialog.dismiss() }
         }, FrameLayout.LayoutParams(dp(48), dp(48), Gravity.START or Gravity.CENTER_VERTICAL))
-        head.addView(label(20f, true).apply { setText(R.string.downloader); ViewCompat.setAccessibilityHeading(this, true) },
+        head.addView(label(24f, true).apply { setText(R.string.downloader); ViewCompat.setAccessibilityHeading(this, true) },
             FrameLayout.LayoutParams(-2, -2, Gravity.CENTER))
         root.addView(head, LinearLayout.LayoutParams(-1, dp(56)).apply { marginStart = dp(8); marginEnd = dp(8) })
 

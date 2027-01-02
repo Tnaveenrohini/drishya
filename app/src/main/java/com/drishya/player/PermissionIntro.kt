@@ -43,7 +43,7 @@ object PermissionIntro {
         col.addView(ImageView(a).apply { setImageResource(R.drawable.ic_logo) },
             LinearLayout.LayoutParams(dp(96), dp(96)).apply { gravity = Gravity.CENTER_HORIZONTAL })
         col.addView(TextView(a).apply {
-            setText(R.string.perm_title); textSize = 30f; typeface = Fonts.heading(a); setTextColor(text)
+            setText(R.string.perm_title); textSize = 28f; typeface = Fonts.heading(a); setTextColor(text)
             gravity = Gravity.CENTER; letterSpacing = -.02f; setLineSpacing(0f, 1.05f)
         }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(28) })
         col.addView(TextView(a).apply {
@@ -66,14 +66,14 @@ object PermissionIntro {
             words.addView(TextView(a).apply { setText(title); textSize = 15f; typeface = Fonts.body(a, 600); setTextColor(text) })
             words.addView(TextView(a).apply {
                 setText(sub); textSize = 13f; typeface = Fonts.body(a); setTextColor(muted); setLineSpacing(0f, 1.25f)
-            }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(2) })
+            }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(3) })
             row.addView(words, LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = dp(12) })
             col.addView(row, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(if (i == 0) 30 else 16) })
         }
         col.addView(View(a), LinearLayout.LayoutParams(-1, 0, 1f))
         val onAccent = if (ColorUtils.calculateContrast(0xFF1A1306.toInt(), accent) >= ColorUtils.calculateContrast(0xFFFFFFFF.toInt(), accent)) 0xFF1A1306.toInt() else 0xFFFFFFFF.toInt()
         col.addView(TextView(a).apply {
-            setText(R.string.perm_allow); textSize = 16f; typeface = Fonts.body(a, 700); setTextColor(onAccent)
+            setText(R.string.perm_allow); textSize = 15f; typeface = Fonts.body(a, 700); setTextColor(onAccent)
             gravity = Gravity.CENTER; background = Afterlight.shape(a, accent, 27)
             isFocusable = true; setOnClickListener { allow() }
         }, LinearLayout.LayoutParams(-1, dp(54)))

@@ -341,7 +341,7 @@ class MainActivity : AppCompatActivity() {
             val size = android.text.format.Formatter.formatShortFileSize(this, v.sizeBytes)
             texts.addView(TextView(this).apply {
                 text = getString(if (watched[i]) R.string.cleaner_watched else R.string.cleaner_unwatched, size)
-                textSize = 11f
+                textSize = 12f
                 setTextColor(UiColors.muted(this@MainActivity))
             })
             row.addView(texts, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
@@ -1884,7 +1884,7 @@ class MainActivity : AppCompatActivity() {
         recycler.adapter = if (exposeFilters || folderHits.isNotEmpty() || q.isNotEmpty()) {
             val parts = ArrayList<RecyclerView.Adapter<out RecyclerView.ViewHolder>>()
             if (exposeFilters) parts += videoFilterBar()
-            if (q.isNotEmpty()) parts += SectionTitleAdapter(getString(R.string.search_videos, list.size).uppercase(), small = true)
+            if (q.isNotEmpty()) parts += SectionTitleAdapter(getString(R.string.search_videos, list.size), small = true)
             // Newest first: the ones not opened yet stand on their own (design: New / Earlier).
             val fresh = if (allPage && settings.getString("sort", "date") == "date") list.count { isFresh(it) } else 0
             if (fresh in 1 until list.size) {
@@ -1895,7 +1895,7 @@ class MainActivity : AppCompatActivity() {
                 parts += sectionRows(earlier)
             } else parts += if (list.isEmpty()) SectionTitleAdapter(getString(R.string.command_no_matches)) else rows
             if (folderHits.isNotEmpty()) {
-                parts += SectionTitleAdapter(getString(R.string.search_folders, folderHits.size).uppercase(), small = true)
+                parts += SectionTitleAdapter(getString(R.string.search_folders, folderHits.size), small = true)
                 parts += FolderRowAdapter(folderHits)
             }
             androidx.recyclerview.widget.ConcatAdapter(parts)
@@ -2904,7 +2904,7 @@ class MainActivity : AppCompatActivity() {
             subTitle.visibility = View.GONE
             val servers = SmbStore.list(this).map { s ->
                 Row(
-                    s.label, s.user.ifBlank { "guest" }, R.drawable.ic_computer,
+                    s.label, s.user.ifBlank { "Guest" }, R.drawable.ic_computer,
                     onClick = { openSmb(s, "") },
                     onLongClick = { confirmRemoveServer(s) },
                 )

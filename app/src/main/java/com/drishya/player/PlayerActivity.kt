@@ -1431,7 +1431,7 @@ class PlayerActivity : AppCompatActivity() {
     private fun panelTitle(text: String, big: Boolean = false) = TextView(this).apply {
         this.text = text
         setTextColor(if (big) 0xFFBBBBBB.toInt() else 0xFFFFFFFF.toInt())
-        textSize = if (big) 22f else 17f
+        textSize = if (big) 20f else 17f
         setTypeface(typeface, Typeface.BOLD)
         setPadding(0, dp(if (big) 4 else 22), 0, dp(12))
     }
@@ -1460,7 +1460,7 @@ class PlayerActivity : AppCompatActivity() {
         val tv = TextView(this)
         tv.text = label
         tv.setTextColor(0xFFFFFFFF.toInt())
-        tv.textSize = 12.5f
+        tv.textSize = 13f
         tv.gravity = Gravity.CENTER
         tv.maxLines = 2
         tv.setPadding(0, dp(6), 0, 0)
@@ -1486,12 +1486,11 @@ class PlayerActivity : AppCompatActivity() {
 
     // ---------------------------------------------------------------- settings panel building blocks
 
-    /** Chinna grey CAPS label: SPEED, SOUND … */
+    /** Chinna grey label: Speed, Sound … */
     private fun sectionLabel(text: String) = TextView(this).apply {
-        this.text = text.uppercase()
+        this.text = text
         setTextColor(0xFF8A8A8A.toInt())
-        textSize = 11.5f
-        letterSpacing = 0.14f
+        textSize = 13f
         setTypeface(typeface, Typeface.BOLD)
         setPadding(dp(4), dp(22), 0, dp(8))
     }
@@ -1506,7 +1505,7 @@ class PlayerActivity : AppCompatActivity() {
     private fun chip(label: String, on: Boolean, onClick: () -> Unit) = TextView(this).apply {
         text = label
         setTextColor(if (on) UiColors.onAccent(this@PlayerActivity) else 0xFFFFFFFF.toInt())
-        textSize = 14f
+        textSize = 15f
         gravity = Gravity.CENTER
         if (on) setTypeface(typeface, Typeface.BOLD)
         background = ContextCompat.getDrawable(this@PlayerActivity, if (on) R.drawable.glass_chip_on else R.drawable.glass_chip_off)
@@ -1589,10 +1588,7 @@ class PlayerActivity : AppCompatActivity() {
     /** Small pill used for speed, surround modes and subtitle look: one line, never wraps. */
     private fun pill(label: String, on: Boolean, onClick: () -> Unit) = TextView(this).apply {
         text = label
-        textSize = 12f
-        maxLines = 1
-        isSingleLine = true
-        ellipsize = android.text.TextUtils.TruncateAt.END
+        Neo.fit(this, 12f)
         gravity = Gravity.CENTER
         setPadding(dp(2), 0, dp(2), 0)
         setTypeface(typeface, Typeface.BOLD)
@@ -1615,10 +1611,9 @@ class PlayerActivity : AppCompatActivity() {
     }
 
     private fun smallLabel(text: String) = TextView(this).apply {
-        this.text = text.uppercase()
+        this.text = text
         setTextColor(0xB3FFFFFF.toInt())
-        textSize = 10.5f
-        letterSpacing = 0.1f
+        textSize = 13f
         setTypeface(typeface, Typeface.BOLD)
         setPadding(dp(2), dp(14), 0, dp(6))
     }
@@ -1652,7 +1647,7 @@ class PlayerActivity : AppCompatActivity() {
         if (!value.isNullOrBlank()) tile.addView(TextView(this).apply {
             text = value
             setTextColor(0xB3FFFFFF.toInt())
-            textSize = 10f
+            textSize = 11f
             gravity = Gravity.CENTER
             maxLines = 1
             ellipsize = android.text.TextUtils.TruncateAt.END
@@ -1705,7 +1700,7 @@ class PlayerActivity : AppCompatActivity() {
                 buildSettings()
             }.apply {
                 contentDescription = getString(R.string.glass_title) + ": " + getString(name)
-                textSize = 11f
+                Neo.fit(this, 11f)
             }, LinearLayout.LayoutParams(dp(26), dp(26)).apply { marginStart = dp(4) })
         }
         head.addView(ImageView(this).apply {
@@ -1741,9 +1736,7 @@ class PlayerActivity : AppCompatActivity() {
             val on = settingsTab == i
             tabs.addView(TextView(this).apply {
                 text = getString(s)
-                textSize = 12f
-                maxLines = 1
-                ellipsize = android.text.TextUtils.TruncateAt.END
+                Neo.fit(this, 13f)
                 gravity = Gravity.CENTER
                 setTypeface(typeface, Typeface.BOLD)
                 setTextColor(if (on) onAccent else 0xFFFFFFFF.toInt())
@@ -1834,10 +1827,10 @@ class PlayerActivity : AppCompatActivity() {
         }, LinearLayout.LayoutParams(dp(20), dp(20)))
         val pt = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(10), 0, dp(6), 0) }
         pt.addView(TextView(this).apply {
-            text = getString(R.string.phone_effects); setTextColor(0xFFFFFFFF.toInt()); textSize = 12.5f; setTypeface(typeface, Typeface.BOLD)
+            text = getString(R.string.phone_effects); setTextColor(0xFFFFFFFF.toInt()); textSize = 13f; setTypeface(typeface, Typeface.BOLD)
         })
         pt.addView(TextView(this).apply {
-            text = getString(R.string.phone_effects_sub); setTextColor(0xB3FFFFFF.toInt()); textSize = 10.5f
+            text = getString(R.string.phone_effects_sub); setTextColor(0xB3FFFFFF.toInt()); textSize = 11f
         })
         phone.addView(pt, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
         phone.addView(ImageView(this).apply {
@@ -2313,7 +2306,7 @@ class PlayerActivity : AppCompatActivity() {
             PlayerSlot(node, parent, parent.indexOfChild(node), node.layoutParams)
         }
         moving.forEach { (it.parent as ViewGroup).removeView(it) }
-        titleView.textSize = 16f
+        titleView.textSize = 15f
         bar.addView(titleBlock, 2, LinearLayout.LayoutParams(0, -2, 2f).apply {
             marginStart = dp(8); marginEnd = dp(4)
         })
@@ -2846,10 +2839,9 @@ class PlayerActivity : AppCompatActivity() {
             setPadding(dp(22), dp(6), dp(22), 0)
         }
         fun label(t: String) = TextView(this).apply {
-            text = t.uppercase()
+            text = t
             setTextColor(0xFF8A8A8A.toInt())
-            textSize = 11.5f
-            letterSpacing = 0.14f
+            textSize = 13f
             setTypeface(typeface, Typeface.BOLD)
             setPadding(0, dp(14), 0, dp(8))
         }

@@ -54,7 +54,7 @@ internal class GreetingAdapter(private val festival: Festival.Kind?) : RecyclerV
         })
         col.addView(TextView(c).apply {
             text = sub
-            textSize = 20f
+            textSize = 19f
             typeface = Fonts.heading(c)
             setTextColor(UiColors.text(c))
         })
@@ -154,11 +154,11 @@ internal class FolderPosterAdapter(
         top.addView(poster, LinearLayout.LayoutParams(dp(110), dp(140)))
         val words = LinearLayout(c).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(14), 0, 0, dp(4)) }
         words.addView(TextView(c).apply {
-            setText(R.string.folder_label); textSize = 11f; letterSpacing = 0.08f; typeface = Fonts.body(c, 700)
+            setText(R.string.folder_label); textSize = 12f; typeface = Fonts.body(c, 700)
             setTextColor(UiColors.accent(c))
         })
         words.addView(TextView(c).apply {
-            text = name; textSize = 26f; typeface = Fonts.heading(c); setTextColor(UiColors.text(c)); maxLines = 2
+            text = name; textSize = 24f; typeface = Fonts.heading(c); setTextColor(UiColors.text(c)); maxLines = 2
         })
         val total = videos.sumOf { it.durationMs.coerceAtLeast(0L) }
         val h = total / 3_600_000L
@@ -166,7 +166,7 @@ internal class FolderPosterAdapter(
         val len = if (h > 0) c.getString(R.string.pl_len_hm, h, m) else c.getString(R.string.pl_len_m, m)
         words.addView(TextView(c).apply {
             text = listOf(c.resources.getQuantityString(R.plurals.pl_videos, videos.size, videos.size), formatSize(videos.sumOf { it.sizeBytes }), len).joinToString(" · ")
-            textSize = 12f; typeface = Fonts.body(c); setTextColor(UiColors.muted(c))
+            textSize = 13f; typeface = Fonts.body(c); setTextColor(UiColors.muted(c))
         })
         top.addView(words, LinearLayout.LayoutParams(0, -2, 1f))
         col.addView(top)
@@ -181,7 +181,7 @@ internal class FolderPosterAdapter(
                 setOnClickListener { if (main) playAll() else shuffle() }
             }
             b.addView(TextView(c).apply {
-                setText(label); textSize = 14f; typeface = Fonts.body(c, if (main) 700 else 600)
+                setText(label); textSize = 15f; typeface = Fonts.body(c, if (main) 700 else 600)
                 val ink = if (main) on else UiColors.text(c)
                 setTextColor(ink)
                 setCompoundDrawablesRelative(c.getDrawable(icon)?.mutate()?.apply { setBounds(0, 0, dp(20), dp(20)); setTint(if (main) ink else androidx.core.content.ContextCompat.getColor(c, R.color.neon_orange)) }, null, null, null)
@@ -378,7 +378,7 @@ internal object PreviewPeek {
         box.addView(texture, FrameLayout.LayoutParams(-1, -1))
         box.addView(TextView(c).apply {
             setText(R.string.preview_label)
-            textSize = 9f
+            textSize = 11f
             typeface = Fonts.body(c, 700)
             setTextColor(Color.WHITE)
             background = Afterlight.shape(c, 0x99000000.toInt(), 6)

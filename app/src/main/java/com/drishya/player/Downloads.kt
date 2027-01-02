@@ -235,7 +235,7 @@ object DownloadTags {
             host.endsWith("facebook.com") || host == "fb.watch" || host.endsWith("fbcdn.net") -> "Facebook"
             host.endsWith("threads.net") || host.endsWith("threads.com") -> "Threads"
             host == "x.com" || host.endsWith(".x.com") || host.endsWith("twitter.com") || host.endsWith("twimg.com") -> "X"
-            else -> "Web link"
+            else -> "Web Link"
         }
     }
 

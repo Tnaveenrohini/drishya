@@ -1,11 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="tr_extra_trackers">Extra trackers</string>
-    <string name="tr_extra_trackers_disclosure">Choose up to four backup trackers automatically for this public download? Trackers may receive your IP address and torrent ID.</string>
-    <string name="tr_extra_trackers_add">Add selected trackers</string>
-    <string name="tr_extra_trackers_added">Smart backup trackers added to this torrent.</string>
-    <string name="tr_extra_trackers_present">Smart backup trackers are already set for this torrent.</string>
-    <string name="tr_extra_trackers_wait">Wait for torrent details to load, then try again.</string>
-    <string name="tr_extra_trackers_private">Extra trackers are not allowed for this torrent.</string>
-    <string name="tr_extra_trackers_inactive">Extra trackers work only on active downloads.</string>
+    <string name="tr_extra_trackers">Extra Trackers</string>
+    <string name="tr_extra_trackers_disclosure">Choose Up To Four Backup Trackers Automatically For This Public Download? Trackers May Receive Your IP Address And Torrent ID.</string>
+    <string name="tr_extra_trackers_add">Add Selected Trackers</string>
+    <string name="tr_extra_trackers_added">Smart Backup Trackers Added To This Torrent.</string>
+    <string name="tr_extra_trackers_present">Smart Backup Trackers Are Already Set For This Torrent.</string>
+    <string name="tr_extra_trackers_wait">Wait For Torrent Details To Load, Then Try Again.</string>
+    <string name="tr_extra_trackers_private">Extra Trackers Are Not Allowed For This Torrent.</string>
+    <string name="tr_extra_trackers_inactive">Extra Trackers Work Only On Active Downloads.</string>
 </resources>

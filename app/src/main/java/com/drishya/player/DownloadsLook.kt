@@ -147,7 +147,7 @@ internal object DownloadsLook {
             active.isEmpty() -> c.getString(R.string.fp_dl_paused_sub)
             eta != null -> c.getString(R.string.fp_dl_left_eta, size(c, wanted), eta)
             else -> c.getString(R.string.fp_dl_left, size(c, wanted))
-        }, 13f, MUTED), LinearLayout.LayoutParams(-2, -2).apply { topMargin = dp(c, 2) })
+        }, 13f, MUTED), LinearLayout.LayoutParams(-2, -2).apply { topMargin = dp(c, 3) })
         top.addView(words, LinearLayout.LayoutParams(0, -2, 1f))
         top.addView(Ring(c, running.map { it.progress }.average().toInt(), accent(c)), LinearLayout.LayoutParams(dp(c, 84), dp(c, 84)).apply { marginStart = dp(c, 14) })
         card.addView(top)
@@ -169,8 +169,8 @@ internal object DownloadsLook {
         Neo.ripple(row, 24)
         row.addView(Neo.tile(c, R.drawable.ic_popcorn, Neo.colour(c, R.color.neon_cyan), 11), LinearLayout.LayoutParams(dp(c, 46), dp(c, 46)))
         val words = LinearLayout(c).apply { orientation = LinearLayout.VERTICAL }
-        words.addView(Neo.text(c, c.getString(R.string.fp_dl_open), 15.5f, TEXT, 600))
-        words.addView(Neo.text(c, c.getString(R.string.fp_dl_open_sub), 13f, MUTED), LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(c, 2) })
+        words.addView(Neo.text(c, c.getString(R.string.fp_dl_open), 15f, TEXT, 600))
+        words.addView(Neo.text(c, c.getString(R.string.fp_dl_open_sub), 13f, MUTED), LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(c, 3) })
         row.addView(words, LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = dp(c, 13) })
         row.addView(ImageView(c).apply { setImageResource(R.drawable.ic_chev_right); imageTintList = ColorStateList.valueOf(MUTED) }, LinearLayout.LayoutParams(dp(c, 18), dp(c, 18)))
         col.addView(row, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(c, if (col.childCount > 0) 20 else 6) })
@@ -195,7 +195,16 @@ internal object DownloadsLook {
                     background = Afterlight.shape(c, if (on) tint(c, 0x29) else Color.TRANSPARENT, 12, if (on) accent(c) else LINE)
                 }
             }
-            field.hint = c.getString(listOf(R.string.fp_dl_hint_link, R.string.fp_dl_hint_magnet, R.string.fp_dl_hint_file)[kind])
+            val hint = c.getString(listOf(R.string.fp_dl_hint_link, R.string.fp_dl_hint_magnet, R.string.fp_dl_hint_file)[kind])
+            field.hint = hint
+            // Large phone letters: the hint shrinks to fit the box instead of losing its last words.
+            field.post {
+                val room = field.width - field.paddingLeft - field.paddingRight
+                val wide = field.paint.measureText(hint)
+                if (room > 0 && wide > room) field.hint = android.text.SpannableString(hint).apply {
+                    setSpan(android.text.style.RelativeSizeSpan((room / wide * .97f).coerceAtLeast(.6f)), 0, length, 0)
+                }
+            }
             field.isEnabled = kind != 2
             goIcon.setImageResource(if (kind == 2) R.drawable.ic_folder else R.drawable.ic_down_small)
             goIcon.contentDescription = c.getString(if (kind == 2) R.string.fp_dl_choose_file else R.string.fp_dl_go)
@@ -205,10 +214,10 @@ internal object DownloadsLook {
         listOf(R.string.fp_dl_link to R.drawable.ic_link, R.string.fp_dl_kind_magnet to R.drawable.ic_magnet,
             R.string.fp_dl_kind_file to R.drawable.ic_file_add).forEachIndexed { i, (label, icon) ->
             val allowed = if (i == 0) RemoteSwitches.linkDownloader() else RemoteSwitches.torrent()
-            chips.addView(text(c, c.getString(label), 13.5f, TEXT, 600).apply {
+            chips.addView(text(c, c.getString(label), 13f, TEXT, 600).apply {
                 gravity = Gravity.CENTER_VERTICAL; maxLines = 1
                 // Longer words (Tamil) get smaller instead of being cut.
-                setAutoSizeTextTypeUniformWithConfiguration(9, 14, 1, android.util.TypedValue.COMPLEX_UNIT_SP)
+                setAutoSizeTextTypeUniformWithConfiguration(8, 13, 1, android.util.TypedValue.COMPLEX_UNIT_SP)
                 setCompoundDrawablesRelative(c.getDrawable(icon)?.mutate()?.apply {
                     setBounds(0, 0, dp(c, 15), dp(c, 15))
                 }, null, null, null)
@@ -227,7 +236,7 @@ internal object DownloadsLook {
             background = Afterlight.shape(c, BG, 14, LINE)
         }
         field.apply {
-            textSize = 14f; typeface = Fonts.body(c); setTextColor(TEXT); setHintTextColor(MUTED)
+            textSize = 15f; typeface = Fonts.body(c); setTextColor(TEXT); setHintTextColor(MUTED)
             background = null; maxLines = 1; isSingleLine = true
             inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_VARIATION_URI
             // The keyboard's own button does what the round button does. Without an action of its own
@@ -309,7 +318,7 @@ internal object DownloadsLook {
             val tag = if (item.torrent) null else DownloadTags.get(c, item.name)
             (tag?.second ?: quality(item.name))?.let { q ->
                 // Quality on the thumbnail, in the app colour (design: "1080p" chip, bottom left).
-                thumb.addView(text(c, q, 10f, on(c), 800).apply {
+                thumb.addView(text(c, q, 11f, on(c), 800).apply {
                     setPadding(dp(c, 6), dp(c, 1), dp(c, 6), dp(c, 1))
                     background = Afterlight.shape(c, accent(c), 6)
                 }, FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM or Gravity.START).apply { setMargins(dp(c, 5), 0, 0, dp(c, 5)) })
@@ -321,7 +330,7 @@ internal object DownloadsLook {
             }, FrameLayout.LayoutParams(dp(c, 22), dp(c, 22), Gravity.BOTTOM or Gravity.END).apply { setMargins(0, 0, dp(c, 5), dp(c, 5)) })
             top.addView(thumb, LinearLayout.LayoutParams(dp(c, 104), dp(c, 64)))
             val words = LinearLayout(c).apply { orientation = LinearLayout.VERTICAL }
-            words.addView(text(c, item.name, 14f, TEXT, 600).apply {
+            words.addView(text(c, item.name, 15f, TEXT, 600).apply {
                 maxLines = 2; ellipsize = TextUtils.TruncateAt.END; setLineSpacing(0f, 1.1f)
             })
             val meta = LinearLayout(c).apply { gravity = Gravity.CENTER_VERTICAL }
@@ -334,7 +343,7 @@ internal object DownloadsLook {
                     addView(android.view.View(c).apply {
                         background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(DownloadTags.colour(tag.first)) }
                     }, LinearLayout.LayoutParams(dp(c, 7), dp(c, 7)))
-                    addView(text(c, tag.first, 10f, TEXT, 700).apply { setPadding(dp(c, 5), 0, 0, 0) })
+                    addView(text(c, tag.first, 11f, TEXT, 700).apply { setPadding(dp(c, 5), 0, 0, 0) })
                 })
             } else meta.addView(text(c, c.getString(if (item.torrent) R.string.afterlight_torrent else R.string.fp_dl_link), 11f, accent(c), 700).apply {
                 setPadding(dp(c, 6), dp(c, 1), dp(c, 6), dp(c, 1))
@@ -445,8 +454,8 @@ internal object DownloadsLook {
         item.ready?.let { runCatching { Glide.with(img).load(it).centerCrop().into(img) } }
         val fresh = item.ready?.path?.let { java.io.File(it) }?.takeIf { it.exists() }
             ?.let { System.currentTimeMillis() - it.lastModified() < 24 * 3600_000L } == true
-        if (fresh) pic.addView(text(c, c.getString(R.string.fp_dl_new), 10f, onAccent(c), 800).apply {
-            typeface = Fonts.body(c, 700); letterSpacing = .05f
+        if (fresh) pic.addView(text(c, c.getString(R.string.fp_dl_new), 11f, onAccent(c), 800).apply {
+            typeface = Fonts.body(c, 700)
             setPadding(dp(c, 6), dp(c, 1), dp(c, 6), dp(c, 1))
             background = Afterlight.shape(c, accent(c), 6)
         }, FrameLayout.LayoutParams(-2, -2, Gravity.TOP or Gravity.START).apply { setMargins(dp(c, 7), dp(c, 7), 0, 0) })
@@ -456,11 +465,11 @@ internal object DownloadsLook {
             background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(0x990E0D12.toInt()); setStroke(dp(c, 1), 0x40FFFFFF) }
         }, FrameLayout.LayoutParams(dp(c, 38), dp(c, 38), Gravity.CENTER))
         box.addView(pic, LinearLayout.LayoutParams(-1, dp(c, 100)))
-        box.addView(text(c, item.name.substringBeforeLast('.').ifBlank { item.name }, 13f, TEXT, 600).apply {
+        box.addView(text(c, item.name.substringBeforeLast('.').ifBlank { item.name }, 14f, TEXT, 600).apply {
             maxLines = 1; ellipsize = TextUtils.TruncateAt.END
         }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(c, 6) })
         val meta = listOfNotNull(quality(item.name), ext(item.name), item.size.takeIf { it > 0 }?.let { size(c, it) }).joinToString(" · ")
-        if (meta.isNotEmpty()) box.addView(text(c, meta, 11f, MUTED), LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(c, 1) })
+        if (meta.isNotEmpty()) box.addView(text(c, meta, 12f, MUTED), LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(c, 3) })
         return box
     }
 
@@ -472,7 +481,7 @@ internal object DownloadsLook {
         box.addView(TextView(c).apply {
             setText(R.string.fp_dl_empty_title); textSize = 20f; typeface = Fonts.heading(c); setTextColor(TEXT); gravity = Gravity.CENTER
         }, LinearLayout.LayoutParams(-2, -2).apply { topMargin = dp(c, 14) })
-        box.addView(text(c, c.getString(R.string.fp_dl_empty_sub), 14f, MUTED).apply { gravity = Gravity.CENTER; setLineSpacing(0f, 1.3f) },
+        box.addView(text(c, c.getString(R.string.fp_dl_empty_sub), 13f, MUTED).apply { gravity = Gravity.CENTER; setLineSpacing(0f, 1.3f) },
             LinearLayout.LayoutParams(-2, -2).apply { topMargin = dp(c, 6) })
         col.addView(box, LinearLayout.LayoutParams(-1, -2))
     }
@@ -491,8 +500,8 @@ internal object DownloadsLook {
             background = Neo.card(c)
         }
         val head = LinearLayout(c)
-        head.addView(text(c, c.getString(R.string.fp_dl_storage), 12f, TEXT, 600), LinearLayout.LayoutParams(0, -2, 1f))
-        head.addView(text(c, c.getString(R.string.fp_dl_free_of, size(c, free), size(c, total)), 12f, MUTED))
+        head.addView(text(c, c.getString(R.string.fp_dl_storage), 13f, TEXT, 600), LinearLayout.LayoutParams(0, -2, 1f))
+        head.addView(text(c, c.getString(R.string.fp_dl_free_of, size(c, free), size(c, total)), 13f, MUTED))
         card.addView(head)
         val bar = LinearLayout(c).apply { background = Afterlight.shape(c, TRACK, 4); clipToOutline = true }
         bar.addView(View(c).apply { setBackgroundColor(accent(c)) }, LinearLayout.LayoutParams(0, -1, (ours.toFloat() / total).coerceAtLeast(0.01f)))
@@ -504,7 +513,7 @@ internal object DownloadsLook {
             .forEachIndexed { i, (color, label) ->
                 legend.addView(View(c).apply { background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(color) } },
                     LinearLayout.LayoutParams(dp(c, 8), dp(c, 8)).apply { gravity = Gravity.CENTER_VERTICAL; if (i > 0) marginStart = dp(c, 14) })
-                legend.addView(text(c, label, 11f, MUTED), LinearLayout.LayoutParams(-2, -2).apply { marginStart = dp(c, 5) })
+                legend.addView(text(c, label, 12f, MUTED), LinearLayout.LayoutParams(-2, -2).apply { marginStart = dp(c, 5) })
             }
         card.addView(legend, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(c, 8) })
         col.addView(card, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(c, 12); bottomMargin = dp(c, 16) })

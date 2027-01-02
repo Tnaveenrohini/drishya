@@ -48,7 +48,7 @@ object VideoSheet {
         pic.addView(img, FrameLayout.LayoutParams(-1, -1))
         runCatching { Glide.with(img).load(v.uri).centerCrop().into(img) }
         if (v.durationMs > 0) pic.addView(TextView(a).apply {
-            text = formatTime(v.durationMs); textSize = 10f; typeface = Fonts.body(a, 600); setTextColor(0xFFF6F1E7.toInt())
+            text = formatTime(v.durationMs); textSize = 11f; typeface = Fonts.body(a, 600); setTextColor(0xFFF6F1E7.toInt())
             setPadding(dp(4), dp(1), dp(4), dp(1)); background = Afterlight.shape(a, 0xC70E0D12.toInt(), 5)
         }, FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM or Gravity.END).apply { setMargins(0, 0, dp(4), dp(4)) })
         head.addView(pic, LinearLayout.LayoutParams(dp(96), dp(54)))
@@ -57,7 +57,7 @@ object VideoSheet {
             text = v.title; textSize = 17f; typeface = Fonts.heading(a); setTextColor(ink)
             maxLines = 2; ellipsize = android.text.TextUtils.TruncateAt.END
         })
-        if (meta.isNotBlank()) words.addView(TextView(a).apply { text = meta; textSize = 12f; typeface = Fonts.body(a); setTextColor(muted) },
+        if (meta.isNotBlank()) words.addView(TextView(a).apply { text = meta; textSize = 13f; typeface = Fonts.body(a); setTextColor(muted) },
             LinearLayout.LayoutParams(-2, -2).apply { topMargin = dp(3) })
         head.addView(words, LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = dp(12) })
         col.addView(head)
@@ -102,8 +102,8 @@ object VideoSheet {
             }, LinearLayout.LayoutParams(dp(40), dp(40)))
             val w = LinearLayout(a).apply { orientation = LinearLayout.VERTICAL }
             w.addView(TextView(a).apply { text = r.label; textSize = 15f; typeface = Fonts.body(a, 600); setTextColor(ink2) })
-            if (r.detail.isNotBlank()) w.addView(TextView(a).apply { text = r.detail; textSize = 12f; typeface = Fonts.body(a); setTextColor(muted) },
-                LinearLayout.LayoutParams(-2, -2).apply { topMargin = dp(2) })
+            if (r.detail.isNotBlank()) w.addView(TextView(a).apply { text = r.detail; textSize = 13f; typeface = Fonts.body(a); setTextColor(muted) },
+                LinearLayout.LayoutParams(-2, -2).apply { topMargin = dp(3) })
             row.addView(w, LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = dp(14) })
             row.addView(ImageView(a).apply { setImageResource(R.drawable.ic_chev_right); imageTintList = ColorStateList.valueOf(0xFF6E6879.toInt()) },
                 LinearLayout.LayoutParams(dp(18), dp(18)))

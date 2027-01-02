@@ -5,7 +5,7 @@
 <TextView android:id="@+id/wr_device" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:layout_marginStart="6dp" android:textColor="#F6F1E7" android:textSize="11sp" android:textStyle="bold" android:maxLines="1" android:ellipsize="end"/>
 <ImageView android:id="@+id/wr_dot" android:layout_width="8dp" android:layout_height="8dp" android:src="@drawable/bg_wg_dot" android:contentDescription="@null"/>
 </LinearLayout>
-<TextView android:id="@+id/wr_title" android:layout_width="match_parent" android:layout_height="wrap_content" android:textSize="10sp" android:textColor="#ABA5B5" android:maxLines="2" android:ellipsize="end"  android:layout_marginTop="4dp"/>
+<TextView android:id="@+id/wr_title" android:layout_width="match_parent" android:layout_height="wrap_content" android:textSize="11sp" android:textColor="#ABA5B5" android:maxLines="2" android:ellipsize="end"  android:layout_marginTop="3dp"/>
 <FrameLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1"/>
 <LinearLayout android:id="@+id/wr_controls" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical">
 <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center" android:orientation="horizontal">

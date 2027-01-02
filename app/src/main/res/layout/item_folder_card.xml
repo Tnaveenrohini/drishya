@@ -31,7 +31,7 @@
             android:paddingHorizontal="7dp"
             android:paddingVertical="2dp"
             android:textColor="?attr/flikkOnAccent"
-            android:textSize="10sp"
+            android:textSize="11sp"
             android:textStyle="bold"
             android:visibility="gone" />
     </FrameLayout>
@@ -50,7 +50,7 @@
         android:id="@+id/fc_sub"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="2dp"
+        android:layout_marginTop="3dp"
         android:maxLines="1"
         android:textColor="?attr/flikkMuted"
         android:textSize="12sp" />

@@ -90,7 +90,7 @@ internal object Afterlight {
             marginEnd = if (side) dp(c, 12) else 0
             topMargin = dp(c, verticalPadding); bottomMargin = dp(c, verticalPadding)
         })
-        pane.addView(text(c, title, 22f, warm, true))
+        pane.addView(text(c, title, 20f, warm, true))
         val sub = subtitle ?: if (menu) null else c.getString(if (multi != null) R.string.afterlight_choose_any else R.string.afterlight_choose_one)
         if (sub != null) pane.addView(text(c, sub, 13f, muted).apply { setPadding(0, dp(c, 3), 0, dp(c, 16)) })
         else pane.addView(View(c), LinearLayout.LayoutParams(1, dp(c, 14)))
@@ -143,12 +143,11 @@ internal object Afterlight {
                 orientation = LinearLayout.VERTICAL
                 importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
                 addView(text(c, option.title, 15f, if (option.danger) 0xFFFF8A80.toInt() else warm, true))
-                if (option.detail.isNotBlank()) addView(text(c, option.detail, 12f, muted).apply { setPadding(0, dp(c, 2), 0, 0) })
+                if (option.detail.isNotBlank()) addView(text(c, option.detail, 13f, muted).apply { setPadding(0, dp(c, 3), 0, 0) })
             }
             row.addView(words, LinearLayout.LayoutParams(0, -2, 1f))
             if ((!menu && multi == null && i == selected && choices.size > 2) || (menu && option.current)) {
-                row.addView(text(c, c.getString(R.string.afterlight_current), 10f, iris, true).apply {
-                    letterSpacing = 0.06f
+                row.addView(text(c, c.getString(R.string.afterlight_current), 11f, iris, true).apply {
                     setPadding(dp(c, 8), dp(c, 3), dp(c, 8), dp(c, 3))
                     background = shape(c, 0xFF26232E.toInt(), 8)
                 })
@@ -170,7 +169,7 @@ internal object Afterlight {
         }
         if (delay != null) {
             val row = LinearLayout(c).apply { gravity = Gravity.CENTER_VERTICAL }
-            row.addView(text(c, c.getString(R.string.audio_delay), 13f, warm, true), LinearLayout.LayoutParams(0, -2, 1f))
+            row.addView(text(c, c.getString(R.string.audio_delay), 15f, warm, true), LinearLayout.LayoutParams(0, -2, 1f))
             val value = text(c, c.getString(R.string.afterlight_ms, delay.current()), 13f, warm, true).apply {
                 gravity = Gravity.CENTER; minWidth = dp(c, 56)
             }

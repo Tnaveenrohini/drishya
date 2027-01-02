@@ -1,42 +1,42 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Home tools, Music turntable, Settings, Folders -->
 <resources>
-    <string name="st_look">Look of the app</string>
+    <string name="st_look">Look Of The App</string>
     <string name="st_about">About</string>
-    <string name="ht_title">How much time do you have?</string>
+    <string name="ht_title">How Much Time Do You Have?</string>
     <string name="ht_min">%1$d min</string>
-    <string name="ht_full">Full film</string>
-    <string name="ht_best">Best fit</string>
-    <string name="ht_too">These fit too</string>
+    <string name="ht_full">Full Film</string>
+    <string name="ht_best">Best Fit</string>
+    <string name="ht_too">These Fit Too</string>
     <string name="ht_fill">Fill %1$d min</string>
-    <string name="ht_none">No videos of this length yet</string>
-    <string name="hq_surprise">Surprise me</string>
-    <string name="hq_status">Status clip</string>
+    <string name="ht_none">No Videos Of This Length Yet</string>
+    <string name="hq_surprise">Surprise Me</string>
+    <string name="hq_status">Status Clip</string>
     <string name="hq_private">Private</string>
-    <string name="hq_pc">PC videos</string>
-    <string name="hq_pick">Pick a video to cut</string>
+    <string name="hq_pc">PC Videos</string>
+    <string name="hq_pick">Pick A Video To Cut</string>
     <string name="hd_downloading">Downloading</string>
-    <string name="wk_title">Your week</string>
-    <string name="wk_most">Most on %1$s</string>
+    <string name="wk_title">Your Week</string>
+    <string name="wk_most">Most On %1$s</string>
     <string name="cl_free">Free %1$s</string>
     <string name="cl_clean">Clean</string>
-    <string name="all_songs">All songs</string>
-    <string name="sg_play_next">Play next</string>
-    <string name="sg_added">It plays next</string>
-    <string name="sg_love">Add to favourites</string>
-    <string name="sg_unlove">Remove from favourites</string>
-    <string name="time_of">%1$s of %2$s</string>
-    <string name="song_position">Song position</string>
+    <string name="all_songs">All Songs</string>
+    <string name="sg_play_next">Play Next</string>
+    <string name="sg_added">It Plays Next</string>
+    <string name="sg_love">Add To Favourites</string>
+    <string name="sg_unlove">Remove From Favourites</string>
+    <string name="time_of">%1$s Of %2$s</string>
+    <string name="song_position">Song Position</string>
     <string name="vs_new">New</string>
     <string name="vs_earlier">Earlier</string>
-    <string name="fd_biggest">Biggest first</string>
-    <string name="fav_hint">Long-press any video to add it here</string>
+    <string name="fd_biggest">Biggest First</string>
+    <string name="fav_hint">Long-Press Any Video To Add It Here</string>
     <plurals name="ht_fit">
-        <item quantity="one">One video fits your time</item>
-        <item quantity="other">%1$d videos that fit your time</item>
+        <item quantity="one">One Video Fits Your Time</item>
+        <item quantity="other">%1$d Videos That Fit Your Time</item>
     </plurals>
     <plurals name="cl_old">
-        <item quantity="one">One old WhatsApp video</item>
-        <item quantity="other">%1$d old WhatsApp videos</item>
+        <item quantity="one">One Old WhatsApp Video</item>
+        <item quantity="other">%1$d Old WhatsApp Videos</item>
     </plurals>
 </resources>

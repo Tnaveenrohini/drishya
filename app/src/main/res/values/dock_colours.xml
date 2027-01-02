@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="dock_colour_title">Navigation button colour</string>
-    <string name="dock_colour_theme">Neon (each tab its own)</string>
+    <string name="dock_colour_title">Navigation Button Colour</string>
+    <string name="dock_colour_theme">Neon (Each Tab Its Own)</string>
     <string name="dock_colour_violet">Royal Violet</string>
     <string name="dock_colour_ocean">Ocean Blue</string>
     <string name="dock_colour_mint">Mint Green</string>

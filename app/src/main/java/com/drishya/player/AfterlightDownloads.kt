@@ -39,9 +39,9 @@ internal class AfterlightDownloads(
     }
 
     private fun heading(c: Context, col: LinearLayout) {
-        col.addView(Afterlight.text(c, c.getString(R.string.chip_downloads), 26f, UiColors.text(c), true).apply { setPadding(0, Afterlight.dp(c, 6), 0, 0) })
+        col.addView(Afterlight.text(c, c.getString(R.string.chip_downloads), 24f, UiColors.text(c), true).apply { letterSpacing = -.02f; setPadding(0, Afterlight.dp(c, 10), 0, 0) })
         col.addView(Afterlight.text(c, c.getString(R.string.fp_dl_saved_to), 13f, UiColors.muted(c)).apply {
-            setPadding(0, Afterlight.dp(c, 2), 0, 0)
+            setPadding(0, Afterlight.dp(c, 3), 0, 0)
         })
     }
 

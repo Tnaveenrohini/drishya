@@ -50,7 +50,7 @@
             android:maxLines="1"
             android:text="@string/app_name"
             android:textColor="?attr/flikkText"
-            android:textSize="26sp"
+            android:textSize="24sp"
             android:textStyle="bold" />
 
         <ImageButton
@@ -93,7 +93,7 @@
             android:gravity="center"
             android:text="@string/cancel"
             android:textColor="?attr/flikkText"
-            android:textSize="17sp" />
+            android:textSize="15sp" />
 
         <TextView
             android:id="@+id/sel_count"
@@ -102,7 +102,7 @@
             android:layout_weight="1"
             android:gravity="center"
             android:textColor="?attr/flikkText"
-            android:fontFamily="@font/space_grotesk" android:textSize="20sp"
+            android:fontFamily="@font/space_grotesk" android:textSize="19sp"
             android:textStyle="bold" />
 
         <TextView
@@ -113,7 +113,7 @@
             android:gravity="center"
             android:text="@string/select_all"
             android:textColor="?attr/flikkText"
-            android:textSize="17sp" />
+            android:textSize="15sp" />
     </LinearLayout>
 
     <!-- Search: back arrow and the search field on one row (design). -->
@@ -170,7 +170,7 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginHorizontal="20dp"
-        android:layout_marginTop="6dp"
+        android:layout_marginTop="3dp"
         android:textColor="?attr/flikkMuted"
         android:textSize="13sp" />
 
@@ -270,7 +270,7 @@
                         android:ellipsize="end"
                         android:maxLines="1"
                         android:textColor="?attr/flikkOnAccent"
-                        android:textSize="14sp"
+                        android:textSize="15sp"
                         android:textStyle="bold" />
 
                     <TextView
@@ -339,14 +339,14 @@
                         android:ellipsize="end"
                         android:maxLines="1"
                         android:textColor="?attr/flikkText"
-                        android:textSize="14sp"
+                        android:textSize="15sp"
                         android:textStyle="bold" />
 
                     <TextView
                         android:id="@+id/mv_status"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="2dp"
+                        android:layout_marginTop="1dp"
                         android:maxLines="1"
                         android:text="@string/mini_hint"
                         android:textColor="?attr/flikkMuted"

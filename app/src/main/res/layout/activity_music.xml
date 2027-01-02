@@ -47,10 +47,9 @@
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
                 android:gravity="center"
-                android:letterSpacing="0.15"
                 android:text="@string/now_playing_caps"
                 android:textColor="?attr/flikkAccent"
-                android:textSize="12sp"
+                android:textSize="13sp"
                 android:textStyle="bold" />
 
             <ImageView
@@ -74,19 +73,19 @@
                     android:marqueeRepeatLimit="marquee_forever"
                     android:singleLine="true"
                     android:textColor="?attr/flikkText"
-                    android:textSize="18sp"
+                    android:textSize="17sp"
                     android:textStyle="bold" />
 
                 <TextView
                     android:id="@+id/m_artist"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="2dp"
+                    android:layout_marginTop="3dp"
                     android:ellipsize="marquee"
                     android:marqueeRepeatLimit="marquee_forever"
                     android:singleLine="true"
                     android:textColor="?attr/flikkMuted"
-                    android:textSize="15sp" />
+                    android:textSize="13sp" />
             </LinearLayout>
 
             <ImageButton
@@ -242,7 +241,7 @@
                                 android:id="@+id/big_artist"
                                 android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
-                                android:layout_marginTop="2dp"
+                                android:layout_marginTop="3dp"
                                 android:ellipsize="end"
                                 android:maxLines="1"
                                 android:textColor="?attr/flikkMuted"
@@ -438,10 +437,9 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:letterSpacing="0.1"
                     android:text="@string/up_next_caps"
                     android:textColor="?attr/flikkMuted"
-                    android:textSize="11sp"
+                    android:textSize="12sp"
                     android:textStyle="bold" />
                 <TextView
                     android:id="@+id/m_upnext_title"
@@ -451,7 +449,7 @@
                     android:ellipsize="end"
                     android:maxLines="1"
                     android:textColor="?attr/flikkText"
-                    android:textSize="14sp"
+                    android:textSize="15sp"
                     android:textStyle="bold" />
             </LinearLayout>
             <ImageView

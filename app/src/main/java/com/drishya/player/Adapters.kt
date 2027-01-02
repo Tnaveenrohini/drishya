@@ -348,7 +348,7 @@ class FolderGridAdapter(private val tiles: List<FolderTile>) : RecyclerView.Adap
                 val badge = card.findViewById<TextView>(R.id.fc_new)
                 if (t.newCount > 0) {
                     badge.visibility = View.VISIBLE
-                    badge.text = c.getString(R.string.new_count, t.newCount)
+                    badge.text = c.getString(R.string.folder_new, t.newCount)
                 } else badge.visibility = View.GONE
                 card.setOnClickListener { t.onClick() }
                 val lp = android.widget.LinearLayout.LayoutParams(0, (96 * d).toInt(), 1f)
@@ -506,9 +506,8 @@ class SectionTitleAdapter(private val title: String, private val small: Boolean 
     override fun onBindViewHolder(h: RecyclerView.ViewHolder, position: Int) {
         (h.itemView as TextView).apply {
             text = title
-            if (small) {  // design: "VIDEOS · 3" in small spaced capitals
-                textSize = 12f
-                letterSpacing = 0.1f
+            if (small) {  // search results: a smaller, quiet heading
+                textSize = 15f
                 setTextColor(UiColors.muted(context))
             }
         }
@@ -700,8 +699,8 @@ class MeAdapter(
         fun dp(v: Int) = Afterlight.dp(c, v)
         col.removeAllViews()
         col.setPadding(dp(16), dp(10), dp(16), dp(12))
-        col.addView(Neo.text(c, name, 26f, UiColors.text(c), 800).apply { letterSpacing = -.02f; setPadding(dp(4), 0, dp(4), 0) })
-        col.addView(Neo.text(c, sub, 13f, UiColors.muted(c), 400, 3).apply { setPadding(dp(4), dp(2), dp(4), 0) })
+        col.addView(Neo.text(c, name, 24f, UiColors.text(c), 800).apply { letterSpacing = -.02f; setPadding(dp(4), 0, dp(4), 0) })
+        col.addView(Neo.text(c, sub, 13f, UiColors.muted(c), 400, 3).apply { setPadding(dp(4), dp(3), dp(4), 0) })
         col.addView(lookCard(c), android.widget.LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(14) })
         groups.forEach { g ->
             if (g.title.isNotEmpty()) col.addView(Neo.text(c, g.title, 19f, UiColors.text(c), 800, 2).apply { setPadding(dp(4), dp(24), dp(4), dp(10)) })
@@ -726,8 +725,8 @@ class MeAdapter(
         val seg = android.widget.LinearLayout(c).apply { setPadding(dp(4), dp(4), dp(4), dp(4)); background = Afterlight.shape(c, UiColors.background(c), 16) }
         look.names.forEachIndexed { k, n ->
             val on = k == look.selected
-            seg.addView(Neo.text(c, n, 14f, if (on) Neo.onAccent(c) else UiColors.text(c), 600).apply {
-                gravity = android.view.Gravity.CENTER
+            seg.addView(Neo.text(c, n, 13f, if (on) Neo.onAccent(c) else UiColors.text(c), 600).apply {
+                gravity = android.view.Gravity.CENTER; Neo.fit(this, 13f)
                 background = if (on) Afterlight.shape(c, UiColors.accent(c), 12) else null
                 isFocusable = true; isSelected = on
                 setOnClickListener { if (!on) look.onTheme(k) }
@@ -738,7 +737,7 @@ class MeAdapter(
             gravity = android.view.Gravity.CENTER_VERTICAL; minimumHeight = dp(44); isFocusable = true
             setOnClickListener { look.onMoreColours() }
         }
-        head.addView(Neo.text(c, c.getString(R.string.app_colour), 14f, UiColors.text(c), 600), android.widget.LinearLayout.LayoutParams(0, -2, 1f))
+        head.addView(Neo.text(c, c.getString(R.string.app_colour), 15f, UiColors.text(c), 600), android.widget.LinearLayout.LayoutParams(0, -2, 1f))
         head.addView(Neo.text(c, look.colourName, 13f, UiColors.muted(c)))
         head.addView(ImageView(c).apply { setImageResource(R.drawable.ic_chev_right); imageTintList = android.content.res.ColorStateList.valueOf(UiColors.muted(c)) },
             android.widget.LinearLayout.LayoutParams(dp(16), dp(16)).apply { marginStart = dp(4) })
@@ -773,7 +772,7 @@ class MeAdapter(
         row.addView(Neo.tile(c, r.icon, Neo.colour(c, r.tint), 9, 12), android.widget.LinearLayout.LayoutParams(dp(40), dp(40)))
         val words = android.widget.LinearLayout(c).apply { orientation = android.widget.LinearLayout.VERTICAL }
         words.addView(Neo.text(c, r.label, 15f, UiColors.text(c), 600, 2))
-        if (r.value.isNotEmpty()) words.addView(Neo.text(c, r.value, 12.5f, UiColors.muted(c), 400, 2).apply { setPadding(0, dp(2), 0, 0) })
+        if (r.value.isNotEmpty()) words.addView(Neo.text(c, r.value, 13f, UiColors.muted(c), 400, 2).apply { setPadding(0, dp(3), 0, 0) })
         row.addView(words, android.widget.LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = dp(14) })
         if (r.toggle != null) {
             val on = r.toggle
@@ -849,7 +848,7 @@ class SectionAdapter(
         val row = android.widget.LinearLayout(c)
         row.orientation = android.widget.LinearLayout.HORIZONTAL
         row.gravity = android.view.Gravity.CENTER_VERTICAL
-        row.setPadding((20 * d).toInt(), (22 * d).toInt(), (12 * d).toInt(), (4 * d).toInt())
+        row.setPadding((20 * d).toInt(), (22 * d).toInt(), (12 * d).toInt(), (6 * d).toInt())
         row.layoutParams = RecyclerView.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
         row.addView(TextView(c).apply {
             textSize = 19f
@@ -1187,7 +1186,7 @@ class PlaylistsPageAdapter(
                 addView(android.widget.LinearLayout(c).apply {
                     orientation = android.widget.LinearLayout.VERTICAL
                     addView(TextView(c).apply { textSize = 17f; typeface = Fonts.heading(c); setTextColor(UiColors.text(c)) })
-                    addView(TextView(c).apply { textSize = 13f; setTextColor(UiColors.muted(c)); setPadding(0, dp(c, 2), 0, 0) })
+                    addView(TextView(c).apply { textSize = 13f; setTextColor(UiColors.muted(c)); setPadding(0, dp(c, 3), 0, 0) })
                 }, android.widget.LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = dp(c, 14) })
                 addView(ImageView(c).apply {
                     setImageResource(R.drawable.ic_chevron_down); rotation = -90f
@@ -1254,10 +1253,10 @@ class PlaylistsPageAdapter(
             }
         }
         box.addView(TextView(c).apply {
-            text = p.name; textSize = 14f; setTypeface(null, Typeface.BOLD); setTextColor(UiColors.text(c)); maxLines = 1
+            text = p.name; textSize = 15f; setTypeface(null, Typeface.BOLD); setTextColor(UiColors.text(c)); maxLines = 1
             ellipsize = android.text.TextUtils.TruncateAt.END; setPadding(0, dp(c, 8), 0, 0)
         })
-        box.addView(TextView(c).apply { text = p.sub; textSize = 12f; setTextColor(UiColors.muted(c)); setPadding(0, dp(c, 2), 0, 0) })
+        box.addView(TextView(c).apply { text = p.sub; textSize = 13f; setTextColor(UiColors.muted(c)); setPadding(0, dp(c, 3), 0, 0) })
         return box
     }
 
