@@ -1,0 +1,316 @@
+"""CI only: drives the real app on an emulator and prints what it does. Changes nothing in the app."""
+import re, subprocess, sys, time, os, base64, glob, threading, http.server
+PKG, A = "com.nexwavestudio.nexplay", "com.drishya.player"
+D = f"/data/data/{PKG}"
+os.makedirs("pop", exist_ok=True)
+
+def adb(*a, t=60, raw=False):
+    try:
+        r = subprocess.run(["adb", *a], capture_output=True, timeout=t)
+        return r.stdout if raw else (r.stdout + r.stderr).decode("utf8", "ignore")
+    except subprocess.TimeoutExpired:
+        return b"" if raw else "TIMEOUT"
+def sh(c, t=60): return adb("shell", c, t=t)
+def say(*a): print(time.strftime("%M:%S"), *a, flush=True)
+def zz(s): time.sleep(s)
+
+class N(dict):
+    @property
+    def xy(s): a = s["b"]; return (a[0]+a[2])//2, (a[1]+a[3])//2
+def ui(tries=4):
+    for _ in range(tries):
+        sh("rm -f /sdcard/u.xml"); sh("uiautomator dump /sdcard/u.xml", 30); x = sh("cat /sdcard/u.xml")
+        if "Application Not Responding" in x or "isn&apos;t responding" in x or "isn't responding" in x:
+            say("ANR-BOX", re.findall(r'text="([^"]*respond[^"]*)"', x)); sh("input keyevent ENTER"); zz(2); continue
+        out = []
+        for n in re.findall(r"<node[^>]*>", x):
+            g = lambda k: (re.search(k + r'="([^"]*)"', n) or [0, ""])[1].replace("&amp;", "&").replace("&#10;", " ")
+            b = list(map(int, re.findall(r"\d+", g("bounds"))))
+            if len(b) == 4: out.append(N(t=g(" text"), d=g("content-desc"), id=g("resource-id").split("/")[-1], b=b, sel=g("selected"), pkg=g("package"), cls=g("class")))
+        if out: return out
+        zz(1)
+    return []
+def texts(u=None, n=40):
+    u = ui() if u is None else u
+    return " | ".join([x["t"] or x["d"] for x in u if (x["t"] or x["d"])][:n])[:900]
+def find(w, u=None, id=None):
+    u = ui() if u is None else u
+    if id: return [x for x in u if x["id"] == id and (not w or w in x["t"] or w in x["d"])]
+    return [x for x in u if w in (x["t"], x["d"])] or [x for x in u if w.lower() in (x["t"] + "|" + x["d"]).lower()]
+def tapxy(x, y, w=1.5): sh(f"input tap {x} {y}"); zz(w)
+def tap(w=None, w8=2, id=None, last=False, quiet=False):
+    for _ in range(3):
+        u = ui(); f = find(w, u, id)
+        if f:
+            n = f[-1 if last else 0]; tapxy(*n.xy, w8); return True
+        zz(1)
+    if not quiet: say("MISS", w, id, "::", texts(u))
+    return False
+def hold(x, y, ms=900): sh(f"input swipe {x} {y} {x} {y} {ms}"); zz(1.5)
+def back(w=1.5): sh("input keyevent BACK"); zz(w)
+def home(w=1.5): sh("input keyevent HOME"); zz(w)
+def shot(n):
+    open(f"pop/{n}.png", "wb").write(adb("exec-out", "screencap", "-p", raw=True)); say("SHOT", n)
+def stop(): sh(f"am force-stop {PKG}"); zz(1)
+def launch(w=6): sh(f"am start -n {PKG}/{A}.MainActivity"); zz(w)
+def dbg(s, w=6): stop(); sh(f"am start -n {PKG}/{A}.MainActivity --es debug_screen '{s}'"); zz(w)
+def top(): return (re.findall(r"topResumedActivity=.*?/([\w.]+)", sh("dumpsys activity activities")) or ["?"])[0].split(".")[-1]
+def pid(): return sh(f"pidof {PKG}").strip()
+def media():
+    s = sh("dumpsys media_session"); i = s.find(f"package={PKG}")
+    if i < 0: return "no-session"
+    p = s[i:i+2500]
+    st = re.search(r"state=PlaybackState \{state=(\w+)(?:\(\d+\))?, position=(-?\d+).*?speed=([\d.]+)", p)
+    d = re.search(r"description=([^\n]*)", p)
+    return f"{st[1]} pos={int(st[2])/1000:.1f}s x{st[3]} [{d[1][:60] if d else ''}]" if st else "no-state"
+def crash(tag=""):
+    c = sh("logcat -d -b crash")
+    f = [l for l in c.splitlines() if "AndroidRuntime" in l or "libc" in l]
+    if f: say("CRASH", tag); print("\n".join(f[:28]), flush=True); adb("logcat", "-b", "crash", "-c")
+    return bool(f)
+def log(pat, n=12):
+    return [l[:230] for l in adb("logcat", "-d", "-v", "time", t=90).splitlines() if re.search(pat, l)][-n:]
+def clearlog(): adb("logcat", "-c")
+def vid(name, kind="video"):
+    s = sh(f"content query --uri content://media/external/{kind}/media --projection _id:_display_name")
+    m = [re.search(r"_id=(\d+)", l)[1] for l in s.splitlines() if name in l]
+    return f"content://media/external/{kind}/media/{m[0]}" if m else None
+def play(*names, w=6, kind="video", act="PlayerActivity", index=0, extra=""):
+    us = [vid(n, kind) or "missing" for n in names]
+    sh(f"am start -n {PKG}/{A}.{act} --esal uris '{','.join(us)}' --esal titles '{','.join(names)}' --ei index {index} {extra}"); zz(w)
+def pref(file, **kv):
+    """Write settings the way the app stores them; the app must be stopped."""
+    x = "<?xml version='1.0' encoding='utf-8' standalone='yes' ?><map>"
+    for k, v in kv.items():
+        if isinstance(v, bool): x += f'<boolean name="{k}" value="{str(v).lower()}" />'
+        elif isinstance(v, int): x += f'<int name="{k}" value="{v}" />'
+        elif isinstance(v, (list, set)): x += f'<set name="{k}">' + "".join(f"<string>{i}</string>" for i in v) + "</set>"
+        else: x += f'<string name="{k}">{v}</string>'
+    open("s.xml", "w").write(x + "</map>"); adb("push", "-q", "s.xml", f"{D}/shared_prefs/{file}.xml")
+    sh(f"chown {UID}:{UID} {D}/shared_prefs/{file}.xml; restorecon -R {D}/shared_prefs")
+def getpref(file): return sh(f"cat {D}/shared_prefs/{file}.xml")
+def rot(r, w=4): sh("settings put system accelerometer_rotation 0"); sh(f"settings put system user_rotation {r}"); zz(w)
+def rows(u=None): return [x["t"] for x in (u or ui()) if x["id"] == "video_name"]
+
+def setup():
+    adb("root"); zz(3); adb("wait-for-device")
+    for k in ("animator_duration_scale", "transition_animation_scale", "window_animation_scale"): sh(f"settings put global {k} 0")
+    sh("settings put secure immersive_mode_confirmations confirmed"); sh("settings put global hide_error_dialogs 1")
+    sdk = int(sh("getprop ro.build.version.sdk").strip() or 0); say("SDK", sdk)
+    for p in ("READ_MEDIA_VIDEO", "READ_MEDIA_AUDIO", "POST_NOTIFICATIONS") if sdk >= 33 else ("READ_EXTERNAL_STORAGE",): sh(f"pm grant {PKG} android.permission.{p}")
+    for s, d in (("bulk", "Movies/Bulk"), ("show", "Movies/Show"), ("films", "Movies"), ("bad", "Movies/Bad"), ("one", "Movies/Lonely"), ("songs", "Music")):
+        sh(f"mkdir -p /sdcard/{d}")
+        for f in sorted(glob.glob(f"media/{s}/*")): adb("push", "-q", f, f"/sdcard/{d}/")
+    if sdk >= 30: sh("content call --method scan_volume --uri content://media --arg external_primary", 90)
+    else:
+        for f in sh("find /sdcard/Movies /sdcard/Music -type f").splitlines(): sh(f"am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d 'file://{f.strip()}'")
+    zz(3); launch(9); say("FIRST", top(), texts()); stop()
+    global UID; UID = sh(f"stat -c %u {D}").strip()
+    say("VIDEOS", sh("content query --uri content://media/external/video/media --projection _display_name:duration").count("Row"))
+    say("BAD", [l for l in sh("content query --uri content://media/external/video/media --projection _display_name:duration").splitlines() if "broken" in l])
+    say("AUDIO", sh("content query --uri content://media/external/audio/media --projection _display_name:duration:title:album"))
+    return sdk
+
+# ------------------------------------------------------------------ parts
+def nav():
+    say("== N1 list place after a video")
+    dbg("allvideos", 7)
+    for _ in range(4): sh("input swipe 540 1800 540 700 300"); zz(.8)
+    zz(1); a = rows(); say("before", a); shot("n1_before")
+    n = find("", None, "video_name"); n = n[len(n)//2]; tapxy(*n.xy, 6); say("open", top(), media()); back(3); b = rows(); say("after back", b, "SAME" if a == b else "MOVED"); shot("n1_after")
+    for _ in range(4): sh("input swipe 540 1800 540 700 300"); zz(.8)
+    zz(1); a = rows(); home(3); launch(4); b = rows(); say("home+return", a, b, "SAME" if a == b else "MOVED")
+    say("== N2 long press in the middle of the list")
+    for _ in range(4): sh("input swipe 540 1800 540 700 300"); zz(.8)
+    zz(1); a = rows(); n = find("", None, "video_name"); n = n[len(n)//2]; say("hold", n["t"]); hold(*n.xy); b = rows(); say("after hold", a, b, "SAME" if a == b else "MOVED"); shot("n2"); say(texts()); back()
+    say("== N3 turn the phone on Music")
+    stop(); launch(7); say("home", texts()); tap("Music", 3); m0 = texts(); say("music", m0); shot("n3_music")
+    rot(1); say("landscape", texts()); shot("n3_land"); rot(0); say("portrait again", texts()); shot("n3_back"); tap("Music", 3); say("after tapping Music", texts()); shot("n3_tapmusic")
+    tap("Videos", 2); tap("Music", 3); say("Videos then Music", texts(n=14))
+    say("== N5 app closed by Android in the background")
+    stop(); launch(7); tap("Music", 3); home(2); sh(f"am kill {PKG}"); zz(2); say("pid after kill", pid()); sh(f"monkey -p {PKG} -c android.intent.category.LAUNCHER 1"); zz(7); say("returned", texts(n=14)); tap("Music", 3); say("tap Music", texts(n=14)); shot("n5")
+    say("== N4 turn the phone inside a folder")
+    stop(); launch(7); tap("Folders", 3); say(texts()); tap("Show", 3); say("folder", rows(), texts(n=12)); rot(1); rot(0); say("after turning", rows()[:3], texts(n=14)); shot("n4")
+    say("== N6 delete the only video of a folder")
+    dbg("folder:Lonely", 7); say(rows(), texts(n=10)); tap(None, 2, id="item_more"); say("menu", texts()); tap("Delete", 3); say("dialog", texts()); tap("Allow", 4, quiet=True) or tap("Delete", 4, last=True); say("after delete", texts()); shot("n6")
+    crash("nav")
+
+def video():
+    say("== V1 broken video on its own")
+    clearlog(); play("broken film", w=12); say(top(), media()); a = len(log("Playback error", 9999)); zz(12); b = len(log("Playback error", 9999)); say("errors after 12s / 24s", a, b); shot("v1"); print("\n".join(log("Playback error|ExoPlaybackException|Caused by", 8))); stop()
+    say("== V1b broken video between good ones")
+    clearlog(); play("Show S01E01", "broken film", "Show S01E02", w=5, index=1); zz(8); say(top(), media(), len(log("Playback error", 9999))); stop()
+    say("== V2 one video reaches its end")
+    play("bulk 01", w=4)
+    for _ in range(8): say(media()); zz(2)
+    shot("v2"); stop()
+    say("== V3 next episode card")
+    play("Show S01E01", "Show S01E02", w=3)
+    for _ in range(14): u = ui(1); say(media(), [x["t"] for x in u if x["id"].startswith("up_next") and x["t"]]); zz(1)
+    shot("v3"); stop()
+    say("== V4 play once")
+    pref("settings", play_mode=2); play("bulk 01", "bulk 02", "bulk 03", w=3)
+    for _ in range(9): say(media()); zz(2)
+    say("pref", re.findall(r'play_mode" value="\d"', getpref("settings"))); stop()
+    say("== V4b play the next video = off")
+    pref("settings", pb_auto_next=False); play("bulk 01", "bulk 02", w=3)
+    for _ in range(7): say(media()); zz(2)
+    stop(); pref("settings", pb_auto_next=True)
+    say("== V5 next video quickly after Back")
+    for d in (.1, .3, .5, .8, 1.2, .2, .4, .6):
+        dbg("allvideos", 6); u = [x for x in ui() if x["id"] == "video_name"]
+        if len(u) < 4: say("rows?", texts()); continue
+        x1, x2 = u[1], u[3]
+        sh(f"input tap {x1.xy[0]} {x1.xy[1]}"); zz(5); m1 = media()
+        sh(f"input keyevent BACK; sleep {d}; input tap {x2.xy[0]} {x2.xy[1]}"); zz(3); m2 = media(); zz(3); say("gap", d, "| first", m1, "| then", m2, "|", media(), top())
+    say("== V6 song quickly after a video")
+    for d in (.2, .6, 1.0):
+        stop(); play("Show S01E01", w=5); sh(f"input keyevent BACK; sleep {d}"); play("Godari gattu", kind="audio", act="MusicActivity", w=5); say("gap", d, media(), top())
+    stop()
+    say("== V7 Home makes a small window")
+    play("Show S01E01", w=5); home(4); say(top(), "pinned" if "mWindowingMode=pinned" in sh("dumpsys activity activities") or "windowingMode=pinned" in sh("dumpsys activity activities") else "no small window", media()); shot("v7"); stop()
+    say("== V8 http video address")
+    clearlog(); sh(f"am start -n {PKG}/{A}.PlayerActivity -a android.intent.action.VIEW -d 'http://10.0.2.2:8088/films/Goa%20trip.mp4' -t video/mp4"); zz(10); say(top(), media()); shot("v8"); print("\n".join(log("leartext|Playback error|Caused by", 6))); stop()
+    crash("video")
+
+def music():
+    say("== M1 a song that cannot be read in the queue")
+    clearlog(); S = ["Vennela paata", "broken song", "Godari gattu", "Rain on the roof"]
+    play(*S, kind="audio", act="MusicActivity", w=6); say(top(), media()); shot("m1_ok")
+    sh("input keyevent MEDIA_NEXT"); zz(6); say("after next", media()); zz(5); say(media()); shot("m1_bad"); say(texts()); print("\n".join(log("Playback error|Caused by", 5)))
+    sh("input keyevent MEDIA_PLAY"); zz(4); say("after headset play", media())
+    tap("Play", 4, quiet=True); say("after Play on the page", media()); tap("Queue", 3, quiet=True); say(texts()); tap("Godari gattu", 4, last=True); say("after picking a song", media()); stop()
+    say("== M1b the broken song first, then the mini bar")
+    play("broken song", "Godari gattu", kind="audio", act="MusicActivity", w=6); say(media()); back(3); say(top(), texts()); shot("m1b")
+    stop()
+    say("== M2 speed from a video to a song")
+    play("Goa trip", w=5); sh("input keyevent MEDIA_PAUSE"); zz(1); tapxy(1200, 300, 1); say(texts()); tap("Speed", 2, quiet=True) or tap(None, 2, id="chip_speed"); say("speed panel", texts()); tap("2×", 2, quiet=True) or tap("2x", 2, quiet=True) or tap("2.0", 2, quiet=True); sh("input keyevent MEDIA_PLAY"); zz(2); say(media()); shot("m2_speed")
+    tapxy(1200, 300, 1); tap(None, 3, id="btn_minimize"); say("small player", top(), media()); shot("m2_mini"); play("Godari gattu", kind="audio", act="MusicActivity", w=5); say("song", media()); shot("m2_song"); stop()
+    say("== M3 Stop on the notification, then Play")
+    play("Godari gattu", "Rain on the roof", kind="audio", act="MusicActivity", w=6); say(media()); sh("cmd statusbar expand-notifications"); zz(3); say(texts()); shot("m3_shade"); tap("Stop", 3, quiet=True) or say("no Stop seen"); sh("cmd statusbar collapse"); zz(2); say("stopped", media(), top()); tap("Play", 4, quiet=True); say("after Play", media(), texts(n=12)); shot("m3_after"); back(3); say("home", top(), texts(n=12)); shot("m3_home")
+    tap(None, 4, id="mini_play", quiet=True); say("mini play", media()); stop()
+    say("== M4 turn the phone on the song page")
+    play("Godari gattu", "Rain on the roof", kind="audio", act="MusicActivity", w=6); rot(1); say(media(), top(), texts()); shot("m4_land"); rot(0); say(media(), texts()); stop()
+    say("== M5 songs hidden by their name")
+    dbg("music", 7); say(texts(n=40)); shot("m5")
+    say("== M6 song with the screen off")
+    play("Godari gattu", "Rain on the roof", kind="audio", act="MusicActivity", w=5); sh("input keyevent POWER"); zz(40); say("40 s later", media()); sh("input keyevent WAKEUP"); sh("wm dismiss-keyguard"); zz(2); say(media(), top()); stop()
+    crash("music")
+
+def export():
+    for s in ("shrink", "audio", "clip"):
+        say("== X turn the phone during", s); clearlog(); dbg(s, 5); say(texts()); shot(f"x_{s}"); rot(1, 3); say("pid", pid(), texts(n=10)); rot(0, 3); zz(15); say("pid", pid(), top()); print("\n".join(log("WindowLeaked|has leaked window|not attached", 4))); crash(s); stop()
+    say("== X saving finishes without turning"); dbg("shrink", 5); zz(40); say(top(), texts(n=12)); shot("x_done"); crash("shrink plain"); stop()
+    say("saved", sh("ls -la '/sdcard/Movies/Filmi Play' '/sdcard/Music/Filmi Play'"))
+    say("== P a private video on the home-screen widget")
+    u = vid("Goa trip"); pref("private", uris=[u]); dbg("allvideos", 6); say("listed?", "Goa trip" in texts(n=80)); stop()
+    play("Goa trip", w=14); back(3); stop(); say("widget remembers", re.findall(r'last_\w+"[^<]*<?', getpref("widgets"))[:4], sh(f"grep -l 'Goa trip' {D}/shared_prefs/*.xml"))
+    dbg("widgets", 6); say(texts()); shot("p_widget"); stop()
+    say("recent + home", ); launch(7); say(texts()); shot("p_home"); stop()
+    say("== PIN wrong tries survive closing the app?"); dbg("pin", 6); say(texts()); shot("pin"); stop()
+    say("== B backup"); clearlog(); dbg("backup", 9); print("\n".join(log("NexBackup", 3))); stop()
+    for s in ("me", "playback", "recap", "compare", "nas", "kids", "kidsoff", "newpl", "vmenu", "hmenu", "theme", "colour", "playlist"):
+        dbg(s, 5); rot(1, 3); rot(0, 3); ok = pid(); say("turned on", s, "pid", ok, top()); crash(s)
+    crash("export")
+
+def web():
+    class H(http.server.SimpleHTTPRequestHandler):
+        def __init__(s, *a, **k): super().__init__(*a, directory="media", **k)
+        def log_message(s, *a): pass
+    threading.Thread(target=http.server.ThreadingHTTPServer(("0.0.0.0", 8088), H).serve_forever, daemon=True).start()
+
+def send(text, w=6): sh(f"am start -n {PKG}/{A}.DownloaderActivity -a android.intent.action.SEND -t text/plain --es android.intent.extra.TEXT '{text}'"); zz(w)
+def dl(sdk=34):
+    say("== D1 download a link")
+    URL = "https://raw.githubusercontent.com/mediaelement/mediaelement-files/master/big_buck_bunny.mp4"
+    send(URL, 9); say(texts()); shot("d1"); tap(None, 1, id="dl_go")
+    for _ in range(8): say(texts(n=30)[-260:]); zz(2)
+    shot("d1_list"); say("files", sh("ls -laR /sdcard/Movies | grep -i -B3 bunny")); crash("link")
+    say("== D1b hold a finished download, 6 tries")
+    u = ui(); n = find("big_buck", u)
+    say([(x["t"], x["id"], x["b"]) for x in n])
+    if n:
+        ok = 0
+        for _ in range(6):
+            hold(*n[-1].xy, 700); t = texts(n=60); opened = "Remove" in t or "Delete" in t or "Cancel" in t; ok += opened
+            say("hold ->", "menu" if opened else "nothing"); 
+            if opened: back(1)
+        say("menus opened", ok, "of 6"); shot("d1_hold")
+    say("== D1c tap plays it"); tapxy(*(n[-1].xy if n else (540, 1200)), 6); say(top(), media()); stop()
+    if sdk < 30: return
+    say("== D2 take away a running stream download")
+    send("https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8", 12); say(texts()); shot("d2"); tap(None, 3, id="dl_go"); zz(3); say(texts()); u = ui(); n = [x for x in u if "%" in x["t"]]; say([(x["t"], x["b"]) for x in n])
+    for _ in range(8):
+        u = ui(); n = [x for x in u if "%" in x["t"]]
+        if not n: break
+        hold(*n[0].xy, 700); t = texts(n=60)
+        if "Remove" in t or "Cancel" in t: break
+    say(texts()); shot("d2_menu"); tap("Remove", 3, quiet=True) or tap("Cancel", 3, quiet=True); say("removed?", texts())
+    for _ in range(6): zz(15); say("still working:", re.findall(r"FetchService", sh(f"dumpsys activity services {PKG}"))[:1], sh("ls -la /sdcard/Movies/LotusPlay 2>/dev/null; du -s " + D + "/cache")[-300:])
+    shot("d2_end"); stop(); crash("hls")
+def torrent():
+    import libtorrent as lt, struct
+    os.makedirs("share/Village Film 2024", exist_ok=True)
+    os.system("cp 'media/films/Goa trip.mp4' 'share/Village Film 2024/Village.Film.2024.1080p.mp4'")
+    open("share/Village Film 2024/Village.Film.2024.1080p.te.srt", "w").write("1\n00:00:01,000 --> 00:00:09,000\nNamaste\n")
+    fs = lt.file_storage(); lt.add_files(fs, os.path.abspath("share/Village Film 2024")); t = lt.create_torrent(fs, 0, lt.create_torrent.v1_only)
+    lt.set_piece_hashes(t, os.path.abspath("share")); t.add_tracker("http://10.0.2.2:6969/announce"); data = lt.bencode(t.generate()); ti = lt.torrent_info(data); h = str(ti.info_hash()); open("demo.torrent", "wb").write(data)
+    class T(http.server.BaseHTTPRequestHandler):
+        def do_GET(s):
+            b = b"d8:intervali20e5:peers6:" + bytes([10, 0, 2, 2]) + struct.pack(">H", 6881) + b"e"
+            s.send_response(200); s.send_header("Content-Length", str(len(b))); s.end_headers(); s.wfile.write(b)
+        def log_message(s, *a): pass
+    threading.Thread(target=http.server.ThreadingHTTPServer(("0.0.0.0", 6969), T).serve_forever, daemon=True).start()
+    ses = lt.session({"listen_interfaces": "0.0.0.0:6881", "enable_dht": False, "enable_lsd": False, "enable_upnp": False, "enable_natpmp": False, "enable_outgoing_utp": False, "enable_incoming_utp": False, "allow_multiple_connections_per_ip": True, "min_reconnect_time": 1, "max_failcount": 1000})
+    H = ses.add_torrent({"ti": ti, "save_path": os.path.abspath("share"), "flags": lt.torrent_flags.seed_mode}); H.set_upload_limit(900_000)
+    say("== T1 download our own two-file torrent", h, [ti.files().file_path(i) for i in range(ti.num_files())])
+    magnet = lt.make_magnet_uri(ti) + "&x.pe=10.0.2.2:6881"
+    send(magnet, 8); say(texts()); shot("t1"); tap("Agree", 3, quiet=True) or tap("Continue", 3, quiet=True) or tap("OK", 3, quiet=True); say(texts())
+    fwd = 0
+    for i in range(40):
+        zz(5); s = H.status(); done = f"/sdcard/Movies/Filmi Play"
+        if i % 3 == 0: say("peers", s.num_peers, "sent", s.total_upload // 1000, "KB |", texts(n=30)[-300:])
+        if i == 4 and s.total_upload == 0:
+            for j, q in enumerate(sorted(set(re.findall(r":(\d+)\s", "\n".join(l for l in sh("ss -ltnp").splitlines() if "nexplay" in l))))): adb("forward", f"tcp:{7100+j}", f"tcp:{q}"); H.connect_peer(("127.0.0.1", 7100 + j)); fwd += 1
+            say("dialling in", fwd)
+        if "Village" in sh(f"ls '{done}' 2>/dev/null"): break
+    shot("t1_done"); say("published", sh("ls -laR '/sdcard/Movies/Filmi Play'")); zz(6)
+    say("left in the app", sh(f"find {D}/files/torrent-payloads {D}/files/torrents -type f"), "srt anywhere:", sh("find /sdcard /data/data/" + PKG + " -name '*.srt' 2>/dev/null"))
+    say("== T2 Watch on the notification"); home(2); sh("cmd statusbar expand-notifications"); zz(3); say(texts()); shot("t2_shade"); clearlog()
+    if not (tap("Watch", 9, quiet=True) or tap("Watch now", 9, quiet=True)):
+        say("no Watch seen, using its address"); sh("cmd statusbar collapse"); sh(f"am start -n {PKG}/{A}.DownloaderActivity --ei tab 2 --es play_hash {h}"); zz(9)
+    say(top(), media(), texts()); shot("t2_after"); print("\n".join(log("Toast|NotificationService.*toast", 4)))
+    say("== T3 tapping the torrent notification while the link page is open"); stop(); sh(f"am start -n {PKG}/{A}.DownloaderActivity --ei tab 0"); zz(5); say([(x["t"], x["sel"]) for x in ui() if x["t"] in ("Link", "Torrent", "Video link", "Torrents")]); sh(f"am start -n {PKG}/{A}.DownloaderActivity --ei tab 2 -f 0x20000000"); zz(3); say(texts(n=12)); shot("t3")
+    crash("torrent")
+
+def monkey():
+    seed = int(os.environ.get("SEED", "1"))
+    for k in range(3):
+        s = seed * 100 + k; stop(); launch(4); say("== monkey", s)
+        o = sh(f"monkey -p {PKG} -s {s} --throttle 120 --pct-syskeys 0 --pct-appswitch 4 --pct-rotation 3 --ignore-security-exceptions -v 3500", 560); print("\n".join(o.splitlines()[-6:]))
+        for l in o.splitlines():
+            if re.search("CRASH|ANR|Exception", l): print(l[:200])
+        crash(f"monkey {s}"); rot(0, 1); home()
+    print("\n".join(log("ANR in|FATAL", 8)))
+
+def old(sdk):
+    say("== pages on this Android")
+    for s in ("", "folders", "allvideos", "playlists", "music", "downloads", "me", "playback", "vmenu", "recap"):
+        dbg(s, 6) if s else (stop(), launch(7)); say(s or "home", top(), texts(n=14)); shot(f"o_{s or 'home'}"); crash(s)
+    for n in ("Goa trip", "Show S01E01"): stop(); play(n, w=7); say(n, top(), media()); shot("o_v_" + n[:3]); crash(n)
+    stop(); play("Godari gattu", "Rain on the roof", kind="audio", act="MusicActivity", w=6); say(media()); shot("o_song"); home(2); say("background", media()); stop(); crash("song")
+    dl(sdk)
+    if sdk < 30:
+        say("== delete a video"); dbg("folder:Lonely", 7); tap(None, 2, id="item_more"); tap("Delete", 3); say(texts(n=14)); tap("Delete", 4, last=True, quiet=True); say("after", texts(n=14), sh("ls /sdcard/Movies/Lonely")); shot("o_delete"); crash("delete")
+        say("== save a small copy"); dbg("shrink", 45); say(texts(n=12)); shot("o_shrink"); say(sh("ls -laR '/sdcard/Movies/Filmi Play'")); crash("shrink")
+
+P = sys.argv[1]; SDK = setup(); web()
+try: {"nav": nav, "video": video, "music": music, "export": export, "dl": dl, "torrent": torrent, "monkey": monkey, "old": lambda: old(SDK)}[P]()
+except Exception: import traceback; traceback.print_exc(); shot("zz_error")
+say("FINISHED"); crash("end"); print("\n".join(log(r"ANR in|Fatal signal|Process " + PKG + r".*has died", 8)))
+for f in sorted(glob.glob("pop/*.png")):
+    j = f[:-4] + ".jpg"; subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-i", f, "-vf", "scale=iw/3:-1", "-q:v", "6", j])
+    if os.path.exists(j):
+        print("IMG_BEGIN", os.path.basename(j)); b = base64.b64encode(open(j, "rb").read()).decode()
+        for i in range(0, len(b), 3000): print("IMG|", b[i:i+3000])
+        print("IMG_END", flush=True)
