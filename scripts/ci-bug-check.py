@@ -51,7 +51,10 @@ def back(w=1.5): sh("input keyevent BACK"); zz(w)
 def home(w=1.5): sh("input keyevent HOME"); zz(w)
 def shot(n):
     open(f"pop/{n}.png", "wb").write(adb("exec-out", "screencap", "-p", raw=True)); say("SHOT", n)
-def stop(): sh(f"am force-stop {PKG}"); zz(1)
+def stop():
+    if "Chooser" in top() or "Resolver" in top(): back(1)
+    for p in ("com.android.intentresolver", PKG): sh(f"am force-stop {p}")
+    zz(1)
 def launch(w=6): sh(f"am start -n {PKG}/{A}.MainActivity"); zz(w)
 def dbg(s, w=6): stop(); sh(f"am start -n {PKG}/{A}.MainActivity --es debug_screen '{s}'"); zz(w)
 def top(): return (re.findall(r"topResumedActivity=.*?/([\w.]+)", sh("dumpsys activity activities")) or ["?"])[0].split(".")[-1]
@@ -304,8 +307,67 @@ def old(sdk):
         say("== delete a video"); dbg("folder:Lonely", 7); tap(None, 2, id="item_more"); tap("Delete", 3); say(texts(n=14)); tap("Delete", 4, last=True, quiet=True); say("after", texts(n=14), sh("ls /sdcard/Movies/Lonely")); shot("o_delete"); crash("delete")
         say("== save a small copy"); dbg("shrink", 45); say(texts(n=12)); shot("o_shrink"); say(sh("ls -laR '/sdcard/Movies/Filmi Play'")); crash("shrink")
 
+def shade_stop():
+    sh("cmd statusbar expand-notifications"); zz(3); shot("shade"); tapxy(975, 903, 3); sh("cmd statusbar collapse"); zz(2)
+
+def again1():
+    say("== V5 next video after Back, with what Android opened")
+    for d in (.3, .8, 1.5, 2.5, 4):
+        for k in (1, 2):
+            dbg("allvideos", 7); u = [x for x in ui() if x["id"] == "video_name"]; x1, x2 = u[1], u[3]
+            sh(f"input tap {x1.xy[0]} {x1.xy[1]}"); zz(6); m1 = media(); clearlog()
+            sh(f"input keyevent BACK; sleep {d}; input tap {x2.xy[0]} {x2.xy[1]}"); zz(2); a = top(); zz(5)
+            say("gap", d, "| first", m1, "| top after 2 s", a, "after 7 s", top(), media()); shot(f"v5_{d}_{k}")
+            print("\n".join("   " + l[:170] for l in log(r"START u0.*nexplay|wm_finish_activity|ExoPlayerImpl.*(Init|Release)|Playback error|Displayed.*nexplay", 9)))
+    stop()
+    say("== V3 one episode on its own: normal, then Play once")
+    for mode in (0, 2):
+        pref("settings", play_mode=mode); play("Show S01E01", w=20)
+        for i in range(8): say("mode", mode, media()); zz(1); (i == 4) and shot(f"v3_{mode}")
+        stop()
+    say("== V9 a long film reaches its end")
+    pref("settings", play_mode=0); play("Show S01E01", w=5)
+    for _ in range(12): sh("input keyevent MEDIA_FAST_FORWARD"); say(media()); zz(2)
+    stop()
+
+def again2():
+    S = ["Vennela paata", "broken song", "Godari gattu", "Rain on the roof"]
+    say("== M1 skip into the bad song, then try everything")
+    play(*S, kind="audio", act="MusicActivity", w=6); sh("input keyevent MEDIA_NEXT"); zz(5); say("bad song", media())
+    tap(None, 3, id="m_play"); say("Play", media()); tap(None, 3, id="m_next"); say("Next", media(), texts(n=8)); tap(None, 3, id="m_play"); say("Play again", media()); shot("m1_next")
+    tap("Queue", 3, last=False); u = [x for x in ui() if x["t"] == "Rain on the roof"]; say([x["b"] for x in u]); u and tapxy(*u[0].xy, 4); say("picked Rain", media(), texts(n=6)); shot("m1_pick")
+    back(2); stop()
+    say("== M1 reopening the app after that"); launch(6); tap("Music", 3); tap("Godari gattu", 5, last=True); say("fresh start plays", top(), media()); stop()
+    say("== M5 a song deleted while it waits in the queue")
+    play("Vennela paata", "1947", "Godari gattu", kind="audio", act="MusicActivity", w=6); u = vid("1947", "audio"); say("delete", sh(f"content delete --uri {u}"), sh("rm -f '/sdcard/Music/1947.mp3'")); sh("input keyevent MEDIA_NEXT"); zz(5); say(media()); tap(None, 3, id="m_play"); say("Play", media()); shot("m5_deleted"); stop()
+    say("== M3 Stop on the notification, then Play on the song page")
+    play("Godari gattu", "Rain on the roof", kind="audio", act="MusicActivity", w=6); shade_stop(); say("stopped", media(), top()); shot("m3_stopped"); tap(None, 4, id="m_play"); say("Play", media()); shot("m3_play"); stop()
+    say("== M3b the same through the small bar on the Music page")
+    launch(6); tap("Music", 3); tap("Godari gattu", 5, last=True); say(top(), media()); back(3); say(top(), texts(n=30)); shot("m3b_page"); shade_stop(); say("stopped", media()); say(texts(n=16)); tap("Play", 4, quiet=True); say("Play on the disc", media()); shot("m3b_play"); stop()
+    say("== M2 default speed 2x for videos, then a song")
+    pref("settings", pb_speed=5); play("Show S01E01", w=6); say("video", media()); back(3); play("Godari gattu", kind="audio", act="MusicActivity", w=5); say("song after Back", media()); stop()
+    play("Show S01E01", w=6); tapxy(1200, 540, 1); tapxy(360, 100, 4); say("small player", top(), media()); shot("m2_small"); play("Godari gattu", kind="audio", act="MusicActivity", w=5); say("song while the small player is open", media()); shot("m2_song"); stop()
+    say("== H http address in the Downloader"); send("http://10.0.2.2:8088/show/Show%20S01E01.mp4", 9); say(texts()); shot("h_dl"); tap(None, 1, id="dl_go", quiet=True); zz(8); say(texts(n=40)[-250:]); stop()
+    crash("again2")
+
+def again3():
+    say("== S Make smaller on an already small video")
+    for name in ("bulk 01", "Alone", "Goa trip"):
+        say(name, sh(f"ls -l /sdcard/Movies/*/'{name}.mp4' /sdcard/Movies/'{name}.mp4' 2>/dev/null"))
+    dbg("shrink", 5); zz(14); shot("s_done"); print("\n".join(log("Toast", 3))); stop(); say(sh("ls -l '/sdcard/Movies/Filmi Play'"))
+    say("== P a private video on the home-screen widget")
+    u = vid("Goa trip"); pref("private", uris=[u]); play("Goa trip", w=14); back(3); stop(); dbg("widgets", 7); say(texts(n=12)); shot("p_widget"); stop(); launch(7); say("home", texts()); shot("p_home"); stop(); dbg("search:goa", 6); say("search", texts()); stop()
+    say("== R turning the phone on every page")
+    for s in ("me", "playback", "recap", "compare", "nas", "kids", "kidsoff", "newpl", "vmenu", "hmenu", "theme", "colour", "playlist", "pin", "downloads", "folders", "music"):
+        clearlog(); dbg(s, 5); rot(1, 3); shot(f"r_{s}"); rot(0, 3); say(s, "pid", pid() or "DEAD", top()); crash(s)
+    stop()
+    say("== B backup"); clearlog(); dbg("backup", 9); print("\n".join(log("NexBackup", 3))); stop()
+    say("== F very large letters"); sh("settings put system font_scale 1.3"); sh("wm density 480")
+    for s in ("home", "music", "me", "downloads", "vmenu", "playback"): dbg(s, 6); shot(f"f_{s}"); crash(s)
+    sh("settings put system font_scale 1.0"); sh("wm density reset"); crash("again3")
+
 P = sys.argv[1]; SDK = setup(); web()
-try: {"nav": nav, "video": video, "music": music, "export": export, "dl": dl, "torrent": torrent, "monkey": monkey, "old": lambda: old(SDK)}[P]()
+try: {"nav": nav, "video": video, "music": music, "export": export, "dl": dl, "torrent": torrent, "monkey": monkey, "old": lambda: old(SDK), "again1": again1, "again2": again2, "again3": again3}[P]()
 except Exception: import traceback; traceback.print_exc(); shot("zz_error")
 say("FINISHED"); crash("end"); print("\n".join(log(r"ANR in|Fatal signal|Process " + PKG + r".*has died", 8)))
 for f in sorted(glob.glob("pop/*.png")):
