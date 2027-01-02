@@ -446,8 +446,35 @@ def again7():
     zz(1); a = rows(); rot(1); rot(0); b = rows(); say("turned", a, b, "SAME" if a == b else "MOVED"); shot("r4")
     crash("again7")
 
+def again8():
+    say("== N1 list place after a video"); 
+    def down(n=4):
+        for _ in range(n): sh("input swipe 540 1800 540 700 300"); zz(.8)
+        zz(1)
+    dbg("allvideos", 7); down(); a = rows(); shot("n1_before"); n = find("", None, "video_name"); n = n[len(n)//2]; tapxy(*n.xy, 6); say("open", n["t"], top()); back(3); b = rows(); say("after back", a, b, "SAME but the watched one" if [x for x in a if x != n["t"]] == [x for x in b if x in a and x != n["t"]] else "MOVED"); shot("n1_after")
+    down(); a = rows(); n = find("", None, "video_name"); n = n[len(n)//2]; y = n.xy[1]; hold(*n.xy); b = find(n["t"], None, "video_name"); say("hold", n["t"], "at", y, "then at", b and b[0].xy[1], a, rows()); shot("n2"); tap("Cancel", 2); c = find(n["t"], None, "video_name"); say("after Cancel at", c and c[0].xy[1], rows()); shot("n2_cancel")
+    for _ in range(9): sh("input swipe 540 700 540 1900 200"); zz(.4)
+    say("top", rows()); n = find("", None, "video_name"); hold(*n[1].xy); say("ticked at the top", rows()); back()
+    say("== N4 turn the phone inside a folder"); dbg("folder:Show", 7); a = rows(); rot(1); shot("n4_land"); rot(0); say(a, rows(), texts(n=8)); back(2); say("back", texts(n=10)); stop()
+    say("== M1 reopening the app, then a song"); launch(6); tap("Music", 3); tap("Call me maybe", 5, last=True); say("plays", top(), media()); back(3); say(top(), texts(n=14)); shot("m3b_page"); shade_stop(); say("stopped", media()); tap("Play", 4, quiet=True); say("Play on the disc", media()); shot("m3b_play"); stop()
+    say("== R2 recordings stay hidden, songs stay")
+    for n in ("PTT-20240101-WA0001", "Voice 001", "Call recording Ravi_240101", "9876543210", "Recording 12", "Record break"): subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-i", "media/songs/1947.mp3", "-map_metadata", "-1", "-c", "copy", f"media/{n}.mp3"]); adb("push", "-q", f"media/{n}.mp3", "/sdcard/Music/")
+    sh("content call --method scan_volume --uri content://media --arg external_primary", 90); zz(3); say("titles", re.findall(r"title=([^\n]*)", sh("content query --uri content://media/external/audio/media --projection title")))
+    dbg("music", 7); u = []
+    for _ in range(3): u += [x["t"] for x in ui() if x["t"]]; sh("input swipe 540 1800 540 900 300"); zz(1)
+    say("shown", [w for w in ("songs", "PTT", "Voice 001", "Call rec", "98765", "Recording 12", "Record break", "1947", "Call me maybe", "Voice of heart") if any(w in t for t in u)], [t for t in u if t.endswith(" songs")]); stop()
+    say("== D2 take away a running stream download")
+    send("https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8", 12); sh("input swipe 540 1800 540 700 300"); zz(1); tap("1080P", 1, quiet=True); sh("input swipe 540 1800 540 900 300"); zz(1); shot("s_ready"); tap(None, 5, id="dl_go")
+    F = lambda: (sh("ls -l '/sdcard/Movies/Filmi Play' 2>/dev/null; ls -l " + D + "/cache | grep fetch_").strip().replace("\n", " | ")[-200:], "service", "FetchService" in sh(f"dumpsys activity services {PKG}"))
+    say(texts(n=40)[-200:], F()); shot("s_running"); r = [x for x in ui() if "x36" in x["t"]]; say([(x["t"], x["b"]) for x in r])
+    if r: hold(*r[-1].xy, 800); shot("s_menu"); say(texts(n=12)); tap("Remove", 3, quiet=True); shot("s_removed"); say("removed", texts(n=40)[-160:])
+    for _ in range(5): zz(8); say(F())
+    stop()
+    say("== S Make smaller on a middle-sized video"); sh("rm -rf /sdcard/Movies/Bulk /sdcard/Movies/Show /sdcard/Movies/Bad '/sdcard/Movies/Goa trip.mp4'"); sh("content call --method scan_volume --uri content://media --arg external_primary", 90); zz(3)
+    say(sh("ls -l /sdcard/Movies/Lonely")); dbg("shrink", 60); say(top()); shot("s_done"); say(sh("ls -l '/sdcard/Movies/Filmi Play'")); crash("again8")
+
 P = sys.argv[1]; SDK = setup(); web()
-try: {"nav": nav, "video": video, "music": music, "export": export, "dl": dl, "torrent": torrent, "monkey": monkey, "old": lambda: old(SDK), "again1": again1, "again2": again2, "again3": again3, "again4": again4, "again5": again5, "again6": again6, "again7": again7}[P]()
+try: {"nav": nav, "video": video, "music": music, "export": export, "dl": dl, "torrent": torrent, "monkey": monkey, "old": lambda: old(SDK), "again1": again1, "again2": again2, "again3": again3, "again4": again4, "again5": again5, "again6": again6, "again7": again7, "again8": again8}[P]()
 except Exception: import traceback; traceback.print_exc(); shot("zz_error")
 say("FINISHED"); crash("end"); print("\n".join(log(r"ANR in|Fatal signal|Process " + PKG + r".*has died", 8)))
 for f in sorted(glob.glob("pop/*.png")):
