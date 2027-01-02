@@ -13,7 +13,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 4c65d2c5a0577b1be5f0020c60d233aced5457bc
+          ref: ee9cc184e233895df3bd2c0d95f702a366ce0d4f
           persist-credentials: false
       - uses: actions/setup-java@v4
         with:
@@ -36,8 +36,11 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { part: again9, api: 34 }
-          - { part: again9, api: 35 }
+          - { part: nav, api: 34 }
+          - { part: video, api: 34 }
+          - { part: dl, api: 34 }
+          - { part: monkey, api: 34, seed: 31 }
+          - { part: monkey, api: 29, seed: 32 }
     steps:
       - uses: actions/checkout@v4
         with:
